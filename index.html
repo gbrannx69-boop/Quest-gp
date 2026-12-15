@@ -3949,7 +3949,9 @@ var vrCanvas=document.createElement('canvas');vrCanvas.width=1024;vrCanvas.heigh
 var vrTex=new THREE.CanvasTexture(vrCanvas);vrTex.colorSpace=THREE.SRGBColorSpace;
 var vrPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.35),
   new THREE.MeshBasicMaterial({map:vrTex,transparent:true,side:THREE.DoubleSide}));
-vrPanel.position.set(0,1.62,3.6);vrPanel.rotation.y=Math.PI;vrPanel.visible=false;
+/* in front of the headset: rig-space forward is -Z (where the camera
+   looks), so the panel sits at negative Z facing back at the driver */
+vrPanel.position.set(0,1.62,-3.6);vrPanel.visible=false;
 rig.add(vrPanel);
 function drawVRPanel(title,lines,big){
   var g=vrCanvas.getContext('2d'),w=1024,h=512;
@@ -5783,6 +5785,12 @@ function stepRace(dt){
 
 /* ---------- visuals per frame ---------- */
 var camPos=new THREE.Vector3(10,4,120),snapCamera=true,menuAngle=0,dashTimer=0;
+/* VR rig state: the half-turn that maps the car's +Z nose onto the
+   headset's -Z view direction, plus the smoothed heading the external
+   chase cameras lag behind with */
+var VR_FLIP_Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
+var vrChaseQuat=new THREE.Quaternion(),vrChaseReady=false,vrChaseMode=-1;
+var vrTmpQ=new THREE.Quaternion(),vrTmpV=new THREE.Vector3(),vrTmpE=new THREE.Euler();
 function updateCarVisual(r,dt){
   /* the nose points along psi (heading), which can differ from the direction
      of travel when sliding — negative yaw swings the nose to the driver's
@@ -5854,32 +5862,54 @@ function updateVisuals(dt){
   if(cockpit.userData.wheel)cockpit.userData.wheel.rotation.z=player.steerInput*2.1;
 
   if(presenting){
-    rig.position.copy(player.mesh.position);
-    if(camMode===2){
-      /* in-car: place the rig so a seated headset rests where the driver's
-         head belongs — slightly behind the wheel, eyes above the dash */
-      rig.position.addScaledVector(fr.tan,-0.45);rig.position.y+=0.08;
-    }else if(camMode===3){
-      /* bonnet cam: the headset sits just above the bonnet, over the nose */
-      rig.position.addScaledVector(fr.tan,1.62);rig.position.y-=0.4;
-    }else if(camMode===0){
-      rig.position.addScaledVector(fr.tan,-9);rig.position.y+=2.1;
-    }else if(camMode===1){
-      rig.position.addScaledVector(fr.tan,-14);rig.position.y+=4.4;
+    /* The rig is derived from the car's own transform every frame, never
+       from the track tangent: following the tangent (with the heading only
+       partly applied) let the viewpoint wander and float relative to the
+       car whenever it yawed, slid or changed lane. The car model's nose
+       points along local +Z but a headset camera looks down its local -Z,
+       so the rig orientation is the car's orientation with a half-turn on
+       top — without it the driver faces backwards out of the rear window.
+       Head tracking then only adds look-around on top of this rig. */
+    player.mesh.updateMatrixWorld();
+    if(camMode===2||camMode===3){
+      /* in-car views are rigidly locked to the car: cockpit places the rig
+         so a seated headset rests where the driver's head belongs, bonnet
+         sits just above the bonnet over the nose */
+      vrTmpV.set(0,camMode===2?0.08:-0.4,camMode===2?-0.45:1.62);
+      rig.position.copy(player.mesh.localToWorld(vrTmpV));
+      rig.quaternion.copy(player.mesh.quaternion).multiply(VR_FLIP_Q);
+      vrChaseReady=false;
+    }else{
+      /* external chase views keep a little lag: the heading eases after
+         the car (pitch/roll followed at 60% for comfort) while the rig
+         stays at a fixed distance behind it, so it swings gently through
+         corners instead of snapping, without ever falling behind at speed */
+      vrTmpE.set(-player.mesh.rotation.x*0.6,
+        player.mesh.rotation.y+Math.PI,-player.mesh.rotation.z*0.6,'YXZ');
+      vrTmpQ.setFromEuler(vrTmpE);
+      if(!vrChaseReady||vrChaseMode!==camMode||
+         vrChaseQuat.angleTo(vrTmpQ)>1.1){
+        vrChaseQuat.copy(vrTmpQ);vrChaseReady=true;vrChaseMode=camMode;
+      }else{
+        vrChaseQuat.slerp(vrTmpQ,1-Math.exp(-Math.min(dt,0.05)*2.8));
+      }
+      /* behind the car is +Z in rig space (the rig faces -Z, forwards) */
+      vrTmpV.set(0,camMode===1?4.4:2.1,camMode===1?14:9)
+        .applyQuaternion(vrChaseQuat);
+      rig.position.copy(player.mesh.position).add(vrTmpV);
+      rig.quaternion.copy(vrChaseQuat);
     }
     /* fallback 'local' reference space has its origin at the headset's
        starting height, not the floor: lift the rig to seated eye level */
     if(vrRefSpaceType==='local')rig.position.y+=1.25;
-    rig.rotation.order='YXZ';
-    /* follow the banking at 75% so the horizon tilts without upsetting comfort */
-    rig.rotation.set(player.mesh.rotation.x,Math.atan2(fr.tan.x,fr.tan.z)-player.psi*0.85,fr.bank*0.75);
     vignette.visible=comfort;
     vignette.material.opacity=clamp(0.2+Math.abs(player.speed)/115,0.2,0.72);
     vrPanel.visible=paused||state==='countdown'||state==='finished'||isMenuState();
-    if(state==='countdown'){vrPanel.position.set(0,2.35,4.6);vrPanel.scale.setScalar(0.8);}
-    else{vrPanel.position.set(0,1.62,3.6);vrPanel.scale.setScalar(1);}
+    if(state==='countdown'){vrPanel.position.set(0,2.35,-4.6);vrPanel.scale.setScalar(0.8);}
+    else{vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.setScalar(1);}
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
+    vrChaseReady=false; /* next VR entry snaps the chase heading, no swing-in */
     vignette.visible=false;vrPanel.visible=false;
     var carPos=player.mesh.position;
     if(isMenuState()){
