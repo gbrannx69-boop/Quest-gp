@@ -64,7 +64,8 @@
   #panel h1 em{color:#22d3ee;font-style:italic}
   #panel p{margin:0 0 12px;font-size:17px;line-height:1.35;color:#e2e8f0;font-weight:600}
   .modeRow{display:flex;gap:8px;margin:4px 0 10px}
-  .trackRow{display:flex;gap:8px;margin:4px 0 8px}
+  .trackRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px}
+  .trackBtn{min-width:0}
   .trackBtn{font-size:13.5px;padding:7px 8px 6px}
   .trackBtn small{font-size:12px}
   .trackLab{font-size:11px;letter-spacing:.24em;font-weight:700;color:#a5f3fc;margin-top:2px}
@@ -178,6 +179,10 @@
   #gpSchedule{display:none;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.45);
     padding:9px 12px;margin:2px 0 10px;font-size:15px;font-weight:600;color:#fef9c3;line-height:1.45}
   #scrOptions.gp #gpSchedule{display:block}
+  #gpModes{display:none;gap:8px;margin:0 0 10px}
+  #scrOptions.gp #gpModes{display:flex}
+  .gpModeBtn{font-size:13px;padding:7px 8px 6px;text-align:center}
+  .gpModeBtn small{font-size:12px}
   #gpSchedule b{color:#facc15;font-family:Orbitron,system-ui,sans-serif;font-size:12px;letter-spacing:.06em}
   .boards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0 6px}
   .board{background:rgba(255,255,255,.05);border:1px solid rgba(165,243,252,.28);
@@ -244,7 +249,7 @@
   <div class="plate" id="timePlate"><div class="lab">RACE TIME</div><div class="val" id="timeNum">0:00.0</div></div>
 </div>
 <div id="sysBtns">
-  <button class="sysBtn" id="btnTrack" aria-label="Change track: island, forest or mountain">TRACK</button>
+  <button class="sysBtn" id="btnTrack" aria-label="Change track">TRACK</button>
   <button class="sysBtn" id="btnDayNight" aria-label="Toggle day and night race">&#9728; DAY</button>
   <button class="sysBtn" id="btnCam" aria-label="Change camera: chase, far, cockpit, bonnet">CAM</button>
   <button class="sysBtn" id="btnSound" aria-label="Toggle sound">SOUND</button>
@@ -279,8 +284,8 @@
     <div class="checker" aria-hidden="true"></div>
     <div class="kicker">FULL VR &middot; META QUEST 3 &middot; WEBXR</div>
     <h1 id="logo">Quest <em>GP</em></h1>
-    <p class="tagline">Three circuits. Five rivals. One champion.</p>
-    <div class="trackStrip">ISLAND GP &middot; PINEWOOD FOREST &middot; SUMMIT DROP</div>
+    <p class="tagline">Six circuits. Five rivals. One champion.</p>
+    <div class="trackStrip">ISLAND GP &middot; PINEWOOD &middot; SUMMIT DROP<br>DESERT DUNES &middot; HIGHLAND MOOR &middot; TROPICAL ISLAND</div>
     <button class="bigBtn" id="btnPressStart">&#9654; PRESS START</button>
     <div class="btnRow">
       <button class="bigBtn ghostBtn" id="btnTitleScores">&#9733; SCORE BOARDS</button>
@@ -298,24 +303,31 @@
     <div class="kicker">RACE OPTIONS</div>
     <h2>Choose your <em>race</em></h2>
     <div class="trackLab">RACE TYPE</div>
-    <div class="modeRow" role="group" aria-label="Choose a single race or a three race grand prix">
-      <button class="modeBtn" id="typeSingle" aria-pressed="true">SINGLE RACE<small>One track, three laps</small></button>
-      <button class="modeBtn" id="typeGP" aria-pressed="false">3-RACE GP<small>All three tracks, points decide</small></button>
+    <div class="modeRow" role="group" aria-label="Choose a single race, GP 1 or GP 2">
+      <button class="modeBtn" id="typeSingle" aria-pressed="true">SINGLE<small>One track, 3 laps</small></button>
+      <button class="modeBtn" id="typeGP1" aria-pressed="false">GP 1<small>Island &middot; Pinewood &middot; Summit</small></button>
+      <button class="modeBtn" id="typeGP2" aria-pressed="false">GP 2<small>Desert &middot; Highland &middot; Tropical</small></button>
     </div>
     <div class="trackLab">TRACK</div>
     <div class="trackRow" role="group" aria-label="Choose a track">
       <button class="modeBtn trackBtn" id="track0" aria-pressed="true">ISLAND GP<span class="raceBadge">RACE 1</span><small>3.3 km &middot; figure-eight overpass</small></button>
       <button class="modeBtn trackBtn" id="track1" aria-pressed="false">PINEWOOD<span class="raceBadge">RACE 2</span><small>3.5 km &middot; dense forest sunbeams</small></button>
       <button class="modeBtn trackBtn" id="track2" aria-pressed="false">SUMMIT DROP<span class="raceBadge">RACE 3</span><small>3.6 km &middot; tunnel, bridge &amp; cliffs</small></button>
+      <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; dunes, mesas &amp; cacti</small></button>
+      <button class="modeBtn trackBtn" id="track4" aria-pressed="false">HIGHLAND MOOR<span class="raceBadge">RACE 2</span><small>3.3 km &middot; heather, loch &amp; glens</small></button>
+      <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>3.5 km &middot; palms, sea &amp; gorge bridge</small></button>
     </div>
     <div class="trackLab">TIME OF DAY</div>
     <div class="modeRow" role="group" aria-label="Choose a day race or a night race">
       <button class="modeBtn" id="modeDay" aria-pressed="true"><span class="modeIco">&#9728;</span>DAY RACE<small>Blue sky, rolling clouds</small></button>
       <button class="modeBtn" id="modeNight" aria-pressed="false"><span class="modeIco">&#9790;</span>NIGHT RACE<small>Headlights &amp; floodlights</small></button>
     </div>
-    <div id="gpSchedule"><b>GRAND PRIX</b> &mdash; Race 1 Island GP, Race 2 Pinewood Forest,
-      Race 3 Summit Drop, all at your chosen time of day. Points per race:
-      25 / 18 / 15 / 12 / 10 / 8. The champion joins the score board.</div>
+    <div id="gpSchedule"></div>
+    <div id="gpModes" role="group" aria-label="Choose day or night for each GP race">
+      <button class="modeBtn gpModeBtn" id="gpMode0"></button>
+      <button class="modeBtn gpModeBtn" id="gpMode1"></button>
+      <button class="modeBtn gpModeBtn" id="gpMode2"></button>
+    </div>
     <p id="optDesc">Three laps against five rivals.</p>
     <button class="bigBtn btnVR" id="btnVR2">ENTER FULL VR &amp; START RACE</button>
     <p class="vrStatus" role="status" aria-live="polite"></p>
@@ -328,8 +340,8 @@
       <b>VR STEER</b><span>Left or right thumbstick</span>
       <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
       <b>VR NITRO</b><span>Squeeze either grip &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
-      <b>VR MENUS</b><span>B/Y pauses in a race &middot; thumbstick up/down + trigger chooses &middot; exit to options, main menu or leave VR from the pause menu</span>
-      <b>VR DISPLAY</b><span>Requests 120Hz in the headset, stepping down to 90Hz only if needed to stay smooth</span>
+      <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead) &middot; thumbstick up/down + trigger chooses in menus</span>
+      <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
       <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; N day/night &middot; T track</span>
       <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
     </div>
@@ -353,7 +365,7 @@
         <div id="lapBoardRows"></div>
       </div>
     </div>
-    <p class="boardNote">Win the 3-race GP to join the champions. Your fastest lap on each
+    <p class="boardNote">Win GP 1 or GP 2 to join the champions. Your fastest lap on each
       circuit is recorded here for this session &mdash; beat the rivals&rsquo; marks.</p>
     <button class="bigBtn" id="btnScoresBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
   </div>
@@ -430,7 +442,7 @@ renderer.xr.enabled=true;
 try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
 /* 0.92 of the headset's recommended framebuffer (itself supersampled
    above panel resolution) plus maximum fixed foveation buys the GPU
-   headroom to hold a native 90/120Hz refresh instead of reprojecting */
+   headroom to hold the locked 72Hz refresh without reprojecting */
 try{renderer.xr.setFramebufferScaleFactor(0.92);}catch(e){}
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
@@ -457,7 +469,7 @@ var sun=new THREE.DirectionalLight(0xffd9a0,2.6);
 sun.castShadow=true;
 /* 1536px shadow map: with PCF softening the difference from 2048 is
    barely visible in the headset, and the saved fill rate goes toward
-   holding 120Hz (the adaptive ladder can drop it further if needed) */
+   holding a steady 72Hz (it can drop further if frames are missed) */
 sun.shadow.mapSize.set(1536,1536);
 sun.shadow.camera.left=-64;sun.shadow.camera.right=64;sun.shadow.camera.top=64;sun.shadow.camera.bottom=-64;
 sun.shadow.radius=2;sun.shadow.normalBias=0.03;
@@ -823,7 +835,7 @@ function applyEnvBlend(t){
 }
 
 /* ---------- tracks ----------
-   Three circuits share one physics/AI/VR core; only the spline, terrain,
+   Six circuits share one physics/AI/VR core; only the spline, terrain,
    scenery and light change. `right` is the true driver-right direction
    (the car model faces +Z, so the driver's right hand is local -X);
    lateral offset `lat` is positive to the driver's right and curvature is
@@ -877,7 +889,50 @@ var TRACKS=[
    [496,92,-265],[463,104,-369],[333,116,-448],[185,124,-483],[37,130,-492],
    [-110,132,-488],[-246,128,-463],[-374,122,-399],[-489,108,-285],
    [-424,88,-172],[-504,66,-69],[-473,48,54],[-348,34,161],[-433,22,260],
-   [-369,13,389],[-291,8,468]]}
+   [-369,13,389],[-291,8,468]]},
+ {id:'desert',name:'DESERT DUNES',short:'DESERT',banner:'DESERT DUNES',tagline:'flat out through the dunes',
+  desc:'Three laps of a 3.5 km desert circuit: wide, fast sweepers between rolling dunes and red mesas, saguaro cacti whipping past the rails and a tight S-bend at the far end where the sand drifts across the kerbs. Golden light by day, a huge starfield by night.',
+  roadHalf:12.6,seed:246810,bankK:8.5,bankMax:0.18,ocean:false,buildings:false,ferris:false,shafts:false,
+  sunDir:new THREE.Vector3(-0.62,0.62,-0.45).normalize(),sunMul:1.22,hemiMul:0.9,
+  sunCol:new THREE.Color(0xffdfae),hemiGround:new THREE.Color(0xc79a5e),
+  fogDay:{col:new THREE.Color(0xe8cf9f),near:380,far:3000},
+  fogNight:{col:new THREE.Color(0x140f1e),near:200,far:1400},
+  mtnInner:1050,mtnWidth:700,mtnH:300,snowLine:999,treeLine:60,trees:300,rocks:560,bushes:150,billboardStep:130,
+  ctrl:[
+   [-210,3,470],[-100,3,470],[10,3,470],[120,4,462],[250,6,425],
+   [380,9,345],[455,12,225],[430,14,95],[330,12,-5],[360,10,-130],
+   [470,9,-235],[450,7,-360],[330,6,-455],[190,5,-430],[90,7,-340],
+   [-20,9,-410],[-150,10,-465],[-290,8,-420],[-410,7,-320],[-360,6,-200],
+   [-460,5,-90],[-470,4,60],[-400,3,190],[-450,3,320],[-350,3,425]]},
+ {id:'highland',name:'HIGHLAND MOOR',short:'HIGHLAND',banner:'HIGHLAND MOOR',tagline:'heather, loch and glens',
+  desc:'Three laps of a 3.3 km highland road: a climb over heather moorland past Scots pines and stone cottages, a wiggle along the glen with the loch below, then a fast descent back to the start. Misty light, big skies, and braking boards you ignore at your peril.',
+  roadHalf:10.6,seed:135791,bankK:7,bankMax:0.16,ocean:true,buildings:false,ferris:false,shafts:false,
+  sunDir:new THREE.Vector3(-0.45,0.55,-0.6).normalize(),sunMul:0.95,hemiMul:0.92,
+  sunCol:new THREE.Color(0xfff0d8),hemiGround:new THREE.Color(0x5c5a3e),
+  fogDay:{col:new THREE.Color(0xc3cfd4),near:300,far:2600},
+  fogNight:{col:new THREE.Color(0x0a1018),near:170,far:1200},
+  mtnInner:1000,mtnWidth:620,mtnH:470,snowLine:215,treeLine:90,trees:540,rocks:520,bushes:380,billboardStep:140,
+  ctrl:[
+   [-190,6,465],[-85,6,465],[20,7,465],[125,9,450],[240,14,400],
+   [345,20,315],[300,26,205],[395,30,105],[430,34,-25],[340,38,-115],
+   [380,42,-235],[300,40,-350],[175,36,-320],[95,32,-415],[-25,30,-465],
+   [-155,27,-425],[-235,24,-320],[-150,20,-225],[-265,17,-135],[-420,14,-190],
+   [-465,11,-60],[-390,9,55],[-450,8,185],[-365,7,305],[-290,6,415]]},
+ {id:'tropical',name:'TROPICAL ISLAND',short:'TROPICAL',banner:'TROPICAL ISLAND',tagline:'palms and turquoise sea',
+  desc:'Three laps of a 3.5 km tropical island: palm avenues and sunbeams on the climb, beach resorts and white sand on the coast road, then a suspension bridge soaring over a jungle gorge with a lagoon far below. Paradise — at 200 km/h.',
+  roadHalf:11.8,seed:112233,bankK:8,bankMax:0.17,ocean:true,buildings:true,ferris:false,shafts:true,
+  sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
+  sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x6f9c5a),
+  fogDay:{col:new THREE.Color(0xc4ecf2),near:460,far:3200},
+  fogNight:{col:new THREE.Color(0x0a1626),near:220,far:1500},
+  mtnInner:1120,mtnWidth:600,mtnH:380,snowLine:999,treeLine:120,trees:980,rocks:240,bushes:420,billboardStep:110,
+  structures:[{type:'suspension',f0:0.775,f1:0.855}],
+  ctrl:[
+   [-200,3,460],[-95,3,460],[15,3,462],[130,4,445],[255,6,395],
+   [390,9,310],[465,12,190],[410,15,70],[300,13,-20],[330,11,-145],
+   [455,9,-245],[420,7,-370],[300,6,-450],[165,5,-415],[70,8,-320],
+   [-40,10,-400],[-175,9,-455],[-310,7,-400],[-430,10,-290],[-370,15,-165],
+   [-465,17,-45],[-455,16,95],[-380,8,215],[-435,3,340],[-325,3,430]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
 var exclusionZones=[]; /* {x,z,r} kept tree-free: grandstand, cabins, gantry */
@@ -1244,6 +1299,67 @@ var alpineTex=canvasTex(1024,1024,function(g,w,h){
   }
 },1,1,true);
 var alpineMat=sharedMat(new THREE.MeshStandardMaterial({map:alpineTex,bumpMap:alpineTex,bumpScale:0.5,roughness:1,envMapIntensity:0.22}));
+/* desert sand: wind ripples, pebbles and dry scrub flecks */
+var sandTex=canvasTex(1024,1024,function(g,w,h){
+  g.fillStyle='#dcb87e';g.fillRect(0,0,w,h);
+  for(var p=0;p<120;p++){
+    g.fillStyle='rgba('+(196+Math.random()*44|0)+','+(152+Math.random()*36|0)+','+(92+Math.random()*30|0)+',.5)';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,50+Math.random()*190,26+Math.random()*90,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+  g.lineCap='round';
+  for(var r2=0;r2<340;r2++){ /* wind ripples */
+    var ry=Math.random()*h;
+    g.strokeStyle=Math.random()<0.5?'rgba(255,232,180,.35)':'rgba(168,122,66,.32)';
+    g.lineWidth=2+Math.random()*3;
+    g.beginPath();g.moveTo(-20,ry);
+    for(var rx=0;rx<=w+40;rx+=64)g.quadraticCurveTo(rx+32,ry+Math.sin(rx*0.02+r2)*7-5,rx+64,ry+Math.sin(rx*0.02+r2+1)*7);
+    g.stroke();
+  }
+  for(var k=0;k<9000;k++){ /* grains and pebbles */
+    var v=150+Math.random()*90|0;
+    g.fillStyle='rgba('+v+','+(v-38)+','+(v-86)+','+(0.3+Math.random()*0.5)+')';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,1.5+Math.random()*4.5,1.2+Math.random()*3,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+  for(var sc=0;sc<260;sc++){ /* dry scrub flecks */
+    g.strokeStyle='rgba(122,110,58,.55)';g.lineWidth=1.8;
+    var sx=Math.random()*w,sy=Math.random()*h;
+    for(var tw=0;tw<5;tw++){g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+(Math.random()-0.5)*16,sy-4-Math.random()*9);g.stroke();}
+  }
+},1,1,true);
+var sandMat=sharedMat(new THREE.MeshStandardMaterial({map:sandTex,bumpMap:sandTex,bumpScale:0.4,roughness:1,envMapIntensity:0.2}));
+/* highland moor: heather, bracken and rough grass */
+var moorTex=canvasTex(1024,1024,function(g,w,h){
+  g.fillStyle='#5a5c38';g.fillRect(0,0,w,h);
+  for(var p=0;p<130;p++){
+    g.fillStyle='rgba('+(74+Math.random()*40|0)+','+(82+Math.random()*38|0)+','+(40+Math.random()*26|0)+',.55)';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,44+Math.random()*170,28+Math.random()*100,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+  for(var hp=0;hp<90;hp++){ /* heather drifts */
+    g.fillStyle='rgba('+(104+Math.random()*40|0)+','+(62+Math.random()*26|0)+','+(104+Math.random()*36|0)+','+(0.2+Math.random()*0.32)+')';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,26+Math.random()*110,16+Math.random()*60,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+  for(var bp=0;bp<60;bp++){ /* bracken, turning rusty */
+    g.fillStyle='rgba('+(138+Math.random()*40|0)+','+(88+Math.random()*30|0)+',44,'+(0.16+Math.random()*0.28)+')';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,22+Math.random()*90,14+Math.random()*54,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+  g.lineCap='round';
+  for(var k=0;k<18000;k++){
+    g.strokeStyle='rgba('+(70+Math.random()*60|0)+','+(96+Math.random()*66|0)+','+(44+Math.random()*30|0)+',.6)';
+    g.lineWidth=1.6;
+    var bx=Math.random()*w,by=Math.random()*h;
+    g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+2,by-4,bx+(Math.random()-0.5)*9,by-7-Math.random()*7);g.stroke();
+  }
+  for(var hf=0;hf<2400;hf++){ /* heather bells */
+    g.fillStyle='rgba('+(168+Math.random()*50|0)+','+(110+Math.random()*40|0)+','+(178+Math.random()*40|0)+',.8)';
+    g.beginPath();g.arc(Math.random()*w,Math.random()*h,2,0,Math.PI*2);g.fill();
+  }
+  for(var st=0;st<1500;st++){ /* embedded stone */
+    var v=92+Math.random()*80|0;
+    g.fillStyle='rgba('+v+','+v+','+(v-8)+','+(0.35+Math.random()*0.45)+')';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*6,1.6+Math.random()*4,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+},1,1,true);
+var moorMat=sharedMat(new THREE.MeshStandardMaterial({map:moorTex,bumpMap:moorTex,bumpScale:0.5,roughness:1,envMapIntensity:0.2}));
 
 /* guardrails: ribbed steel band on posts, following the banking */
 var railTex=canvasTex(512,128,function(g,w,h){
@@ -1334,11 +1450,11 @@ function buildStartLine(){
   placeOnTrack(holder,0,0);worldGroup.add(holder);
 }
 function buildRoad(){
-  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:0xffffff));
+  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'?0xd8dde2:0xffffff))));
   ribbon(-ROAD_HALF,ROAD_HALF,0.02,asphaltMat,13.3,8,0.07);
   ribbon(-ROAD_HALF-1.3,-ROAD_HALF,0.045,kerbMat,3.4,3,0.035);
   ribbon(ROAD_HALF,ROAD_HALF+1.3,0.045,kerbMat,3.4,3,0.035);
-  var verge=curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:grassMat);
+  var verge=curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:(curDef.id==='desert'||curDef.id==='tropical'?sandMat:(curDef.id==='highland'?moorMat:grassMat)));
   ribbon(-ROAD_HALF-8.6,-ROAD_HALF-1.25,-0.04,verge,7.4,5,0);
   ribbon(ROAD_HALF+1.25,ROAD_HALF+8.6,-0.04,verge,7.4,5,0);
   rail(-1);rail(1);
@@ -1375,6 +1491,24 @@ function baseHeight(x,z){
   if(curDef.id==='mountain'){
     /* valley floor far below the road; terrainHeight blends down to it */
     return -5+(fbm2(x*0.0028+51,z*0.0028+23,4)-0.5)*10;
+  }
+  if(curDef.id==='desert'){
+    /* rolling dunes, rearing up toward the mesas at the edges */
+    var dh=3.4*Math.sin(x*0.0058+1.2)*Math.cos(z*0.0046-0.7)
+         +2.2*Math.sin(x*0.011-2.4)*Math.sin(z*0.009+1.6)
+         +(fbm2(x*0.0034+41,z*0.0034+19,4)-0.5)*13;
+    dh+=smoothstep(650,1020,r)*(24+42*fbm2(x*0.0016+7,z*0.0016+29,3));
+    return dh;
+  }
+  if(curDef.id==='highland'){
+    /* rolling moor with a loch sunk in the middle of the circuit,
+       climbing toward the glens at the edges */
+    var hh=5.5*Math.sin(x*0.0044+0.4)*Math.cos(z*0.0052-1.1)
+         +3.0*Math.sin(x*0.009+2.0)*Math.sin(z*0.0078+0.3)
+         +(fbm2(x*0.0032+23,z*0.0032+37,4)-0.5)*16+7;
+    hh-=13*Math.exp(-(x*x+z*z)/(2*235*235)); /* the loch */
+    hh+=smoothstep(640,1020,r)*(30+48*fbm2(x*0.0017+13,z*0.0017+3,3));
+    return hh;
   }
   var hi=4.2*Math.sin(x*0.005+1.7)*Math.cos(z*0.006-0.6)
        +2.6*Math.sin(x*0.0105-2.1)*Math.sin(z*0.0085+1.2)
@@ -1443,16 +1577,34 @@ function terrainHeight(x,z){
   if(curDef.id==='forest'){
     return lerp(tp.y-0.6,baseHeight(x,z),smoothstep(24,105,tp.dist));
   }
-  return lerp(tp.y-0.6,baseHeight(x,z),smoothstep(26,125,tp.dist));
+  var hh2=lerp(tp.y-0.6,baseHeight(x,z),smoothstep(26,125,tp.dist));
+  if(curDef.id==='tropical'){
+    /* the gorge: ground falls away to a lagoon under the suspension
+       bridge, with craggy jungle walls either side of the span */
+    var bd2=1e12;
+    for(var bi2=0;bi2<N;bi2+=8){
+      if(samples[bi2].struct!=='suspension')continue;
+      var bp2=samples[bi2].pos,bdx2=bp2.x-x,bdz2=bp2.z-z,bdd2=bdx2*bdx2+bdz2*bdz2;
+      if(bdd2<bd2)bd2=bdd2;
+    }
+    if(bd2<12100){
+      var gorge2=-3.4+(ridged2(x*0.012+9,z*0.012+4,3)-0.5)*4.5;
+      hh2=lerp(gorge2,hh2,smoothstep(36,98,Math.sqrt(bd2)));
+    }
+  }
+  return hh2;
 }
 function buildTerrain(){
-  var SIZE=curDef.id==='mountain'?2050:(curDef.id==='forest'?1980:1920);
+  var SIZE=curDef.id==='mountain'?2050:((curDef.id==='forest'||curDef.id==='highland')?1980:1920);
   var SEG=SOFTWARE_GL?108:(curDef.id==='mountain'?228:(curDef.id==='forest'?216:208)),step=SIZE/SEG;
   var posA=[],uvA=[],colA=[],idxA=[],heights=[],blends=[];
   var cSand=new THREE.Color(0xe6cd96),cGrass=new THREE.Color(0xffffff),
       cDry=new THREE.Color(0xd8c98a),cRock=new THREE.Color(0x9a8d7c),tmpC=new THREE.Color();
   if(curDef.id==='forest'){cGrass.setHex(0x9db98a);cDry.setHex(0x8a7a52);cRock.setHex(0x7d7a6e);cSand.setHex(0x6d6248);}
   if(curDef.id==='mountain'){cGrass.setHex(0xb9c49a);cDry.setHex(0xcbb98a);cRock.setHex(0x8d8578);cSand.setHex(0xa79a7e);}
+  if(curDef.id==='desert'){cGrass.setHex(0xf4e3ba);cDry.setHex(0xe0b878);cRock.setHex(0xa9714a);cSand.setHex(0xf7e8c4);}
+  if(curDef.id==='highland'){cGrass.setHex(0xb0ac84);cDry.setHex(0x9a8a5e);cRock.setHex(0x847e74);cSand.setHex(0xa79a7e);}
+  if(curDef.id==='tropical'){cGrass.setHex(0xbfe8a8);cDry.setHex(0xd8c98a);cRock.setHex(0x8d8578);cSand.setHex(0xf7ecc8);}
   var cSnow=new THREE.Color(0xf4f7fb),cForest=new THREE.Color(0x5d7d4e);
   for(var gz=0;gz<=SEG;gz++){
     for(var gx=0;gx<=SEG;gx++){
@@ -1496,6 +1648,21 @@ function buildTerrain(){
         tmpC.lerp(cForest,0.45+0.4*fbm2(x*0.009+6,z*0.009+1,3));
         tmpC.lerp(cDry,smoothstep(20,38,h2)*0.45);
         tmpC.lerp(cRock,smoothstep(0.5,0.95,slope)*0.8);
+      }else if(curDef.id==='desert'){
+        tmpC.lerp(cDry,0.35+0.45*fbm2(x*0.008+17,z*0.008+5,3));
+        tmpC.lerp(cRock,Math.max(smoothstep(0.55,1.0,slope),smoothstep(26,44,h2)*0.55));
+        tmpC.lerp(cSand,smoothstep(4,-2,h2)*0.6);
+      }else if(curDef.id==='highland'){
+        tmpC.lerp(new THREE.Color(0x8a6a96),smoothstep(0.55,0.78,fbm2(x*0.007+31,z*0.007+11,3))*0.5); /* heather */
+        tmpC.lerp(cDry,smoothstep(24,44,h2)*0.4);
+        tmpC.lerp(cRock,smoothstep(0.45,0.9,slope)*0.85);
+        tmpC.lerp(cSnow,smoothstep(54,74,h2)*smoothstep(0.6,0.3,slope)*0.7);
+        tmpC.lerp(cSand,smoothstep(1.0,-1.5,h2)*0.7); /* loch shore */
+      }else if(curDef.id==='tropical'){
+        tmpC.lerp(new THREE.Color(0x2e7d46),0.4+0.4*fbm2(x*0.009+3,z*0.009+21,3));
+        tmpC.lerp(cDry,smoothstep(14,26,h2)*0.35);
+        tmpC.lerp(cRock,smoothstep(0.5,0.95,slope)*0.7);
+        tmpC.lerp(cSand,smoothstep(2.4,-0.4,h2)); /* white beaches */
       }else{
         tmpC.lerp(cDry,smoothstep(12,26,h2)*0.55);
         tmpC.lerp(cRock,Math.max(smoothstep(0.42,0.85,slope),smoothstep(24,34,h2)*0.7));
@@ -1514,11 +1681,11 @@ function buildTerrain(){
   tg.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
   tg.setAttribute('color',new THREE.Float32BufferAttribute(colA,3));
   tg.setIndex(idxA);tg.computeVertexNormals();
-  var tTex=curDef.id==='forest'?forestFloorTex:(curDef.id==='mountain'?alpineTex:grassTex);
+  var tTex=curDef.id==='forest'?forestFloorTex:(curDef.id==='mountain'?alpineTex:(curDef.id==='desert'?sandTex:(curDef.id==='highland'?moorTex:grassTex)));
   var terrain=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({
     map:tTex,bumpMap:tTex,bumpScale:0.45,vertexColors:true,roughness:1,envMapIntensity:0.25}));
   terrain.receiveShadow=true;
-  terrain.castShadow=curDef.id!=='island'; /* hillsides shade the road in cuttings */
+  terrain.castShadow=curDef.id!=='island'&&curDef.id!=='tropical'; /* hillsides shade the road in cuttings */
   worldGroup.add(terrain);
 }
 /* ocean with sun-sparkle texture */
@@ -1563,7 +1730,10 @@ var forestGround=new THREE.Mesh(new THREE.CircleGeometry(3200,64),
   new THREE.MeshStandardMaterial({map:forestFloorTex,color:0x5c6e4e,roughness:1,envMapIntensity:0.15}));
 forestGround.rotation.x=-Math.PI/2;forestGround.position.y=-0.9;forestGround.visible=false;
 scene.add(forestGround);
-nightColorMats.push({mat:forestGround.material,day:new THREE.Color(0x5c6e4e),night:new THREE.Color(0x1c2a20)});
+var groundDiscNight={mat:forestGround.material,day:new THREE.Color(0x5c6e4e),night:new THREE.Color(0x1c2a20)};
+nightColorMats.push(groundDiscNight);
+var sandDiscTex=sandTex.clone();sandDiscTex.wrapS=sandDiscTex.wrapT=THREE.RepeatWrapping;
+sandDiscTex.repeat.set(220,220);sandDiscTex.needsUpdate=true;
 /* ---------- realistic mountain ranges ----------
    Two encircling ranges built as displaced ridge rings: a nearer, greener
    foothill ring and the main snow-capped range behind it. Peak heights vary
@@ -1624,6 +1794,17 @@ function buildRange(inner,width,height,snowLine,treeLine,seedOff,greenAmt){
       cSnow=new THREE.Color(0xffffff),cSnowShade=new THREE.Color(0xd4e0f0),
       cGlow=new THREE.Color(0xffe3c8),cHaze=new THREE.Color(0xa9bfd4),
       tmp=new THREE.Color();
+  if(curDef.id==='desert'){ /* red mesas instead of green ranges */
+    cForest.setHex(0xb07a4e);cForestHi.setHex(0xc48d58);cMeadow.setHex(0xd9ae74);
+    cRock.setHex(0x9c5f3e);cRockWarm.setHex(0xb4713f);cScree.setHex(0xd9b078);
+    cHaze.setHex(0xe8cf9f);
+  }else if(curDef.id==='highland'){
+    cForest.setHex(0x4a5a42);cForestHi.setHex(0x64704e);cMeadow.setHex(0x7d7a58);
+    cRock.setHex(0x7e7a72);cRockWarm.setHex(0x8d8272);cScree.setHex(0xa39a8a);
+  }else if(curDef.id==='tropical'){ /* lush volcanic hills */
+    cForest.setHex(0x2e6b3e);cForestHi.setHex(0x3f8a4c);cMeadow.setHex(0x6aa854);
+    cRock.setHex(0x6e6a60);cRockWarm.setHex(0x7d7466);cScree.setHex(0xa8a08c);
+  }
   for(var vi=0;vi<meta.length;vi++){
     var m=meta[vi],ny=nor.getY(vi);
     var slope=1-ny;
@@ -1652,7 +1833,7 @@ function buildRange(inner,width,height,snowLine,treeLine,seedOff,greenAmt){
   g.setAttribute('color',new THREE.Float32BufferAttribute(colA,3));
   var mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
     map:mtnTex,bumpMap:mtnTex,bumpScale:2.4,vertexColors:true,
-    color:greenAmt>0?0xc4d2b2:0xffffff,
+    color:greenAmt>0?(curDef.id==='desert'?0xe8d2ac:0xc4d2b2):0xffffff,
     roughness:0.97,flatShading:true,envMapIntensity:0.3}));
   mesh.frustumCulled=false;
   worldGroup.add(mesh);
@@ -1972,13 +2153,33 @@ function fernGeo(){
   g.userData.shared=1;
   return g;
 }
+var cactusMat=sharedMat(new THREE.MeshStandardMaterial({color:0x3e7d44,roughness:0.85,envMapIntensity:0.25}));
+function cactusGeo(){
+  /* saguaro: ribbed main column with two upturned arms */
+  var parts=[];
+  var main=new THREE.CylinderGeometry(0.3,0.38,4.6,10,3);
+  main.translate(0,2.3,0);parts.push(main);
+  var cap=new THREE.SphereGeometry(0.3,10,8);cap.translate(0,4.6,0);parts.push(cap);
+  [[1,2.5,1.7],[-1,3.1,1.25]].forEach(function(arm){
+    var out=new THREE.CylinderGeometry(0.17,0.19,0.85,8);
+    out.rotateZ(Math.PI/2);out.translate(arm[0]*0.62,arm[1],0);parts.push(out);
+    var up=new THREE.CylinderGeometry(0.16,0.18,arm[2],8);
+    up.translate(arm[0]*1.02,arm[1]+arm[2]/2-0.1,0);parts.push(up);
+    var tip=new THREE.SphereGeometry(0.16,8,6);
+    tip.translate(arm[0]*1.02,arm[1]+arm[2]-0.1,0);parts.push(tip);
+  });
+  var g=mergedGeo(parts,parts[0]);
+  g.userData.shared=1;
+  return g;
+}
 var SPECIES={
   spruce:{trunk:trunkGeo(3.4,0.3,0.15,0,0),trunkMat:barkMat,canopy:spruceCanopy(),canopyMat:needleMat,canopyR:2.4,hue:0.33,sat:0.34},
   pine:{trunk:trunkGeo(5.0,0.34,0.16,0.22,3),trunkMat:barkMat,canopy:pineCanopy(),canopyMat:needleMat,canopyR:3.1,hue:0.3,sat:0.36},
   round:{trunk:trunkGeo(3.6,0.36,0.18,0,4),trunkMat:barkMat,canopy:broadleafCanopy(1.7,1,3.9),canopyMat:leafMat,canopyR:3.2,hue:0.27,sat:0.4},
   birch:{trunk:trunkGeo(5.2,0.2,0.1,0.12,3),trunkMat:birchMat,canopy:broadleafCanopy(6.3,0.78,5.0),canopyMat:leafMat,canopyR:2.5,hue:0.24,sat:0.38},
   palm:{trunk:trunkGeo(5.3,0.3,0.17,0.55,0),trunkMat:barkMat,canopy:palmCanopy(),canopyMat:frondMat,canopyR:3.9,hue:0.29,sat:0.36},
-  snag:{trunk:snagGeo(),trunkMat:barkMat,canopy:null,canopyMat:null,canopyR:1.2,hue:0.08,sat:0.12}
+  snag:{trunk:snagGeo(),trunkMat:barkMat,canopy:null,canopyMat:null,canopyR:1.2,hue:0.08,sat:0.12},
+  cactus:{trunk:cactusGeo(),trunkMat:cactusMat,canopy:null,canopyMat:null,canopyR:1.3,hue:0.36,sat:0.3}
 };
 var FERN_GEO=fernGeo();
 
@@ -2082,9 +2283,12 @@ function buildTrees(){
     var k=rnd();
     if(def.id==='forest')return k<0.52?'spruce':(k<0.78?'round':(k<0.92?'birch':'pine'));
     if(def.id==='mountain')return k<0.44?'spruce':(k<0.72?'pine':(k<0.86?'round':'snag'));
+    if(def.id==='desert')return k<0.72?'cactus':(k<0.88?'snag':'round');
+    if(def.id==='highland')return k<0.42?'pine':(k<0.68?'spruce':(k<0.86?'round':'snag'));
+    if(def.id==='tropical')return k<0.6?'palm':(k<0.88?'round':'pine');
     return k<0.32?'palm':(k<0.68?'spruce':(k<0.88?'round':'pine'));
   }
-  if(def.id==='island'){
+  if(def.id==='island'||def.id==='tropical'){
     for(var s2=10;s2<trackLen&&spots.length<target*0.46;s2+=15+rnd()*10){
       var frI=frameAt(s2,newFrame());
       if(frI.struct)continue; /* keep the overpass deck clear */
@@ -2093,7 +2297,7 @@ function buildTrees(){
         var offI=ROAD_HALF+7.5+rnd()*10;
         var xI=frI.pos.x+frI.right.x*side*offI+(rnd()-0.5)*5;
         var zI=frI.pos.z+frI.right.z*side*offI+(rnd()-0.5)*5;
-        var typeI=rnd()<0.42?'palm':(rnd()<0.62?'spruce':'round');
+        var typeI=def.id==='tropical'?(rnd()<0.72?'palm':'round'):(rnd()<0.42?'palm':(rnd()<0.62?'spruce':'round'));
         trySpot(xI,zI,typeI,0.95+rnd()*0.7,1.0+rnd()*0.35);
       });
     }
@@ -2177,7 +2381,7 @@ function buildTrees(){
       dummy.scale.set(sp.s,sp.s*sp.ys,sp.s);
       dummy.updateMatrix();
       trunks.setMatrixAt(i,dummy.matrix);
-      trunks.setColorAt(i,tcol.setHSL(0.07+rnd()*0.03,0.3,0.72+rnd()*0.4));
+      trunks.setColorAt(i,type==='cactus'?tcol.setHSL(0.35+rnd()*0.03,0.32,0.8+rnd()*0.3):tcol.setHSL(0.07+rnd()*0.03,0.3,0.72+rnd()*0.4));
       if(canopy){
         canopy.setMatrixAt(i,dummy.matrix);
         /* natural tint variation; larches turn gold on the mountain */
@@ -2399,7 +2603,10 @@ function buildGrandstand(){
       new THREE.MeshStandardMaterial({map:crowdTex,roughness:0.95}));
     row.position.set(-r*2.3,1.3+r*1.18,0);row.castShadow=true;gs.add(row);
     var fasciaCols=curDef.id==='forest'?[0x7c4a21,0xf8fafc,0x2f5d33]
-      :(curDef.id==='mountain'?[0xb91c1c,0xf8fafc,0x7c4a21]:[0xdc2626,0xf8fafc,0x2563eb]);
+      :(curDef.id==='mountain'?[0xb91c1c,0xf8fafc,0x7c4a21]
+      :(curDef.id==='desert'?[0xc2410c,0xf8fafc,0x92400e]
+      :(curDef.id==='highland'?[0x365314,0xf8fafc,0x6d28d9]
+      :(curDef.id==='tropical'?[0x0d9488,0xf8fafc,0xf59e0b]:[0xdc2626,0xf8fafc,0x2563eb]))));
     var fascia=new THREE.Mesh(new THREE.BoxGeometry(0.24,1.0,52),
       new THREE.MeshStandardMaterial({color:fasciaCols[r%3],roughness:0.85}));
     fascia.position.set(-r*2.3+1.25,0.85+r*1.18,0);gs.add(fascia);
@@ -2407,7 +2614,7 @@ function buildGrandstand(){
   var base=new THREE.Mesh(new THREE.BoxGeometry(19,2.6,54),
     new THREE.MeshStandardMaterial({color:0x8b93a1,roughness:0.95}));
   base.position.set(-7,-0.6,0);gs.add(base);
-  var roofCol=curDef.id==='forest'?0x3f6212:(curDef.id==='mountain'?0x7f1d1d:0x1e3a8a);
+  var roofCol=curDef.id==='forest'?0x3f6212:(curDef.id==='mountain'?0x7f1d1d:(curDef.id==='desert'?0x9a3412:(curDef.id==='highland'?0x3f4a3a:(curDef.id==='tropical'?0x0f766e:0x1e3a8a))));
   var roof=new THREE.Mesh(new THREE.BoxGeometry(19,0.5,56),new THREE.MeshStandardMaterial({color:roofCol,roughness:0.6,metalness:0.3}));
   roof.position.set(-7.5,11.4,0);roof.rotation.z=-0.13;roof.castShadow=true;gs.add(roof);
   [-24,0,24].forEach(function(pz){
@@ -2732,7 +2939,7 @@ function buildRoadside(){
     dummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);
     dummy.scale.set(rs,rs*(0.6+rnd()*0.5),rs);dummy.updateMatrix();
     rocks.setMatrixAt(ridx,dummy.matrix);
-    rocks.setColorAt(ridx,icol.setHSL(0.08+rnd()*0.04,0.12+rnd()*0.12,0.55+rnd()*0.3));
+    rocks.setColorAt(ridx,curDef.id==='desert'?icol.setHSL(0.05+rnd()*0.03,0.34+rnd()*0.18,0.5+rnd()*0.28):icol.setHSL(0.08+rnd()*0.04,0.12+rnd()*0.12,0.55+rnd()*0.3));
     ridx++;
   }
   rocks.count=ridx;worldGroup.add(rocks);
@@ -2770,7 +2977,9 @@ function buildRoadside(){
     dummy.rotation.set(0,rnd()*Math.PI*2,0);
     dummy.scale.set(bsc,bsc*0.72,bsc);dummy.updateMatrix();
     bushes.setMatrixAt(bidx,dummy.matrix);
-    bushes.setColorAt(bidx,icol.setHSL(0.27+rnd()*0.09,0.4,0.5+rnd()*0.3));
+    bushes.setColorAt(bidx,curDef.id==='desert'?icol.setHSL(0.13+rnd()*0.05,0.32,0.42+rnd()*0.24)
+      :(curDef.id==='highland'&&rnd()<0.45)?icol.setHSL(0.82+rnd()*0.05,0.3,0.5+rnd()*0.26)
+      :icol.setHSL(0.27+rnd()*0.09,0.4,0.5+rnd()*0.3));
     bidx++;
   }
   bushes.count=bidx;worldGroup.add(bushes);
@@ -3137,6 +3346,7 @@ function buildDeck(st,mats){
                  [side*(dh+0.1),1.26],[side*(dh-0.66),1.26]];
     sweepProfile(st.f0,st.f1,railTop,mats.girder,true,true);
   });
+  if(st.type==='suspension')return; /* hung from cables, no piers in the gorge */
   /* piers: twin columns and a crossbeam, skipping anywhere the lower
      road passes underneath the island overpass */
   var colLat=curDef.id==='mountain'?5.6:6.6;
@@ -3175,6 +3385,77 @@ function buildDeck(st,mats){
     beam.castShadow=true;
     worldGroup.add(beam);
   }
+}
+/* suspension bridge: twin portal towers, sagging main cables with
+   backstays to anchorages beyond each end, and hangers down to the deck */
+function buildSuspension(st,mats){
+  var towerMat=new THREE.MeshStandardMaterial({color:0xf2f5f7,roughness:0.55,
+    metalness:0.25,envMapIntensity:0.6});
+  var cableMat=new THREE.MeshStandardMaterial({color:0x0e7c86,roughness:0.35,
+    metalness:0.75,envMapIntensity:0.9});
+  var lampMat=new THREE.MeshStandardMaterial({color:0xfff3cf,
+    emissive:0xffd98a,emissiveIntensity:0.8,roughness:0.4});
+  nightGlowMats.push({mat:lampMat,day:0.8,night:3.2,world:1});
+  var s0=st.f0*trackLen,s1=st.f1*trackLen,span=s1-s0;
+  var tA=s0+span*0.07,tB=s1-span*0.07; /* tower positions along the deck */
+  var towerTop=25,deckLat=ROAD_HALF+3.6;
+  function pointAt(sDist,lat,yOff){
+    var fr=frameAt(sDist,newFrame());
+    return new THREE.Vector3(fr.pos.x+fr.right.x*lat,
+      roadY(fr,lat)+yOff,fr.pos.z+fr.right.z*lat);
+  }
+  function cableY(sDist){
+    if(sDist<tA)return lerp(1.2,towerTop,(sDist-(s0-span*0.16))/(tA-(s0-span*0.16)));
+    if(sDist>tB)return lerp(towerTop,1.2,(sDist-tB)/((s1+span*0.16)-tB));
+    var t=(sDist-tA)/(tB-tA);
+    return 3.4+(towerTop-3.4)*Math.pow(2*t-1,2); /* the sag */
+  }
+  [tA,tB].forEach(function(ts){
+    var fr=frameAt(ts,newFrame());
+    var yaw=Math.atan2(fr.tan.x,fr.tan.z);
+    [-1,1].forEach(function(side){
+      var leg=new THREE.Mesh(new THREE.BoxGeometry(1.7,towerTop+4,1.7),towerMat);
+      var lp=pointAt(ts,side*deckLat,(towerTop-4)/2);
+      leg.position.copy(lp);leg.rotation.y=yaw;
+      leg.castShadow=true;leg.receiveShadow=true;worldGroup.add(leg);
+      var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.42,14,10),lampMat);
+      lamp.position.copy(pointAt(ts,side*deckLat,towerTop+0.7));
+      worldGroup.add(lamp);
+    });
+    [towerTop-1.6,13.5].forEach(function(by){
+      var beam=new THREE.Mesh(new THREE.BoxGeometry(deckLat*2+1.7,1.5,1.5),towerMat);
+      beam.position.copy(pointAt(ts,0,by));beam.rotation.y=yaw;
+      beam.castShadow=true;worldGroup.add(beam);
+    });
+  });
+  [-1,1].forEach(function(side){
+    var pts=[];
+    for(var sDist=s0-span*0.16;sDist<=s1+span*0.16;sDist+=span/46)
+      pts.push(pointAt(sDist,side*deckLat,cableY(sDist)));
+    var cable=new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),96,0.17,7),cableMat);
+    cable.castShadow=true;worldGroup.add(cable);
+    /* anchorages where the backstays land */
+    [s0-span*0.16,s1+span*0.16].forEach(function(as){
+      var anchor=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.6,4.2),mats.concrete);
+      anchor.position.copy(pointAt(as,side*deckLat,0.4));
+      anchor.castShadow=true;worldGroup.add(anchor);
+    });
+    /* hangers from cable to deck edge */
+    for(var hs=tA+8;hs<tB-4;hs+=13.5){
+      var top=pointAt(hs,side*deckLat,cableY(hs));
+      var bot=pointAt(hs,side*deckLat,0.9);
+      var len=top.distanceTo(bot);
+      var hanger=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,len,6),cableMat);
+      hanger.position.copy(top).lerp(bot,0.5);
+      hanger.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+        top.clone().sub(bot).normalize());
+      worldGroup.add(hanger);
+      var lamp2=new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8),lampMat);
+      lamp2.position.copy(top);worldGroup.add(lamp2);
+    }
+  });
+  buildSign(s0-90,-(ROAD_HALF+5.5),'SUSPENSION BRIDGE','gorge & lagoon below');
 }
 function buildStructures(){
   var def=curDef;
@@ -3216,7 +3497,9 @@ function buildStructures(){
       buildTunnel(st,mats);
     }else{
       buildDeck(st,mats);
-      if(st.type==='bridge'){
+      if(st.type==='suspension'){
+        buildSuspension(st,mats);
+      }else if(st.type==='bridge'){
         var bf=frameAt((st.f0-0.012)*trackLen,newFrame());
         buildSign((st.f0-0.02)*trackLen,-bf.cliffSide*(ROAD_HALF+5.5),
           'GORGE BRIDGE','waterfall on your right');
@@ -3367,6 +3650,18 @@ function buildTrackSigns(){
     buildSign(150,-(ROAD_HALF+5),'PINEWOOD','sunbeams & spruce');
     buildSign(trackLen*0.52,ROAD_HALF+5,'DEEP WOOD','watch the shadows');
     buildSign(trackLen*0.80,-(ROAD_HALF+5),'TALL SPRUCES','mind the braking boards');
+  }else if(curDef.id==='desert'){
+    buildSign(150,-(ROAD_HALF+5),'DESERT DUNES','mind the drifting sand');
+    buildSign(trackLen*0.5,ROAD_HALF+5,'MESA VIEW','flat out — nearly');
+    buildSign(trackLen*0.82,-(ROAD_HALF+5),'CACTUS BEND','brake late, not never');
+  }else if(curDef.id==='highland'){
+    buildSign(150,-(ROAD_HALF+5),'HIGHLAND MOOR','heather & big skies');
+    buildSign(trackLen*0.48,ROAD_HALF+5,'THE LOCH','mind the wiggle');
+    buildSign(trackLen*0.8,-(ROAD_HALF+5),'THE GLEN','fast descent ahead');
+  }else if(curDef.id==='tropical'){
+    buildSign(150,-(ROAD_HALF+5),'TROPICAL ISLAND','palms & paradise');
+    buildSign(trackLen*0.5,ROAD_HALF+5,'LAGOON VIEW','sea on both sides');
+    buildSign(trackLen*0.68,-(ROAD_HALF+5),'PALM AVENUE','shade at speed');
   }
 }
 /* waterfall spilling off the cliff beside the mountain plunge */
@@ -3771,12 +4066,13 @@ function makeCar(color,accent,isPlayer,number){
     var strut=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.42,0.11),blackMat);
     strut.position.set(x*0.5,0.82,-2.18);strut.rotation.x=0.25;car.add(strut);
   });
+  var noseLights=[];
   /* slim swept-back lights */
-  var headMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:1.6});
-  nightGlowMats.push({mat:headMat,day:1.6,night:5.2});
+  var headMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:0.85});
+  nightGlowMats.push({mat:headMat,day:0.85,night:5.2});
   [-0.5,0.5].forEach(function(x){
-    var hl=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.09,0.08),headMat);
-    hl.position.set(x,0.5,2.32);hl.rotation.y=x>0?-0.35:0.35;hl.rotation.z=x>0?0.08:-0.08;car.add(hl);
+    var hl=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.06,0.08),headMat);
+    hl.position.set(x,0.5,2.32);hl.rotation.y=x>0?-0.35:0.35;hl.rotation.z=x>0?0.08:-0.08;car.add(hl);noseLights.push(hl);
   });
   var tail=new THREE.Mesh(new THREE.BoxGeometry(1.28,0.11,0.07),
     new THREE.MeshStandardMaterial({color:0x7f1d1d,emissive:0xef4444,emissiveIntensity:2.4}));
@@ -3840,9 +4136,9 @@ function makeCar(color,accent,isPlayer,number){
     var canard=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.04,0.26),carbonMat);
     canard.position.set(s*0.88,0.38,2.08);canard.rotation.z=s*0.22;canard.rotation.y=s*-0.3;
     car.add(canard);
-    var drl=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.045,0.05),
-      new THREE.MeshStandardMaterial({color:0xe0f7ff,emissive:0xbfefff,emissiveIntensity:2.6}));
-    drl.position.set(s*0.5,0.58,2.3);drl.rotation.y=s>0?-0.35:0.35;car.add(drl);
+    var drl=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.035,0.05),
+      new THREE.MeshStandardMaterial({color:0xe0f7ff,emissive:0xbfefff,emissiveIntensity:1.3}));
+    drl.position.set(s*0.5,0.58,2.3);drl.rotation.y=s>0?-0.35:0.35;car.add(drl);noseLights.push(drl);
   });
   var diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.35,0.26,0.4),carbonMat);
   diffuser.position.set(0,0.27,-2.34);diffuser.rotation.x=0.24;car.add(diffuser);
@@ -3932,7 +4228,7 @@ function makeCar(color,accent,isPlayer,number){
     car.add(flame);flames.push(flame);
   });
   car.userData={wheels:wheels,flames:flames,cabin:cabin,roofStripe:roofStripe,paint:paint,tailMat:tail.material,
-    hideInCockpit:[cabin,roofStripe,roofFin,antenna]};
+    hideInCockpit:[cabin,roofStripe,roofFin,antenna],noseLights:noseLights};
   if(isPlayer)car.userData.cockpit=buildCockpit(car,paint,accentMat);
   return car;
 }
@@ -3987,10 +4283,9 @@ function buildCockpit(car,paint,accentMat){
     new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xfacc15,emissiveIntensity:0.8}));
   marker.position.set(0,0.24,0);wheelG.add(marker);
   ck.userData.wheel=wheelG;
-  /* A-pillars, header, mirrors, seat bolsters, console */
+  /* mirrors, seat bolsters, console (windscreen pillars removed) */
   [-1,1].forEach(function(s){
-    var pillar=new THREE.Mesh(new THREE.BoxGeometry(0.065,0.85,0.1),paint);
-    pillar.position.set(s*0.88,1.04,0.62);pillar.rotation.x=0.5;pillar.rotation.z=s*-0.14;ck.add(pillar);
+    /* no A-pillars: nothing bars the view out of the windscreen */
     var mir=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.15,0.05),blackMat);
     mir.position.set(s*1.02,0.9,0.58);mir.rotation.y=s*-0.3;ck.add(mir);
     var mirGlass=new THREE.Mesh(new THREE.PlaneGeometry(0.26,0.11),
@@ -4000,9 +4295,9 @@ function buildCockpit(car,paint,accentMat){
     door.position.set(s*0.9,0.58,-0.1);ck.add(door);
   });
   var header=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.07,0.2),paint);
-  header.position.set(0,1.56,-0.6); /* overhead, out of the forward sightline */header.rotation.x=0.35;ck.add(header);
+  header.position.set(0,1.64,-1.0); /* behind/above the eye point, out of the sightline */header.rotation.x=0.35;ck.add(header);
   var rearMirror=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.1,0.03),blackMat);
-  rearMirror.position.set(0,1.44,0.28);ck.add(rearMirror);
+  rearMirror.position.set(0,1.53,0.34);rearMirror.scale.set(0.85,0.8,1);ck.add(rearMirror);
   var consoleBox=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.34,1.1),dashMat);
   consoleBox.position.set(0,0.5,-0.05);ck.add(consoleBox);
   var consoleScreen=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.2),
@@ -4124,22 +4419,21 @@ function buildCockpit(car,paint,accentMat){
   });
   /* sun visors, overhead console, rear-view mirror glass */
   [-1,1].forEach(function(s){
-    box(leatherMat,0.52,0.025,0.24,s*0.44,1.46,0.16,0.55);
+    box(leatherMat,0.44,0.02,0.15,s*0.42,1.6,-0.02,0.25);
   });
-  box(dashMat,0.36,0.055,0.26,0,1.53,-0.08);
+  box(dashMat,0.34,0.05,0.22,0,1.62,-0.48);
   [-0.09,0.09].forEach(function(x){
     box(new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,
-      emissiveIntensity:0.7,roughness:0.4}),0.09,0.02,0.07,x,1.5,-0.08);
+      emissiveIntensity:0.7,roughness:0.4}),0.09,0.02,0.07,x,1.59,-0.48);
   });
   var rvGlass=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.08),
     new THREE.MeshStandardMaterial({color:0xa8c8dc,roughness:0.05,metalness:0.9}));
-  rvGlass.position.set(0,1.44,0.262);rvGlass.rotation.y=Math.PI;ck.add(rvGlass);
-  /* roll cage: A-bars, roof bar, main hoop behind the seat */
+  rvGlass.position.set(0,1.53,0.322);rvGlass.scale.set(0.85,0.8,1);rvGlass.rotation.y=Math.PI;ck.add(rvGlass);
+  /* roll cage main hoop behind the seat (no front A-bars: the view
+     out of the windscreen stays completely clear) */
   [-1,1].forEach(function(s){
-    tube(cageMat,s*0.8,0.72,0.78,s*0.76,1.46,-0.12,0.032);
     tube(cageMat,s*0.78,0.35,-1.28,s*0.78,1.44,-1.28,0.034);
   });
-  tube(cageMat,-0.76,1.46,-0.12,0.76,1.46,-0.12,0.032);
   tube(cageMat,-0.78,1.44,-1.28,0.78,1.44,-1.28,0.034);
   tube(cageMat,-0.78,1.44,-1.28,0.78,0.5,-1.28,0.026); /* diagonal */
   /* the seat: cushion and bolsters beside you, back and headrest behind */
@@ -4226,7 +4520,8 @@ function drawVRPanel(title,lines,big){
 
 /* ---------- in-headset menu ----------
    Every VR screen is a proper selectable menu: thumbstick up/down moves
-   the highlight, trigger chooses, B/Y goes back (or resumes). The pause
+   the highlight, trigger chooses, B/Y goes back. Pause lives on the
+   left controller's menu button (left Y if the headset reserves it). The pause
    menu is the in-race exit route — resume, restart, quit to race
    options, return to the main menu, or leave VR entirely — and the
    finish/options/title screens offer the same exits. The old shortcut
@@ -4245,7 +4540,7 @@ function buildVRMenu(kind){
   var head=(rate?' · '+rate:'');
   if(kind==='pause'){
     return{title:'PAUSED',sub:curDef.name+' · '+modeLabel()+
-      (gp.active?' · GP RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
+      (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
       {label:'RESUME RACE',act:'resume'},
       {label:'RESTART RACE',act:'restart'},
       {label:'CAMERA: '+['CHASE','FAR','COCKPIT','BONNET'][camMode],act:'camera'},
@@ -4263,16 +4558,28 @@ function buildVRMenu(kind){
       {label:'EXIT VR',act:'exitvr'}]};
   }
   if(kind==='options'){
-    return{title:'RACE OPTIONS',sub:(raceType==='gp'
-      ?'3-RACE GP · ISLAND · PINEWOOD · SUMMIT'
-      :curDef.name)+' · '+modeLabel()+head,items:[
-      {label:raceType==='gp'?'START 3-RACE GP':'START RACE — '+curDef.short,act:'start'},
-      {label:'TRACK: '+curDef.name,act:'track'},
-      {label:'TIME OF DAY: '+modeLabel(),act:'mode'},
-      {label:'RACE TYPE: '+(raceType==='gp'?'3-RACE GP':'SINGLE RACE'),act:'racetype'},
-      {label:'SCORE BOARDS',act:'scores'},
-      {label:'RETURN TO MAIN MENU',act:'title'},
-      {label:'EXIT VR',act:'exitvr'}]};
+    /* pre-race setup: single race or GP 1 / GP 2, the track, and
+       day or night — for a GP, each of the three races separately */
+    var items=[
+      {label:isGP()?'START '+gpLabel()+' — 3 RACES':'START RACE — '+curDef.short,act:'start'},
+      {label:'RACE TYPE: '+raceTypeLabel()+'  ▸',act:'racetype'}];
+    var sub;
+    if(isGP()){
+      gpTracks().forEach(function(t,i){
+        items.push({label:'RACE '+(i+1)+' · '+TRACKS[t].name+' — '+modeIcon(gpModes[raceType][i]),
+          act:'gpmode'+i});
+      });
+      sub=gpLabel()+' · '+gpTracks().map(function(t,i){
+        return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ');
+    }else{
+      items.push({label:'TRACK: '+curDef.name+'  ▸',act:'track'});
+      items.push({label:'TIME OF DAY: '+modeIcon(raceMode),act:'mode'});
+      sub=curDef.name+' · '+modeLabel();
+    }
+    items.push({label:'SCORE BOARDS',act:'scores'});
+    items.push({label:'RETURN TO MAIN MENU',act:'title'});
+    items.push({label:'EXIT VR',act:'exitvr'});
+    return{title:'RACE OPTIONS',sub:sub+head,items:items};
   }
   if(kind==='scores'){
     var champ=gpWinners[0];
@@ -4282,7 +4589,7 @@ function buildVRMenu(kind){
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
-  return{title:'QUEST GP',sub:'ISLAND GP · PINEWOOD FOREST · SUMMIT DROP'+head,items:[
+  return{title:'QUEST GP',sub:'GP 1 · GP 2 · SIX CIRCUITS'+head,items:[
     {label:'RACE OPTIONS',act:'optionsFromTitle'},
     {label:'SCORE BOARDS',act:'scores'},
     {label:'EXIT VR',act:'exitvr'}]};
@@ -4308,7 +4615,7 @@ function drawVRMenu(){
   g.fillText(menu.title,w/2,112);
   g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
   g.fillText(menu.sub,w/2,150);
-  var rowH=40,startY=176+(7-menu.items.length)*20;
+  var rowH=menu.items.length>7?36:40,startY=176+(7-menu.items.length)*18;
   menu.items.forEach(function(item,i){
     var y=startY+i*rowH;
     if(i===sel){
@@ -4321,14 +4628,14 @@ function drawVRMenu(){
       g.fillText('▶',140,y);
     }
     g.fillStyle=i===sel?'#ffffff':'#cbd5e1';
-    g.font=(i===sel?'800':'600')+' 34px Rajdhani, Arial';
+    g.font=(i===sel?'800':'600')+' '+(menu.items.length>7?31:34)+'px Rajdhani, Arial';
     g.textAlign='left';
     g.fillText(item.label,190,y);
     g.textAlign='center';
   });
   g.fillStyle='#94a3b8';g.font='600 28px Rajdhani, Arial';
   g.fillText(kind==='pause'
-    ?'Thumbstick ↑↓ choose · Trigger select · B/Y resume'
+    ?'Thumbstick ↑↓ choose · Trigger select · Left menu/Y resumes'
     :'Thumbstick ↑↓ choose · Trigger select · B/Y back',w/2,h-26);
   vrTex.needsUpdate=true;
 }
@@ -4351,7 +4658,8 @@ function vrMenuAction(act){
   else if(act==='title'){quitTo('title');}
   else if(act==='start'){startSelectedRace();}
   else if(act==='track'){cycleTrack();drawVRMenu();}
-  else if(act==='racetype'){setRaceType(raceType==='gp'?'single':'gp');drawVRMenu();}
+  else if(act==='racetype'){cycleRaceType();drawVRMenu();}
+  else if(act.indexOf('gpmode')===0){toggleGPMode(+act.slice(6));drawVRMenu();}
   else if(act==='scores'){openScores(state==='finished'?'finish':state);}
   else if(act==='back'){backAction();}
   else if(act==='primary'){finishPrimary();}
@@ -4487,11 +4795,11 @@ function springStep(cur,vel,target,freq,zeta,dt){
 
 /* ---------- racers ---------- */
 var RIVAL_DEFS=[
-  {name:'VIPER',color:0x7c3aed,accent:0xfacc15,skill:1.0,number:3},
-  {name:'BLAZE',color:0xdc2626,accent:0xffffff,skill:0.985,number:11},
-  {name:'ORBIT',color:0x2563eb,accent:0x67e8f9,skill:0.97,number:22},
-  {name:'MANGO',color:0xf59e0b,accent:0x1e293b,skill:0.955,number:5},
-  {name:'MINT', color:0x10b981,accent:0xf8fafc,skill:0.94,number:9}
+  {name:'VIPER',color:0x7c3aed,accent:0xfacc15,skill:1.012,number:3},
+  {name:'BLAZE',color:0xdc2626,accent:0xffffff,skill:0.997,number:11},
+  {name:'ORBIT',color:0x2563eb,accent:0x67e8f9,skill:0.982,number:22},
+  {name:'MANGO',color:0xf59e0b,accent:0x1e293b,skill:0.967,number:5},
+  {name:'MINT', color:0x10b981,accent:0xf8fafc,skill:0.952,number:9}
 ];
 var player={
   mesh:makeCar(0x06b6d4,0xfacc15,true,7),isPlayer:true,name:'YOU',
@@ -4674,7 +4982,7 @@ function initAudio(){
     AU.squealFilt=filt('bandpass',1300,6.5);AU.squealGain=gainNode(0);
     AU.squealPan=makePanner();
     squeal.connect(AU.squealFilt);AU.squealFilt.connect(AU.squealGain);
-    AU.squealGain.connect(AU.squealPan);AU.squealPan.connect(AU.master);
+    AU.squealGain.connect(AU.squealPan);AU.squealPan.connect(AU.master);AU.squealPan.connect(AU.revIn);
     squeal.start();
     /* tyre screech proper: stick-slip vibration of the tread blocks is
        tonal, not just noise — a sawtooth through a narrow bandpass at
@@ -4683,7 +4991,7 @@ function initAudio(){
        loaded outer tyres so a slide screams from the correct side. */
     AU.screechOsc=AC.createOscillator();AU.screechOsc.type='sawtooth';
     AU.screechOsc.frequency.value=980;
-    AU.screechFilt=filt('bandpass',980,7);AU.screechGain=gainNode(0);
+    AU.screechFilt=filt('bandpass',980,3.2);AU.screechGain=gainNode(0);
     AU.screechOsc.connect(AU.screechFilt);AU.screechFilt.connect(AU.screechGain);
     AU.screechGain.connect(AU.squealPan);
     AU.screechOsc2=AC.createOscillator();AU.screechOsc2.type='triangle';
@@ -4962,7 +5270,7 @@ function updateAudio(){
   AU.windFilt.frequency.setTargetAtTime(340+speedFrac*2000,now,0.15);
   var driving=(state==='racing'||state==='demo'||state==='finished')&&!paused;
   var latLoad=clamp(Math.abs(player.aLat)/15,0,1);
-  var scrubLevel=driving?speedFrac*0.036*(0.4+latLoad*0.85)*(inTunnel?1.25:1)
+  var scrubLevel=driving?speedFrac*0.05*(0.4+latLoad*0.95)*(inTunnel?1.25:1)
     +(player.scrapeSide?0.02:0):0;
   AU.scrubGain.gain.setTargetAtTime(scrubLevel,now,0.1);
   AU.scrubFilt.frequency.setTargetAtTime(430+av*7+latLoad*260,now,0.12);
@@ -4972,19 +5280,22 @@ function updateAudio(){
      panned toward the loaded outer tyres (left in a right-hander). */
   var slip=clamp(player.slip,0,1);
   var slipAngle=clamp(Math.abs(player.beta)*1.9,0,1);
-  var screechAmt=driving?clamp((Math.max(slip,slipAngle*0.92)-0.16)/0.84,0,1):0;
-  var screechLevel=Math.pow(screechAmt,1.35)*clamp(av/17,0,1)
-    *(0.045+latLoad*0.055+(player.braking?0.02:0));
+  /* hard cornering alone loads the tyres enough to sing, even before
+     the car is visibly sliding; a drift or lock-up screams over it */
+  var cornerAmt=clamp((latLoad-0.55)/0.45,0,1);
+  var screechAmt=driving?clamp((Math.max(slip,slipAngle*0.92,cornerAmt*0.85)-0.07)/0.93,0,1):0;
+  var screechLevel=Math.pow(screechAmt,1.15)*clamp(av/15,0,1)
+    *(0.15+latLoad*0.15+(player.braking?0.05:0));
   var screechPitch=(player.wheelspin?640:760)+screechAmt*540+latLoad*240+av*2.2
     +Math.sin(now*39)*16*screechAmt; /* stick-slip judder in the pitch */
   AU.screechOsc.frequency.setTargetAtTime(screechPitch,now,0.045);
   AU.screechFilt.frequency.setTargetAtTime(screechPitch,now,0.045);
   AU.screechOsc2.frequency.setTargetAtTime(screechPitch*2.76,now,0.045);
-  AU.screechGain.gain.setTargetAtTime(screechLevel*0.62,now,0.05);
-  AU.screechGain2.gain.setTargetAtTime(screechLevel*0.16,now,0.05);
-  AU.screechLfoDepth.gain.setTargetAtTime(screechLevel*0.2,now,0.08);
+  AU.screechGain.gain.setTargetAtTime(screechLevel*0.95,now,0.04);
+  AU.screechGain2.gain.setTargetAtTime(screechLevel*0.3,now,0.04);
+  AU.screechLfoDepth.gain.setTargetAtTime(screechLevel*0.3,now,0.08);
   AU.screechLfo.frequency.setTargetAtTime(19+screechAmt*11,now,0.1);
-  var squealLevel=driving?Math.pow(slip,1.4)*clamp(av/24,0,1)*0.055:0;
+  var squealLevel=driving?Math.pow(Math.max(slip,cornerAmt*0.8),1.3)*clamp(av/20,0,1)*0.13:0;
   AU.squealGain.gain.setTargetAtTime(squealLevel,now,0.05);
   AU.squealFilt.frequency.setTargetAtTime(screechPitch*1.18,now,0.07);
   AU.squealPan.pan.setTargetAtTime(
@@ -5150,6 +5461,12 @@ function pollVRControllers(){
     var btnA=gp.buttons[4]?gp.buttons[4].pressed:false;
     var btnB=gp.buttons[5]?gp.buttons[5].pressed:false;
     var btnStick=gp.buttons[3]?gp.buttons[3].pressed:false; /* thumbstick click */
+    /* pause lives on the LEFT controller's menu button. Quest headsets
+       usually keep that button for the system menu and never pass it
+       to WebXR, so the left Y button is the working fallback — either
+       one pauses, and the help text says so. */
+    var btnMenu=gp.buttons[6]?gp.buttons[6].pressed:false;
+    var isLeft=src.handedness==='left';
     if(src.handedness==='right')input.vrGas=Math.max(input.vrGas,trigger);
     else if(src.handedness==='left')input.vrBrake=Math.max(input.vrBrake,trigger);
     else input.vrGas=Math.max(input.vrGas,trigger);
@@ -5158,6 +5475,7 @@ function pollVRControllers(){
     var key=src.handedness;
     var prev=vrPrevButtons[key]||{};
     var trigEdge=trigger>0.7&&!prev.t;
+    var pauseEdge=isLeft&&((btnMenu&&!prev.menu)||(btnB&&!prev.b));
     var stickY=(gp.axes.length>3?gp.axes[3]:0)||0;
     if(btnStick&&!prev.stick&&(state==='racing'||state==='countdown'||state==='finished'||paused)){
       cycleCamera();
@@ -5173,9 +5491,9 @@ function pollVRControllers(){
         if(stickY<-0.62&&!(prev.sy<-0.62)){vrMenuMove(-1);pollVRControllers._acted=true;}
         else if(stickY>0.62&&!(prev.sy>0.62)){vrMenuMove(1);pollVRControllers._acted=true;}
         else if(trigEdge){vrMenuSelect();pollVRControllers._acted=true;}
-        else if(btnB&&!prev.b){
-          if(paused)togglePause();
-          else if(state==='options')showScreen('title');
+        else if(paused&&pauseEdge){togglePause();pollVRControllers._acted=true;}
+        else if(btnB&&!prev.b&&!paused){
+          if(state==='options')showScreen('title');
           else if(state==='scores')backAction();
           else if(state==='finished')quitTo('options');
           pollVRControllers._acted=true;
@@ -5190,11 +5508,11 @@ function pollVRControllers(){
         else if(btnA&&!prev.a&&(paused||state==='options'||state==='finished')){
           toggleRaceMode();drawVRMenu();pollVRControllers._acted=true;
         }
-      }else if((state==='racing'||state==='countdown')&&btnB&&!prev.b){
+      }else if((state==='racing'||state==='countdown')&&pauseEdge){
         togglePause();pollVRControllers._acted=true;
       }
     }
-    vrPrevButtons[key]={b:btnB,t:trigger>0.7,stick:btnStick,a:btnA,sq:squeeze,sy:stickY};
+    vrPrevButtons[key]={b:btnB,t:trigger>0.7,stick:btnStick,a:btnA,sq:squeeze,sy:stickY,menu:btnMenu};
   }
   if(steerCount)input.vrSteer=clamp(steerSum/steerCount,-1,1);
 }
@@ -5284,7 +5602,14 @@ function buildWorld(idx){
   buildRoad();
   buildTerrain();
   ocean.visible=curDef.ocean;
-  forestGround.visible=curDef.id==='forest';
+  forestGround.visible=curDef.id==='forest'||curDef.id==='desert';
+  if(curDef.id==='desert'){
+    forestGround.material.map=sandDiscTex;forestGround.material.needsUpdate=true;
+    groundDiscNight.day.setHex(0xd9b878);groundDiscNight.night.setHex(0x3a2f22);
+  }else if(curDef.id==='forest'){
+    forestGround.material.map=forestFloorTex;forestGround.material.needsUpdate=true;
+    groundDiscNight.day.setHex(0x5c6e4e);groundDiscNight.night.setHex(0x1c2a20);
+  }
   buildMountains();
   buildFloodlights();
   if(curDef.buildings)buildBuildings();
@@ -5293,14 +5618,14 @@ function buildWorld(idx){
   buildGantry();
   buildRoadside();
   buildStructures();
-  if(curDef.id!=='island')buildCabins();
+  if(curDef.id!=='island'&&curDef.id!=='desert')buildCabins();
   buildTrackSigns();
   buildWaterfall();
   buildTrees();
   buildSunShafts();
   buildPickups();
   buildMinimap();
-  for(var ti=0;ti<3;ti++){
+  for(var ti=0;ti<TRACKS.length;ti++){
     var btn=document.getElementById('track'+ti);
     if(btn)btn.setAttribute('aria-pressed',ti===idx);
   }
@@ -5335,7 +5660,7 @@ function setTrack(idx,announce){
 }
 function cycleTrack(){
   initAudio();
-  if(state==='options'&&raceType==='gp'){toast('THE GP RUNS ALL THREE TRACKS',2.2);return;}
+  if(state==='options'&&isGP()){toast(gpLabel()+' RUNS '+gpTracks().map(function(t){return TRACKS[t].short;}).join(', '),2.2);return;}
   setTrack(currentTrack+1,true);
 }
 
@@ -5345,6 +5670,10 @@ var panelMode='title';
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function setRaceMode(mode,announce){
   raceMode=(mode==='night')?'night':'day';
+  /* choosing day/night on the options screen while a GP is selected
+     sets all three GP races; individual races flip via their own buttons */
+  if(announce&&isGP()&&state==='options'&&!gp.active)
+    gpModes[raceType]=[raceMode,raceMode,raceMode];
   envTarget=raceMode==='night'?1:0;
   $('modeDay').setAttribute('aria-pressed',raceMode==='day');
   $('modeNight').setAttribute('aria-pressed',raceMode==='night');
@@ -5358,10 +5687,10 @@ function toggleRaceMode(){initAudio();setRaceMode(raceMode==='night'?'day':'nigh
 $('modeDay').addEventListener('click',function(){initAudio();setRaceMode('day',true);});
 $('modeNight').addEventListener('click',function(){initAudio();setRaceMode('night',true);});
 $('btnDayNight').addEventListener('click',toggleRaceMode);
-[0,1,2].forEach(function(ti){
+[0,1,2,3,4,5].forEach(function(ti){
   $('track'+ti).addEventListener('click',function(){
     initAudio();
-    if(raceType==='gp'){toast('THE GP RUNS ALL THREE TRACKS IN ORDER',2.2);return;}
+    if(isGP()){toast(gpLabel()+' RUNS ITS THREE TRACKS IN ORDER',2.2);return;}
     setTrack(ti,true);
   });
 });
@@ -5369,7 +5698,7 @@ $('btnTrack').addEventListener('click',cycleTrack);
 
 /* ---------- race state, screens, GP championship, score boards, demo ----------
    Flow: title -> options (single race: track + time of day, or the 3-race
-   GP over all three circuits) -> countdown -> racing -> result. Score
+   GP 1 or GP 2, three circuits each) -> countdown -> racing -> result. Score
    boards hang off the title, options and result screens. Leave any menu
    screen untouched for 30 seconds and an attract demo takes over: a random
    track at a random time of day, AI at the wheel, until any input. */
@@ -5377,9 +5706,18 @@ var state='title',paused=false,countT=0,lastCount=4,raceTime=0,msgTimer=0,gantry
 var finishPrimaryLabel='RACE AGAIN';
 var lapStartAt=null,bestLap=Infinity,finishPos=0,shake=0,scrapeCool=0,bumpCool=0,elapsed=0;
 var playerFrame=newFrame(),nitroActive=false;
-var raceType='single'; /* 'single' | 'gp' */
+var raceType='single'; /* 'single' | 'gp1' | 'gp2' */
 var GP_POINTS=[25,18,15,12,10,8];
-var gp={active:false,raceIndex:0,time:'day',points:{},wins:{},results:[]};
+/* GP 1 is the original three circuits, GP 2 the newer three. Each GP
+   race has its own day/night choice, set before the championship. */
+var GP_SETS={gp1:[0,1,2],gp2:[3,4,5]};
+var gpModes={gp1:['day','day','day'],gp2:['day','day','day']};
+function isGP(){return raceType==='gp1'||raceType==='gp2';}
+function gpTracks(){return GP_SETS[raceType]||GP_SETS.gp1;}
+function gpLabel(set){return (set||raceType)==='gp2'?'GP 2':'GP 1';}
+function raceTypeLabel(){return raceType==='single'?'SINGLE RACE':gpLabel()+' — 3 RACES';}
+function modeIcon(m){return m==='night'?'☾ NIGHT':'☀ DAY';}
+var gp={active:false,set:'gp1',raceIndex:0,modes:['day','day','day'],points:{},wins:{},results:[]};
 var scoresReturn='title';
 var idleT=0,idleSince=performance.now(),demoT=0,demoCamT=0,demoStuckT=0,lastDemoTrack=-1,camBeforeDemo=0,lastDemoExit=0;
 var DEMO_IDLE_SECS=30,DEMO_MAX_SECS=55;
@@ -5407,7 +5745,19 @@ var lapBoard=[
   {name:'VIPER',time:114.2,track:'mountain',mode:'day'},
   {name:'BLAZE',time:117.0,track:'mountain',mode:'day'},
   {name:'MANGO',time:119.9,track:'mountain',mode:'night'},
-  {name:'ORBIT',time:122.7,track:'mountain',mode:'day'}
+  {name:'ORBIT',time:122.7,track:'mountain',mode:'day'},
+  {name:'VIPER',time:92.4,track:'desert',mode:'day'},
+  {name:'BLAZE',time:94.8,track:'desert',mode:'day'},
+  {name:'MANGO',time:97.5,track:'desert',mode:'night'},
+  {name:'MINT',time:100.2,track:'desert',mode:'day'},
+  {name:'VIPER',time:104.6,track:'highland',mode:'day'},
+  {name:'ORBIT',time:107.3,track:'highland',mode:'day'},
+  {name:'BLAZE',time:110.1,track:'highland',mode:'night'},
+  {name:'MANGO',time:113.0,track:'highland',mode:'day'},
+  {name:'BLAZE',time:93.1,track:'tropical',mode:'day'},
+  {name:'VIPER',time:94.0,track:'tropical',mode:'day'},
+  {name:'ORBIT',time:96.8,track:'tropical',mode:'night'},
+  {name:'MINT',time:99.4,track:'tropical',mode:'day'}
 ];
 function recordLap(name,time,trackId,mode){
   if(!isFinite(time))return false;
@@ -5478,7 +5828,7 @@ function showScreen(name){
   if(name==='options')refreshOptions();
   if(name==='scores')renderScores();
   if(name==='pause')$('pauseKicker').textContent='PAUSED · '+curDef.name+' · '+modeLabel()+
-    (gp.active?' · GP RACE '+(gp.raceIndex+1)+'/3':'');
+    (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
   noteInteraction();
   drawVRForScreen();
 }
@@ -5502,16 +5852,30 @@ function drawVRForScreen(){
 }
 function refreshOptions(){
   $('typeSingle').setAttribute('aria-pressed',raceType==='single');
-  $('typeGP').setAttribute('aria-pressed',raceType==='gp');
-  $('scrOptions').classList.toggle('gp',raceType==='gp');
-  for(var ti=0;ti<3;ti++){
-    $('track'+ti).setAttribute('aria-pressed',raceType==='gp'||ti===currentTrack);
+  $('typeGP1').setAttribute('aria-pressed',raceType==='gp1');
+  $('typeGP2').setAttribute('aria-pressed',raceType==='gp2');
+  $('scrOptions').classList.toggle('gp',isGP());
+  for(var ti=0;ti<TRACKS.length;ti++){
+    $('track'+ti).setAttribute('aria-pressed',
+      isGP()?gpTracks().indexOf(ti)>=0:ti===currentTrack);
   }
-  $('optDesc').textContent=raceType==='gp'
-    ?'Three races, three laps each, one champion. Every finish earns points — consistency beats one lucky win.'
+  if(isGP()){
+    var names=gpTracks().map(function(t,i){
+      return 'Race '+(i+1)+' '+TRACKS[t].name+' ('+gpModes[raceType][i]+')';});
+    $('gpSchedule').innerHTML='<b>'+gpLabel()+'</b> &mdash; '+names.join(', ')+
+      '. Tap a race below to flip it between day and night. Points per race: '+
+      '25 / 18 / 15 / 12 / 10 / 8. The champion joins the score board.';
+    gpTracks().forEach(function(t,i){
+      $('gpMode'+i).innerHTML='RACE '+(i+1)+' — '+TRACKS[t].short+
+        '<small>'+modeIcon(gpModes[raceType][i])+' — tap to change</small>';
+      $('gpMode'+i).setAttribute('aria-pressed',gpModes[raceType][i]==='night');
+    });
+  }
+  $('optDesc').textContent=isGP()
+    ?gpLabel()+': three races, three laps each, one champion. Every finish earns points — consistency beats one lucky win.'
     :curDef.desc;
-  $('btnStart').textContent=raceType==='gp'
-    ?'START 3-RACE GP — '+modeLabel()
+  $('btnStart').textContent=isGP()
+    ?'START '+gpLabel()+' — 3 RACES'
     :'START '+modeLabel()+' RACE — '+curDef.short;
   refreshVRButtons();
 }
@@ -5521,15 +5885,14 @@ function refreshOptions(){
    the button — a tap always attempts a real session, and any failure is
    printed in the .vrStatus line inside the panel, never silently. */
 var vrSupported=null,vrStarting=false,vrFailed=false,vrRefSpaceType='local-floor';
-/* ---------- headset refresh rate: 120Hz if it can be held, else 90 ----------
-   Quest 3 panels run at up to 120Hz, but a session starts at the system
-   default unless the page asks. We ask for the fastest rate the headset
-   offers (capped at 120), then watch the real frame interval: if frames
-   keep missing the refresh deadline, an adaptive ladder first trims the
-   shadow map, then steps 120 -> 90 -> 80 -> 72, so the game always runs
-   at a native refresh it can actually sustain rather than juddering in
-   reprojection. Physics steps at 120Hz (see tick) so motion is sampled
-   fresh on every 90/120Hz frame. */
+/* ---------- headset refresh rate: locked to 72Hz ----------
+   The game asks the headset for 72Hz and stays there: a steady 72 with
+   headroom to spare feels smoother in the headset than chasing 90/120
+   and juddering in reprojection whenever a busy corner arrives. If
+   frames still miss the 72Hz deadline, quality steps down instead
+   (shadow resolution, then shadows off) — the rate never changes.
+   Physics steps at 120Hz (see tick) so motion is sampled fresh on
+   every frame. */
 var vrRateLadder=[],vrRateIdx=0,vrDisplayRate=0,vrQualityStep=0;
 var vrFrameEma=0,vrRateWarmup=0,vrMissT=0;
 function vrRateLabel(){
@@ -5558,17 +5921,18 @@ function setupVRFrameRate(session){
   try{
     var rates=session&&session.supportedFrameRates;
     if(rates&&rates.length){
+      /* pick the offered rate closest to 72Hz (72 exactly on Quest 3)
+         and lock to it — the ladder holds that one rate only */
+      var best=null;
       for(var i=0;i<rates.length;i++){
         var r=rates[i];
-        if(r>=60&&r<=120.5&&vrRateLadder.indexOf(r)<0)vrRateLadder.push(r);
+        if(r>=50&&r<=130&&(best===null||Math.abs(r-72)<Math.abs(best-72)
+           ||(Math.abs(r-72)===Math.abs(best-72)&&r<best)))best=r;
       }
-      vrRateLadder.sort(function(a,b){return b-a;});
+      if(best!==null)vrRateLadder=[best];
     }
   }catch(e){}
   if(vrRateLadder.length){
-    /* prefer 120, then 90: the ladder is descending, so start at the top
-       unless the top is below 90 and a 90 option exists (it cannot be,
-       descending) — simply start at the fastest offered rate */
     applyVRFrameRate(session);
   }else{
     try{vrDisplayRate=(session&&session.frameRate)||0;}catch(e){vrDisplayRate=0;}
@@ -5627,14 +5991,26 @@ function refreshVRButtons(){
   }
   var retry=vrFailed?'TRY ':'';
   $('btnVR').textContent=retry+'ENTER FULL VR — QUEST 3';
-  $('btnVR2').textContent=retry+(raceType==='gp'
-    ?'ENTER FULL VR & START GP':'ENTER FULL VR & START RACE');
+  $('btnVR2').textContent=retry+(isGP()
+    ?'ENTER FULL VR & START '+gpLabel():'ENTER FULL VR & START RACE');
 }
 function setRaceType(type){
-  raceType=(type==='gp')?'gp':'single';
+  raceType=(type==='gp1'||type==='gp2')?type:'single';
   refreshOptions();
   if(state==='options')drawVRForScreen();
-  toast(raceType==='gp'?'3-RACE GP — ALL THREE TRACKS':'SINGLE RACE',1.8);
+  toast(isGP()?gpLabel()+' — '+gpTracks().map(function(t){return TRACKS[t].short;}).join(', ')
+    :'SINGLE RACE — '+curDef.name,1.8);
+}
+function cycleRaceType(){
+  setRaceType(raceType==='single'?'gp1':(raceType==='gp1'?'gp2':'single'));
+}
+function toggleGPMode(i){
+  if(!isGP())return;
+  gpModes[raceType][i]=gpModes[raceType][i]==='night'?'day':'night';
+  refreshOptions();
+  if(state==='options')drawVRForScreen();
+  toast(gpLabel()+' RACE '+(i+1)+' — '+TRACKS[gpTracks()[i]].name+': '+
+    gpModes[raceType][i].toUpperCase(),1.8);
 }
 
 /* ---------- starting races ---------- */
@@ -5643,25 +6019,28 @@ function startCountdown(){
   setState('countdown');paused=false;countT=3.4;lastCount=4;
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
-  if(gp.active)toast('GP RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name,2.6);
-  drawVRPanel((gp.active?'GP '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel(),
-    ['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · B/Y: pause menu']);
+  if(gp.active)toast(gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name,2.6);
+  drawVRPanel((gp.active?gpLabel(gp.set)+' '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel(),
+    ['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · Left menu/Y: pause']);
 }
 function startSelectedRace(){
-  if(raceType==='gp')startGP();
+  if(isGP())startGP();
   else{gp.active=false;startCountdown();}
 }
 function startGP(){
-  gp.active=true;gp.raceIndex=0;gp.time=raceMode;gp.points={};gp.wins={};gp.results=[];
+  gp.active=true;gp.set=raceType;gp.raceIndex=0;
+  gp.modes=gpModes[raceType].slice(); /* per-race day/night, as chosen */
+  gp.points={};gp.wins={};gp.results=[];
   allRacers.forEach(function(r){gp.points[r.name]=0;gp.wins[r.name]=0;});
-  if(currentTrack!==0)buildWorld(0);
-  setRaceMode(gp.time,false);
+  var first=GP_SETS[gp.set][0];
+  if(currentTrack!==first)buildWorld(first);
+  setRaceMode(gp.modes[0],false);
   startCountdown();
 }
 function nextGPRace(){
   gp.raceIndex++;
-  buildWorld(gp.raceIndex);
-  setRaceMode(gp.time,false);
+  buildWorld(GP_SETS[gp.set][gp.raceIndex]);
+  setRaceMode(gp.modes[gp.raceIndex],false);
   startCountdown();
 }
 function finishPrimary(){
@@ -5687,26 +6066,27 @@ function finishRace(){
     $('gpStandings').style.display='block';
     $('gpStandings').innerHTML=standingsHTML();
     if(gp.raceIndex<2){
-      var next=TRACKS[gp.raceIndex+1];
+      var next=TRACKS[GP_SETS[gp.set][gp.raceIndex+1]];
       finTitle=finishPos===1?'You <em>win!</em>':'Finished <em>P'+finishPos+'</em>';
-      finText='GP race '+(gp.raceIndex+1)+' of 3 complete. '+leader.name+
-        ' leads the championship on '+leader.points+' pts. Next: '+next.name+'.';
+      finText=gpLabel(gp.set)+' race '+(gp.raceIndex+1)+' of 3 complete. '+leader.name+
+        ' leads the championship on '+leader.points+' pts. Next: '+next.name+
+        ' ('+gp.modes[gp.raceIndex+1]+').';
       primaryLabel='NEXT RACE — '+next.short;
       vrTitle=finishPos===1?'YOU WIN!':'P'+finishPos+' FINISH';
-      vrLines=['GP: '+leader.name+' leads on '+leader.points+' pts',
-        'Pull a trigger: '+next.name];
+      vrLines=[gpLabel(gp.set)+': '+leader.name+' leads on '+leader.points+' pts',
+        'Next: '+next.name+' — '+gp.modes[gp.raceIndex+1].toUpperCase()];
     }else{
       var champ=table[0];
       recordGPWinner(champ.name,champ.points,champ.wins);
-      finTitle=champ.name==='YOU'?'GP <em>champion!</em>':champ.name+' <em>champion</em>';
+      finTitle=champ.name==='YOU'?gpLabel(gp.set)+' <em>champion!</em>':champ.name+' <em>champion</em>';
       finText=champ.name==='YOU'
-        ?'Champion of the Quest GP with '+champ.points+' points — your name is on the score board. Defend the crown?'
-        :champ.name+' takes the Quest GP with '+champ.points+' points. You finished the GP on '+
+        ?'Champion of '+gpLabel(gp.set)+' with '+champ.points+' points — your name is on the score board. Defend the crown?'
+        :champ.name+' takes '+gpLabel(gp.set)+' with '+champ.points+' points. You finished on '+
           (gp.points.YOU||0)+' pts — run it again and take the crown.';
-      primaryLabel='RACE THE GP AGAIN';
-      vrTitle=champ.name==='YOU'?'GP CHAMPION!':champ.name+' CHAMPION';
+      primaryLabel='RACE '+gpLabel(gp.set)+' AGAIN';
+      vrTitle=champ.name==='YOU'?gpLabel(gp.set)+' CHAMPION!':champ.name+' CHAMPION';
       vrLines=['Final points: '+champ.points+' · You: '+(gp.points.YOU||0),
-        'Pull a trigger to race the GP again'];
+        'Pull a trigger to race '+gpLabel(gp.set)+' again'];
     }
   }else{
     $('gpStandings').style.display='none';
@@ -5724,7 +6104,7 @@ function finishRace(){
       'Pull a trigger to race again'];
   }
   $('finKicker').textContent=curDef.name+' · '+modeLabel()+
-    (gp.active?' · GP RACE '+(gp.raceIndex+1)+'/3':' RACE COMPLETE');
+    (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':' RACE COMPLETE');
   $('finTitle').innerHTML=finTitle;
   $('finText').textContent=finText;
   $('resPos').textContent='P'+finishPos+' / 6';
@@ -5811,7 +6191,11 @@ $('btnFinScores').addEventListener('click',function(){initAudio();openScores('fi
 $('btnScoresBack').addEventListener('click',function(){initAudio();backAction();});
 $('btnOptBack').addEventListener('click',function(){initAudio();showScreen('title');});
 $('typeSingle').addEventListener('click',function(){initAudio();setRaceType('single');});
-$('typeGP').addEventListener('click',function(){initAudio();setRaceType('gp');});
+$('typeGP1').addEventListener('click',function(){initAudio();setRaceType('gp1');});
+$('typeGP2').addEventListener('click',function(){initAudio();setRaceType('gp2');});
+[0,1,2].forEach(function(i){
+  $('gpMode'+i).addEventListener('click',function(){initAudio();toggleGPMode(i);});
+});
 $('btnStart').addEventListener('click',function(){initAudio();startSelectedRace();});
 $('btnFinishPrimary').addEventListener('click',function(){initAudio();finishPrimary();});
 $('btnFinOptions').addEventListener('click',function(){initAudio();quitTo('options');});
@@ -5917,7 +6301,7 @@ function vrErrorText(err){
 function onVRSessionStarted(session){
   vrStarting=false;vrFailed=false;
   try{renderer.xr.setFoveation(1);}catch(e){}
-  setupVRFrameRate(session); /* ask for 120Hz, fall back to 90 if needed */
+  setupVRFrameRate(session); /* lock the headset to 72Hz */
   setVRStatus('');
   refreshVRButtons();
   /* VR starts seated in the cockpit, unless the bonnet cam was chosen */
@@ -6496,7 +6880,7 @@ function stepRace(dt){
     var c=Math.ceil(countT);
     if(c!==lastCount&&c>=1&&c<=3){
       lastCount=c;bigMsg(String(c));setGantry(4-c);beep(440,0.22,'square',0.16);
-      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · B/Y: pause menu'],String(c));
+      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · Left menu/Y: pause'],String(c));
     }
     if(countT<=0){
       setState('racing');raceTime=0;bigMsg('GO!');msgTimer=0.9;
@@ -6541,7 +6925,7 @@ function updateCarVisual(r,dt){
   var frBehind=frameAt(racerPos(r)-1.45,updateCarVisual._b||(updateCarVisual._b=newFrame()));
   var vertCurv=(frAhead.slope-frBehind.slope)/2.9; /* crest < 0, dip > 0 */
   var vertAccel=clamp(-r.speed*r.speed*vertCurv,-14,14); /* unload over crests */
-  var rollTarget=clamp(-aLat*0.0054,-0.108,0.108)
+  var rollTarget=clamp(-aLat*0.0042,-0.085,0.085)
     +(r.isPlayer?clamp(-player.steerInput*speedFrac*0.012,-0.014,0.014):0);
   var pitchTarget=clamp(-aLong*0.0039,-0.052,0.068)
     +clamp(vertAccel*0.0016,-0.02,0.02);
@@ -6560,7 +6944,7 @@ function updateCarVisual(r,dt){
       susp.heave=res[0];susp.heaveVel=res[1];
     }
   }
-  susp.roll=clamp(susp.roll,-0.16,0.16);
+  susp.roll=clamp(susp.roll,-0.13,0.13);
   susp.pitch=clamp(susp.pitch,-0.1,0.12);
   susp.heave=clamp(susp.heave,-0.11,0.13);
   r.mesh.rotation.z=fr.bank+susp.roll;
@@ -6652,6 +7036,8 @@ function updateVisuals(dt){
   var showCockpit=camMode===2;
   cockpit.visible=showCockpit;
   player.mesh.userData.hideInCockpit.forEach(function(m){m.visible=!showCockpit;});
+  /* headlight bars stay out of the cockpit and bonnet views entirely */
+  (player.mesh.userData.noseLights||[]).forEach(function(m){m.visible=camMode<2;});
   /* steerVis positive = turning right; the wheel top swings to the driver's right */
   if(cockpit.userData.wheel)cockpit.userData.wheel.rotation.z=player.steerInput*2.1;
   if(cockpit.userData.shiftLights){
