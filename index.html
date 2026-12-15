@@ -328,7 +328,8 @@
       <b>VR STEER</b><span>Left or right thumbstick</span>
       <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
       <b>VR NITRO</b><span>Squeeze either grip &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
-      <b>VR MENUS</b><span>Trigger selects &middot; squeeze changes track &middot; A/X day/night &middot; B/Y single/GP</span>
+      <b>VR MENUS</b><span>B/Y pauses in a race &middot; thumbstick up/down + trigger chooses &middot; exit to options, main menu or leave VR from the pause menu</span>
+      <b>VR DISPLAY</b><span>Requests 120Hz in the headset, stepping down to 90Hz only if needed to stay smooth</span>
       <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; N day/night &middot; T track</span>
       <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
     </div>
@@ -384,8 +385,9 @@
       Day/night can still be switched with the button above or the N key.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">RESUME RACE</button>
     <div class="btnRow">
+      <button class="bigBtn ghostBtn" id="btnPauseRestart">RESTART RACE</button>
       <button class="bigBtn ghostBtn" id="btnPauseOptions">QUIT &mdash; OPTIONS</button>
-      <button class="bigBtn ghostBtn" id="btnPauseTitle">QUIT &mdash; TITLE</button>
+      <button class="bigBtn ghostBtn" id="btnPauseTitle">QUIT &mdash; MAIN MENU</button>
     </div>
   </div>
 </section>
@@ -426,7 +428,10 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 renderer.xr.enabled=true;
 try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
-try{renderer.xr.setFramebufferScaleFactor(1.0);}catch(e){}
+/* 0.92 of the headset's recommended framebuffer (itself supersampled
+   above panel resolution) plus maximum fixed foveation buys the GPU
+   headroom to hold a native 90/120Hz refresh instead of reprojecting */
+try{renderer.xr.setFramebufferScaleFactor(0.92);}catch(e){}
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
    resolution and no shadow pass, so the game stays playable everywhere */
@@ -450,7 +455,10 @@ camera.position.set(0,1.25,0);
 var hemi=new THREE.HemisphereLight(0xbfd9ff,0x8a5a3a,0.85);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffd9a0,2.6);
 sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+/* 1536px shadow map: with PCF softening the difference from 2048 is
+   barely visible in the headset, and the saved fill rate goes toward
+   holding 120Hz (the adaptive ladder can drop it further if needed) */
+sun.shadow.mapSize.set(1536,1536);
 sun.shadow.camera.left=-64;sun.shadow.camera.right=64;sun.shadow.camera.top=64;sun.shadow.camera.bottom=-64;
 sun.shadow.radius=2;sun.shadow.normalBias=0.03;
 sun.shadow.camera.near=5;sun.shadow.camera.far=320;sun.shadow.bias=-0.0006;
@@ -839,7 +847,7 @@ var TRACKS=[
    [-242,12,-174],[-329,14,-221],[-415,14,-180],[-521,13,-118],[-570,10,-6],
    [-533,7,112],[-477,4,217],[-415,2,285]]},
  {id:'forest',name:'PINEWOOD FOREST',short:'PINEWOOD',banner:'PINEWOOD',tagline:'sunbeams through the pines',
-  desc:'Three laps threading 3.5 km of dense pine forest, where low sun pierces the canopy in shafts of light and far more trees crowd right up to the kerbs. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — watch the shadows, they hide the braking boards.',
+  desc:'Three laps threading 3.5 km of dense pine forest, where giant spruces and broadleafs lean in from both verges and their branches overhang the tarmac, low sun piercing the canopy in shafts of light. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — watch the shadows, they hide the braking boards.',
   roadHalf:10.8,seed:987654,bankK:7.5,bankMax:0.16,ocean:false,buildings:false,ferris:false,shafts:true,
   sunDir:new THREE.Vector3(-0.66,0.52,-0.54).normalize(),sunMul:1.18,hemiMul:0.82,
   sunCol:new THREE.Color(0xffe3ae),hemiGround:new THREE.Color(0x3d5a34),
@@ -1974,19 +1982,86 @@ var SPECIES={
 };
 var FERN_GEO=fernGeo();
 
+/* Long branches reaching from the forest giants out over the tarmac,
+   with foliage clusters along them — the part of the canopy you actually
+   drive under. Two instanced meshes (wood + leaves) for every giant. */
+function buildOverhangBranches(spots){
+  var giants=spots.filter(function(sp){return sp.giant;});
+  if(!giants.length)return;
+  /* branch geometry along +X, drooping slightly, foliage blobs merged in
+     local space so one matrix per giant places the whole limb */
+  var woodParts=[],leafParts=[];
+  var main=new THREE.CylinderGeometry(0.09,0.3,7.6,8,4);
+  main.rotateZ(-Math.PI/2); /* +Y axis -> +X */
+  var mpa=main.attributes.position;
+  for(var vi=0;vi<mpa.count;vi++){
+    var bx=mpa.getX(vi)+3.8; /* 0 at trunk, 7.6 at tip */
+    mpa.setX(vi,bx);
+    mpa.setY(vi,mpa.getY(vi)+Math.sin(bx/7.6*Math.PI)*0.55-bx*bx*0.012);
+  }
+  main.computeVertexNormals();
+  woodParts.push(main);
+  for(var b=0;b<4;b++){ /* side twigs */
+    var twig=new THREE.CylinderGeometry(0.03,0.09,2.6,6);
+    twig.rotateZ(-Math.PI/2+0.5);
+    twig.rotateY((b%2?1:-1)*(0.5+b*0.14));
+    twig.translate(2.6+b*1.35,0.35+b*0.16,0);
+    woodParts.push(twig);
+  }
+  [[3.1,0.75,0,1.55],[4.6,0.95,0.7,1.9],[5.9,0.8,-0.6,2.15],[7.2,0.55,0.2,2.3],
+   [6.5,1.25,0.9,1.6],[4.9,0.45,-1.0,1.45]].forEach(function(cl){
+    var sg=new THREE.IcosahedronGeometry(cl[3],1);
+    sg.scale(1,0.62,1);
+    sg.translate(cl[0],cl[1],cl[2]);
+    leafParts.push(sg);
+  });
+  var woodGeo=mergedGeo(woodParts,woodParts[0]);
+  var leafGeo=mergedGeo(leafParts,leafParts[0]);
+  jitterGeo(leafGeo,0.14,2.3,8.8);
+  paintGeo(leafGeo,canopyPaint(2.6,4.2));
+  var wood=new THREE.InstancedMesh(woodGeo,barkMat,giants.length);
+  var leaves=new THREE.InstancedMesh(leafGeo,leafMat,giants.length);
+  wood.castShadow=true;leaves.castShadow=true;
+  var dummy=new THREE.Object3D(),tcol=new THREE.Color();
+  var xAxis=new THREE.Vector3(1,0,0),dir=new THREE.Vector3();
+  giants.forEach(function(sp,i){
+    /* limb starts part-way up the trunk (higher on spruces, whose lowest
+       tiers are already over the road) and reaches toward the centreline,
+       ending well above car height */
+    var baseH=sp.type==='spruce'?7.5+rnd()*2.5:6.2+rnd()*2.2;
+    var startY=Math.max(sp.y+baseH,(sp.roadY||sp.y)+6.4);
+    dummy.position.set(sp.x,startY,sp.z);
+    dir.set(sp.leanDx,-0.1-rnd()*0.08,sp.leanDz).normalize();
+    dummy.quaternion.setFromUnitVectors(xAxis,dir);
+    dummy.quaternion.multiply(new THREE.Quaternion()
+      .setFromAxisAngle(xAxis,(rnd()-0.5)*0.5)); /* roll the limb a little */
+    var ls=0.85+rnd()*0.5;
+    dummy.scale.set(ls,ls*(0.85+rnd()*0.3),ls);
+    dummy.updateMatrix();
+    wood.setMatrixAt(i,dummy.matrix);
+    leaves.setMatrixAt(i,dummy.matrix);
+    leaves.setColorAt(i,tcol.setHSL(0.29+(rnd()-0.5)*0.05,0.4,0.78+rnd()*0.32));
+  });
+  worldGroup.add(wood);
+  worldGroup.add(leaves);
+}
 function buildTrees(){
   var def=curDef;
   var target=Math.round(def.trees*(SOFTWARE_GL?0.36:1));
   var spots=[],tries=0;
-  function trySpot(x,z,type,scale,yStretch){
+  function trySpot(x,z,type,scale,yStretch,opts){
     var sp=SPECIES[type];
     for(var ei=0;ei<exclusionZones.length;ei++){
       var ez=exclusionZones[ei],edx=x-ez.x,edz=z-ez.z;
       if(edx*edx+edz*edz<ez.r*ez.r)return false;
     }
     var canopyR=sp.canopyR*scale;
-    /* forest canopies may overhang the verge, but never the tarmac */
-    var clearance=def.id==='forest'?ROAD_HALF+0.7+canopyR*0.6:ROAD_HALF+1.6+canopyR;
+    /* Ordinary trees keep their canopy off the tarmac. The forest giants
+       are the deliberate exception: only the trunk must clear the rail
+       (ROAD_HALF+2.0), because their whole point is a canopy that leans
+       out and overhangs the road, high above the cars. */
+    var clearance=(opts&&opts.giant)?ROAD_HALF+2.7
+      :def.id==='forest'?ROAD_HALF+0.7+canopyR*0.6:ROAD_HALF+1.6+canopyR;
     if(!clearOfTrack(x,z,clearance))return false;
     var y=terrainHeight(x,z);
     if(def.id==='mountain'){
@@ -1996,8 +2071,12 @@ function buildTrees(){
       var slope=Math.abs(terrainHeight(x+3,z)-y)+Math.abs(terrainHeight(x,z+3)-y);
       if(slope>3.4)return false;
     }else if(y<0.45)return false;
-    spots.push({x:x,z:z,y:y,s:scale,ys:yStretch||1,r:rnd()*Math.PI*2,type:type});
-    return true;
+    var spot={x:x,z:z,y:y,s:scale,ys:yStretch||1,r:rnd()*Math.PI*2,type:type,
+      giant:!!(opts&&opts.giant),lean:(opts&&opts.lean)||0,
+      leanDx:(opts&&opts.leanDx)||0,leanDz:(opts&&opts.leanDz)||0,
+      roadY:(opts&&opts.roadY)||0};
+    spots.push(spot);
+    return spot;
   }
   function pickType(){
     var k=rnd();
@@ -2020,16 +2099,33 @@ function buildTrees(){
     }
   }
   if(def.id==='forest'){
-    /* an avenue of tall trees crowding both verges, canopy over the road */
-    for(var s=6;s<trackLen&&spots.length<target*0.62;s+=7.5+rnd()*5.5){
+    /* An avenue crowding both verges. Most are tall trees set a little
+       back, but over half are giants planted just behind the rail and
+       leaning in over the light gap above the road — 22-28m spruces and
+       broadleafs whose canopies (plus a long overhanging branch, built
+       below) reach several metres out over the tarmac, so you race
+       through a green tunnel with sunbeams breaking between crowns. */
+    for(var s=6;s<trackLen&&spots.length<target*0.66;s+=8+rnd()*6){
       var fr=frameAt(s,newFrame());
       [-1,1].forEach(function(side){
-        if(rnd()<0.08)return; /* gaps where the sun breaks through */
-        var off=ROAD_HALF+4.4+rnd()*5.5;
-        var x=fr.pos.x+fr.right.x*side*off+(rnd()-0.5)*4;
-        var z=fr.pos.z+fr.right.z*side*off+(rnd()-0.5)*4;
-        var type=rnd()<0.58?'spruce':(rnd()<0.6?'round':'birch');
-        trySpot(x,z,type,1.15+rnd()*0.75,1.25+rnd()*0.55);
+        if(rnd()<0.07)return; /* gaps where the sun breaks through */
+        if(rnd()<0.56){
+          var goff=ROAD_HALF+3.4+rnd()*3.4;
+          var gx=fr.pos.x+fr.right.x*side*goff+(rnd()-0.5)*3;
+          var gz=fr.pos.z+fr.right.z*side*goff+(rnd()-0.5)*3;
+          var gtype=rnd()<0.52?'spruce':(rnd()<0.62?'round':'pine');
+          /* lean toward the road centre: direction is -side * right */
+          trySpot(gx,gz,gtype,1.85+rnd()*0.65,1.08+rnd()*0.3,{
+            giant:true,lean:0.07+rnd()*0.1,
+            leanDx:-side*fr.right.x,leanDz:-side*fr.right.z,
+            roadY:roadY(fr,side*goff)});
+        }else{
+          var off=ROAD_HALF+4.4+rnd()*5.5;
+          var x=fr.pos.x+fr.right.x*side*off+(rnd()-0.5)*4;
+          var z=fr.pos.z+fr.right.z*side*off+(rnd()-0.5)*4;
+          var type=rnd()<0.58?'spruce':(rnd()<0.6?'round':'birch');
+          trySpot(x,z,type,1.15+rnd()*0.75,1.25+rnd()*0.55);
+        }
       });
     }
   }
@@ -2067,7 +2163,17 @@ function buildTrees(){
     }
     list.forEach(function(sp,i){
       dummy.position.set(sp.x,sp.y-0.22,sp.z);
-      dummy.rotation.set(0,sp.r,0);
+      if(sp.lean){
+        /* tilt the whole tree toward the road around the horizontal axis
+           perpendicular to the lean direction, then apply its yaw */
+        dummy.quaternion.setFromAxisAngle(
+          new THREE.Vector3(sp.leanDz,0,-sp.leanDx).normalize(),sp.lean);
+        dummy.quaternion.multiply(
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),sp.r));
+      }else{
+        dummy.quaternion.identity();
+        dummy.rotation.set(0,sp.r,0);
+      }
       dummy.scale.set(sp.s,sp.s*sp.ys,sp.s);
       dummy.updateMatrix();
       trunks.setMatrixAt(i,dummy.matrix);
@@ -2084,6 +2190,7 @@ function buildTrees(){
     worldGroup.add(trunks);
     if(canopy)worldGroup.add(canopy);
   });
+  if(def.id==='forest')buildOverhangBranches(spots);
   if(def.id==='forest')buildUndergrowth();
   if(def.id==='mountain')buildSnowPatches();
 }
@@ -3808,6 +3915,7 @@ function makeCar(color,accent,isPlayer,number){
   var wheels=[];
   [[-0.92,1.42,true],[0.92,1.42,true],[-0.94,-1.45,false],[0.94,-1.45,false]].forEach(function(w){
     var wheel=makeWheel();wheel.position.set(w[0],0.37,w[1]);wheel.userData.front=w[2];
+    wheel.userData.baseX=w[0];wheel.userData.baseY=0.37;wheel.userData.baseZ=w[1];
     car.add(wheel);wheels.push(wheel);
   });
   /* nitro flames */
@@ -3915,8 +4023,148 @@ function buildCockpit(car,paint,accentMat){
   lever.position.set(0.24,0.74,-0.18);lever.rotation.z=-0.18;ck.add(lever);
   var knob=new THREE.Mesh(new THREE.SphereGeometry(0.055,18,14),carbonMat);
   knob.position.set(0.26,0.86,-0.18);ck.add(knob);
-  /* no seatback/bolsters: you are sitting in the seat, and in VR they
-     blocked the view whenever the headset sat a little further back */
+  /* ---------- updated interior detail ----------
+     Sculpted dash with an instrument binnacle and shift lights, ambient
+     light strips that glow at night, carbon trim, a proper centre stack
+     and console, trimmed door cards, sun visors, a roll cage, and the
+     seat itself — bolsters beside you, seatback and harness behind the
+     eye point so they never block the forward view but are there when
+     you look around the cabin in VR. */
+  var trimTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#1d2129';g.fillRect(0,0,w,h);
+    for(var k=0;k<5200;k++){
+      g.fillStyle='rgba(255,255,255,'+(Math.random()*0.06)+')';
+      g.fillRect(Math.random()*w,Math.random()*h,2,1.4);
+    }
+    g.strokeStyle='rgba(250,204,21,.55)';g.lineWidth=2;g.setLineDash([8,6]);
+    g.beginPath();g.moveTo(0,26);g.lineTo(w,26);g.stroke();
+    g.beginPath();g.moveTo(0,h-26);g.lineTo(w,h-26);g.stroke();
+    g.setLineDash([]);
+  },3,1);
+  var leatherMat=new THREE.MeshStandardMaterial({map:trimTex,bumpMap:trimTex,
+    bumpScale:0.3,roughness:0.92});
+  var ambientMat=new THREE.MeshStandardMaterial({color:0x164e63,
+    emissive:0x22d3ee,emissiveIntensity:0.5,roughness:0.4});
+  nightGlowMats.push({mat:ambientMat,day:0.5,night:2.1});
+  var cageMat=new THREE.MeshStandardMaterial({color:0x2b3038,roughness:0.45,metalness:0.7});
+  function box(mat,w2,h2,d2,x,y,z,rx,ry,rz){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w2,h2,d2),mat);
+    m.position.set(x,y,z);
+    if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;
+    ck.add(m);return m;
+  }
+  function tube(mat,x1,y1,z1,x2,y2,z2,r){
+    var a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
+    var len=a.distanceTo(b);
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),mat);
+    m.position.copy(a).lerp(b,0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+      b.sub(a).normalize());
+    ck.add(m);return m;
+  }
+  /* dash top in stitched leather, binnacle hood over the cluster */
+  box(leatherMat,1.68,0.07,0.68,0,0.885,0.71,0.1);
+  box(leatherMat,0.78,0.07,0.4,0,0.96,0.56,0.16);
+  [-1,1].forEach(function(s){
+    box(leatherMat,0.06,0.2,0.38,s*0.4,0.86,0.56,0.16);
+    /* carbon dash trim panels either side of the screen */
+    box(carbonMat,0.48,0.17,0.03,s*0.58,0.63,0.5,-0.28);
+    /* ambient strip + tweeter at the pillar base */
+    var tw=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,10),blackMat);
+    tw.position.set(s*0.8,0.9,0.54);ck.add(tw);
+  });
+  box(ambientMat,1.52,0.022,0.02,0,0.868,0.4);
+  /* shift lights across the binnacle: green, amber, red, flash at limiter */
+  var shiftLights=[];
+  [0x22c55e,0x22c55e,0x22c55e,0xf59e0b,0xf59e0b,0xef4444,0xef4444]
+    .forEach(function(col,i){
+      var lm=new THREE.MeshStandardMaterial({color:0x111318,emissive:col,
+        emissiveIntensity:0.12,roughness:0.4});
+      var lamp=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.028,0.02),lm);
+      /* on the front lip of the binnacle hood, clear of its shadow line
+         from the driver's eye point */
+      lamp.position.set(-0.24+i*0.08,0.95,0.345);
+      lamp.rotation.x=-0.28;ck.add(lamp);
+      shiftLights.push(lm);
+    });
+  ck.userData.shiftLights=shiftLights;
+  /* centre stack: buttons and a rotary controller under the screen */
+  box(dashMat,0.46,0.36,0.09,0,0.4,0.52,-0.18);
+  for(var bi=0;bi<4;bi++){
+    box(new THREE.MeshStandardMaterial({color:0x1f2937,
+      emissive:bi===1?0x22d3ee:0x334155,emissiveIntensity:bi===1?1.2:0.5,
+      roughness:0.5}),0.07,0.045,0.025,-0.15+bi*0.1,0.5,0.475,-0.18);
+  }
+  var dial=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.04,20),carbonMat);
+  dial.rotation.x=Math.PI/2-0.18;dial.position.set(0,0.36,0.47);ck.add(dial);
+  /* console: carbon top, cupholder, drive dial, handbrake */
+  box(carbonMat,0.42,0.04,1.06,0,0.685,-0.05);
+  var cup=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.018,8,24),blackMat);
+  cup.rotation.x=Math.PI/2;cup.position.set(0,0.71,-0.46);ck.add(cup);
+  var modeDial=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.065,0.045,20),accentMat);
+  modeDial.position.set(-0.11,0.72,0.08);ck.add(modeDial);
+  box(blackMat,0.05,0.05,0.34,-0.25,0.76,-0.28,-0.32);
+  /* steering column and stalks */
+  tube(blackMat,0,0.7,0.3,0,0.64,0.62,0.045);
+  [-1,1].forEach(function(s){
+    tube(blackMat,s*0.1,0.68,0.34,s*0.3,0.72,0.3,0.016);
+    var tip=new THREE.Mesh(new THREE.SphereGeometry(0.028,10,8),blackMat);
+    tip.position.set(s*0.31,0.72,0.3);ck.add(tip);
+  });
+  /* door cards: armrest, handle, speaker, ambient strip */
+  [-1,1].forEach(function(s){
+    box(leatherMat,0.13,0.09,0.9,s*0.83,0.74,-0.02);
+    box(carbonMat,0.04,0.05,0.3,s*0.845,0.66,0.28);
+    box(ambientMat,0.02,0.02,1.35,s*0.845,0.815,-0.08);
+    var spk=new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.115,0.035,24),blackMat);
+    spk.rotation.z=Math.PI/2;spk.position.set(s*0.845,0.4,0.38);ck.add(spk);
+    var spkRing=new THREE.Mesh(new THREE.TorusGeometry(0.115,0.014,8,28),accentMat);
+    spkRing.rotation.y=Math.PI/2;spkRing.position.set(s*0.83,0.4,0.38);ck.add(spkRing);
+    box(blackMat,0.05,0.03,0.16,s*0.83,0.79,0.3); /* window switches */
+  });
+  /* sun visors, overhead console, rear-view mirror glass */
+  [-1,1].forEach(function(s){
+    box(leatherMat,0.52,0.025,0.24,s*0.44,1.46,0.16,0.55);
+  });
+  box(dashMat,0.36,0.055,0.26,0,1.53,-0.08);
+  [-0.09,0.09].forEach(function(x){
+    box(new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,
+      emissiveIntensity:0.7,roughness:0.4}),0.09,0.02,0.07,x,1.5,-0.08);
+  });
+  var rvGlass=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.08),
+    new THREE.MeshStandardMaterial({color:0xa8c8dc,roughness:0.05,metalness:0.9}));
+  rvGlass.position.set(0,1.44,0.262);rvGlass.rotation.y=Math.PI;ck.add(rvGlass);
+  /* roll cage: A-bars, roof bar, main hoop behind the seat */
+  [-1,1].forEach(function(s){
+    tube(cageMat,s*0.8,0.72,0.78,s*0.76,1.46,-0.12,0.032);
+    tube(cageMat,s*0.78,0.35,-1.28,s*0.78,1.44,-1.28,0.034);
+  });
+  tube(cageMat,-0.76,1.46,-0.12,0.76,1.46,-0.12,0.032);
+  tube(cageMat,-0.78,1.44,-1.28,0.78,1.44,-1.28,0.034);
+  tube(cageMat,-0.78,1.44,-1.28,0.78,0.5,-1.28,0.026); /* diagonal */
+  /* the seat: cushion and bolsters beside you, back and headrest behind */
+  box(seatMat,0.64,0.15,0.64,0,0.35,-0.55);
+  [-1,1].forEach(function(s){
+    box(seatMat,0.17,0.36,0.68,s*0.37,0.5,-0.55,0,0,s*-0.28);
+    box(seatMat,0.15,0.62,0.15,s*0.34,0.86,-1.0,-0.18,0,s*-0.22);
+  });
+  box(seatMat,0.66,0.88,0.16,0,0.84,-1.04,-0.18);
+  box(seatMat,0.36,0.24,0.15,0,1.34,-1.13,-0.18);
+  [-0.16,0.16].forEach(function(x){ /* harness straps over the seatback */
+    box(accentMat,0.09,0.72,0.025,x,0.9,-0.945,-0.18);
+  });
+  box(carbonMat,0.16,0.12,0.04,0,0.52,-0.86,-0.18); /* harness buckle */
+  /* rear bulkhead with mesh grille, floor mat, dead pedal, extinguisher */
+  box(dashMat,1.72,0.95,0.08,0,0.78,-1.48);
+  box(carbonMat,0.95,0.42,0.04,0,0.95,-1.43);
+  box(ambientMat,1.2,0.02,0.02,0,1.22,-1.43);
+  box(new THREE.MeshStandardMaterial({color:0x14171d,roughness:1}),
+    0.74,0.025,0.95,0,0.17,0.42);
+  box(carbonMat,0.16,0.3,0.04,-0.4,0.34,0.66,-0.55);
+  var ext=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.3,14),
+    new THREE.MeshStandardMaterial({color:0xc81e1e,roughness:0.4,metalness:0.4}));
+  ext.rotation.z=Math.PI/2;ext.rotation.y=0.4;
+  ext.position.set(0.58,0.3,-0.32);ck.add(ext);
   return ck;
 }
 function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
@@ -3974,6 +4222,149 @@ function drawVRPanel(title,lines,big){
   g.fillStyle='#e2e8f0';g.font='600 40px Rajdhani, Arial';
   lines.forEach(function(line,i){g.fillText(line,w/2,(big?400:250)+i*52);});
   vrTex.needsUpdate=true;
+}
+
+/* ---------- in-headset menu ----------
+   Every VR screen is a proper selectable menu: thumbstick up/down moves
+   the highlight, trigger chooses, B/Y goes back (or resumes). The pause
+   menu is the in-race exit route — resume, restart, quit to race
+   options, return to the main menu, or leave VR entirely — and the
+   finish/options/title screens offer the same exits. The old shortcut
+   buttons (squeeze = track/scores, A/X = day/night) still work. */
+var vrMenuKind='title',vrMenuItems=[],vrMenuSel={};
+var vrFinishTitle='',vrFinishSub='';
+function vrMenuCurrent(){
+  if(paused)return'pause';
+  if(state==='finished')return'finish';
+  if(state==='options')return'options';
+  if(state==='scores')return'scores';
+  return'title';
+}
+function buildVRMenu(kind){
+  var rate=vrRateLabel();
+  var head=(rate?' · '+rate:'');
+  if(kind==='pause'){
+    return{title:'PAUSED',sub:curDef.name+' · '+modeLabel()+
+      (gp.active?' · GP RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
+      {label:'RESUME RACE',act:'resume'},
+      {label:'RESTART RACE',act:'restart'},
+      {label:'CAMERA: '+['CHASE','FAR','COCKPIT','BONNET'][camMode],act:'camera'},
+      {label:'TIME OF DAY: '+modeLabel(),act:'mode'},
+      {label:'EXIT RACE — RACE OPTIONS',act:'options'},
+      {label:'RETURN TO MAIN MENU',act:'title'},
+      {label:'EXIT VR',act:'exitvr'}]};
+  }
+  if(kind==='finish'){
+    return{title:vrFinishTitle||'FINISH',sub:(vrFinishSub||'')+head,items:[
+      {label:finishPrimaryLabel||'RACE AGAIN',act:'primary'},
+      {label:'RACE OPTIONS',act:'options'},
+      {label:'RETURN TO MAIN MENU',act:'title'},
+      {label:'SCORE BOARDS',act:'scores'},
+      {label:'EXIT VR',act:'exitvr'}]};
+  }
+  if(kind==='options'){
+    return{title:'RACE OPTIONS',sub:(raceType==='gp'
+      ?'3-RACE GP · ISLAND · PINEWOOD · SUMMIT'
+      :curDef.name)+' · '+modeLabel()+head,items:[
+      {label:raceType==='gp'?'START 3-RACE GP':'START RACE — '+curDef.short,act:'start'},
+      {label:'TRACK: '+curDef.name,act:'track'},
+      {label:'TIME OF DAY: '+modeLabel(),act:'mode'},
+      {label:'RACE TYPE: '+(raceType==='gp'?'3-RACE GP':'SINGLE RACE'),act:'racetype'},
+      {label:'SCORE BOARDS',act:'scores'},
+      {label:'RETURN TO MAIN MENU',act:'title'},
+      {label:'EXIT VR',act:'exitvr'}]};
+  }
+  if(kind==='scores'){
+    var champ=gpWinners[0];
+    return{title:'SCORE BOARDS',
+      sub:'GP champion: '+champ.name+' — '+champ.points+' pts'+head,items:[
+      {label:'BACK',act:'back'},
+      {label:'RETURN TO MAIN MENU',act:'title'},
+      {label:'EXIT VR',act:'exitvr'}]};
+  }
+  return{title:'QUEST GP',sub:'ISLAND GP · PINEWOOD FOREST · SUMMIT DROP'+head,items:[
+    {label:'RACE OPTIONS',act:'optionsFromTitle'},
+    {label:'SCORE BOARDS',act:'scores'},
+    {label:'EXIT VR',act:'exitvr'}]};
+}
+function drawVRMenu(){
+  var kind=vrMenuCurrent();
+  vrMenuKind=kind;
+  var menu=buildVRMenu(kind);
+  vrMenuItems=menu.items;
+  var sel=clamp(vrMenuSel[kind]||0,0,menu.items.length-1);
+  vrMenuSel[kind]=sel;
+  var g=vrCanvas.getContext('2d'),w=1024,h=512;
+  g.clearRect(0,0,w,h);
+  g.fillStyle='rgba(6,10,28,.9)';
+  g.beginPath();
+  if(g.roundRect)g.roundRect(8,8,w-16,h-16,36);else g.rect(8,8,w-16,h-16);
+  g.fill();
+  g.strokeStyle='#22d3ee';g.lineWidth=6;g.stroke();
+  g.textAlign='center';
+  g.fillStyle='#facc15';g.font='700 30px Rajdhani, Arial';
+  g.fillText('QUEST GP — FULL VR',w/2,50);
+  g.fillStyle='#ffffff';g.font='900 italic 58px Orbitron, Arial';
+  g.fillText(menu.title,w/2,112);
+  g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
+  g.fillText(menu.sub,w/2,150);
+  var rowH=40,startY=176+(7-menu.items.length)*20;
+  menu.items.forEach(function(item,i){
+    var y=startY+i*rowH;
+    if(i===sel){
+      g.fillStyle='rgba(34,211,238,.32)';
+      g.beginPath();
+      if(g.roundRect)g.roundRect(112,y-30,w-224,38,10);else g.rect(112,y-30,w-224,38);
+      g.fill();
+      g.strokeStyle='#facc15';g.lineWidth=3;g.stroke();
+      g.fillStyle='#facc15';g.font='900 34px Rajdhani, Arial';g.textAlign='left';
+      g.fillText('▶',140,y);
+    }
+    g.fillStyle=i===sel?'#ffffff':'#cbd5e1';
+    g.font=(i===sel?'800':'600')+' 34px Rajdhani, Arial';
+    g.textAlign='left';
+    g.fillText(item.label,190,y);
+    g.textAlign='center';
+  });
+  g.fillStyle='#94a3b8';g.font='600 28px Rajdhani, Arial';
+  g.fillText(kind==='pause'
+    ?'Thumbstick ↑↓ choose · Trigger select · B/Y resume'
+    :'Thumbstick ↑↓ choose · Trigger select · B/Y back',w/2,h-26);
+  vrTex.needsUpdate=true;
+}
+function vrMenuMove(dir){
+  var kind=vrMenuCurrent();
+  var count=buildVRMenu(kind).items.length;
+  vrMenuSel[kind]=((vrMenuSel[kind]||0)+dir+count)%count;
+  beep(660,0.055,'sine',0.07);
+  drawVRMenu();
+}
+function vrMenuAction(act){
+  noteInteraction();
+  beep(880,0.08,'sine',0.09);
+  if(act==='resume'){if(paused)togglePause();}
+  else if(act==='restart'){startCountdown();}
+  else if(act==='camera'){cycleCamera(true);drawVRMenu();}
+  else if(act==='mode'){toggleRaceMode();drawVRMenu();}
+  else if(act==='options'){quitTo('options');}
+  else if(act==='optionsFromTitle'){showScreen('options');}
+  else if(act==='title'){quitTo('title');}
+  else if(act==='start'){startSelectedRace();}
+  else if(act==='track'){cycleTrack();drawVRMenu();}
+  else if(act==='racetype'){setRaceType(raceType==='gp'?'single':'gp');drawVRMenu();}
+  else if(act==='scores'){openScores(state==='finished'?'finish':state);}
+  else if(act==='back'){backAction();}
+  else if(act==='primary'){finishPrimary();}
+  else if(act==='exitvr'){
+    var session=renderer.xr.getSession();
+    if(session){try{var p=session.end();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  }
+}
+function vrMenuSelect(){
+  var kind=vrMenuCurrent();
+  var items=buildVRMenu(kind).items;
+  var sel=clamp(vrMenuSel[kind]||0,0,items.length-1);
+  vrMenuAction(items[sel].act);
 }
 
 /* comfort vignette attached to the camera for VR */
@@ -4067,6 +4458,33 @@ function updateParticles(dt){
   pGeo.attributes.color.needsUpdate=true;
 }
 
+/* ---------- suspension state ----------
+   Each car body rides on springs: roll, pitch and heave are integrated
+   spring-damper systems driven by the physics loads (lateral/longitudinal
+   acceleration, aero compression, crests and dips), so the body leans
+   into corners with a settle and a hint of overshoot instead of snapping
+   to an angle, dives under braking, squats under power, and floats over
+   crests. Each wheel has its own faster travel spring for kerb strikes
+   and load transfer. */
+function newSusp(){
+  return{roll:0,rollVel:0,pitch:0,pitchVel:0,heave:0,heaveVel:0,
+    wheel:[0,0,0,0],wheelVel:[0,0,0,0]};
+}
+function resetSusp(r){
+  if(!r.susp)r.susp=newSusp();
+  var s=r.susp;
+  s.roll=s.rollVel=s.pitch=s.pitchVel=s.heave=s.heaveVel=0;
+  for(var i=0;i<4;i++){s.wheel[i]=0;s.wheelVel[i]=0;}
+}
+/* one spring-damper axis: freq in Hz, zeta = damping ratio */
+function springStep(cur,vel,target,freq,zeta,dt){
+  var w=Math.PI*2*freq;
+  var acc=w*w*(target-cur)-2*zeta*w*vel;
+  vel+=acc*dt;
+  cur+=vel*dt;
+  return[cur,vel];
+}
+
 /* ---------- racers ---------- */
 var RIVAL_DEFS=[
   {name:'VIPER',color:0x7c3aed,accent:0xfacc15,skill:1.0,number:3},
@@ -4079,14 +4497,15 @@ var player={
   mesh:makeCar(0x06b6d4,0xfacc15,true,7),isPlayer:true,name:'YOU',
   dist:-16,lat:0,latVel:0,speed:0,steerVis:0,nitro:0.45,boost:0,lap:1,finished:false,
   beta:0,psi:0,delta:0,gear:0,shiftT:0,aLong:0,aLat:0,driftAmt:0,slip:0,
-  steerInput:0,rpmN:0.18,wheelspin:false,braking:false,onKerb:false
+  steerInput:0,rpmN:0.18,wheelspin:false,braking:false,onKerb:false,
+  susp:newSusp(),bumpCool:0,scrapeSide:0
 };
 scene.add(player.mesh);
 var rivals=RIVAL_DEFS.map(function(d,i){
   var r={mesh:makeCar(d.color,d.accent,false,d.number),name:d.name,skill:d.skill,
     dist:[-5,-10,-15,-22,-27][i],lat:[-5.4,5.4,-5.4,5.4,-5.4][i],
     latTarget:0,speed:0,steerVis:0,phase:i*2.1,laneTimer:2+i,finished:false,
-    aLong:0,aLat:0,latVel:0,beta:0,psi:0};
+    aLong:0,aLat:0,latVel:0,beta:0,psi:0,susp:newSusp(),bumpCool:0};
   r.latTarget=r.lat;scene.add(r.mesh);return r;
 });
 var allRacers=[player].concat(rivals);
@@ -4100,9 +4519,11 @@ function resetGrid(){
   player.dist=-16;player.lat=0;player.latVel=0;player.speed=0;player.nitro=0.45;player.boost=0;player.finished=false;player.lap=1;
   player.beta=0;player.psi=0;player.delta=0;player.gear=0;player.shiftT=0;
   player.aLong=0;player.aLat=0;player.driftAmt=0;player.slip=0;player.steerInput=0;
+  player.bumpCool=0;player.scrapeSide=0;resetSusp(player);
   rivals.forEach(function(r,i){
     r.dist=[-5,-10,-15,-22,-27][i];r.lat=[-5.4,5.4,-5.4,5.4,-5.4][i];r.latTarget=r.lat;
     r.speed=0;r.finished=false;r.laneTimer=2+i*1.7;r.aLong=0;r.aLat=0;r.latVel=0;r.beta=0;r.psi=0;
+    r.bumpCool=0;resetSusp(r);
     r.bestLap=Infinity;r.lapStart=null;r.prevDist=r.dist;
   });
   pickups.forEach(function(p){p.active=true;p.grp.visible=true;});
@@ -4201,6 +4622,12 @@ function initAudio(){
     AU.exhOsc=AC.createOscillator();AU.exhOsc.setPeriodicWave(exhWave);
     AU.exhFilt=filt('lowpass',800,0.9);AU.exhGain=gainNode(0);
     AU.exhOsc.connect(AU.exhFilt);AU.exhFilt.connect(AU.exhGain);AU.exhGain.connect(AU.engineBus);
+    /* exhaust formant: the resonant bark of the pipe under load, a
+       bandpass peak that climbs with revs and throttle on top of the
+       fundamental stack */
+    AU.formFilt=filt('bandpass',700,2.4);AU.formGain=gainNode(0);
+    AU.exhOsc.connect(AU.formFilt);AU.formFilt.connect(AU.formGain);
+    AU.formGain.connect(AU.engineBus);
     AU.intOsc=AC.createOscillator();AU.intOsc.setPeriodicWave(intWave);
     AU.intFilt=filt('bandpass',900,1.05);AU.intGain=gainNode(0);
     AU.intOsc.connect(AU.intFilt);AU.intFilt.connect(AU.intGain);AU.intGain.connect(AU.engineBus);
@@ -4245,8 +4672,30 @@ function initAudio(){
     scrub.start();
     var squeal=noiseSrc(white,1.7);
     AU.squealFilt=filt('bandpass',1300,6.5);AU.squealGain=gainNode(0);
-    squeal.connect(AU.squealFilt);AU.squealFilt.connect(AU.squealGain);AU.squealGain.connect(AU.master);
+    AU.squealPan=makePanner();
+    squeal.connect(AU.squealFilt);AU.squealFilt.connect(AU.squealGain);
+    AU.squealGain.connect(AU.squealPan);AU.squealPan.connect(AU.master);
     squeal.start();
+    /* tyre screech proper: stick-slip vibration of the tread blocks is
+       tonal, not just noise — a sawtooth through a narrow bandpass at
+       the screech fundamental plus its inharmonic partial, amplitude-
+       modulated at ~24Hz the way a sliding tyre judders. Panned to the
+       loaded outer tyres so a slide screams from the correct side. */
+    AU.screechOsc=AC.createOscillator();AU.screechOsc.type='sawtooth';
+    AU.screechOsc.frequency.value=980;
+    AU.screechFilt=filt('bandpass',980,7);AU.screechGain=gainNode(0);
+    AU.screechOsc.connect(AU.screechFilt);AU.screechFilt.connect(AU.screechGain);
+    AU.screechGain.connect(AU.squealPan);
+    AU.screechOsc2=AC.createOscillator();AU.screechOsc2.type='triangle';
+    AU.screechOsc2.frequency.value=2700;
+    AU.screechGain2=gainNode(0);
+    AU.screechOsc2.connect(AU.screechGain2);AU.screechGain2.connect(AU.squealPan);
+    AU.screechLfo=AC.createOscillator();AU.screechLfo.type='sine';
+    AU.screechLfo.frequency.value=23;
+    AU.screechLfoDepth=gainNode(0);
+    AU.screechLfo.connect(AU.screechLfoDepth);
+    AU.screechLfoDepth.connect(AU.screechGain.gain);
+    AU.screechOsc.start();AU.screechOsc2.start();AU.screechLfo.start();
     var kerb=noiseSrc(pink,0.8);
     AU.kerbFilt=filt('bandpass',200,0.9);AU.kerbGain=gainNode(0);
     AU.kerbOsc=AC.createOscillator();AU.kerbOsc.type='square';AU.kerbOsc.frequency.value=24;
@@ -4315,9 +4764,17 @@ function clunkSound(vol){
 function bovSound(boost){
   burst(0.3,'bandpass',5400,2100,5,0.055*boost+0.015);
 }
-function scrapeSound(){
-  burst(0.42,'bandpass',1900,820,1.6,0.11);
-  burst(0.3,'highpass',3200,1800,0.8,0.035);
+function scrapeSound(vol,pan){
+  var v=vol===undefined?1:vol;
+  burst(0.42,'bandpass',1900,820,1.6,0.11*v,pan);
+  burst(0.3,'highpass',3200,1800,0.8,0.035*v,pan);
+  burst(0.18,'bandpass',640,300,2.2,0.05*v,pan); /* bodywork groan */
+}
+function whooshSound(relSpeed,pan){
+  /* a rival flashing past: air displaced, panned to their side */
+  var v=clamp(Math.abs(relSpeed)/38,0.15,1);
+  burst(0.5,'bandpass',900,2400,0.9,0.085*v,pan);
+  burst(0.38,'lowpass',1400,500,0.7,0.05*v,pan);
 }
 function boostSound(){
   burst(0.55,'bandpass',650,2600,2.2,0.09);
@@ -4481,6 +4938,9 @@ function updateAudio(){
   AU.pulseOsc.frequency.setTargetAtTime(fund,now,0.02);
   AU.exhGain.gain.setTargetAtTime((0.105+load*0.21+rpmN*0.1)*mix.exh,now,0.05);
   AU.exhFilt.frequency.setTargetAtTime((360+load*2500+rpmN*2300)*mix.bright,now,0.06);
+  /* formant bark: only really speaks under load at revs */
+  AU.formFilt.frequency.setTargetAtTime(420+rpmN*1050+load*520,now,0.06);
+  AU.formGain.gain.setTargetAtTime(load*load*clamp(rpmN*1.4,0,1)*0.055*mix.exh,now,0.06);
   AU.intGain.gain.setTargetAtTime((0.012+load*0.105*clamp(rpmN*1.5,0.15,1))*mix.intk,now,0.05);
   AU.intFilt.frequency.setTargetAtTime(480+rpmN*2000,now,0.06);
   AU.subGain.gain.setTargetAtTime(0.13*clamp(1.18-rpmN,0.12,1)*(0.45+load*0.75)*mix.exh,now,0.06);
@@ -4501,13 +4961,34 @@ function updateAudio(){
   AU.buffetDepth.gain.setTargetAtTime(windLevel*0.22,now,0.2);
   AU.windFilt.frequency.setTargetAtTime(340+speedFrac*2000,now,0.15);
   var driving=(state==='racing'||state==='demo'||state==='finished')&&!paused;
-  var scrubLevel=driving?speedFrac*0.034*(0.45+clamp(Math.abs(player.aLat)/13,0,1))*(inTunnel?1.25:1):0;
+  var latLoad=clamp(Math.abs(player.aLat)/15,0,1);
+  var scrubLevel=driving?speedFrac*0.036*(0.4+latLoad*0.85)*(inTunnel?1.25:1)
+    +(player.scrapeSide?0.02:0):0;
   AU.scrubGain.gain.setTargetAtTime(scrubLevel,now,0.1);
-  AU.scrubFilt.frequency.setTargetAtTime(430+av*7,now,0.12);
+  AU.scrubFilt.frequency.setTargetAtTime(430+av*7+latLoad*260,now,0.12);
+  /* --- tyre screech: pitch and volume follow slip angle and load ---
+     A gentle push at the limit chirps; a full drift or a locked wheel
+     screams. Wheelspin off the line is lower and harsher. The sound is
+     panned toward the loaded outer tyres (left in a right-hander). */
   var slip=clamp(player.slip,0,1);
-  var squealLevel=driving?Math.pow(slip,1.4)*clamp(av/24,0,1)*0.08:0;
+  var slipAngle=clamp(Math.abs(player.beta)*1.9,0,1);
+  var screechAmt=driving?clamp((Math.max(slip,slipAngle*0.92)-0.16)/0.84,0,1):0;
+  var screechLevel=Math.pow(screechAmt,1.35)*clamp(av/17,0,1)
+    *(0.045+latLoad*0.055+(player.braking?0.02:0));
+  var screechPitch=(player.wheelspin?640:760)+screechAmt*540+latLoad*240+av*2.2
+    +Math.sin(now*39)*16*screechAmt; /* stick-slip judder in the pitch */
+  AU.screechOsc.frequency.setTargetAtTime(screechPitch,now,0.045);
+  AU.screechFilt.frequency.setTargetAtTime(screechPitch,now,0.045);
+  AU.screechOsc2.frequency.setTargetAtTime(screechPitch*2.76,now,0.045);
+  AU.screechGain.gain.setTargetAtTime(screechLevel*0.62,now,0.05);
+  AU.screechGain2.gain.setTargetAtTime(screechLevel*0.16,now,0.05);
+  AU.screechLfoDepth.gain.setTargetAtTime(screechLevel*0.2,now,0.08);
+  AU.screechLfo.frequency.setTargetAtTime(19+screechAmt*11,now,0.1);
+  var squealLevel=driving?Math.pow(slip,1.4)*clamp(av/24,0,1)*0.055:0;
   AU.squealGain.gain.setTargetAtTime(squealLevel,now,0.05);
-  AU.squealFilt.frequency.setTargetAtTime((player.wheelspin?760:980)+slip*680+av*3.5,now,0.07);
+  AU.squealFilt.frequency.setTargetAtTime(screechPitch*1.18,now,0.07);
+  AU.squealPan.pan.setTargetAtTime(
+    player.scrapeSide?player.scrapeSide*0.65:clamp(-player.aLat/19,-0.62,0.62),now,0.09);
   var kerbLevel=driving&&player.onKerb&&av>6?0.055*clamp(av/30,0.25,1):0;
   AU.kerbGain.gain.setTargetAtTime(kerbLevel*0.55,now,0.04);
   AU.kerbDepth.gain.setTargetAtTime(kerbLevel*0.5,now,0.04);
@@ -4530,6 +5011,13 @@ function updateAudio(){
     if(!engineState||paused){voice.gain.gain.setTargetAtTime(0,now,0.15);return;}
     var dd=r.dist-player.dist,dlat=r.lat-player.lat;
     var dist=Math.sqrt(dd*dd+dlat*dlat);
+    /* pass-by whoosh the moment a rival crosses your nose/tail close by */
+    if(voice.prevDD!==undefined&&state==='racing'&&
+       ((voice.prevDD>0&&dd<=0)||(voice.prevDD<0&&dd>=0))&&
+       Math.abs(dlat)<7.5&&Math.abs(r.speed-v)>4){
+      whooshSound(r.speed-v,clamp(dlat/7,-0.85,0.85));
+    }
+    voice.prevDD=dd;
     var gear=0;
     while(gear<5&&Math.abs(r.speed)>GEAR_TOP[gear])gear++;
     var rRpm=clamp(Math.abs(r.speed)/GEAR_TOP[gear],0.2,1);
@@ -4670,33 +5158,43 @@ function pollVRControllers(){
     var key=src.handedness;
     var prev=vrPrevButtons[key]||{};
     var trigEdge=trigger>0.7&&!prev.t;
-    if(btnStick&&!prev.stick&&(state==='racing'||state==='countdown'||state==='finished'))cycleCamera();
+    var stickY=(gp.axes.length>3?gp.axes[3]:0)||0;
+    if(btnStick&&!prev.stick&&(state==='racing'||state==='countdown'||state==='finished'||paused)){
+      cycleCamera();
+      if(paused)drawVRMenu();
+    }
     if(!pollVRControllers._acted){
       if(state==='demo'&&(trigEdge||(squeeze&&!prev.sq)||(btnA&&!prev.a)||(btnB&&!prev.b))){
         endDemo();pollVRControllers._acted=true;
-      }else if(state==='title'){
-        if(trigEdge){showScreen('options');pollVRControllers._acted=true;}
-        else if(squeeze&&!prev.sq){openScores('title');pollVRControllers._acted=true;}
-      }else if(state==='options'){
-        if(trigEdge){startSelectedRace();pollVRControllers._acted=true;}
-        else if(squeeze&&!prev.sq){cycleTrack();pollVRControllers._acted=true;}
-        else if(btnA&&!prev.a){toggleRaceMode();pollVRControllers._acted=true;}
-        else if(btnB&&!prev.b){setRaceType(raceType==='gp'?'single':'gp');pollVRControllers._acted=true;}
-      }else if(state==='scores'){
-        if(trigEdge||(squeeze&&!prev.sq)||(btnB&&!prev.b)){backAction();pollVRControllers._acted=true;}
-      }else if(paused){
-        if(btnB&&!prev.b){togglePause();pollVRControllers._acted=true;}
-        else if(btnA&&!prev.a){toggleRaceMode();pollVRControllers._acted=true;}
-        else if(squeeze&&!prev.sq){cycleTrack();pollVRControllers._acted=true;}
-      }else if(state==='finished'){
-        if(trigEdge){primaryAction();pollVRControllers._acted=true;}
-        else if(squeeze&&!prev.sq){openScores('finish');pollVRControllers._acted=true;}
-        else if(btnA&&!prev.a){toggleRaceMode();pollVRControllers._acted=true;}
+      }else if(paused||isMenuState()||state==='finished'){
+        /* selectable VR menu: stick up/down, trigger chooses, B/Y backs
+           out (resume from pause, options from finish, title from
+           options). Squeeze and A/X keep their old shortcut meanings. */
+        if(stickY<-0.62&&!(prev.sy<-0.62)){vrMenuMove(-1);pollVRControllers._acted=true;}
+        else if(stickY>0.62&&!(prev.sy>0.62)){vrMenuMove(1);pollVRControllers._acted=true;}
+        else if(trigEdge){vrMenuSelect();pollVRControllers._acted=true;}
+        else if(btnB&&!prev.b){
+          if(paused)togglePause();
+          else if(state==='options')showScreen('title');
+          else if(state==='scores')backAction();
+          else if(state==='finished')quitTo('options');
+          pollVRControllers._acted=true;
+        }
+        else if(squeeze&&!prev.sq){
+          if(state==='title')openScores('title');
+          else if(state==='options'){cycleTrack();drawVRMenu();}
+          else if(state==='finished')openScores('finish');
+          else if(state==='scores')backAction();
+          pollVRControllers._acted=true;
+        }
+        else if(btnA&&!prev.a&&(paused||state==='options'||state==='finished')){
+          toggleRaceMode();drawVRMenu();pollVRControllers._acted=true;
+        }
       }else if((state==='racing'||state==='countdown')&&btnB&&!prev.b){
         togglePause();pollVRControllers._acted=true;
       }
     }
-    vrPrevButtons[key]={b:btnB,t:trigger>0.7,stick:btnStick,a:btnA,sq:squeeze};
+    vrPrevButtons[key]={b:btnB,t:trigger>0.7,stick:btnStick,a:btnA,sq:squeeze,sy:stickY};
   }
   if(steerCount)input.vrSteer=clamp(steerSum/steerCount,-1,1);
 }
@@ -4876,6 +5374,7 @@ $('btnTrack').addEventListener('click',cycleTrack);
    screen untouched for 30 seconds and an attract demo takes over: a random
    track at a random time of day, AI at the wheel, until any input. */
 var state='title',paused=false,countT=0,lastCount=4,raceTime=0,msgTimer=0,gantryTimer=0;
+var finishPrimaryLabel='RACE AGAIN';
 var lapStartAt=null,bestLap=Infinity,finishPos=0,shake=0,scrapeCool=0,bumpCool=0,elapsed=0;
 var playerFrame=newFrame(),nitroActive=false;
 var raceType='single'; /* 'single' | 'gp' */
@@ -4998,25 +5497,8 @@ function quitTo(screen){
   showScreen(screen);
 }
 function drawVRForScreen(){
-  if(paused){
-    drawVRPanel('PAUSED — '+modeLabel(),
-      ['B / Y: resume · A / X: day / night','Squeeze grip: change track']);
-  }else if(state==='title'){
-    drawVRPanel('QUEST GP',
-      ['Pull a trigger: race options','Squeeze a grip: score boards']);
-  }else if(state==='options'){
-    if(raceType==='gp'){
-      drawVRPanel('3-RACE GP — '+modeLabel(),
-        ['Island · Pinewood · Summit Drop','Trigger: start · A/X: day/night · B/Y: single']);
-    }else{
-      drawVRPanel(curDef.name+' — '+modeLabel(),
-        ['Trigger: start race · Squeeze: track','A / X: day / night · B / Y: 3-race GP']);
-    }
-  }else if(state==='scores'){
-    var champ=gpWinners[0];
-    drawVRPanel('SCORE BOARDS',
-      ['GP champion: '+champ.name+' — '+champ.points+' pts','Pull a trigger to go back']);
-  }
+  /* every menu screen (and pause/finish) is the selectable VR menu */
+  if(paused||state==='finished'||isMenuState())drawVRMenu();
 }
 function refreshOptions(){
   $('typeSingle').setAttribute('aria-pressed',raceType==='single');
@@ -5039,6 +5521,97 @@ function refreshOptions(){
    the button — a tap always attempts a real session, and any failure is
    printed in the .vrStatus line inside the panel, never silently. */
 var vrSupported=null,vrStarting=false,vrFailed=false,vrRefSpaceType='local-floor';
+/* ---------- headset refresh rate: 120Hz if it can be held, else 90 ----------
+   Quest 3 panels run at up to 120Hz, but a session starts at the system
+   default unless the page asks. We ask for the fastest rate the headset
+   offers (capped at 120), then watch the real frame interval: if frames
+   keep missing the refresh deadline, an adaptive ladder first trims the
+   shadow map, then steps 120 -> 90 -> 80 -> 72, so the game always runs
+   at a native refresh it can actually sustain rather than juddering in
+   reprojection. Physics steps at 120Hz (see tick) so motion is sampled
+   fresh on every 90/120Hz frame. */
+var vrRateLadder=[],vrRateIdx=0,vrDisplayRate=0,vrQualityStep=0;
+var vrFrameEma=0,vrRateWarmup=0,vrMissT=0;
+function vrRateLabel(){
+  return vrDisplayRate?Math.round(vrDisplayRate)+'Hz':'';
+}
+function applyVRFrameRate(session){
+  if(!session||vrRateIdx>=vrRateLadder.length)return;
+  var rate=vrRateLadder[vrRateIdx];
+  vrDisplayRate=rate;
+  vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
+  try{
+    if(typeof session.updateTargetFrameRate==='function'){
+      var p=session.updateTargetFrameRate(rate);
+      if(p&&p.then)p.then(function(){
+        /* report the rate the headset actually settled on */
+        try{if(session.frameRate)vrDisplayRate=session.frameRate;}catch(e){}
+        vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
+        if(paused||isMenuState())drawVRForScreen();
+      },function(){});
+    }
+  }catch(e){}
+}
+function setupVRFrameRate(session){
+  vrRateLadder=[];vrRateIdx=0;vrQualityStep=0;vrDisplayRate=0;
+  vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
+  try{
+    var rates=session&&session.supportedFrameRates;
+    if(rates&&rates.length){
+      for(var i=0;i<rates.length;i++){
+        var r=rates[i];
+        if(r>=60&&r<=120.5&&vrRateLadder.indexOf(r)<0)vrRateLadder.push(r);
+      }
+      vrRateLadder.sort(function(a,b){return b-a;});
+    }
+  }catch(e){}
+  if(vrRateLadder.length){
+    /* prefer 120, then 90: the ladder is descending, so start at the top
+       unless the top is below 90 and a 90 option exists (it cannot be,
+       descending) — simply start at the fastest offered rate */
+    applyVRFrameRate(session);
+  }else{
+    try{vrDisplayRate=(session&&session.frameRate)||0;}catch(e){vrDisplayRate=0;}
+  }
+}
+/* called every frame while presenting; rawDt is the true frame interval */
+function monitorVRFrameRate(rawDt){
+  if(!renderer.xr.isPresenting||!vrDisplayRate||rawDt<=0||rawDt>0.25)return;
+  if(vrRateWarmup>0){vrRateWarmup-=rawDt;vrFrameEma=0;return;}
+  vrFrameEma=vrFrameEma?vrFrameEma*0.94+rawDt*0.06:rawDt;
+  var budget=1/vrDisplayRate;
+  if(vrFrameEma>budget*1.16){
+    vrMissT+=rawDt;
+    if(vrMissT>2.2){
+      vrMissT=0;vrFrameEma=0;vrRateWarmup=2.5;
+      var session=renderer.xr.getSession();
+      if(vrQualityStep===0&&sun.shadow.mapSize.x>1024){
+        /* first sacrifice: shadow resolution, keep the refresh rate */
+        vrQualityStep=1;
+        sun.shadow.mapSize.set(1024,1024);
+        if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }else if(vrRateIdx<vrRateLadder.length-1){
+        vrRateIdx++;
+        applyVRFrameRate(session);
+      }else if(vrQualityStep<2){
+        /* last resort at the lowest rate: shadows off beats judder */
+        vrQualityStep=2;
+        sun.castShadow=false;
+      }
+      if(paused||isMenuState())drawVRForScreen();
+    }
+  }else{
+    vrMissT=Math.max(0,vrMissT-rawDt*2);
+  }
+}
+function restoreVRQuality(){
+  vrQualityStep=0;vrDisplayRate=0;vrRateLadder=[];vrRateIdx=0;
+  if(!sun.castShadow)sun.castShadow=true;
+  if(sun.shadow.mapSize.x!==1536){
+    sun.shadow.mapSize.set(1536,1536);
+    if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  }
+}
 function setVRStatus(msg,isError){
   document.querySelectorAll('.vrStatus').forEach(function(el){
     el.textContent=msg||'';
@@ -5072,7 +5645,7 @@ function startCountdown(){
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
   if(gp.active)toast('GP RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name,2.6);
   drawVRPanel((gp.active?'GP '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel(),
-    ['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze grip: nitro']);
+    ['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · B/Y: pause menu']);
 }
 function startSelectedRace(){
   if(raceType==='gp')startGP();
@@ -5158,7 +5731,11 @@ function finishRace(){
   $('resTime').textContent=fmtTime(raceTime);
   $('resBest').textContent=isFinite(bestLap)?fmtTime(bestLap):'—';
   $('btnFinishPrimary').textContent=primaryLabel;
-  drawVRPanel(vrTitle,vrLines);
+  finishPrimaryLabel=primaryLabel;
+  vrFinishTitle=vrTitle;
+  vrFinishSub=vrLines[0]||'';
+  vrMenuSel.finish=0;
+  drawVRForScreen();
   if(!renderer.xr.isPresenting)showScreen('finish');
   else setState('finished');
   beep(523,0.22,'triangle',0.22);beep(659,0.22,'triangle',0.22,0.16);
@@ -5175,6 +5752,7 @@ function togglePause(){
   paused=!paused;
   $('btnPause').textContent=paused?'▶':'II';
   if(paused){
+    vrMenuSel.pause=0; /* highlight RESUME each time the menu opens */
     drawVRForScreen();
     if(!renderer.xr.isPresenting)showScreen('pause');
   }else{
@@ -5239,6 +5817,7 @@ $('btnFinishPrimary').addEventListener('click',function(){initAudio();finishPrim
 $('btnFinOptions').addEventListener('click',function(){initAudio();quitTo('options');});
 $('btnFinTitle').addEventListener('click',function(){initAudio();quitTo('title');});
 $('btnResume').addEventListener('click',function(){initAudio();togglePause();});
+$('btnPauseRestart').addEventListener('click',function(){initAudio();startCountdown();});
 $('btnPauseOptions').addEventListener('click',function(){initAudio();quitTo('options');});
 $('btnPauseTitle').addEventListener('click',function(){initAudio();quitTo('title');});
 $('btnPause').addEventListener('click',function(){initAudio();togglePause();});
@@ -5338,12 +5917,14 @@ function vrErrorText(err){
 function onVRSessionStarted(session){
   vrStarting=false;vrFailed=false;
   try{renderer.xr.setFoveation(1);}catch(e){}
+  setupVRFrameRate(session); /* ask for 120Hz, fall back to 90 if needed */
   setVRStatus('');
   refreshVRButtons();
   /* VR starts seated in the cockpit, unless the bonnet cam was chosen */
   if(camMode<2)camMode=2;
   session.addEventListener('end',function(){
     vrStarting=false;vrFailed=false;vrRefSpaceType='local-floor';
+    restoreVRQuality();
     vignette.visible=false;vrPanel.visible=false;
     refreshVRButtons();
     if(state==='racing'||state==='countdown'){
@@ -5592,26 +6173,68 @@ function stepPlayer(dt){
   var prevDist=player.dist;
   player.dist+=vs*dt;
   player.lat+=player.latVel*dt;
-  /* --- kerb rumble and the guardrail --- */
-  var limit=ROAD_HALF+0.8;
+  /* --- kerb rumble and the guardrail ---
+     The rail face sits at ROAD_HALF+2.0. How much room the car needs
+     depends on its yaw: pointing straight it is 2.1m wide, but sliding
+     sideways it presents most of its 4.95m length, so the centre limit
+     shrinks as |psi| grows. Contact reflects the normal velocity with
+     a little restitution, scrubs speed with friction, yaws the nose
+     away from the rail (front-corner hits turn the car most), kicks
+     the suspension, and sustained leaning on the rail drags and
+     scrapes instead of bouncing repeatedly. */
+  var halfLat=1.05*Math.abs(Math.cos(player.psi))+2.48*Math.abs(Math.sin(player.psi));
+  var limit=ROAD_HALF+2.0-halfLat-0.02;
+  player.scrapeSide=0;
   if(Math.abs(player.lat)>limit){
-    var impact=Math.abs(player.latVel);
-    player.lat=Math.sign(player.lat)*limit;
-    if(Math.sign(player.beta)===Math.sign(player.lat)&&impact>0.8){
-      player.beta*=-0.22;player.psi*=0.35;
-      player.speed*=Math.max(0.45,1-impact*0.055);
-      if(!reduced)shake=Math.min(0.55,impact*0.07);
-      if(scrapeCool<=0){
-        scrapeCool=0.3;thud(0.32);scrapeSound();
-        var sp=player.mesh.position.clone().addScaledVector(fr.right,Math.sign(player.lat)*1.05);sp.y+=0.5;
-        for(var k=0;k<16;k++)emit(sp,fr.right.clone().multiplyScalar(-Math.sign(player.lat)*4),0.5,0xfbbf24,5);
+    var side=Math.sign(player.lat);
+    var impact=player.latVel*side; /* normal velocity into the rail */
+    player.lat=side*limit;
+    player.scrapeSide=side;
+    if(impact>0.35){
+      var restitution=impact>6?0.24:0.13;
+      var latVelAfter=-side*impact*restitution;
+      player.beta=Math.atan2(latVelAfter,clamp(Math.abs(player.speed),4,90));
+      /* yaw: the rail pushes the contact corner back, rotating the car
+         toward parallel; a nose-first angle gets the biggest correction */
+      var noseInto=player.psi*side>0?1:0.45;
+      player.psi-=side*clamp(impact*0.014,0,0.1)*noseInto;
+      player.psi*=1-clamp(impact*0.05,0,0.5);
+      /* friction along the rail scrubs forward speed */
+      player.speed*=1-clamp(0.015+impact*0.016,0,0.26);
+      if(player.susp){
+        player.susp.rollVel+=side*clamp(impact*0.16,0,1.1);
+        player.susp.heaveVel-=clamp(impact*0.05,0,0.4);
+        player.susp.pitchVel+=(player.psi*side>0?-1:1)*clamp(impact*0.03,0,0.25);
       }
+      if(!reduced)shake=Math.max(shake,Math.min(0.6,impact*0.075));
+      if(scrapeCool<=0){
+        scrapeCool=0.28;
+        thud(clamp(0.14+impact*0.055,0,0.8));
+        scrapeSound(clamp(0.4+impact*0.09,0,1.2),side*0.65);
+        var sp=player.mesh.position.clone().addScaledVector(fr.right,side*halfLat);sp.y+=0.5;
+        for(var k=0;k<18;k++)emit(sp,fr.right.clone().multiplyScalar(-side*4)
+          .addScaledVector(fr.tan,-player.speed*0.12),0.5,0xfbbf24,5);
+      }
+    }else if(Math.abs(player.speed)>6){
+      /* grinding along the rail: continuous drag, sparks and scrape */
+      player.speed-=Math.sign(player.speed)*Math.min(Math.abs(player.speed),2.6*dt);
+      if(Math.sign(player.beta)===side)player.beta*=1-Math.min(1,dt*3.5);
+      if(scrapeCool<=0){
+        scrapeCool=0.22;
+        scrapeSound(0.55,side*0.65);
+        var gp2=player.mesh.position.clone().addScaledVector(fr.right,side*halfLat);gp2.y+=0.45;
+        for(var k2=0;k2<9;k2++)emit(gp2,fr.right.clone().multiplyScalar(-side*3)
+          .addScaledVector(fr.tan,-player.speed*0.15),0.42,0xfbbf24,4);
+      }
+      if(!reduced)shake=Math.max(shake,0.07);
     }
   }
   if(player.onKerb&&Math.abs(vNew)>14&&!reduced)shake=Math.max(shake,0.05);
   /* --- tyre slip: squeal, smoke, and the nitro economy --- */
   var slipTarget=clamp((saturated?0.55:0)
     +player.driftAmt*clamp(Math.abs(player.beta)*2.4,0,1)*0.85
+    +clamp(Math.abs(player.beta)*1.7-0.08,0,0.75) /* sliding, button or not */
+    +clamp((Math.abs(aLatTire)/grip-0.78)*1.5,0,0.42) /* tyres at the limit */
     +(player.wheelspin?0.5:0)
     +(player.braking&&Math.abs(aLatTire)>grip*0.72?0.4:0),0,1);
   player.slip=lerp(player.slip,slipTarget,Math.min(1,dt*7));
@@ -5720,7 +6343,8 @@ function stepRival(r,dt){
   r.latVel=lerp(r.latVel,latVelTarget,Math.min(1,dt*3));
   r.lat=clamp(r.lat+r.latVel*dt,-(ROAD_HALF-1.7),ROAD_HALF-1.7);
   r.beta=Math.atan2(r.latVel,Math.max(r.speed,6));
-  r.psi=r.beta;
+  r.yawKick=(r.yawKick||0)*Math.exp(-dt*2.6); /* contact yaw, decaying */
+  r.psi=r.beta+r.yawKick;
   r.aLat=r.speed*r.speed*fr.curv;
   var steerTarget=clamp(fr.curv*r.speed*r.speed/Math.max(gripAccel(r.speed),1)*0.92
     +r.latVel/9,-1,1);
@@ -5738,25 +6362,133 @@ function stepRival(r,dt){
   }
   if(r.dist>=3*trackLen)r.finished=true;
 }
-function checkBumps(){
-  if((state!=='racing'&&state!=='demo')||bumpCool>0)return;
+/* Car-to-car contact as oriented boxes in track coordinates (x = lateral,
+   y = along-track). A separating-axis test over both cars' heading axes
+   finds the true overlap and contact normal for any yaw angle — nose to
+   tail, side by side, or sliding across a rival — then an equal-mass
+   impulse with restitution and tangential friction exchanges momentum:
+   rear-ending a rival shunts them forward and checks your speed, a side
+   swipe pushes both cars apart and yaws them, rubbing doors just scrapes.
+   Positional separation stops the bodywork interpenetrating. */
+var CAR_HALF_LEN=2.48,CAR_HALF_WID=1.05;
+function carAxes(psi){
+  /* forward and right unit vectors in (lat, dist) space */
+  return{fx:Math.sin(psi),fy:Math.cos(psi),rx:Math.cos(psi),ry:-Math.sin(psi)};
+}
+function obbOverlap(a,b){
+  /* a, b: {x,y,psi}; returns {nx,ny,depth} normal from b to a, or null */
+  var dx=a.x-b.x,dy=a.y-b.y;
+  if(dx*dx+dy*dy>42)return null; /* broad phase: centres >6.5m apart */
+  var A=carAxes(a.psi),B=carAxes(b.psi);
+  var axes=[[A.fx,A.fy],[A.rx,A.ry],[B.fx,B.fy],[B.rx,B.ry]];
+  var bestDepth=1e9,bestNx=0,bestNy=0;
+  for(var i=0;i<4;i++){
+    var nx=axes[i][0],ny=axes[i][1];
+    function proj(C){
+      return CAR_HALF_LEN*Math.abs(nx*C.fx+ny*C.fy)
+            +CAR_HALF_WID*Math.abs(nx*C.rx+ny*C.ry);
+    }
+    var dist=Math.abs(dx*nx+dy*ny);
+    var depth=proj(A)+proj(B)-dist;
+    if(depth<=0)return null; /* separated on this axis */
+    if(depth<bestDepth){bestDepth=depth;bestNx=nx;bestNy=ny;}
+  }
+  if(dx*bestNx+dy*bestNy<0){bestNx=-bestNx;bestNy=-bestNy;}
+  return{nx:bestNx,ny:bestNy,depth:bestDepth};
+}
+function checkBumps(dt){
+  if(state!=='racing'&&state!=='demo'&&state!=='finished')return;
+  if(bumpCool>0)bumpCool-=dt;
   rivals.forEach(function(r){
-    var dd=r.dist-player.dist;
-    if(Math.abs(dd)<4.1&&Math.abs(r.lat-player.lat)<1.75){
-      bumpCool=0.45;
-      var push=player.lat>=r.lat?1:-1;
-      player.beta+=push*0.1;
-      player.psi+=push*0.06;
-      r.lat=clamp(r.lat-push*0.8,-(ROAD_HALF-1.7),ROAD_HALF-1.7);
-      r.latVel-=push*1.6;
-      if(dd>0&&player.speed>r.speed)player.speed=Math.max(r.speed*0.82,player.speed*0.72);
-      else player.speed*=0.9;
-      if(!reduced)shake=Math.max(shake,0.3);
-      thud(0.42);if(state==='racing')toast('CONTACT — '+r.name,1.4);
-      var p=player.mesh.position.clone();p.y+=0.7;
-      for(var k=0;k<18;k++)emit(p,new THREE.Vector3(0,2,0),0.55,0xfde68a,6);
+    if(r.bumpCool>0)r.bumpCool-=dt;
+    var hit=obbOverlap(
+      {x:player.lat,y:player.dist,psi:player.psi},
+      {x:r.lat,y:r.dist,psi:r.psi||0});
+    if(!hit)return;
+    var nx=hit.nx,ny=hit.ny;
+    /* positional separation, split evenly, respecting the rails */
+    var sep=Math.min(hit.depth,0.6)*0.5+0.005;
+    player.lat=clamp(player.lat+nx*sep,-(ROAD_HALF+0.9),ROAD_HALF+0.9);
+    player.dist+=ny*sep;
+    r.lat=clamp(r.lat-nx*sep,-(ROAD_HALF-1.55),ROAD_HALF-1.55);
+    r.dist-=ny*sep;
+    /* velocities in (lat, dist) space */
+    var pvx=player.latVel,pvy=player.speed;
+    var rvx=r.latVel||0,rvy=r.speed;
+    var relVx=pvx-rvx,relVy=pvy-rvy;
+    var vn=relVx*nx+relVy*ny;          /* closing speed along normal */
+    var tx=-ny,ty=nx;                   /* tangent */
+    var vt=relVx*tx+relVy*ty;           /* sliding speed along contact */
+    var severity=0;
+    if(vn<0){
+      severity=-vn;
+      var restitution=severity>7?0.32:0.18;
+      var j=-(1+restitution)*vn/2;      /* equal masses */
+      /* friction: grips the contact, capped by the normal impulse */
+      var jt=clamp(-vt*0.24,-j*0.65,j*0.65);
+      var ix=j*nx+jt*tx,iy=j*ny+jt*ty;
+      pvx+=ix;pvy+=iy;
+      rvx-=ix;rvy-=iy;
+      player.speed=clamp(pvy,-9,88);
+      player.beta=clamp(Math.atan2(pvx,clamp(Math.abs(pvy),4,90)),-0.95,0.95);
+      player.latVel=pvx;
+      r.speed=clamp(rvy,0,80);
+      r.latVel=rvx;
+      /* yaw kick from the contact offset: a hit on a front corner turns
+         the car far more than a hit amidships */
+      var contactAlong=clamp(((r.dist-player.dist)*0.5)*Math.cos(player.psi)
+        +((r.lat-player.lat)*0.5)*Math.sin(player.psi),-2.4,2.4);
+      player.psi+=clamp(-nx*severity*0.011*(0.4+Math.abs(contactAlong)/2.4),-0.14,0.14)
+        *(contactAlong>=0?1:-0.7);
+      r.yawKick=clamp((r.yawKick||0)+nx*severity*0.012,-0.35,0.35);
+      if(player.susp){
+        player.susp.rollVel+=clamp(nx*severity*0.14,-1.2,1.2);
+        player.susp.pitchVel+=clamp(-ny*severity*0.05,-0.5,0.5);
+        player.susp.heaveVel-=clamp(severity*0.035,0,0.35);
+      }
+      if(r.susp){
+        r.susp.rollVel-=clamp(nx*severity*0.12,-1,1);
+        r.susp.pitchVel+=clamp(ny*severity*0.04,-0.4,0.4);
+      }
+    }
+    /* sound, sparks and shake scaled by how hard the hit was; gentle
+       rubbing scrapes instead of thudding every physics step */
+    var hard=severity>1.6;
+    if((hard&&r.bumpCool<=0)||(!hard&&Math.abs(vt)>3.5&&scrapeCool<=0)){
+      if(hard)r.bumpCool=0.4;
+      if(!hard)scrapeCool=0.24;
+      thud(clamp(0.12+severity*0.075,0,0.85));
+      if(Math.abs(vt)>3)scrapeSound(clamp(0.3+Math.abs(vt)*0.05,0,1),
+        clamp((r.lat-player.lat)/6,-0.8,0.8));
+      if(!reduced)shake=Math.max(shake,clamp(0.08+severity*0.045,0,0.55));
+      if(hard&&state==='racing')toast('CONTACT — '+r.name,1.4);
+      var fr=frameAt(racerPos(player),checkBumps._f||(checkBumps._f=newFrame()));
+      var p=player.mesh.position.clone()
+        .addScaledVector(fr.right,(r.lat-player.lat)*0.5)
+        .addScaledVector(fr.tan,(r.dist-player.dist)*0.5);
+      p.y+=0.55;
+      var sparks=hard?18:8;
+      for(var k=0;k<sparks;k++)emit(p,new THREE.Vector3(0,2,0),0.55,0xfde68a,6);
     }
   });
+  /* rival against rival: simple separation so the pack never overlaps */
+  for(var i=0;i<rivals.length;i++){
+    for(var j2=i+1;j2<rivals.length;j2++){
+      var a=rivals[i],b=rivals[j2];
+      var hit2=obbOverlap({x:a.lat,y:a.dist,psi:a.psi||0},
+                          {x:b.lat,y:b.dist,psi:b.psi||0});
+      if(!hit2)continue;
+      var sep2=Math.min(hit2.depth,0.5)*0.5;
+      a.lat=clamp(a.lat+hit2.nx*sep2,-(ROAD_HALF-1.55),ROAD_HALF-1.55);
+      a.dist+=hit2.ny*sep2;
+      b.lat=clamp(b.lat-hit2.nx*sep2,-(ROAD_HALF-1.55),ROAD_HALF-1.55);
+      b.dist-=hit2.ny*sep2;
+      var avg=(a.speed+b.speed)/2;
+      a.speed=lerp(a.speed,avg,0.35);b.speed=lerp(b.speed,avg,0.35);
+      a.latVel+=(a.latVel||0)*0+hit2.nx*0.7;
+      b.latVel=(b.latVel||0)-hit2.nx*0.7;
+    }
+  }
 }
 function stepRace(dt){
   if(state==='countdown'){
@@ -5764,7 +6496,7 @@ function stepRace(dt){
     var c=Math.ceil(countT);
     if(c!==lastCount&&c>=1&&c<=3){
       lastCount=c;bigMsg(String(c));setGantry(4-c);beep(440,0.22,'square',0.16);
-      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze grip: nitro'],String(c));
+      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · B/Y: pause menu'],String(c));
     }
     if(countT<=0){
       setState('racing');raceTime=0;bigMsg('GO!');msgTimer=0.9;
@@ -5776,7 +6508,7 @@ function stepRace(dt){
   }
   stepPlayer(dt);
   rivals.forEach(function(r){stepRival(r,dt);});
-  checkBumps();
+  checkBumps(dt);
   pickups.forEach(function(p){
     if(!p.active&&p.respawn>0){p.respawn-=dt;if(p.respawn<=0){p.active=true;p.grp.visible=true;}}
   });
@@ -5796,13 +6528,75 @@ function updateCarVisual(r,dt){
      of travel when sliding — negative yaw swings the nose to the driver's
      right, since the car's right hand is local -X */
   var fr=placeOnTrack(r.mesh,racerPos(r),r.lat,-(r.psi||0));
-  /* weight transfer: roll outward under lateral load, dive under braking,
-     squat under power */
-  r.mesh.rotation.z=fr.bank+clamp(-(r.aLat||0)*0.0042,-0.085,0.085);
-  r.mesh.rotation.x+=clamp(-(r.aLong||0)*0.0032,-0.045,0.05);
-  r.mesh.userData.wheels.forEach(function(w){
+  /* --- suspension: spring-damper body motion on top of the road pose ---
+     Roll follows lateral load (leaning outward, settling with a little
+     overshoot on turn-in and over kerbs), pitch follows braking dive and
+     power squat, heave compresses with downforce and unloads over crests.
+     Road profile ahead/behind the axles feeds pitch and heave so hills
+     move the body the way a real chassis would. */
+  var susp=r.susp||(r.susp=newSusp());
+  var aLat=clamp(r.aLat||0,-19,19),aLong=clamp(r.aLong||0,-18,14);
+  var speedFrac=clamp(Math.abs(r.speed)/72,0,1);
+  var frAhead=frameAt(racerPos(r)+1.45,updateCarVisual._a||(updateCarVisual._a=newFrame()));
+  var frBehind=frameAt(racerPos(r)-1.45,updateCarVisual._b||(updateCarVisual._b=newFrame()));
+  var vertCurv=(frAhead.slope-frBehind.slope)/2.9; /* crest < 0, dip > 0 */
+  var vertAccel=clamp(-r.speed*r.speed*vertCurv,-14,14); /* unload over crests */
+  var rollTarget=clamp(-aLat*0.0054,-0.108,0.108)
+    +(r.isPlayer?clamp(-player.steerInput*speedFrac*0.012,-0.014,0.014):0);
+  var pitchTarget=clamp(-aLong*0.0039,-0.052,0.068)
+    +clamp(vertAccel*0.0016,-0.02,0.02);
+  var heaveTarget=-0.012-speedFrac*speedFrac*0.045
+    +clamp(vertAccel*0.0045,-0.055,0.075)
+    -clamp(Math.abs(aLat)*0.0011,0,0.02);
+  if(dt>0){
+    /* substep the springs so they stay stable at any frame rate */
+    var sub=Math.max(1,Math.ceil(dt/(1/120))),sdt=dt/sub,res;
+    for(var si=0;si<sub;si++){
+      res=springStep(susp.roll,susp.rollVel,rollTarget,1.45,0.5,sdt);
+      susp.roll=res[0];susp.rollVel=res[1];
+      res=springStep(susp.pitch,susp.pitchVel,pitchTarget,1.65,0.55,sdt);
+      susp.pitch=res[0];susp.pitchVel=res[1];
+      res=springStep(susp.heave,susp.heaveVel,heaveTarget,1.85,0.5,sdt);
+      susp.heave=res[0];susp.heaveVel=res[1];
+    }
+  }
+  susp.roll=clamp(susp.roll,-0.16,0.16);
+  susp.pitch=clamp(susp.pitch,-0.1,0.12);
+  susp.heave=clamp(susp.heave,-0.11,0.13);
+  r.mesh.rotation.z=fr.bank+susp.roll;
+  r.mesh.rotation.x+=susp.pitch;
+  r.mesh.position.y+=susp.heave;
+  /* per-wheel travel: outer wheels compress and inner wheels droop in a
+     corner, fronts dive under braking, and the kerb-side wheels hop over
+     the rumble strips at a frequency set by road speed */
+  var onKerbSide=0;
+  if(Math.abs(r.lat)>ROAD_HALF-0.4&&Math.abs(r.speed)>7)
+    onKerbSide=Math.sign(r.lat);
+  r.mesh.userData.wheels.forEach(function(w,wi){
     w.userData.spin.rotation.x+=r.speed*dt/0.37;
     if(w.userData.front)w.rotation.y=r.isPlayer?-player.delta:-r.steerVis*0.32;
+    var bx=w.userData.baseX,bz=w.userData.baseZ;
+    /* local +X is the driver's left: in a right-hander (aLat>0) the left
+       wheels are the loaded outer pair and travel up into their arches */
+    var travelTarget=clamp((bx/0.93)*aLat*0.0058,-0.085,0.1)
+      +clamp((bz/1.44)*(-aLong)*0.0042,-0.07,0.085)
+      -susp.heave*0.55;
+    /* driver-right wheels sit at local -X, so the kerb side flips sign */
+    if(onKerbSide!==0&&Math.sign(-bx)===onKerbSide){
+      travelTarget+=Math.sin(r.dist*7.4+wi*1.7)*0.028*speedFrac
+        +Math.sin(r.dist*17.0+wi)*0.012*speedFrac;
+    }
+    if(dt>0){
+      var sub2=Math.max(1,Math.ceil(dt/(1/240))),sdt2=dt/sub2,res2;
+      for(var sj=0;sj<sub2;sj++){
+        res2=springStep(susp.wheel[wi],susp.wheelVel[wi],
+          clamp(travelTarget,-0.11,0.13),9.5,0.32,sdt2);
+        susp.wheel[wi]=res2[0];susp.wheelVel[wi]=res2[1];
+      }
+    }
+    w.position.y=w.userData.baseY+clamp(susp.wheel[wi],-0.12,0.14);
+    /* camber change as the suspension works */
+    w.rotation.z=clamp(-susp.roll*0.5+(bx>0?1:-1)*susp.wheel[wi]*0.22,-0.07,0.07);
   });
   var flaming=r.isPlayer?(nitroActive||player.boost>0):(r.speed>52&&(state==='racing'||state==='demo'));
   r.mesh.userData.flames.forEach(function(f){
@@ -5860,6 +6654,13 @@ function updateVisuals(dt){
   player.mesh.userData.hideInCockpit.forEach(function(m){m.visible=!showCockpit;});
   /* steerVis positive = turning right; the wheel top swings to the driver's right */
   if(cockpit.userData.wheel)cockpit.userData.wheel.rotation.z=player.steerInput*2.1;
+  if(cockpit.userData.shiftLights){
+    var lit=clamp(Math.floor((player.rpmN-0.42)/0.085),0,7);
+    var flash=player.rpmN>=0.99&&(elapsed*9)%1<0.5;
+    cockpit.userData.shiftLights.forEach(function(lm,i){
+      lm.emissiveIntensity=(flash||i<lit)?2.6:0.12;
+    });
+  }
 
   if(presenting){
     /* The rig is derived from the car's own transform every frame, never
@@ -5874,8 +6675,9 @@ function updateVisuals(dt){
     if(camMode===2||camMode===3){
       /* in-car views are rigidly locked to the car: cockpit places the rig
          so a seated headset rests where the driver's head belongs, bonnet
-         sits just above the bonnet over the nose */
-      vrTmpV.set(0,camMode===2?0.08:-0.4,camMode===2?-0.45:1.62);
+         sits high over the nose at windscreen-top height (rig origin is
+         the floor, so the eye rests ~1.25m above these offsets) */
+      vrTmpV.set(0,camMode===2?0.08:-0.06,camMode===2?-0.45:1.38);
       rig.position.copy(player.mesh.localToWorld(vrTmpV));
       rig.quaternion.copy(player.mesh.quaternion).multiply(VR_FLIP_Q);
       vrChaseReady=false;
@@ -5922,16 +6724,17 @@ function updateVisuals(dt){
       var menuLook=carPos.clone().addScaledVector(fr.tan,7);menuLook.y=carPos.y+0.9;
       camera.lookAt(menuLook);
     }else if(camMode===2||camMode===3){
-      /* cockpit: seated behind the wheel. Bonnet: mounted just above the
-         bonnet, looking over the nose with the stripe running away below */
-      var local=camMode===3?new THREE.Vector3(0,0.82,1.62):new THREE.Vector3(0,1.32,-0.55);
+      /* cockpit: seated behind the wheel. Bonnet: raised to windscreen-top
+         height over the nose, looking down the stripe with the road ahead
+         clear of the bonnet instead of filling the lower frame */
+      var local=camMode===3?new THREE.Vector3(0,1.24,1.38):new THREE.Vector3(0,1.32,-0.55);
       camera.position.copy(player.mesh.localToWorld(local.clone()));
       if(shake>0&&!reduced){
         camera.position.x+=(Math.random()-0.5)*shake*0.22;
         camera.position.y+=(Math.random()-0.5)*shake*0.18;
       }
       var look=player.mesh.localToWorld(camMode===3
-        ?new THREE.Vector3(player.steerVis*1.8,0.45,15)
+        ?new THREE.Vector3(player.steerVis*1.8,0.3,16)
         :new THREE.Vector3(player.steerVis*1.8,1.0,15));
       camera.lookAt(look);
       camPos.copy(camera.position);
@@ -5977,12 +6780,16 @@ function updateVisuals(dt){
   dashTimer-=dt;
   if(dashTimer<=0){
     dashTimer=0.12;
-    var dashMsg=paused?'PAUSED':state==='countdown'?String(Math.max(1,Math.ceil(countT))):
-      state==='finished'?'FINISH':state==='demo'?'DEMO':'';
-    drawDash(Math.abs(player.speed)*3.6,racePosition(),currentLap(player),player.nitro,dashMsg,
-      player.speed<-0.5?'R':String(player.gear+1),player.rpmN);
+    /* the dash canvas is only visible from the cockpit; redrawing and
+       re-uploading it in other views wastes frame budget at 120Hz */
+    if(camMode===2){
+      var dashMsg=paused?'PAUSED':state==='countdown'?String(Math.max(1,Math.ceil(countT))):
+        state==='finished'?'FINISH':state==='demo'?'DEMO':'';
+      drawDash(Math.abs(player.speed)*3.6,racePosition(),currentLap(player),player.nitro,dashMsg,
+        player.speed<-0.5?'R':String(player.gear+1),player.rpmN);
+    }
   }
-  drawMinimap();
+  if(!presenting)drawMinimap(); /* flat-screen HUD only */
   updateAudio();
 }
 
@@ -6028,6 +6835,7 @@ function tick(now){
   try{
     var rawDt=Math.max(0,(now-lastT)/1000);
     var dt=Math.min(0.05,rawDt);lastT=now;
+    monitorVRFrameRate(rawDt);
     if(!renderer.xr.isPresenting&&rawDt>0&&rawDt<0.5){
       frameEma=frameEma*0.96+rawDt*0.04;
       if(++frameCount>240&&frameEma>0.027){
@@ -6058,8 +6866,12 @@ function tick(now){
     }
     if(!paused){
       accumulator+=dt;
-      var step=1/60,guard=0;
-      while(accumulator>=step&&guard<4){
+      /* physics at 120Hz: at a 90/120Hz headset refresh every displayed
+         frame gets freshly integrated car positions (a 60Hz step would
+         repeat each pose twice at 120Hz and judder); on a 60Hz screen
+         it simply runs two substeps per frame */
+      var step=1/120,guard=0;
+      while(accumulator>=step&&guard<8){
         if(!isMenuState())stepRace(step);
         accumulator-=step;guard++;
       }
