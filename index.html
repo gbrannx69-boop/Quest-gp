@@ -315,7 +315,7 @@
       <button class="modeBtn trackBtn" id="track2" aria-pressed="false">SUMMIT DROP<span class="raceBadge">RACE 3</span><small>3.6 km &middot; tunnel, bridge &amp; cliffs</small></button>
       <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; dunes, mesas &amp; cacti</small></button>
       <button class="modeBtn trackBtn" id="track4" aria-pressed="false">HIGHLAND MOOR<span class="raceBadge">RACE 2</span><small>3.3 km &middot; heather, loch &amp; glens</small></button>
-      <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>3.5 km &middot; palms, sea &amp; gorge bridge</small></button>
+      <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>3.9 km &middot; under &amp; over the Golden Gate</small></button>
     </div>
     <div class="trackLab">TIME OF DAY</div>
     <div class="modeRow" role="group" aria-label="Choose a day race or a night race">
@@ -919,20 +919,29 @@ var TRACKS=[
    [-155,27,-425],[-235,24,-320],[-150,20,-225],[-265,17,-135],[-420,14,-190],
    [-465,11,-60],[-390,9,55],[-450,8,185],[-365,7,305],[-290,6,415]]},
  {id:'tropical',name:'TROPICAL ISLAND',short:'TROPICAL',banner:'TROPICAL ISLAND',tagline:'palms and turquoise sea',
-  desc:'Three laps of a 3.5 km tropical island: palm avenues and sunbeams on the climb, beach resorts and white sand on the coast road, then a suspension bridge soaring over a jungle gorge with a lagoon far below. Paradise — at 200 km/h.',
+  desc:'Three laps of a 3.9 km tropical island: palm avenues and beach resorts on the coast road, then the track winds down the west hills to duck underneath a great orange suspension bridge, loops back round through the palms and climbs — to cross high over the lagoon on the bridge itself. Paradise, twice, at 200 km/h.',
   roadHalf:11.8,seed:112233,bankK:8,bankMax:0.17,ocean:true,buildings:true,ferris:false,shafts:true,
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
   sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x6f9c5a),
   fogDay:{col:new THREE.Color(0xc4ecf2),near:460,far:3200},
   fogNight:{col:new THREE.Color(0x0a1626),near:220,far:1500},
   mtnInner:1120,mtnWidth:600,mtnH:380,snowLine:999,treeLine:120,trees:980,rocks:240,bushes:420,billboardStep:110,
-  structures:[{type:'suspension',f0:0.775,f1:0.855}],
+  structures:[{type:'suspension',f0:0.795,f1:0.842}],
+  /* the west side is the party piece: wind down from the north hills
+     (ctrl 18-20) and duck UNDER the orange suspension bridge at
+     (-416,-29), loop back round east and north through the palms
+     (ctrl 22-25) climbing all the way, then cross OVER the lagoon on
+     the bridge itself (ctrl 27-29) before dropping down the far west
+     coast to the start */
   ctrl:[
-   [-200,3,460],[-95,3,460],[15,3,462],[130,4,445],[255,6,395],
-   [390,9,310],[465,12,190],[410,15,70],[300,13,-20],[330,11,-145],
-   [455,9,-245],[420,7,-370],[300,6,-450],[165,5,-415],[70,8,-320],
-   [-40,10,-400],[-175,9,-455],[-310,7,-400],[-430,10,-290],[-370,15,-165],
-   [-465,17,-45],[-455,16,95],[-380,8,215],[-435,3,340],[-325,3,430]]}
+   [-184,3,423],[-87,3,423],[14,3,425],[120,4,409],[235,6,363],
+   [359,9,285],[428,12,175],[377,15,64],[276,13,-18],[304,11,-133],
+   [419,9,-225],[386,8,-340],[276,8,-414],[152,9,-382],[64,11,-294],
+   [-37,13,-368],[-161,14,-419],[-285,12,-368],[-377,8,-285],
+   [-431,4,-179],[-414,3,-78],[-414,3,37],[-361,5,109],[-276,8.5,115],
+   [-216,12.5,51],[-210,16.5,-53],[-299,18.5,-33],[-375,19,-28],
+   [-469,19,-28],[-508,17.5,-16],[-515,13,64],[-471,8.5,189],
+   [-409,4,302],[-304,3,391]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
 var exclusionZones=[]; /* {x,z,r} kept tree-free: grandstand, cabins, gantry */
@@ -1580,7 +1589,10 @@ function terrainHeight(x,z){
   var hh2=lerp(tp.y-0.6,baseHeight(x,z),smoothstep(26,125,tp.dist));
   if(curDef.id==='tropical'){
     /* the gorge: ground falls away to a lagoon under the suspension
-       bridge, with craggy jungle walls either side of the span */
+       bridge, with craggy jungle walls either side of the span — but
+       the road that ducks underneath crosses on a causeway, so the
+       carving fades out near any ordinary (non-bridge) stretch of
+       track: tp.dist is the distance to the nearest such stretch */
     var bd2=1e12;
     for(var bi2=0;bi2<N;bi2+=8){
       if(samples[bi2].struct!=='suspension')continue;
@@ -1589,7 +1601,8 @@ function terrainHeight(x,z){
     }
     if(bd2<12100){
       var gorge2=-3.4+(ridged2(x*0.012+9,z*0.012+4,3)-0.5)*4.5;
-      hh2=lerp(gorge2,hh2,smoothstep(36,98,Math.sqrt(bd2)));
+      var carve=(1-smoothstep(36,98,Math.sqrt(bd2)))*smoothstep(14,42,tp.dist);
+      hh2=lerp(hh2,gorge2,carve);
     }
   }
   return hh2;
@@ -3386,19 +3399,24 @@ function buildDeck(st,mats){
     worldGroup.add(beam);
   }
 }
-/* suspension bridge: twin portal towers, sagging main cables with
-   backstays to anchorages beyond each end, and hangers down to the deck */
+/* suspension bridge in the Golden Gate mould: international-orange
+   tapered portal towers rising from the gorge floor, horizontal
+   portal struts (no diagonal bracing), sagging main cables with
+   backstays to concrete anchorages beyond each end, and hangers
+   down to the deck. The circuit ducks underneath it first, loops
+   round, and only then crosses over the top. */
 function buildSuspension(st,mats){
-  var towerMat=new THREE.MeshStandardMaterial({color:0xf2f5f7,roughness:0.55,
-    metalness:0.25,envMapIntensity:0.6});
-  var cableMat=new THREE.MeshStandardMaterial({color:0x0e7c86,roughness:0.35,
-    metalness:0.75,envMapIntensity:0.9});
+  var orange=0xc8402a; /* international orange, a touch bright for the sun */
+  var towerMat=new THREE.MeshStandardMaterial({color:orange,roughness:0.52,
+    metalness:0.3,envMapIntensity:0.65});
+  var cableMat=new THREE.MeshStandardMaterial({color:orange,roughness:0.38,
+    metalness:0.65,envMapIntensity:0.85});
   var lampMat=new THREE.MeshStandardMaterial({color:0xfff3cf,
     emissive:0xffd98a,emissiveIntensity:0.8,roughness:0.4});
   nightGlowMats.push({mat:lampMat,day:0.8,night:3.2,world:1});
   var s0=st.f0*trackLen,s1=st.f1*trackLen,span=s1-s0;
   var tA=s0+span*0.07,tB=s1-span*0.07; /* tower positions along the deck */
-  var towerTop=25,deckLat=ROAD_HALF+3.6;
+  var towerTop=27,deckLat=ROAD_HALF+4.6;
   function pointAt(sDist,lat,yOff){
     var fr=frameAt(sDist,newFrame());
     return new THREE.Vector3(fr.pos.x+fr.right.x*lat,
@@ -3413,18 +3431,32 @@ function buildSuspension(st,mats){
   [tA,tB].forEach(function(ts){
     var fr=frameAt(ts,newFrame());
     var yaw=Math.atan2(fr.tan.x,fr.tan.z);
+    var groundY=1e9;
     [-1,1].forEach(function(side){
-      var leg=new THREE.Mesh(new THREE.BoxGeometry(1.7,towerTop+4,1.7),towerMat);
-      var lp=pointAt(ts,side*deckLat,(towerTop-4)/2);
-      leg.position.copy(lp);leg.rotation.y=yaw;
+      /* tapered square leg, footed on the gorge floor far below the
+         deck so the tower reads at full Golden Gate height */
+      var foot=pointAt(ts,side*deckLat,0);
+      var gy=terrainHeight(foot.x,foot.z)-2;
+      groundY=Math.min(groundY,gy);
+      var topY=foot.y+towerTop,h=Math.max(6,topY-gy);
+      var leg=new THREE.Mesh(new THREE.CylinderGeometry(1.28,1.95,h,4),towerMat);
+      leg.position.set(foot.x,gy+h/2,foot.z);
+      leg.rotation.y=yaw+Math.PI/4; /* flat faces to the road */
       leg.castShadow=true;leg.receiveShadow=true;worldGroup.add(leg);
+      var cap=new THREE.Mesh(new THREE.BoxGeometry(2.3,0.85,2.3),towerMat);
+      cap.position.copy(pointAt(ts,side*deckLat,towerTop+0.42));
+      cap.rotation.y=yaw;cap.castShadow=true;worldGroup.add(cap);
       var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.42,14,10),lampMat);
-      lamp.position.copy(pointAt(ts,side*deckLat,towerTop+0.7));
+      lamp.position.copy(pointAt(ts,side*deckLat,towerTop+1.25));
       worldGroup.add(lamp);
     });
-    [towerTop-1.6,13.5].forEach(function(by){
-      var beam=new THREE.Mesh(new THREE.BoxGeometry(deckLat*2+1.7,1.5,1.5),towerMat);
-      beam.position.copy(pointAt(ts,0,by));beam.rotation.y=yaw;
+    /* the famous horizontal portal struts, stepped down the tower
+       and continued below the deck wherever the gorge allows */
+    [towerTop-2.2,18.6,12.2,5.8,-3.6,-11.5].forEach(function(by){
+      var bp=pointAt(ts,0,by);
+      if(bp.y<groundY+3)return;
+      var beam=new THREE.Mesh(new THREE.BoxGeometry(deckLat*2+1.9,1.65,1.65),towerMat);
+      beam.position.copy(bp);beam.rotation.y=yaw;
       beam.castShadow=true;worldGroup.add(beam);
     });
   });
@@ -3433,13 +3465,19 @@ function buildSuspension(st,mats){
     for(var sDist=s0-span*0.16;sDist<=s1+span*0.16;sDist+=span/46)
       pts.push(pointAt(sDist,side*deckLat,cableY(sDist)));
     var cable=new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),96,0.17,7),cableMat);
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),96,0.19,7),cableMat);
     cable.castShadow=true;worldGroup.add(cable);
-    /* anchorages where the backstays land */
+    /* anchorages where the backstays land: massive concrete blocks
+       rooted in the abutment hillside, clear of the approach road */
     [s0-span*0.16,s1+span*0.16].forEach(function(as){
-      var anchor=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.6,4.2),mats.concrete);
-      anchor.position.copy(pointAt(as,side*deckLat,0.4));
-      anchor.castShadow=true;worldGroup.add(anchor);
+      var afr=frameAt(as,newFrame());
+      var ap=pointAt(as,side*(deckLat+1.9),0);
+      var agy=terrainHeight(ap.x,ap.z)-2,atop=ap.y+1.5;
+      var ah=Math.max(3,atop-agy);
+      var anchor=new THREE.Mesh(new THREE.BoxGeometry(4.4,ah,5.2),mats.concrete);
+      anchor.position.set(ap.x,agy+ah/2,ap.z);
+      anchor.rotation.y=Math.atan2(afr.tan.x,afr.tan.z);
+      anchor.castShadow=true;anchor.receiveShadow=true;worldGroup.add(anchor);
     });
     /* hangers from cable to deck edge */
     for(var hs=tA+8;hs<tB-4;hs+=13.5){
@@ -3455,7 +3493,7 @@ function buildSuspension(st,mats){
       lamp2.position.copy(top);worldGroup.add(lamp2);
     }
   });
-  buildSign(s0-90,-(ROAD_HALF+5.5),'SUSPENSION BRIDGE','gorge & lagoon below');
+  buildSign(s0-90,-(ROAD_HALF+5.5),'GOLDEN GATE','high over the lagoon');
 }
 function buildStructures(){
   var def=curDef;
@@ -3478,7 +3516,8 @@ function buildStructures(){
     concrete:new THREE.MeshStandardMaterial({map:concreteTex,bumpMap:concreteTex,
       bumpScale:0.4,roughness:0.92,side:THREE.DoubleSide,envMapIntensity:0.35}),
     girder:new THREE.MeshStandardMaterial({
-      color:def.id==='mountain'?0x9a3412:0x0e7490,roughness:0.48,metalness:0.55,
+      color:def.id==='mountain'?0x9a3412:(def.id==='tropical'?0xc8402a:0x0e7490),
+      roughness:0.48,metalness:0.55,
       side:THREE.DoubleSide,envMapIntensity:0.7}),
     shell:new THREE.MeshStandardMaterial({map:mtnTex,bumpMap:mtnTex,bumpScale:1.8,
       color:0xb8ab98,roughness:1,flatShading:true,side:THREE.DoubleSide,
@@ -3661,7 +3700,7 @@ function buildTrackSigns(){
   }else if(curDef.id==='tropical'){
     buildSign(150,-(ROAD_HALF+5),'TROPICAL ISLAND','palms & paradise');
     buildSign(trackLen*0.5,ROAD_HALF+5,'LAGOON VIEW','sea on both sides');
-    buildSign(trackLen*0.68,-(ROAD_HALF+5),'PALM AVENUE','shade at speed');
+    buildSign(trackLen*0.62,-(ROAD_HALF+5),'GOLDEN GATE','duck under — loop round');
   }
 }
 /* waterfall spilling off the cliff beside the mountain plunge */
@@ -4845,8 +4884,8 @@ function resetGrid(){
    on twice the crank speed — the even harmonics are the firing pulses, the
    odd ones the uneven burble between banks. Around it sit the other sounds
    a real car makes: intake roar under load, turbo spool and blow-off on
-   lift, overrun crackle from the exhaust, gearbox whine, tyre squeal and
-   scrub, kerb rumble, wind, and the five rivals passing with Doppler shift
+   lift, overrun crackle from the exhaust, gearbox whine, tyre scrub,
+   kerb rumble, wind, and the five rivals passing with Doppler shift
    and stereo position. The tunnel gets real reverb; the cockpit hears more
    intake and machinery, the chase cam more exhaust. */
 var AC=null,soundOn=true,AU=null;
@@ -4978,32 +5017,6 @@ function initAudio(){
     AU.scrubFilt=filt('bandpass',520,0.7);AU.scrubGain=gainNode(0);
     scrub.connect(AU.scrubFilt);AU.scrubFilt.connect(AU.scrubGain);AU.scrubGain.connect(AU.master);
     scrub.start();
-    var squeal=noiseSrc(white,1.7);
-    AU.squealFilt=filt('bandpass',1300,6.5);AU.squealGain=gainNode(0);
-    AU.squealPan=makePanner();
-    squeal.connect(AU.squealFilt);AU.squealFilt.connect(AU.squealGain);
-    AU.squealGain.connect(AU.squealPan);AU.squealPan.connect(AU.master);AU.squealPan.connect(AU.revIn);
-    squeal.start();
-    /* tyre screech proper: stick-slip vibration of the tread blocks is
-       tonal, not just noise — a sawtooth through a narrow bandpass at
-       the screech fundamental plus its inharmonic partial, amplitude-
-       modulated at ~24Hz the way a sliding tyre judders. Panned to the
-       loaded outer tyres so a slide screams from the correct side. */
-    AU.screechOsc=AC.createOscillator();AU.screechOsc.type='sawtooth';
-    AU.screechOsc.frequency.value=980;
-    AU.screechFilt=filt('bandpass',980,3.2);AU.screechGain=gainNode(0);
-    AU.screechOsc.connect(AU.screechFilt);AU.screechFilt.connect(AU.screechGain);
-    AU.screechGain.connect(AU.squealPan);
-    AU.screechOsc2=AC.createOscillator();AU.screechOsc2.type='triangle';
-    AU.screechOsc2.frequency.value=2700;
-    AU.screechGain2=gainNode(0);
-    AU.screechOsc2.connect(AU.screechGain2);AU.screechGain2.connect(AU.squealPan);
-    AU.screechLfo=AC.createOscillator();AU.screechLfo.type='sine';
-    AU.screechLfo.frequency.value=23;
-    AU.screechLfoDepth=gainNode(0);
-    AU.screechLfo.connect(AU.screechLfoDepth);
-    AU.screechLfoDepth.connect(AU.screechGain.gain);
-    AU.screechOsc.start();AU.screechOsc2.start();AU.screechLfo.start();
     var kerb=noiseSrc(pink,0.8);
     AU.kerbFilt=filt('bandpass',200,0.9);AU.kerbGain=gainNode(0);
     AU.kerbOsc=AC.createOscillator();AU.kerbOsc.type='square';AU.kerbOsc.frequency.value=24;
@@ -5274,32 +5287,6 @@ function updateAudio(){
     +(player.scrapeSide?0.02:0):0;
   AU.scrubGain.gain.setTargetAtTime(scrubLevel,now,0.1);
   AU.scrubFilt.frequency.setTargetAtTime(430+av*7+latLoad*260,now,0.12);
-  /* --- tyre screech: pitch and volume follow slip angle and load ---
-     A gentle push at the limit chirps; a full drift or a locked wheel
-     screams. Wheelspin off the line is lower and harsher. The sound is
-     panned toward the loaded outer tyres (left in a right-hander). */
-  var slip=clamp(player.slip,0,1);
-  var slipAngle=clamp(Math.abs(player.beta)*1.9,0,1);
-  /* hard cornering alone loads the tyres enough to sing, even before
-     the car is visibly sliding; a drift or lock-up screams over it */
-  var cornerAmt=clamp((latLoad-0.55)/0.45,0,1);
-  var screechAmt=driving?clamp((Math.max(slip,slipAngle*0.92,cornerAmt*0.85)-0.07)/0.93,0,1):0;
-  var screechLevel=Math.pow(screechAmt,1.15)*clamp(av/15,0,1)
-    *(0.15+latLoad*0.15+(player.braking?0.05:0));
-  var screechPitch=(player.wheelspin?640:760)+screechAmt*540+latLoad*240+av*2.2
-    +Math.sin(now*39)*16*screechAmt; /* stick-slip judder in the pitch */
-  AU.screechOsc.frequency.setTargetAtTime(screechPitch,now,0.045);
-  AU.screechFilt.frequency.setTargetAtTime(screechPitch,now,0.045);
-  AU.screechOsc2.frequency.setTargetAtTime(screechPitch*2.76,now,0.045);
-  AU.screechGain.gain.setTargetAtTime(screechLevel*0.95,now,0.04);
-  AU.screechGain2.gain.setTargetAtTime(screechLevel*0.3,now,0.04);
-  AU.screechLfoDepth.gain.setTargetAtTime(screechLevel*0.3,now,0.08);
-  AU.screechLfo.frequency.setTargetAtTime(19+screechAmt*11,now,0.1);
-  var squealLevel=driving?Math.pow(Math.max(slip,cornerAmt*0.8),1.3)*clamp(av/20,0,1)*0.13:0;
-  AU.squealGain.gain.setTargetAtTime(squealLevel,now,0.05);
-  AU.squealFilt.frequency.setTargetAtTime(screechPitch*1.18,now,0.07);
-  AU.squealPan.pan.setTargetAtTime(
-    player.scrapeSide?player.scrapeSide*0.65:clamp(-player.aLat/19,-0.62,0.62),now,0.09);
   var kerbLevel=driving&&player.onKerb&&av>6?0.055*clamp(av/30,0.25,1):0;
   AU.kerbGain.gain.setTargetAtTime(kerbLevel*0.55,now,0.04);
   AU.kerbDepth.gain.setTargetAtTime(kerbLevel*0.5,now,0.04);
@@ -5754,10 +5741,10 @@ var lapBoard=[
   {name:'ORBIT',time:107.3,track:'highland',mode:'day'},
   {name:'BLAZE',time:110.1,track:'highland',mode:'night'},
   {name:'MANGO',time:113.0,track:'highland',mode:'day'},
-  {name:'BLAZE',time:93.1,track:'tropical',mode:'day'},
-  {name:'VIPER',time:94.0,track:'tropical',mode:'day'},
-  {name:'ORBIT',time:96.8,track:'tropical',mode:'night'},
-  {name:'MINT',time:99.4,track:'tropical',mode:'day'}
+  {name:'BLAZE',time:103.8,track:'tropical',mode:'day'},
+  {name:'VIPER',time:105.2,track:'tropical',mode:'day'},
+  {name:'ORBIT',time:108.4,track:'tropical',mode:'night'},
+  {name:'MINT',time:111.0,track:'tropical',mode:'day'}
 ];
 function recordLap(name,time,trackId,mode){
   if(!isFinite(time))return false;
@@ -6614,7 +6601,7 @@ function stepPlayer(dt){
     }
   }
   if(player.onKerb&&Math.abs(vNew)>14&&!reduced)shake=Math.max(shake,0.05);
-  /* --- tyre slip: squeal, smoke, and the nitro economy --- */
+  /* --- tyre slip: smoke and the nitro economy --- */
   var slipTarget=clamp((saturated?0.55:0)
     +player.driftAmt*clamp(Math.abs(player.beta)*2.4,0,1)*0.85
     +clamp(Math.abs(player.beta)*1.7-0.08,0,0.75) /* sliding, button or not */
