@@ -247,7 +247,7 @@
      Race type, tracks, time of day and difficulty each get their own
      screen, then a ready screen that sums the whole setup up. A
      progress bar and summary chips (tap one to jump back) keep the
-     flow legible; the VR menu mirrors the same five screens. */
+     flow legible; the VR menu mirrors the same six screens. */
   #panel[data-screen="options"]{left:50%;right:auto;top:50%;bottom:auto;
     transform:translate(-50%,-50%);width:min(640px,94vw);max-height:94dvh;
     padding:20px 26px 18px}
@@ -255,7 +255,7 @@
   .optProgress span{flex:1;height:5px;background:rgba(255,255,255,.16);transform:skewX(-18deg)}
   .optProgress span.done{background:linear-gradient(90deg,#22d3ee,#facc15)}
   .optProgress span.now{box-shadow:0 0 12px rgba(250,204,21,.75)}
-  .optChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 15px}
+  .optChips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 15px}
   .optChip{min-width:0;padding:6px 9px 5px;text-align:left;cursor:pointer;transform:skewX(-8deg);
     background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);color:#cbd5e1;
     font-family:Rajdhani,system-ui,sans-serif}
@@ -313,7 +313,8 @@
     #panel[data-screen="options"]{left:50%;right:auto;top:10px;bottom:auto;
       transform:translateX(-50%);width:calc(100vw - 20px);padding:14px 16px 13px;
       max-height:calc(100dvh - 20px)}
-    .optChips{grid-template-columns:1fr 1fr}
+    .optChips{grid-template-columns:repeat(3,1fr)}
+    .optChip b{font-size:11px}
     .bigChoice{min-height:66px;font-size:17px;padding:10px 40px 9px 13px}
     .bigChoice small{font-size:13.5px}
     #scrOptions .trackBtn{min-height:74px;font-size:13.5px;padding:9px 34px 8px 11px}
@@ -470,7 +471,7 @@
 <div id="stage" aria-label="3D racing game view"></div>
 
 <div class="hud" id="topHud">
-  <div class="plate"><div class="lab">POSITION</div><div class="val"><span id="posNum">4</span><small>/6</small>&nbsp;&nbsp;<small>LAP</small> <span id="lapNum">1</span><small>/3</small></div></div>
+  <div class="plate"><div class="lab">POSITION</div><div class="val"><span id="posNum">6</span><small id="posTotal">/10</small>&nbsp;&nbsp;<small>LAP</small> <span id="lapNum">1</span><small>/3</small></div></div>
   <div class="plate" id="timePlate"><div class="lab">RACE TIME</div><div class="val" id="timeNum">0:00.0</div></div>
 </div>
 <div id="sysBtns">
@@ -509,7 +510,7 @@
     <div class="checker" aria-hidden="true"></div>
     <div class="kicker">FULL VR &middot; META QUEST 3 &middot; WEBXR</div>
     <h1 id="logo">Quest <em>GP</em></h1>
-    <p class="tagline">Six circuits. Five rivals. Three AI power levels.</p>
+    <p class="tagline" id="tagline">Six circuits. Nine rivals. Three AI power levels.</p>
     <div class="trackStrip">ISLAND GP &middot; PINEWOOD &middot; SUMMIT DROP<br>DESERT DUNES &middot; HIGHLAND MOOR &middot; TROPICAL ISLAND</div>
     <button class="bigBtn" id="btnPressStart">&#9654; PRESS START</button>
     <div class="btnRow">
@@ -526,13 +527,14 @@
   <!-- RACE SETUP: one choice per screen — race type, tracks, time of
        day, difficulty, then a ready screen that sums it all up -->
   <div class="screen" id="scrOptions" data-step="type">
-    <div class="kicker" id="optKicker">RACE SETUP &middot; STEP 1 OF 5</div>
-    <div class="optProgress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="kicker" id="optKicker">RACE SETUP &middot; STEP 1 OF 6</div>
+    <div class="optProgress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="optChips" role="group" aria-label="Your race setup so far — tap a step to change it">
       <button class="optChip" id="chip-type"><span>RACE TYPE</span><b id="chipTypeVal">SINGLE</b></button>
       <button class="optChip" id="chip-track"><span>TRACK</span><b id="chipTrackVal">ISLAND GP</b></button>
       <button class="optChip" id="chip-time"><span>TIME OF DAY</span><b id="chipTimeVal">DAY</b></button>
       <button class="optChip" id="chip-difficulty"><span>DIFFICULTY</span><b id="chipDiffVal">PRO &middot; 615 HP</b></button>
+      <button class="optChip" id="chip-grid"><span>GRID SIZE</span><b id="chipGridVal">10 CARS</b></button>
     </div>
 
     <!-- STEP 1: RACE TYPE -->
@@ -549,7 +551,7 @@
     <!-- STEP 2: TRACKS -->
     <div class="optStep" data-step="track">
       <h2 id="trackTitle">Choose your <em>track</em></h2>
-      <p class="stepIntro" id="trackNote">Six circuits, three laps each, five rivals.</p>
+      <p class="stepIntro" id="trackNote">Six circuits, three laps each, nine rivals.</p>
       <div class="trackRow" role="group" aria-label="Choose a track">
         <button class="modeBtn trackBtn" id="track0" aria-pressed="true">ISLAND GP<span class="raceBadge">RACE 1</span><small>3.3 km &middot; figure-eight overpass</small></button>
         <button class="modeBtn trackBtn" id="track1" aria-pressed="false">PINEWOOD<span class="raceBadge">RACE 2</span><small>3.5 km &middot; dense forest sunbeams</small></button>
@@ -579,7 +581,7 @@
     <!-- STEP 4: DIFFICULTY -->
     <div class="optStep" data-step="difficulty">
       <h2>AI <em>difficulty</em></h2>
-      <p class="stepIntro">How much power the five rival cars bring. Yours makes 590 HP.</p>
+      <p class="stepIntro">How much power the rival cars bring. Yours makes 590 HP.</p>
       <div class="choiceStack" role="group" aria-label="Choose AI difficulty and rival car power">
         <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 555 HP<small>Down on power, still sharp &mdash; beatable</small><span class="powerBar"><i style="width:82%"></i></span></button>
         <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 615 HP<small>More power than you &mdash; save the nitro for the straights</small><span class="powerBar"><i style="width:90%"></i></span></button>
@@ -587,11 +589,22 @@
       </div>
     </div>
 
-    <!-- STEP 5: READY -->
+    <!-- STEP 5: GRID SIZE -->
+    <div class="optStep" data-step="grid">
+      <h2>Grid <em>size</em></h2>
+      <p class="stepIntro">How many cars on track &mdash; you plus the rivals. Ten is the fullest field; drop to eight or six for cleaner air.</p>
+      <div class="choiceStack" role="group" aria-label="Choose how many cars on track, up to a maximum of ten">
+        <button class="modeBtn bigChoice" id="grid6" aria-pressed="false">6 CARS<small>You + 5 rivals &middot; the classic field &middot; you start P4</small><span class="powerBar"><i style="width:60%"></i></span></button>
+        <button class="modeBtn bigChoice" id="grid8" aria-pressed="false">8 CARS<small>You + 7 rivals &middot; a busier midfield &middot; you start P5</small><span class="powerBar"><i style="width:80%"></i></span></button>
+        <button class="modeBtn bigChoice" id="grid10" aria-pressed="true">10 CARS<small>You + 9 rivals &middot; full grid, traffic everywhere &middot; you start P6</small><span class="powerBar"><i style="width:100%"></i></span></button>
+      </div>
+    </div>
+
+    <!-- STEP 6: READY -->
     <div class="optStep" data-step="ready">
       <h2>Ready to <em>race</em></h2>
       <div class="readyRows" id="readyRows"></div>
-      <p id="optDesc">Three laps against five rivals.</p>
+      <p id="optDesc">Three laps against nine rivals.</p>
       <button class="bigBtn btnVR" id="btnVR2">ENTER FULL VR &amp; START RACE</button>
       <p class="vrStatus" role="status" aria-live="polite"></p>
       <button class="bigBtn" id="btnStart">START RACE ON THIS SCREEN</button>
@@ -608,6 +621,7 @@
           <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead) &middot; thumbstick up/down + trigger chooses in menus</span>
           <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
           <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set in the difficulty step, or from pause</span>
+          <b>GRID SIZE</b><span>6, 8 or a maximum of 10 cars on track &mdash; set in the grid-size step of race setup</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; N day/night &middot; T track</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
@@ -1174,7 +1188,7 @@ function applyEnvBlend(t){
    positive in right-hand turns. */
 var TRACKS=[
  {id:'island',name:'ISLAND GP',short:'ISLAND GP',banner:'QUEST GP',tagline:'wide and fast by the sea',
-  desc:'Three laps of a 3.3 km island figure-eight against five rivals — long flowing esses, a banked climb that bridges clean over the return straight on the overpass, then a plunge back underneath it. Snow-capped peaks across the water, by day or by headlights.',
+  desc:'Three laps of a 3.3 km island figure-eight against a full grid of rivals — long flowing esses, a banked climb that bridges clean over the return straight on the overpass, then a plunge back underneath it. Snow-capped peaks across the water, by day or by headlights.',
   roadHalf:13.3,seed:1234567,bankK:9,bankMax:0.19,ocean:true,buildings:true,ferris:true,shafts:false,
   sunDir:new THREE.Vector3(-0.52,0.92,-0.62).normalize(),sunMul:1,hemiMul:1,
   fogDay:{col:new THREE.Color(0xcfe2f0),near:460,far:3200},
@@ -1783,12 +1797,26 @@ function buildRailPosts(){ /* rail posts */
 
 /* The grid: one definition shared by the painted slots and the cars
    themselves, so the boxes on the tarmac always match where everyone
-   actually lines up. Order is grid order, P1 first; you start P4. */
-var GRID_SLOTS=[
-  {dist:-5,lat:-5.4},{dist:-10,lat:5.4},{dist:-15,lat:-5.4},
-  {dist:-16,lat:0},{dist:-22,lat:5.4},{dist:-27,lat:-5.4}
-];
-var RIVAL_SLOT=[0,1,2,4,5],PLAYER_SLOT=3;
+   actually lines up. Order is grid order, P1 first. The field is
+   selectable — 6, 8 or a maximum of 10 cars — and you start in the
+   middle of it (P4 of 6, P5 of 8, P6 of 10), tucked into the centre
+   slot between the staggered rival rows. */
+var GRID_SIZES=[6,8,10];
+var gridSize=10; /* the fullest field by default */
+var GRID_SLOTS=[],RIVAL_SLOT=[],PLAYER_SLOT=5,gridSlotGroup=null;
+function computeGridSlots(){
+  PLAYER_SLOT=gridSize===6?3:(gridSize===8?4:5);
+  GRID_SLOTS=[];RIVAL_SLOT=[];
+  for(var i=0;i<gridSize;i++){
+    if(i===PLAYER_SLOT)GRID_SLOTS.push({dist:-(1+5*i),lat:0});
+    else{
+      GRID_SLOTS.push({dist:-(5+5*i),lat:i%2?5.4:-5.4});
+      RIVAL_SLOT.push(i);
+    }
+  }
+}
+computeGridSlots();
+function rivalWord(){var n=gridSize-1;return n===5?'five':n===7?'seven':'nine';}
 /* start/finish line with a painted grid behind it */
 function buildStartLine(){
   var tex=canvasTex(448,96,function(g,w,h){
@@ -1810,8 +1838,8 @@ function buildStartLine(){
   /* white edge lines marking out the start straight */
   var edgeGeo=new THREE.PlaneGeometry(0.38,4.9);edgeGeo.rotateX(-Math.PI/2);
   var edgeCount=0,edgeDummy=new THREE.Object3D();
-  var edges=new THREE.InstancedMesh(edgeGeo,borderMat,32);
-  for(var es=-46;es<=22&&edgeCount<30;es+=4.6){
+  var edges=new THREE.InstancedMesh(edgeGeo,borderMat,40);
+  for(var es=-58;es<=22&&edgeCount<38;es+=4.6){
     [-1,1].forEach(function(side){
       placeOnTrack(edgeDummy,es,side*(ROAD_HALF-0.6),0,0.075);
       edgeDummy.updateMatrix();
@@ -1819,9 +1847,18 @@ function buildStartLine(){
     });
   }
   edges.count=edgeCount;worldGroup.add(edges);
-  /* painted grid slots, numbered, yours picked out in cyan. The
-     texture is flipped both ways so the number reads correctly to a
-     driver approaching the slot from behind. */
+  buildGridSlots();
+}
+/* painted grid slots, numbered, yours picked out in cyan. The
+   texture is flipped both ways so the number reads correctly to a
+   driver approaching the slot from behind. Kept in their own group
+   so changing the grid size repaints just the slots, not the world. */
+function buildGridSlots(){
+  if(gridSlotGroup){
+    if(gridSlotGroup.parent)gridSlotGroup.parent.remove(gridSlotGroup);
+    disposeGroup(gridSlotGroup);
+  }
+  gridSlotGroup=new THREE.Group();
   GRID_SLOTS.forEach(function(slot,i){
     var mine=i===PLAYER_SLOT;
     var slotTex=canvasTex(256,448,function(g,w,h){
@@ -1843,8 +1880,9 @@ function buildStartLine(){
       map:slotTex,transparent:true,roughness:0.9,depthWrite:false}));
     slotMesh.renderOrder=2;
     placeOnTrack(slotMesh,slot.dist,slot.lat,0,0.13);
-    worldGroup.add(slotMesh);
+    gridSlotGroup.add(slotMesh);
   });
+  if(worldGroup)worldGroup.add(gridSlotGroup);
 }
 function buildRoad(){
   asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'?0xd8dde2:0xffffff))));
@@ -4566,7 +4604,7 @@ function makeWheel(){
    Both the cross-section profile and the section-to-section sweep are
    Catmull-Rom smoothed and subdivided, so highlights flow along the
    bodywork in long unbroken curves rather than stepping between facets.
-   Geometries are cached: all six cars share the same shells. */
+   Geometries are cached: all ten cars share the same shells. */
 var LOFT_PROFILE=[[0,0],[-0.66,0],[-0.9,0.04],[-1,0.22],[-0.995,0.45],
   [-0.94,0.68],[-0.82,0.86],[-0.58,0.97],[-0.28,1.005],[0,1.02],[0.28,1.005],
   [0.58,0.97],[0.82,0.86],[0.94,0.68],[0.995,0.45],[1,0.22],[0.9,0.04],[0.66,0]];
@@ -4648,6 +4686,7 @@ function ellipsoidMesh(mat,sx,sy,sz,x,y,z,rx,ry,rz){
 }
 function makeCar(color,accent,isPlayer,number){
   var car=new THREE.Group();
+  var detailParts=[],nightKit=[]; /* LOD groups, filled in as parts are added */
   var paint=new THREE.MeshPhysicalMaterial({color:color,map:flakeTex,roughness:0.21,metalness:0.16,
     clearcoat:1,clearcoatRoughness:0.07,envMapIntensity:1.5});
   var accentMat=new THREE.MeshStandardMaterial({color:accent,roughness:0.4,metalness:0.2,emissive:accent,emissiveIntensity:0.12});
@@ -4682,12 +4721,12 @@ function makeCar(color,accent,isPlayer,number){
     [0.85,0.15,0.89,0.97],[0.5,0.17,1.05,1.125],[0,0.18,1.18,1.26],
     [-0.6,0.17,1.13,1.21],[-1.2,0.14,1.01,1.085],[-1.7,0.1,0.85,0.915]
   ]),accentMat);
-  car.add(roofStripe);
+  car.add(roofStripe);detailParts.push(roofStripe);
   var hoodStripe=new THREE.Mesh(loftGeometry([
     [2.36,0.12,0.42,0.5],[2.05,0.16,0.5,0.585],[1.65,0.18,0.575,0.665],
     [1.25,0.18,0.635,0.725],[0.98,0.16,0.66,0.745]
   ]),accentMat);
-  car.add(hoodStripe);
+  car.add(hoodStripe);detailParts.push(hoodStripe);
   var noseLights=[];
   /* slim swept-back headlight lenses, faired into the nose */
   var headMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:0.85});
@@ -4708,14 +4747,15 @@ function makeCar(color,accent,isPlayer,number){
     var cone=new THREE.Mesh(new THREE.ConeGeometry(1.2,13,24,1,true),headConeMat);
     cone.rotation.x=-Math.PI/2+0.045; /* apex at the lamp, opening ahead */
     cone.position.set(x,0.42,2.35+6.4);
-    cone.renderOrder=6;car.add(cone);
+    cone.renderOrder=6;car.add(cone);nightKit.push(cone);
     var hglow=new THREE.Sprite(headGlowMat);
     hglow.scale.set(1.25,1.25,1);hglow.position.set(x,0.5,2.45);car.add(hglow);
+    nightKit.push(hglow);
   });
   var pool=new THREE.Mesh(new THREE.PlaneGeometry(7.5,17),headPoolMat);
-  pool.rotation.x=-Math.PI/2;pool.position.set(0,0.07,10.5);pool.renderOrder=4;car.add(pool);
+  pool.rotation.x=-Math.PI/2;pool.position.set(0,0.07,10.5);pool.renderOrder=4;car.add(pool);nightKit.push(pool);
   var tglow=new THREE.Sprite(tailGlowMat);
-  tglow.scale.set(1.7,0.55,1);tglow.position.set(0,0.63,-2.55);car.add(tglow);
+  tglow.scale.set(1.7,0.55,1);tglow.position.set(0,0.63,-2.55);car.add(tglow);nightKit.push(tglow);
   if(isPlayer){
     [-0.5,0.5].forEach(function(x){
       var spot=new THREE.SpotLight(0xffe2ae,0,110,0.47,0.65,1.15);
@@ -4728,7 +4768,7 @@ function makeCar(color,accent,isPlayer,number){
   /* exhausts (mirrors are part of the merged sculpted detail below) */
   [-1,1].forEach(function(s){
     var ex=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.075,0.34,24),hubMat);
-    ex.rotation.x=Math.PI/2;ex.position.set(s*0.36,0.3,-2.44);car.add(ex);
+    ex.rotation.x=Math.PI/2;ex.position.set(s*0.36,0.3,-2.44);car.add(ex);detailParts.push(ex);
   });
   /* racing details: number roundels, side stripes, canards, diffuser, fin */
   var roundelTex=canvasTex(512,512,function(g,w,h){
@@ -4750,22 +4790,24 @@ function makeCar(color,accent,isPlayer,number){
     var roundel=new THREE.Mesh(new THREE.CircleGeometry(0.39,44),roundelMat);
     roundel.position.set(s*1.0,0.5,-0.18);
     roundel.rotation.y=s>0?Math.PI/2:-Math.PI/2;
-    car.add(roundel);
+    car.add(roundel);detailParts.push(roundel);
     var drl=ellipsoidMesh(
       new THREE.MeshStandardMaterial({color:0xe0f7ff,emissive:0xbfefff,emissiveIntensity:1.3}),
       0.2,0.018,0.035,s*0.5,0.585,2.28,0,-s*0.42,s*0.1);
-    car.add(drl);noseLights.push(drl);
+    car.add(drl);noseLights.push(drl);detailParts.push(drl);
   });
   /* shark-fin aerial fairing, blended into the fastback */
   var roofFin=ellipsoidMesh(paint,0.028,0.13,0.42,0,1.16,-1.28,0.32,0,0);
-  car.add(roofFin);
+  car.add(roofFin);detailParts.push(roofFin);
   var antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.3,5),blackMat);
-  antenna.position.set(0.24,1.06,-1.62);antenna.rotation.x=0.3;car.add(antenna);
+  antenna.position.set(0.24,1.06,-1.62);antenna.rotation.x=0.3;car.add(antenna);detailParts.push(antenna);
   /* Merged sculpted detail: haunches, wing, mirrors, intakes, skirts and
      diffuser are all rounded forms (scaled ellipsoids, tapered cylinders,
      torus arch lips) merged into one mesh per material, so the bodywork
-     reads solid and streamlined without adding draw calls — six cars
-     stay well inside the 72Hz VR frame budget. */
+     reads solid and streamlined without adding draw calls, so even a
+     full ten-car grid stays inside the 72Hz VR frame budget (small
+     trim is also culled on rivals far from the player — see
+     updateVisuals). */
   (function(){
     var merge=THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries;
     if(!merge)return;
@@ -4877,7 +4919,8 @@ function makeCar(color,accent,isPlayer,number){
     car.add(flame);flames.push(flame);
   });
   car.userData={wheels:wheels,flames:flames,cabin:cabin,roofStripe:roofStripe,paint:paint,tailMat:tail.material,
-    hideInCockpit:[cabin,roofPanel,roofStripe,roofFin,antenna],noseLights:noseLights};
+    hideInCockpit:[cabin,roofPanel,roofStripe,roofFin,antenna],noseLights:noseLights,
+    detailParts:detailParts,nightKit:nightKit};
   if(isPlayer)car.userData.cockpit=buildCockpit(car,paint,accentMat);
   return car;
 }
@@ -5115,7 +5158,7 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
   g.fillStyle='#050b16';g.fillRect(0,0,w,h);
   g.strokeStyle='#22d3ee';g.lineWidth=5;g.strokeRect(6,6,w-12,h-12);
   g.fillStyle='#a5f3fc';g.font='700 30px Rajdhani, Arial';g.textAlign='left';
-  g.fillText('POS '+pos+'/6',30,52);
+  g.fillText('POS '+pos+'/'+gridSize,30,52);
   g.textAlign='right';g.fillText('LAP '+lap+'/3',w-30,52);
   /* rev bar across the top, amber then red near the limiter */
   var rpm=clamp(rpmN||0,0,1.05);
@@ -5196,6 +5239,23 @@ function setAIDifficulty(idx,announce){
   if(announce)toast('AI DIFFICULTY — '+aiDifficultyLabel()+' — '+aiDiff().blurb.toUpperCase(),2.4);
 }
 function cycleAIDifficulty(){setAIDifficulty(aiDifficulty+1,true);}
+/* grid size: 6, 8 or a maximum of 10 cars. Only set from race setup
+   (never mid-race): the painted slots repaint, the extra rivals join
+   or leave the field, and everyone re-forms on the grid behind the
+   menu. Cars beyond the chosen field are hidden and take no part in
+   positions, collisions, points or sound. */
+function setGridSize(n,announce){
+  if(GRID_SIZES.indexOf(n)<0)return;
+  if(n===gridSize){refreshOptions();return;}
+  gridSize=n;
+  computeGridSlots();
+  applyGridSelection();
+  buildGridSlots();
+  resetGrid();
+  refreshOptions();
+  if(state==='options')drawVRForScreen();
+  if(announce)toast('GRID SIZE — '+n+' CARS · YOU + '+(n-1)+' RIVALS · YOU START P'+(PLAYER_SLOT+1),2.4);
+}
 
 /* ---------- in-headset menu ----------
    Every VR screen is a proper selectable menu: thumbstick up/down moves
@@ -5204,13 +5264,13 @@ function cycleAIDifficulty(){setAIDifficulty(aiDifficulty+1,true);}
    menu is the in-race exit route — resume, restart, quit to race
    options, return to the main menu, or leave VR entirely — and the
    finish/options/title screens offer the same exits. Race setup is
-   five separate screens in the headset too — race type, tracks, time
-   of day, difficulty, then ready — mirroring the flat panel, so a
+   six separate screens in the headset too — race type, tracks, time
+   of day, difficulty, grid size, then ready — mirroring the flat panel, so a
    choice is made on its own screen instead of cycling in place. The
    old shortcut buttons (squeeze = track/scores, A/X = day/night)
    still work. */
 var vrMenuKind='title',vrMenuItems=[],vrMenuSel={};
-var optionsStep='type'; /* 'type'|'track'|'time'|'difficulty'|'ready' */
+var optionsStep='type'; /* 'type'|'track'|'time'|'difficulty'|'grid'|'ready' */
 var vrFinishTitle='',vrFinishSub='';
 /* prize ceremony state: 'gold'|'silver'|'bronze' for a podium finish,
    'defeat' for 4th or later. finishOrder holds the classification so
@@ -5265,8 +5325,8 @@ function buildVRMenu(kind){
        a tick; CONTINUE moves on, BACK (or B/Y) steps back. */
     var step=kind.slice(8),items=[],title,sub;
     var tick=function(on){return on?'✓ ':'';};
-    var setupSub=function(n){return 'STEP '+n+' OF 5 · '+raceTypeLabel()+
-      (isGP()?'':' · '+curDef.short+' · '+modeLabel())+' · AI '+aiDiff().name;};
+    var setupSub=function(n){return 'STEP '+n+' OF 6 · '+raceTypeLabel()+
+      (isGP()?'':' · '+curDef.short+' · '+modeLabel())+' · '+gridSize+' CARS · AI '+aiDiff().name;};
     if(step==='type'){
       title='RACE TYPE';sub=setupSub(1);
       items=[
@@ -5308,19 +5368,26 @@ function buildVRMenu(kind){
       items.push({label:'CONTINUE — DIFFICULTY  ▸',act:'step:difficulty'});
       items.push({label:'◀ BACK — TRACKS',act:'step:track'});
     }else if(step==='difficulty'){
-      title='AI DIFFICULTY';sub='STEP 4 OF 5 · YOUR CAR: 590 HP · AI '+aiDiff().name;
+      title='AI DIFFICULTY';sub='STEP 4 OF 6 · YOUR CAR: 590 HP · AI '+aiDiff().name;
       AI_DIFFICULTIES.forEach(function(d,i){
         items.push({label:tick(i===aiDifficulty)+d.name+' — '+d.hp+' HP',act:'seldiff:'+i});
       });
-      items.push({label:'CONTINUE — READY  ▸',act:'step:ready'});
+      items.push({label:'CONTINUE — GRID SIZE  ▸',act:'step:grid'});
       items.push({label:'◀ BACK — TIME OF DAY',act:'step:time'});
+    }else if(step==='grid'){
+      title='GRID SIZE';sub='STEP 5 OF 6 · CARS ON TRACK · YOU START P'+(PLAYER_SLOT+1);
+      GRID_SIZES.forEach(function(n){
+        items.push({label:tick(n===gridSize)+n+' CARS — YOU + '+(n-1)+' RIVALS',act:'selgrid:'+n});
+      });
+      items.push({label:'CONTINUE — READY  ▸',act:'step:ready'});
+      items.push({label:'◀ BACK — DIFFICULTY',act:'step:difficulty'});
     }else{
       title='READY TO RACE';
       sub=isGP()
         ?gpLabel()+' · '+gpTracks().map(function(t,i){
           return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')+
-          ' · AI '+aiDifficultyLabel()
-        :'SINGLE · '+curDef.name+' · '+modeLabel()+' · AI '+aiDifficultyLabel();
+          ' · '+gridSize+' CARS · AI '+aiDifficultyLabel()
+        :'SINGLE · '+curDef.name+' · '+modeLabel()+' · '+gridSize+' CARS · AI '+aiDifficultyLabel();
       items=[
         {label:isGP()?'START '+gpLabel()+' — 3 RACES':'START RACE — '+curDef.short,act:'start'},
         {label:'◀ CHANGE SETUP',act:'step:type'},
@@ -5338,7 +5405,7 @@ function buildVRMenu(kind){
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
-  return{title:'QUEST GP',sub:'GP 1 · GP 2 · SIX CIRCUITS · AI '+aiDifficultyLabel()+head,items:[
+  return{title:'QUEST GP',sub:'GP 1 · GP 2 · SIX CIRCUITS · '+gridSize+' CARS · AI '+aiDifficultyLabel()+head,items:[
     {label:'RACE OPTIONS',act:'optionsFromTitle'},
     {label:'SCORE BOARDS',act:'scores'},
     {label:'EXIT VR',act:'exitvr'}]};
@@ -5462,6 +5529,7 @@ function vrMenuAction(act){
   else if(act.indexOf('seltrack:')===0){setTrack(+act.slice(9),true);drawVRMenu();}
   else if(act.indexOf('seltime:')===0){setRaceMode(act.slice(8),true);drawVRMenu();}
   else if(act.indexOf('seldiff:')===0){setAIDifficulty(+act.slice(8),true);drawVRMenu();}
+  else if(act.indexOf('selgrid:')===0){setGridSize(+act.slice(8),true);drawVRMenu();}
   else if(act==='title'){quitTo('title');}
   else if(act==='start'){startSelectedRace();}
   else if(act==='track'){cycleTrack();drawVRMenu();}
@@ -5587,29 +5655,45 @@ function springStep(cur,vel,target,freq,zeta,dt){
 }
 
 /* ---------- racers ---------- */
+/* nine rivals, fastest first: a 6-car grid fields the first five,
+   8 cars adds CORAL and ONYX, and the full 10-car grid adds IVORY
+   and VOLT at the back. Skill keeps stepping down so the tail of a
+   big field is traffic to lap, not a wall. */
 var RIVAL_DEFS=[
   {name:'VIPER',color:0x7c3aed,accent:0xfacc15,skill:1.012,number:3},
   {name:'BLAZE',color:0xdc2626,accent:0xffffff,skill:0.997,number:11},
   {name:'ORBIT',color:0x2563eb,accent:0x67e8f9,skill:0.982,number:22},
   {name:'MANGO',color:0xf59e0b,accent:0x1e293b,skill:0.967,number:5},
-  {name:'MINT', color:0x10b981,accent:0xf8fafc,skill:0.952,number:9}
+  {name:'MINT', color:0x10b981,accent:0xf8fafc,skill:0.952,number:9},
+  {name:'CORAL',color:0xff5a76,accent:0xffffff,skill:0.940,number:14},
+  {name:'ONYX', color:0x23272f,accent:0xa3e635,skill:0.929,number:27},
+  {name:'IVORY',color:0xf1f5f9,accent:0xdc2626,skill:0.918,number:8},
+  {name:'VOLT', color:0xa3e635,accent:0x1e293b,skill:0.907,number:44}
 ];
 var player={
   mesh:makeCar(0x06b6d4,0xfacc15,true,7),isPlayer:true,name:'YOU',
-  dist:-16,lat:0,latVel:0,speed:0,steerVis:0,nitro:1,boost:0,lap:1,finished:false,
+  dist:GRID_SLOTS[PLAYER_SLOT].dist,lat:0,latVel:0,speed:0,steerVis:0,nitro:1,boost:0,lap:1,finished:false,
   beta:0,psi:0,delta:0,gear:0,shiftT:0,aLong:0,aLat:0,driftAmt:0,slip:0,
   steerInput:0,rpmN:0.18,wheelspin:false,braking:false,onKerb:false,
   susp:newSusp(),bumpCool:0,scrapeSide:0
 };
 scene.add(player.mesh);
-var rivals=RIVAL_DEFS.map(function(d,i){
+var rivalPool=RIVAL_DEFS.map(function(d,i){
   var r={mesh:makeCar(d.color,d.accent,false,d.number),name:d.name,skill:d.skill,
     dist:GRID_SLOTS[RIVAL_SLOT[i]].dist,lat:GRID_SLOTS[RIVAL_SLOT[i]].lat,
     latTarget:0,speed:0,steerVis:0,phase:i*2.1,laneTimer:2+i,finished:false,
     aLong:0,aLat:0,latVel:0,beta:0,psi:0,susp:newSusp(),bumpCool:0};
   r.latTarget=r.lat;scene.add(r.mesh);return r;
 });
-var allRacers=[player].concat(rivals);
+/* the active field for the chosen grid size; the rest of the pool
+   stays hidden in the pits and out of every race system */
+var rivals=[],allRacers=[player];
+function applyGridSelection(){
+  rivals=rivalPool.slice(0,gridSize-1);
+  allRacers=[player].concat(rivals);
+  rivalPool.forEach(function(r,i){r.mesh.visible=i<gridSize-1;});
+}
+applyGridSelection();
 function racerPos(r){return ((r.dist%trackLen)+trackLen)%trackLen;}
 function currentLap(r){return clamp(Math.floor(Math.max(0,r.dist)/trackLen)+1,1,3);}
 function racePosition(){
@@ -5640,7 +5724,7 @@ function resetGrid(){
    the strong odd ones the uneven burble between banks that gives a
    muscle car its off-beat rumble. Around it sit intake roar under load,
    a faint supercharger whine, overrun crackle from long-tube headers,
-   tyre scrub, kerb rumble, wind, and the five rivals passing with
+   tyre scrub, kerb rumble, wind, and the rivals passing with
    Doppler shift and stereo position. The tunnel gets real reverb; the
    cockpit hears more intake and machinery, the chase cam more exhaust. */
 var AC=null,soundOn=true,AU=null;
@@ -5794,8 +5878,9 @@ function initAudio(){
     AU.ambFilt=filt('lowpass',420,0.4);AU.ambGain=gainNode(0);
     amb.connect(AU.ambFilt);AU.ambFilt.connect(AU.ambGain);AU.ambGain.connect(AU.master);
     amb.start();
-    /* --- one voice per rival: exhaust stack, distance filter, stereo pan --- */
-    rivals.forEach(function(){
+    /* --- one voice per rival in the pool: exhaust stack, distance
+       filter, stereo pan (voices beyond the grid size stay silent) --- */
+    rivalPool.forEach(function(){
       var osc=AC.createOscillator();osc.setPeriodicWave(exhWave);
       var f=filt('lowpass',650,0.9),g=gainNode(0),pan=makePanner();
       osc.connect(f);f.connect(g);g.connect(pan);pan.connect(AU.master);pan.connect(AU.revIn);
@@ -6065,9 +6150,11 @@ function updateAudio(){
     if(AU.ambT<=0){chirpSound();AU.ambT=raceMode==='night'?1.6+Math.random()*2.5:2.6+Math.random()*4.5;}
   }
   /* --- rivals: distance, Doppler, stereo position --- */
-  rivals.forEach(function(r,i){
+  rivalPool.forEach(function(r,i){
     var voice=AU.voices[i];if(!voice)return;
-    if(!engineState||paused){voice.gain.gain.setTargetAtTime(0,now,0.15);return;}
+    if(i>=rivals.length||!engineState||paused){
+      voice.gain.gain.setTargetAtTime(0,now,0.15);return;
+    }
     var dd=r.dist-player.dist,dlat=r.lat-player.lat;
     var dist=Math.sqrt(dd*dd+dlat*dlat);
     /* pass-by whoosh the moment a rival crosses your nose/tail close by */
@@ -6086,7 +6173,8 @@ function updateAudio(){
     voice.osc.frequency.setTargetAtTime(rpmHz(rRpm)*doppler,now,0.045);
     var rLoad=state==='countdown'?0.25:clamp(0.42+r.aLong*0.07,0.12,1);
     var behind=dd<-3?0.55:1;                        /* your own car masks what's behind */
-    var level=Math.pow(clamp(15/(15+dist),0,1),2)*0.36*(0.45+rLoad*0.75)*behind*demoMul;
+    var level=Math.pow(clamp(15/(15+dist),0,1),2)*0.36*(0.45+rLoad*0.75)*behind*demoMul
+      *Math.sqrt(5/Math.max(5,rivals.length)); /* fuller grid, same mix */
     voice.gain.gain.setTargetAtTime(level,now,0.07);
     voice.filt.frequency.setTargetAtTime((380+rLoad*1400)/(1+dist/42)*behind,now,0.09);
     voice.pan.pan.setTargetAtTime(clamp(dlat/17,-0.85,0.85)*(dd<-3?0.6:1),now,0.07);
@@ -6329,6 +6417,7 @@ function buildWorld(idx){
   if(worldGroup){
     scene.remove(worldGroup);
     disposeGroup(worldGroup);
+    gridSlotGroup=null; /* disposed with the old world */
   }
   worldGroup=new THREE.Group();
   scene.add(worldGroup);
@@ -6456,7 +6545,7 @@ var finishPrimaryLabel='RACE AGAIN';
 var lapStartAt=null,bestLap=Infinity,finishPos=0,shake=0,scrapeCool=0,bumpCool=0,elapsed=0;
 var playerFrame=newFrame(),nitroActive=false;
 var raceType='single'; /* 'single' | 'gp1' | 'gp2' */
-var GP_POINTS=[25,18,15,12,10,8];
+var GP_POINTS=[25,18,15,12,10,8,6,4,2,1]; /* every finisher scores, P1 to P10 */
 /* GP 1 is the original three circuits, GP 2 the newer three. Each GP
    race has its own day/night choice, set before the championship. */
 var GP_SETS={gp1:[0,1,2],gp2:[3,4,5]};
@@ -6480,7 +6569,9 @@ function noteInteraction(){idleT=0;idleSince=performance.now();}
 var gpWinners=[
   {name:'VIPER',points:61,wins:2},{name:'BLAZE',points:58,wins:1},
   {name:'ORBIT',points:52,wins:0},{name:'MANGO',points:47,wins:0},
-  {name:'MINT',points:41,wins:0}
+  {name:'MINT',points:41,wins:0},{name:'CORAL',points:36,wins:0},
+  {name:'ONYX',points:31,wins:0},{name:'IVORY',points:26,wins:0},
+  {name:'VOLT',points:21,wins:0}
 ];
 var lapBoard=[
   {name:'VIPER',time:88.9,track:'island',mode:'day'},
@@ -6566,11 +6657,12 @@ function standingsHTML(){
 
 /* ---------- screens ---------- */
 /* race setup steps: race type, tracks, time of day, difficulty,
-   ready. state stays 'options' throughout, so the attract demo, HUD
-   hiding and VR menu all treat the five screens as one flow. */
-var OPTIONS_STEPS=['type','track','time','difficulty','ready'];
+   grid size, ready. state stays 'options' throughout, so the attract
+   demo, HUD hiding and VR menu all treat the six screens as one flow. */
+var OPTIONS_STEPS=['type','track','time','difficulty','grid','ready'];
 var OPTIONS_NEXT={type:'CONTINUE — TRACKS ▶',track:'CONTINUE — TIME OF DAY ▶',
-  time:'CONTINUE — DIFFICULTY ▶',difficulty:'CONTINUE — READY ▶',ready:''};
+  time:'CONTINUE — DIFFICULTY ▶',difficulty:'CONTINUE — GRID SIZE ▶',
+  grid:'CONTINUE — READY ▶',ready:''};
 function applyOptionsStepUI(){
   var idx=OPTIONS_STEPS.indexOf(optionsStep);
   if(idx<0){optionsStep='type';idx=0;}
@@ -6578,12 +6670,12 @@ function applyOptionsStepUI(){
   document.querySelectorAll('.optStep').forEach(function(el){
     el.classList.toggle('on',el.dataset.step===optionsStep);
   });
-  $('optKicker').textContent='RACE SETUP · STEP '+(idx+1)+' OF 5';
+  $('optKicker').textContent='RACE SETUP · STEP '+(idx+1)+' OF 6';
   document.querySelectorAll('.optProgress span').forEach(function(el,i){
     el.classList.toggle('done',i<=idx);
     el.classList.toggle('now',i===idx);
   });
-  OPTIONS_STEPS.slice(0,4).forEach(function(s){
+  OPTIONS_STEPS.slice(0,5).forEach(function(s){
     var chip=$('chip-'+s);
     chip.classList.toggle('now',s===optionsStep);
     if(s===optionsStep)chip.setAttribute('aria-current','step');
@@ -6601,7 +6693,8 @@ function showOptionsStep(step){
     step==='type'?['single','gp1','gp2'].indexOf(raceType):
     step==='track'?(isGP()?3:currentTrack):
     step==='time'?(isGP()?0:(raceMode==='night'?1:0)):
-    step==='difficulty'?aiDifficulty:0;
+    step==='difficulty'?aiDifficulty:
+    step==='grid'?GRID_SIZES.indexOf(gridSize):0;
   applyOptionsStepUI();
   refreshOptions();
   noteInteraction();
@@ -6661,6 +6754,14 @@ function refreshOptions(){
   $('scrOptions').classList.toggle('gp2',raceType==='gp2');
   for(var di=0;di<AI_DIFFICULTIES.length;di++)
     $('diff'+di).setAttribute('aria-pressed',di===aiDifficulty);
+  GRID_SIZES.forEach(function(n){
+    $('grid'+n).setAttribute('aria-pressed',n===gridSize);
+  });
+  $('chipGridVal').textContent=gridSize+' CARS';
+  $('posTotal').textContent='/'+gridSize;
+  $('tagline').textContent='Six circuits. '+
+    rivalWord().charAt(0).toUpperCase()+rivalWord().slice(1)+
+    ' rivals. Three AI power levels.';
   $('btnPauseDifficulty').textContent='AI DIFFICULTY — '+aiDifficultyLabel();
   for(var ti=0;ti<TRACKS.length;ti++){
     $('track'+ti).setAttribute('aria-pressed',
@@ -6668,7 +6769,8 @@ function refreshOptions(){
   }
   if(isGP()){
     $('gpSchedule').innerHTML='<b>'+gpLabel()+'</b> &mdash; tap a race below to flip it '+
-      'between day and night. Points per race: 25 / 18 / 15 / 12 / 10 / 8. '+
+      'between day and night. Points per race: '+
+      GP_POINTS.slice(0,gridSize).join(' / ')+'. '+
       'The champion joins the score board.';
     gpTracks().forEach(function(t,i){
       $('gpMode'+i).innerHTML='RACE '+(i+1)+' — '+TRACKS[t].short+
@@ -6694,7 +6796,7 @@ function refreshOptions(){
   $('trackTitle').innerHTML=isGP()?gpLabel()+' <em>tracks</em>':'Choose your <em>track</em>';
   $('trackNote').textContent=isGP()
     ?'Three races in this order, three laps each. Points every race — consistency beats one lucky win.'
-    :'Six circuits, three laps each, five rivals. The world rebuilds behind the menu as you choose.';
+    :'Six circuits, three laps each, '+rivalWord()+' rivals. The world rebuilds behind the menu as you choose.';
   $('timeNote').textContent=isGP()
     ?'Set each '+gpLabel()+' race separately, or put all three in daylight or darkness.'
     :'Blue sky and rolling clouds, or headlights under the floodlights.';
@@ -6709,7 +6811,8 @@ function refreshOptions(){
       ?gpTracks().map(function(t,i){
         return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')
       :modeLabel()+' RACE'],
-    ['difficulty','DIFFICULTY',aiDifficultyLabel()+' RIVALS']
+    ['difficulty','DIFFICULTY',aiDifficultyLabel()+' RIVALS'],
+    ['grid','GRID SIZE',gridSize+' CARS · YOU START P'+(PLAYER_SLOT+1)]
   ];
   $('readyRows').innerHTML=readyRows.map(function(r){
     return '<button class="readyRow" data-goto="'+r[0]+'"><span class="rl">'+r[1]+
@@ -6717,7 +6820,8 @@ function refreshOptions(){
   }).join('');
   $('optDesc').textContent=(isGP()
     ?gpLabel()+': three races, three laps each, one champion. Every finish earns points — consistency beats one lucky win.'
-    :curDef.desc)+' AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.';
+    :curDef.desc)+' Grid: '+gridSize+' cars, you start P'+(PLAYER_SLOT+1)+
+    '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.';
   $('btnStart').textContent=isGP()
     ?'START '+gpLabel()+' — 3 RACES'
     :'START '+modeLabel()+' RACE — '+curDef.short;
@@ -6864,9 +6968,9 @@ function startCountdown(){
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
   toast((gp.active?gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name+' · ':'')
-    +'AI '+aiDifficultyLabel(),2.6);
+    +gridSize+' cars · AI '+aiDifficultyLabel(),2.6);
   drawVRPanel((gp.active?gpLabel(gp.set)+' '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel(),
-    ['AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
+    [gridSize+' cars · AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
      'Right trigger: gas · Left trigger: brake',
      'Thumbstick: steer · Squeeze: nitro · Left menu/Y: pause']);
 }
@@ -7057,9 +7161,9 @@ function finishRace(){
     step.querySelector('.podName').textContent=order[pi-1]?order[pi-1].name:'—';
     step.classList.toggle('you',!!order[pi-1]&&order[pi-1].name==='YOU');
   }
-  $('finYouLine').textContent='YOU — P'+finishPos+' OF 6 · NO MEDAL'+
+  $('finYouLine').textContent='YOU — P'+finishPos+' OF '+gridSize+' · NO MEDAL'+
     (gp.active?' · +'+GP_POINTS[finishPos-1]+' PTS':'');
-  $('resPos').textContent='P'+finishPos+' / 6';
+  $('resPos').textContent='P'+finishPos+' / '+gridSize;
   $('resTime').textContent=fmtTime(raceTime);
   $('resBest').textContent=isFinite(bestLap)?fmtTime(bestLap):'—';
   $('resPrizeLab').textContent=gp.active?'POINTS':'PRIZE';
@@ -7119,7 +7223,8 @@ function startDemo(){
   resetGrid();
   /* rolling start, already at speed and in the thick of it */
   player.dist=30;player.lat=0;player.speed=32;player.nitro=1;
-  var demoGrid=[[46,-4.5,34],[38,4.5,33],[22,-4.5,31],[14,4.5,30],[6,-4.5,29]];
+  var demoGrid=[[52,-4.5,34],[44,4.5,33.5],[36,-4.5,33],[24,4.5,31.5],[16,-4.5,30.5],
+    [8,4.5,29.5],[0,-4.5,28.5],[-8,4.5,27.5],[-16,-4.5,26.5]];
   rivals.forEach(function(r,i){
     r.dist=demoGrid[i][0];r.lat=demoGrid[i][1];r.latTarget=r.lat;r.speed=demoGrid[i][2];
   });
@@ -7150,7 +7255,7 @@ $('btnScoresBack').addEventListener('click',function(){initAudio();backAction();
 $('btnOptBack').addEventListener('click',function(){initAudio();prevOptionsStep();});
 $('btnOptNext').addEventListener('click',function(){initAudio();nextOptionsStep();});
 $('btnReadyBack').addEventListener('click',function(){initAudio();showOptionsStep('type');});
-OPTIONS_STEPS.slice(0,4).forEach(function(s){
+OPTIONS_STEPS.slice(0,5).forEach(function(s){
   $('chip-'+s).addEventListener('click',function(){initAudio();showOptionsStep(s);});
 });
 $('readyRows').addEventListener('click',function(e){
@@ -7165,6 +7270,9 @@ $('typeGP2').addEventListener('click',function(){initAudio();setRaceType('gp2');
 });
 [0,1,2].forEach(function(di){
   $('diff'+di).addEventListener('click',function(){initAudio();setAIDifficulty(di,true);});
+});
+GRID_SIZES.forEach(function(n){
+  $('grid'+n).addEventListener('click',function(){initAudio();setGridSize(n,true);});
 });
 $('btnPauseDifficulty').addEventListener('click',function(){initAudio();cycleAIDifficulty();});
 $('btnStart').addEventListener('click',function(){initAudio();startSelectedRace();});
@@ -8005,8 +8113,28 @@ function updateCarVisual(r,dt){
 }
 function updateVisuals(dt){
   elapsed+=dt;
+  /* headlight cones/glows/pools are invisible in daylight: skip their
+     draw calls entirely until dusk, which pays for the bigger grid */
+  var nightKitOn=envBlend>0.03;
+  if(updateVisuals._nk!==nightKitOn){
+    updateVisuals._nk=nightKitOn;
+    allRacers.forEach(function(r){
+      (r.mesh.userData.nightKit||[]).forEach(function(m){m.visible=nightKitOn;});
+    });
+  }
   var fr=updateCarVisual(player,dt);
-  rivals.forEach(function(r){updateCarVisual(r,dt);});
+  rivals.forEach(function(r){
+    /* small trim (roundels, stripes, exhausts, aerial) is culled on
+       rivals far from the player, where it is a few pixels at most */
+    var dd=((r.dist-player.dist)%trackLen+trackLen)%trackLen;
+    if(dd>trackLen/2)dd-=trackLen;
+    var far=Math.abs(dd)>65;
+    if(r._farDetail!==far){
+      r._farDetail=far;
+      (r.mesh.userData.detailParts||[]).forEach(function(m){m.visible=!far;});
+    }
+    updateCarVisual(r,dt);
+  });
   if(ferris)ferris.rotation.z+=dt*0.07;
   if(animBeam)animBeam.rotation.y+=dt*0.45;
   /* day <-> night cross-fade, and the rolling sky clock */
@@ -8235,7 +8363,8 @@ function drawMinimap(){
   rivals.forEach(function(r,i){
     var xy=mmXY(r.mesh.position);
     mm.beginPath();mm.arc(xy[0],xy[1],5,0,Math.PI*2);
-    mm.fillStyle=['#a78bfa','#ef4444','#60a5fa','#f59e0b','#34d399'][i];mm.fill();
+    mm.fillStyle=['#a78bfa','#ef4444','#60a5fa','#f59e0b','#34d399',
+      '#ff5a76','#9ca3af','#f8fafc','#a3e635'][i];mm.fill();
     mm.strokeStyle='#0b1026';mm.lineWidth=2;mm.stroke();
   });
   var pp=mmXY(player.mesh.position);
@@ -8305,7 +8434,7 @@ window.addEventListener('resize',function(){
 buildWorld(0);
 resetGrid();
 applyEnvBlend(0); /* start in daylight; every registered material settles */
-drawDash(0,4,1,0.45,'','1',0.18);
+drawDash(0,6,1,0.45,'','1',0.18);
 showScreen('title');
 /* start rendering once the page has loaded, so first-frame shader
    compilation never blocks page load itself */
