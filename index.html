@@ -242,6 +242,86 @@
     #demoBanner .demoPress{font-size:11.5px}
     #demoBanner .demoChip{font-size:12px;padding:3px 7px}
   }
+
+  /* ---------- race setup: one choice per screen ----------
+     Race type, tracks, time of day and difficulty each get their own
+     screen, then a ready screen that sums the whole setup up. A
+     progress bar and summary chips (tap one to jump back) keep the
+     flow legible; the VR menu mirrors the same five screens. */
+  #panel[data-screen="options"]{left:50%;right:auto;top:50%;bottom:auto;
+    transform:translate(-50%,-50%);width:min(640px,94vw);max-height:94dvh;
+    padding:20px 26px 18px}
+  .optProgress{display:flex;gap:6px;margin:11px 0 10px}
+  .optProgress span{flex:1;height:5px;background:rgba(255,255,255,.16);transform:skewX(-18deg)}
+  .optProgress span.done{background:linear-gradient(90deg,#22d3ee,#facc15)}
+  .optProgress span.now{box-shadow:0 0 12px rgba(250,204,21,.75)}
+  .optChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 15px}
+  .optChip{min-width:0;padding:6px 9px 5px;text-align:left;cursor:pointer;transform:skewX(-8deg);
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);color:#cbd5e1;
+    font-family:Rajdhani,system-ui,sans-serif}
+  .optChip span{display:block;font-size:10px;font-weight:700;letter-spacing:.2em;color:#94a3b8}
+  .optChip b{display:block;font-family:Orbitron,system-ui,sans-serif;font-size:12.5px;font-weight:900;
+    letter-spacing:.03em;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .optChip.now{border-color:#facc15;background:rgba(250,204,21,.16)}
+  .optChip.now b{color:#fff}
+  .optStep{display:none}
+  .optStep.on{display:block;animation:optIn .22s ease-out}
+  @keyframes optIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.optStep.on{animation:none}}
+  .optStep .stepIntro{margin:0 0 13px}
+  .choiceStack{display:grid;gap:9px}
+  .bigChoice{position:relative;width:100%;min-height:78px;padding:12px 46px 11px 17px;font-size:21px}
+  .bigChoice small{font-size:15px;margin-top:2px}
+  .bigChoice[aria-pressed="true"]::after,.trackBtn[aria-pressed="true"]::after{
+    content:"\2713";position:absolute;top:9px;right:13px;width:25px;height:25px;line-height:25px;
+    text-align:center;border-radius:50%;background:#facc15;color:#2b1a02;
+    font-family:Rajdhani,system-ui,sans-serif;font-size:16px;font-weight:900;transform:skewX(8deg)}
+  #scrOptions .trackRow{grid-template-columns:1fr 1fr;gap:9px;margin:0}
+  #scrOptions .trackBtn{position:relative;min-height:80px;padding:11px 40px 10px 14px;font-size:17px}
+  #scrOptions .trackBtn small{font-size:14px}
+  /* a championship shows only its own three circuits, in race order */
+  #scrOptions.gp .trackRow{grid-template-columns:1fr}
+  #scrOptions.gp1 #track3,#scrOptions.gp1 #track4,#scrOptions.gp1 #track5,
+  #scrOptions.gp2 #track0,#scrOptions.gp2 #track1,#scrOptions.gp2 #track2{display:none}
+  .timeRow{margin:0}
+  .timeRow .bigChoice{min-height:98px}
+  #scrOptions.gp .timeRow{margin-bottom:10px}
+  #scrOptions .gpModeBtn{min-height:64px;font-size:14.5px}
+  #scrOptions .gpModeBtn small{font-size:13.5px}
+  .powerBar{display:block;height:7px;margin-top:9px;background:rgba(255,255,255,.16);
+    transform:skewX(-14deg);overflow:hidden}
+  .powerBar i{display:block;height:100%;background:linear-gradient(90deg,#0891b2,#22d3ee,#facc15)}
+  #diff2 .powerBar i{background:linear-gradient(90deg,#f59e0b,#dc2626)}
+  .optNav{display:flex;gap:8px;margin-top:16px}
+  .optNav .bigBtn{margin:0}
+  #btnOptBack{flex:0 0 34%}
+  #btnOptNext{flex:1;background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02}
+  #scrOptions[data-step="ready"] .optNav{display:none}
+  .readyRows{display:grid;gap:7px;margin:0 0 12px}
+  .readyRow{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;cursor:pointer;
+    text-align:left;transform:skewX(-8deg);background:rgba(255,255,255,.06);
+    border:1px solid rgba(165,243,252,.3);color:#e2e8f0;font-family:Rajdhani,system-ui,sans-serif}
+  .readyRow .rl{flex:0 0 118px;font-size:11px;font-weight:700;letter-spacing:.2em;color:#a5f3fc}
+  .readyRow .rv{flex:1;min-width:0;font-family:Orbitron,system-ui,sans-serif;font-size:15px;
+    font-weight:900;letter-spacing:.03em;color:#fff}
+  .readyRow .rc{font-size:13px;font-weight:700;letter-spacing:.12em;color:#facc15}
+  .controlsBox{margin-top:13px;border:1px solid rgba(165,243,252,.3);background:rgba(255,255,255,.04);
+    padding:4px 14px 10px}
+  .controlsBox summary{cursor:pointer;padding:8px 0 2px;font-family:Orbitron,system-ui,sans-serif;
+    font-size:13px;font-weight:900;letter-spacing:.14em;color:#a5f3fc}
+  @media (max-width:640px){
+    #panel[data-screen="options"]{left:50%;right:auto;top:10px;bottom:auto;
+      transform:translateX(-50%);width:calc(100vw - 20px);padding:14px 16px 13px;
+      max-height:calc(100dvh - 20px)}
+    .optChips{grid-template-columns:1fr 1fr}
+    .bigChoice{min-height:66px;font-size:17px;padding:10px 40px 9px 13px}
+    .bigChoice small{font-size:13.5px}
+    #scrOptions .trackBtn{min-height:74px;font-size:13.5px;padding:9px 34px 8px 11px}
+    #scrOptions .trackBtn small{font-size:12px}
+    .timeRow .bigChoice{min-height:84px}
+    .readyRow .rl{flex-basis:92px}
+    .readyRow .rv{font-size:13px}
+  }
 </style>
 </head>
 <body data-state="title">
@@ -301,63 +381,104 @@
     <div class="checker bottom" aria-hidden="true"></div>
   </div>
 
-  <!-- RACE OPTIONS -->
-  <div class="screen" id="scrOptions">
-    <div class="kicker">RACE OPTIONS</div>
-    <h2>Choose your <em>race</em></h2>
-    <div class="trackLab">RACE TYPE</div>
-    <div class="modeRow" role="group" aria-label="Choose a single race, GP 1 or GP 2">
-      <button class="modeBtn" id="typeSingle" aria-pressed="true">SINGLE<small>One track, 3 laps</small></button>
-      <button class="modeBtn" id="typeGP1" aria-pressed="false">GP 1<small>Island &middot; Pinewood &middot; Summit</small></button>
-      <button class="modeBtn" id="typeGP2" aria-pressed="false">GP 2<small>Desert &middot; Highland &middot; Tropical</small></button>
+  <!-- RACE SETUP: one choice per screen — race type, tracks, time of
+       day, difficulty, then a ready screen that sums it all up -->
+  <div class="screen" id="scrOptions" data-step="type">
+    <div class="kicker" id="optKicker">RACE SETUP &middot; STEP 1 OF 5</div>
+    <div class="optProgress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="optChips" role="group" aria-label="Your race setup so far — tap a step to change it">
+      <button class="optChip" id="chip-type"><span>RACE TYPE</span><b id="chipTypeVal">SINGLE</b></button>
+      <button class="optChip" id="chip-track"><span>TRACK</span><b id="chipTrackVal">ISLAND GP</b></button>
+      <button class="optChip" id="chip-time"><span>TIME OF DAY</span><b id="chipTimeVal">DAY</b></button>
+      <button class="optChip" id="chip-difficulty"><span>DIFFICULTY</span><b id="chipDiffVal">PRO &middot; 615 HP</b></button>
     </div>
-    <div class="trackLab">TRACK</div>
-    <div class="trackRow" role="group" aria-label="Choose a track">
-      <button class="modeBtn trackBtn" id="track0" aria-pressed="true">ISLAND GP<span class="raceBadge">RACE 1</span><small>3.3 km &middot; figure-eight overpass</small></button>
-      <button class="modeBtn trackBtn" id="track1" aria-pressed="false">PINEWOOD<span class="raceBadge">RACE 2</span><small>3.5 km &middot; dense forest sunbeams</small></button>
-      <button class="modeBtn trackBtn" id="track2" aria-pressed="false">SUMMIT DROP<span class="raceBadge">RACE 3</span><small>3.6 km &middot; tunnel, bridge &amp; cliffs</small></button>
-      <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; dunes, mesas &amp; cacti</small></button>
-      <button class="modeBtn trackBtn" id="track4" aria-pressed="false">HIGHLAND MOOR<span class="raceBadge">RACE 2</span><small>3.3 km &middot; heather, loch &amp; glens</small></button>
-      <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>4.3 km &middot; under at halfway, over the Golden Gate</small></button>
+
+    <!-- STEP 1: RACE TYPE -->
+    <div class="optStep on" data-step="type">
+      <h2>Race <em>type</em></h2>
+      <p class="stepIntro">One race, or a three-race championship for the crown.</p>
+      <div class="choiceStack" role="group" aria-label="Choose a single race, GP 1 or GP 2">
+        <button class="modeBtn bigChoice" id="typeSingle" aria-pressed="true">SINGLE RACE<small>One circuit &middot; 3 laps &middot; you pick the track and time</small></button>
+        <button class="modeBtn bigChoice" id="typeGP1" aria-pressed="false">GP 1<small>3 races &middot; Island GP &middot; Pinewood &middot; Summit Drop</small></button>
+        <button class="modeBtn bigChoice" id="typeGP2" aria-pressed="false">GP 2<small>3 races &middot; Desert Dunes &middot; Highland Moor &middot; Tropical Island</small></button>
+      </div>
     </div>
-    <div class="trackLab">AI DIFFICULTY &mdash; RIVAL CAR POWER</div>
-    <div class="modeRow" role="group" aria-label="Choose AI difficulty and rival car power">
-      <button class="modeBtn diffBtn" id="diff0" aria-pressed="false">CLUB<small>555 HP &middot; sharp</small></button>
-      <button class="modeBtn diffBtn" id="diff1" aria-pressed="true">PRO<small>615 HP &middot; rapid</small></button>
-      <button class="modeBtn diffBtn" id="diff2" aria-pressed="false">ACE<small>680 HP &middot; brutal</small></button>
+
+    <!-- STEP 2: TRACKS -->
+    <div class="optStep" data-step="track">
+      <h2 id="trackTitle">Choose your <em>track</em></h2>
+      <p class="stepIntro" id="trackNote">Six circuits, three laps each, five rivals.</p>
+      <div class="trackRow" role="group" aria-label="Choose a track">
+        <button class="modeBtn trackBtn" id="track0" aria-pressed="true">ISLAND GP<span class="raceBadge">RACE 1</span><small>3.3 km &middot; figure-eight overpass</small></button>
+        <button class="modeBtn trackBtn" id="track1" aria-pressed="false">PINEWOOD<span class="raceBadge">RACE 2</span><small>3.5 km &middot; dense forest sunbeams</small></button>
+        <button class="modeBtn trackBtn" id="track2" aria-pressed="false">SUMMIT DROP<span class="raceBadge">RACE 3</span><small>3.6 km &middot; tunnel, bridge &amp; cliffs</small></button>
+        <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; dunes, mesas &amp; cacti</small></button>
+        <button class="modeBtn trackBtn" id="track4" aria-pressed="false">HIGHLAND MOOR<span class="raceBadge">RACE 2</span><small>3.3 km &middot; heather, loch &amp; glens</small></button>
+        <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>4.3 km &middot; under at halfway, over the Golden Gate</small></button>
+      </div>
     </div>
-    <div class="trackLab">TIME OF DAY</div>
-    <div class="modeRow" role="group" aria-label="Choose a day race or a night race">
-      <button class="modeBtn" id="modeDay" aria-pressed="true"><span class="modeIco">&#9728;</span>DAY RACE<small>Blue sky, rolling clouds</small></button>
-      <button class="modeBtn" id="modeNight" aria-pressed="false"><span class="modeIco">&#9790;</span>NIGHT RACE<small>Headlights &amp; floodlights</small></button>
+
+    <!-- STEP 3: TIME OF DAY -->
+    <div class="optStep" data-step="time">
+      <h2>Time of <em>day</em></h2>
+      <p class="stepIntro" id="timeNote">Blue sky and rolling clouds, or headlights under the floodlights.</p>
+      <div class="modeRow timeRow" role="group" aria-label="Choose a day race or a night race">
+        <button class="modeBtn bigChoice" id="modeDay" aria-pressed="true"><span class="modeIco">&#9728;</span>DAY<small id="modeDaySub">Blue sky, rolling clouds</small></button>
+        <button class="modeBtn bigChoice" id="modeNight" aria-pressed="false"><span class="modeIco">&#9790;</span>NIGHT<small id="modeNightSub">Headlights &amp; floodlights</small></button>
+      </div>
+      <div id="gpSchedule"></div>
+      <div id="gpModes" role="group" aria-label="Choose day or night for each GP race">
+        <button class="modeBtn gpModeBtn" id="gpMode0"></button>
+        <button class="modeBtn gpModeBtn" id="gpMode1"></button>
+        <button class="modeBtn gpModeBtn" id="gpMode2"></button>
+      </div>
     </div>
-    <div id="gpSchedule"></div>
-    <div id="gpModes" role="group" aria-label="Choose day or night for each GP race">
-      <button class="modeBtn gpModeBtn" id="gpMode0"></button>
-      <button class="modeBtn gpModeBtn" id="gpMode1"></button>
-      <button class="modeBtn gpModeBtn" id="gpMode2"></button>
+
+    <!-- STEP 4: DIFFICULTY -->
+    <div class="optStep" data-step="difficulty">
+      <h2>AI <em>difficulty</em></h2>
+      <p class="stepIntro">How much power the five rival cars bring. Yours makes 590 HP.</p>
+      <div class="choiceStack" role="group" aria-label="Choose AI difficulty and rival car power">
+        <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 555 HP<small>Down on power, still sharp &mdash; beatable</small><span class="powerBar"><i style="width:82%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 615 HP<small>More power than you &mdash; save the nitro for the straights</small><span class="powerBar"><i style="width:90%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff2" aria-pressed="false">ACE &middot; 680 HP<small>Brutal pace, late on the brakes &mdash; good luck</small><span class="powerBar"><i style="width:100%"></i></span></button>
+      </div>
     </div>
-    <p id="optDesc">Three laps against five rivals.</p>
-    <button class="bigBtn btnVR" id="btnVR2">ENTER FULL VR &amp; START RACE</button>
-    <p class="vrStatus" role="status" aria-live="polite"></p>
-    <button class="bigBtn" id="btnStart">START RACE ON THIS SCREEN</button>
-    <div class="btnRow">
+
+    <!-- STEP 5: READY -->
+    <div class="optStep" data-step="ready">
+      <h2>Ready to <em>race</em></h2>
+      <div class="readyRows" id="readyRows"></div>
+      <p id="optDesc">Three laps against five rivals.</p>
+      <button class="bigBtn btnVR" id="btnVR2">ENTER FULL VR &amp; START RACE</button>
+      <p class="vrStatus" role="status" aria-live="polite"></p>
+      <button class="bigBtn" id="btnStart">START RACE ON THIS SCREEN</button>
+      <div class="btnRow">
+        <button class="bigBtn ghostBtn" id="btnReadyBack">&#9664; CHANGE SETUP</button>
+        <button class="bigBtn ghostBtn" id="btnOptScores">&#9733; SCORE BOARDS</button>
+      </div>
+      <details class="controlsBox">
+        <summary>CONTROLS &amp; COMFORT</summary>
+        <div class="ctlTable" id="ctlTable">
+          <b>VR STEER</b><span>Left or right thumbstick</span>
+          <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
+          <b>VR NITRO</b><span>Squeeze either grip &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
+          <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead) &middot; thumbstick up/down + trigger chooses in menus</span>
+          <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
+          <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set in the difficulty step, or from pause</span>
+          <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; N day/night &middot; T track</span>
+          <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
+        </div>
+        <div class="toggles">
+          <button class="tog" id="togComfort" aria-pressed="true">Comfort vignette: on</button>
+          <button class="tog" id="togAutoGas" aria-pressed="false">Auto-gas: off</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="optNav">
       <button class="bigBtn ghostBtn" id="btnOptBack">&#9664; TITLE</button>
-      <button class="bigBtn ghostBtn" id="btnOptScores">&#9733; SCORE BOARDS</button>
-    </div>
-    <div class="ctlTable" id="ctlTable">
-      <b>VR STEER</b><span>Left or right thumbstick</span>
-      <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
-      <b>VR NITRO</b><span>Squeeze either grip &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
-      <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead) &middot; thumbstick up/down + trigger chooses in menus</span>
-      <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
-      <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; choose above, in the VR menu, or from pause</span>
-      <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; N day/night &middot; T track</span>
-      <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
-    </div>
-    <div class="toggles">
-      <button class="tog" id="togComfort" aria-pressed="true">Comfort vignette: on</button>
-      <button class="tog" id="togAutoGas" aria-pressed="false">Auto-gas: off</button>
+      <button class="bigBtn" id="btnOptNext">CONTINUE &mdash; TRACKS &#9654;</button>
     </div>
   </div>
 
@@ -4683,14 +4804,19 @@ function cycleAIDifficulty(){setAIDifficulty(aiDifficulty+1,true);}
    left controller's menu button (left Y if the headset reserves it). The pause
    menu is the in-race exit route — resume, restart, quit to race
    options, return to the main menu, or leave VR entirely — and the
-   finish/options/title screens offer the same exits. The old shortcut
-   buttons (squeeze = track/scores, A/X = day/night) still work. */
+   finish/options/title screens offer the same exits. Race setup is
+   five separate screens in the headset too — race type, tracks, time
+   of day, difficulty, then ready — mirroring the flat panel, so a
+   choice is made on its own screen instead of cycling in place. The
+   old shortcut buttons (squeeze = track/scores, A/X = day/night)
+   still work. */
 var vrMenuKind='title',vrMenuItems=[],vrMenuSel={};
+var optionsStep='type'; /* 'type'|'track'|'time'|'difficulty'|'ready' */
 var vrFinishTitle='',vrFinishSub='';
 function vrMenuCurrent(){
   if(paused)return'pause';
   if(state==='finished')return'finish';
-  if(state==='options')return'options';
+  if(state==='options')return'options-'+optionsStep;
   if(state==='scores')return'scores';
   return'title';
 }
@@ -4717,31 +4843,76 @@ function buildVRMenu(kind){
       {label:'SCORE BOARDS',act:'scores'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
-  if(kind==='options'){
-    /* pre-race setup: single race or GP 1 / GP 2, the track, and
-       day or night — for a GP, each of the three races separately */
-    var items=[
-      {label:isGP()?'START '+gpLabel()+' — 3 RACES':'START RACE — '+curDef.short,act:'start'},
-      {label:'RACE TYPE: '+raceTypeLabel()+'  ▸',act:'racetype'},
-      {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty'}];
-    var sub;
-    if(isGP()){
-      gpTracks().forEach(function(t,i){
-        items.push({label:'RACE '+(i+1)+' · '+TRACKS[t].name+' — '+modeIcon(gpModes[raceType][i]),
-          act:'gpmode'+i});
+  if(kind.indexOf('options-')===0){
+    /* race setup, one choice per screen: race type -> tracks ->
+       time of day -> difficulty -> ready. The chosen option carries
+       a tick; CONTINUE moves on, BACK (or B/Y) steps back. */
+    var step=kind.slice(8),items=[],title,sub;
+    var tick=function(on){return on?'✓ ':'';};
+    var setupSub=function(n){return 'STEP '+n+' OF 5 · '+raceTypeLabel()+
+      (isGP()?'':' · '+curDef.short+' · '+modeLabel())+' · AI '+aiDiff().name;};
+    if(step==='type'){
+      title='RACE TYPE';sub=setupSub(1);
+      items=[
+        {label:tick(raceType==='single')+'SINGLE RACE — ONE TRACK, 3 LAPS',act:'seltype:single'},
+        {label:tick(raceType==='gp1')+'GP 1 — ISLAND · PINEWOOD · SUMMIT',act:'seltype:gp1'},
+        {label:tick(raceType==='gp2')+'GP 2 — DESERT · HIGHLAND · TROPICAL',act:'seltype:gp2'},
+        {label:'CONTINUE — TRACKS  ▸',act:'step:track'},
+        {label:'SCORE BOARDS',act:'scores'},
+        {label:'RETURN TO MAIN MENU',act:'title'},
+        {label:'EXIT VR',act:'exitvr'}];
+    }else if(step==='track'){
+      sub=setupSub(2);
+      if(isGP()){
+        title=gpLabel()+' TRACKS';
+        gpTracks().forEach(function(t,i){
+          items.push({label:'RACE '+(i+1)+' · '+TRACKS[t].name,act:'step:time'});
+        });
+      }else{
+        title='CHOOSE YOUR TRACK';
+        TRACKS.forEach(function(t,i){
+          items.push({label:tick(i===currentTrack)+t.name,act:'seltrack:'+i});
+        });
+      }
+      items.push({label:'CONTINUE — TIME OF DAY  ▸',act:'step:time'});
+      items.push({label:'◀ BACK — RACE TYPE',act:'step:type'});
+    }else if(step==='time'){
+      title='TIME OF DAY';sub=setupSub(3);
+      if(isGP()){
+        gpTracks().forEach(function(t,i){
+          items.push({label:'RACE '+(i+1)+' · '+TRACKS[t].short+' — '+modeIcon(gpModes[raceType][i]),
+            act:'gpmode'+i});
+        });
+        items.push({label:'ALL THREE — ☀ DAY',act:'seltime:day'});
+        items.push({label:'ALL THREE — ☾ NIGHT',act:'seltime:night'});
+      }else{
+        items.push({label:tick(raceMode==='day')+'☀ DAY RACE',act:'seltime:day'});
+        items.push({label:tick(raceMode==='night')+'☾ NIGHT RACE — HEADLIGHTS ON',act:'seltime:night'});
+      }
+      items.push({label:'CONTINUE — DIFFICULTY  ▸',act:'step:difficulty'});
+      items.push({label:'◀ BACK — TRACKS',act:'step:track'});
+    }else if(step==='difficulty'){
+      title='AI DIFFICULTY';sub='STEP 4 OF 5 · YOUR CAR: 590 HP · AI '+aiDiff().name;
+      AI_DIFFICULTIES.forEach(function(d,i){
+        items.push({label:tick(i===aiDifficulty)+d.name+' — '+d.hp+' HP',act:'seldiff:'+i});
       });
-      sub=gpLabel()+' · '+gpTracks().map(function(t,i){
-        return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')+
-        ' · AI '+aiDiff().name;
+      items.push({label:'CONTINUE — READY  ▸',act:'step:ready'});
+      items.push({label:'◀ BACK — TIME OF DAY',act:'step:time'});
     }else{
-      items.push({label:'TRACK: '+curDef.name+'  ▸',act:'track'});
-      items.push({label:'TIME OF DAY: '+modeIcon(raceMode),act:'mode'});
-      sub=curDef.name+' · '+modeLabel()+' · AI '+aiDifficultyLabel();
+      title='READY TO RACE';
+      sub=isGP()
+        ?gpLabel()+' · '+gpTracks().map(function(t,i){
+          return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')+
+          ' · AI '+aiDifficultyLabel()
+        :'SINGLE · '+curDef.name+' · '+modeLabel()+' · AI '+aiDifficultyLabel();
+      items=[
+        {label:isGP()?'START '+gpLabel()+' — 3 RACES':'START RACE — '+curDef.short,act:'start'},
+        {label:'◀ CHANGE SETUP',act:'step:type'},
+        {label:'SCORE BOARDS',act:'scores'},
+        {label:'RETURN TO MAIN MENU',act:'title'},
+        {label:'EXIT VR',act:'exitvr'}];
     }
-    items.push({label:'SCORE BOARDS',act:'scores'});
-    items.push({label:'RETURN TO MAIN MENU',act:'title'});
-    items.push({label:'EXIT VR',act:'exitvr'});
-    return{title:'RACE OPTIONS',sub:sub+head,items:items};
+    return{title:title,sub:sub+head,items:items};
   }
   if(kind==='scores'){
     var champ=gpWinners[0];
@@ -4816,7 +4987,12 @@ function vrMenuAction(act){
   else if(act==='camera'){cycleCamera(true);drawVRMenu();}
   else if(act==='mode'){toggleRaceMode();drawVRMenu();}
   else if(act==='options'){quitTo('options');}
-  else if(act==='optionsFromTitle'){showScreen('options');}
+  else if(act==='optionsFromTitle'){openOptions();}
+  else if(act.indexOf('step:')===0){showOptionsStep(act.slice(5));}
+  else if(act.indexOf('seltype:')===0){setRaceType(act.slice(8));drawVRMenu();}
+  else if(act.indexOf('seltrack:')===0){setTrack(+act.slice(9),true);drawVRMenu();}
+  else if(act.indexOf('seltime:')===0){setRaceMode(act.slice(8),true);drawVRMenu();}
+  else if(act.indexOf('seldiff:')===0){setAIDifficulty(+act.slice(8),true);drawVRMenu();}
   else if(act==='title'){quitTo('title');}
   else if(act==='start'){startSelectedRace();}
   else if(act==='track'){cycleTrack();drawVRMenu();}
@@ -5612,7 +5788,7 @@ function pollVRControllers(){
         else if(trigEdge){vrMenuSelect();pollVRControllers._acted=true;}
         else if(paused&&pauseEdge){togglePause();pollVRControllers._acted=true;}
         else if(btnB&&!prev.b&&!paused){
-          if(state==='options')showScreen('title');
+          if(state==='options')backAction();
           else if(state==='scores')backAction();
           else if(state==='finished')quitTo('options');
           pollVRControllers._acted=true;
@@ -5770,7 +5946,7 @@ function setTrack(idx,announce){
     paused=false;gp.active=false;raceType='single';
     $('btnPause').textContent='II';
     raceTime=0;bigMsg('');
-    showScreen('options');
+    openOptions();
   }else{
     refreshOptions();
     drawVRForScreen();
@@ -5935,6 +6111,58 @@ function standingsHTML(){
 }
 
 /* ---------- screens ---------- */
+/* race setup steps: race type, tracks, time of day, difficulty,
+   ready. state stays 'options' throughout, so the attract demo, HUD
+   hiding and VR menu all treat the five screens as one flow. */
+var OPTIONS_STEPS=['type','track','time','difficulty','ready'];
+var OPTIONS_NEXT={type:'CONTINUE — TRACKS ▶',track:'CONTINUE — TIME OF DAY ▶',
+  time:'CONTINUE — DIFFICULTY ▶',difficulty:'CONTINUE — READY ▶',ready:''};
+function applyOptionsStepUI(){
+  var idx=OPTIONS_STEPS.indexOf(optionsStep);
+  if(idx<0){optionsStep='type';idx=0;}
+  $('scrOptions').dataset.step=optionsStep;
+  document.querySelectorAll('.optStep').forEach(function(el){
+    el.classList.toggle('on',el.dataset.step===optionsStep);
+  });
+  $('optKicker').textContent='RACE SETUP · STEP '+(idx+1)+' OF 5';
+  document.querySelectorAll('.optProgress span').forEach(function(el,i){
+    el.classList.toggle('done',i<=idx);
+    el.classList.toggle('now',i===idx);
+  });
+  OPTIONS_STEPS.slice(0,4).forEach(function(s){
+    var chip=$('chip-'+s);
+    chip.classList.toggle('now',s===optionsStep);
+    if(s===optionsStep)chip.setAttribute('aria-current','step');
+    else chip.removeAttribute('aria-current');
+  });
+  $('btnOptBack').textContent=idx===0?'◀ TITLE':'◀ BACK';
+  $('btnOptNext').textContent=OPTIONS_NEXT[optionsStep];
+  panel.scrollTop=0;
+}
+function showOptionsStep(step){
+  if(OPTIONS_STEPS.indexOf(step)<0)return;
+  optionsStep=step;
+  /* land the VR highlight on the current choice for this screen */
+  vrMenuSel['options-'+step]=
+    step==='type'?['single','gp1','gp2'].indexOf(raceType):
+    step==='track'?(isGP()?3:currentTrack):
+    step==='time'?(isGP()?0:(raceMode==='night'?1:0)):
+    step==='difficulty'?aiDifficulty:0;
+  applyOptionsStepUI();
+  refreshOptions();
+  noteInteraction();
+  drawVRForScreen();
+}
+function openOptions(){optionsStep='type';showScreen('options');}
+function nextOptionsStep(){
+  var idx=OPTIONS_STEPS.indexOf(optionsStep);
+  if(idx<OPTIONS_STEPS.length-1)showOptionsStep(OPTIONS_STEPS[idx+1]);
+}
+function prevOptionsStep(){
+  var idx=OPTIONS_STEPS.indexOf(optionsStep);
+  if(idx>0)showOptionsStep(OPTIONS_STEPS[idx-1]);
+  else showScreen('title');
+}
 function showScreen(name){
   panelMode=name;
   panel.classList.remove('hidden');
@@ -5944,7 +6172,7 @@ function showScreen(name){
   });
   if(name==='title'||name==='options'||name==='scores')setState(name);
   else if(name==='finish')setState('finished');
-  if(name==='options')refreshOptions();
+  if(name==='options'){applyOptionsStepUI();refreshOptions();}
   if(name==='scores')renderScores();
   if(name==='pause')$('pauseKicker').textContent='PAUSED · '+curDef.name+' · '+modeLabel()+
     (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
@@ -5955,12 +6183,13 @@ function hidePanel(){panel.classList.add('hidden');}
 function openScores(from){scoresReturn=from;showScreen('scores');}
 function backAction(){
   noteInteraction();
-  if(state==='options')showScreen('title');
+  if(state==='options')prevOptionsStep();
   else if(state==='scores')showScreen(scoresReturn);
   else if(state==='finished')quitTo('options');
 }
 function quitTo(screen){
   gp.active=false;paused=false;
+  if(screen==='options')optionsStep='type'; /* setup starts at race type */
   $('btnPause').textContent='II';
   resetGrid();raceTime=0;bigMsg('');snapCamera=true;
   showScreen(screen);
@@ -5974,6 +6203,8 @@ function refreshOptions(){
   $('typeGP1').setAttribute('aria-pressed',raceType==='gp1');
   $('typeGP2').setAttribute('aria-pressed',raceType==='gp2');
   $('scrOptions').classList.toggle('gp',isGP());
+  $('scrOptions').classList.toggle('gp1',raceType==='gp1');
+  $('scrOptions').classList.toggle('gp2',raceType==='gp2');
   for(var di=0;di<AI_DIFFICULTIES.length;di++)
     $('diff'+di).setAttribute('aria-pressed',di===aiDifficulty);
   $('btnPauseDifficulty').textContent='AI DIFFICULTY — '+aiDifficultyLabel();
@@ -5982,18 +6213,54 @@ function refreshOptions(){
       isGP()?gpTracks().indexOf(ti)>=0:ti===currentTrack);
   }
   if(isGP()){
-    var names=gpTracks().map(function(t,i){
-      return 'Race '+(i+1)+' '+TRACKS[t].name+' ('+gpModes[raceType][i]+')';});
-    $('gpSchedule').innerHTML='<b>'+gpLabel()+'</b> &mdash; '+names.join(', ')+
-      '. Tap a race below to flip it between day and night. AI rivals run '+
-      aiDifficultyLabel()+' for the whole championship. Points per race: '+
-      '25 / 18 / 15 / 12 / 10 / 8. The champion joins the score board.';
+    $('gpSchedule').innerHTML='<b>'+gpLabel()+'</b> &mdash; tap a race below to flip it '+
+      'between day and night. Points per race: 25 / 18 / 15 / 12 / 10 / 8. '+
+      'The champion joins the score board.';
     gpTracks().forEach(function(t,i){
       $('gpMode'+i).innerHTML='RACE '+(i+1)+' — '+TRACKS[t].short+
         '<small>'+modeIcon(gpModes[raceType][i])+' — tap to change</small>';
       $('gpMode'+i).setAttribute('aria-pressed',gpModes[raceType][i]==='night');
     });
+    /* the all-day / all-night cards only tick when all three agree */
+    $('modeDay').setAttribute('aria-pressed',
+      gpModes[raceType].every(function(m){return m==='day';}));
+    $('modeNight').setAttribute('aria-pressed',
+      gpModes[raceType].every(function(m){return m==='night';}));
+  }else{
+    $('modeDay').setAttribute('aria-pressed',raceMode==='day');
+    $('modeNight').setAttribute('aria-pressed',raceMode==='night');
   }
+  /* summary chips + per-step notes + the ready screen's run-down */
+  $('chipTypeVal').textContent=raceType==='single'?'SINGLE':gpLabel();
+  $('chipTrackVal').textContent=isGP()?'3 CIRCUITS':curDef.short;
+  $('chipTimeVal').textContent=isGP()
+    ?gpModes[raceType].map(function(m){return m==='night'?'☾':'☀';}).join(' ')
+    :modeLabel();
+  $('chipDiffVal').textContent=aiDifficultyLabel();
+  $('trackTitle').innerHTML=isGP()?gpLabel()+' <em>tracks</em>':'Choose your <em>track</em>';
+  $('trackNote').textContent=isGP()
+    ?'Three races in this order, three laps each. Points every race — consistency beats one lucky win.'
+    :'Six circuits, three laps each, five rivals. The world rebuilds behind the menu as you choose.';
+  $('timeNote').textContent=isGP()
+    ?'Set each '+gpLabel()+' race separately, or put all three in daylight or darkness.'
+    :'Blue sky and rolling clouds, or headlights under the floodlights.';
+  $('modeDaySub').textContent=isGP()?'All three races in daylight':'Blue sky, rolling clouds';
+  $('modeNightSub').textContent=isGP()?'All three races under floodlights':'Headlights & floodlights';
+  var readyRows=[
+    ['type','RACE TYPE',raceType==='single'?'SINGLE RACE — 3 LAPS':gpLabel()+' — 3 RACES'],
+    ['track','TRACK',isGP()
+      ?gpTracks().map(function(t){return TRACKS[t].short;}).join(' · ')
+      :curDef.name],
+    ['time','TIME OF DAY',isGP()
+      ?gpTracks().map(function(t,i){
+        return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')
+      :modeLabel()+' RACE'],
+    ['difficulty','DIFFICULTY',aiDifficultyLabel()+' RIVALS']
+  ];
+  $('readyRows').innerHTML=readyRows.map(function(r){
+    return '<button class="readyRow" data-goto="'+r[0]+'"><span class="rl">'+r[1]+
+      '</span><span class="rv">'+r[2]+'</span><span class="rc">CHANGE</span></button>';
+  }).join('');
   $('optDesc').textContent=(isGP()
     ?gpLabel()+': three races, three laps each, one champion. Every finish earns points — consistency beats one lucky win.'
     :curDef.desc)+' AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.';
@@ -6269,8 +6536,10 @@ function primaryAction(){
   if(performance.now()-lastDemoExit<400)return;
   noteInteraction();
   if(paused){togglePause();return;}
-  if(state==='title')showScreen('options');
-  else if(state==='options')startSelectedRace();
+  if(state==='title')openOptions();
+  else if(state==='options'){
+    if(optionsStep==='ready')startSelectedRace();else nextOptionsStep();
+  }
   else if(state==='scores')backAction();
   else if(state==='finished')finishPrimary();
 }
@@ -6310,12 +6579,21 @@ function endDemo(){
 }
 
 /* ---------- screen buttons ---------- */
-$('btnPressStart').addEventListener('click',function(){initAudio();showScreen('options');});
+$('btnPressStart').addEventListener('click',function(){initAudio();openOptions();});
 $('btnTitleScores').addEventListener('click',function(){initAudio();openScores('title');});
 $('btnOptScores').addEventListener('click',function(){initAudio();openScores('options');});
 $('btnFinScores').addEventListener('click',function(){initAudio();openScores('finish');});
 $('btnScoresBack').addEventListener('click',function(){initAudio();backAction();});
-$('btnOptBack').addEventListener('click',function(){initAudio();showScreen('title');});
+$('btnOptBack').addEventListener('click',function(){initAudio();prevOptionsStep();});
+$('btnOptNext').addEventListener('click',function(){initAudio();nextOptionsStep();});
+$('btnReadyBack').addEventListener('click',function(){initAudio();showOptionsStep('type');});
+OPTIONS_STEPS.slice(0,4).forEach(function(s){
+  $('chip-'+s).addEventListener('click',function(){initAudio();showOptionsStep(s);});
+});
+$('readyRows').addEventListener('click',function(e){
+  var row=e.target.closest?e.target.closest('[data-goto]'):null;
+  if(row){initAudio();showOptionsStep(row.dataset.goto);}
+});
 $('typeSingle').addEventListener('click',function(){initAudio();setRaceType('single');});
 $('typeGP1').addEventListener('click',function(){initAudio();setRaceType('gp1');});
 $('typeGP2').addEventListener('click',function(){initAudio();setRaceType('gp2');});
@@ -6450,8 +6728,8 @@ function onVRSessionStarted(session){
   if(paused)togglePause();
   else if(state==='options')startSelectedRace();
   else if(state==='finished')finishPrimary();
-  else if(state==='demo'){endDemo();showScreen('options');}
-  else showScreen('options'); /* title/scores: choose in the headset, trigger starts */
+  else if(state==='demo'){endDemo();openOptions();}
+  else openOptions(); /* title/scores: work through setup in the headset */
   toast('FULL VR — GOOD LUCK!',2.5);
 }
 function onVRFailed(err){
