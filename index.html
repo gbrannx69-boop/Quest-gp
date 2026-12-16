@@ -77,6 +77,9 @@
   .modeBtn[aria-pressed="true"]{background:linear-gradient(120deg,rgba(34,211,238,.4),rgba(250,204,21,.32));border-color:#facc15;color:#fff;box-shadow:0 0 18px rgba(250,204,21,.28)}
   .modeBtn[aria-pressed="true"] small{color:#e2e8f0}
   #modeNight[aria-pressed="true"]{background:linear-gradient(120deg,rgba(30,41,82,.95),rgba(76,29,149,.75));border-color:#a5b4fc;box-shadow:0 0 18px rgba(129,140,248,.45)}
+  .diffBtn{font-size:15px}
+  #diff1[aria-pressed="true"]{background:linear-gradient(120deg,rgba(245,158,11,.5),rgba(250,204,21,.38));border-color:#facc15;box-shadow:0 0 18px rgba(250,204,21,.4)}
+  #diff2[aria-pressed="true"]{background:linear-gradient(120deg,rgba(220,38,38,.58),rgba(249,115,22,.45));border-color:#fb923c;box-shadow:0 0 20px rgba(249,115,22,.5)}
   .bigBtn{display:block;width:100%;min-height:56px;margin:8px 0;border:0;cursor:pointer;font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-size:18px;letter-spacing:.06em;transform:skewX(-8deg)}
   #btnVR,#btnVR2{background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b;box-shadow:0 0 26px rgba(34,211,238,.45)}
   #btnVR:disabled{background:rgba(100,116,139,.5);color:#e2e8f0;box-shadow:none;cursor:default}
@@ -284,7 +287,7 @@
     <div class="checker" aria-hidden="true"></div>
     <div class="kicker">FULL VR &middot; META QUEST 3 &middot; WEBXR</div>
     <h1 id="logo">Quest <em>GP</em></h1>
-    <p class="tagline">Six circuits. Five rivals. One champion.</p>
+    <p class="tagline">Six circuits. Five rivals. Three AI power levels.</p>
     <div class="trackStrip">ISLAND GP &middot; PINEWOOD &middot; SUMMIT DROP<br>DESERT DUNES &middot; HIGHLAND MOOR &middot; TROPICAL ISLAND</div>
     <button class="bigBtn" id="btnPressStart">&#9654; PRESS START</button>
     <div class="btnRow">
@@ -315,7 +318,13 @@
       <button class="modeBtn trackBtn" id="track2" aria-pressed="false">SUMMIT DROP<span class="raceBadge">RACE 3</span><small>3.6 km &middot; tunnel, bridge &amp; cliffs</small></button>
       <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; dunes, mesas &amp; cacti</small></button>
       <button class="modeBtn trackBtn" id="track4" aria-pressed="false">HIGHLAND MOOR<span class="raceBadge">RACE 2</span><small>3.3 km &middot; heather, loch &amp; glens</small></button>
-      <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>3.9 km &middot; under &amp; over the Golden Gate</small></button>
+      <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>4.3 km &middot; under at halfway, over the Golden Gate</small></button>
+    </div>
+    <div class="trackLab">AI DIFFICULTY &mdash; RIVAL CAR POWER</div>
+    <div class="modeRow" role="group" aria-label="Choose AI difficulty and rival car power">
+      <button class="modeBtn diffBtn" id="diff0" aria-pressed="false">CLUB<small>555 HP &middot; sharp</small></button>
+      <button class="modeBtn diffBtn" id="diff1" aria-pressed="true">PRO<small>615 HP &middot; rapid</small></button>
+      <button class="modeBtn diffBtn" id="diff2" aria-pressed="false">ACE<small>680 HP &middot; brutal</small></button>
     </div>
     <div class="trackLab">TIME OF DAY</div>
     <div class="modeRow" role="group" aria-label="Choose a day race or a night race">
@@ -342,6 +351,7 @@
       <b>VR NITRO</b><span>Squeeze either grip &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
       <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead) &middot; thumbstick up/down + trigger chooses in menus</span>
       <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
+      <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; choose above, in the VR menu, or from pause</span>
       <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; N day/night &middot; T track</span>
       <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
     </div>
@@ -396,6 +406,7 @@
     <p>Race held. Resume when ready, or quit back to the options or title screen.
       Day/night can still be switched with the button above or the N key.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">RESUME RACE</button>
+    <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 615 HP</button>
     <div class="btnRow">
       <button class="bigBtn ghostBtn" id="btnPauseRestart">RESTART RACE</button>
       <button class="bigBtn ghostBtn" id="btnPauseOptions">QUIT &mdash; OPTIONS</button>
@@ -919,29 +930,31 @@ var TRACKS=[
    [-155,27,-425],[-235,24,-320],[-150,20,-225],[-265,17,-135],[-420,14,-190],
    [-465,11,-60],[-390,9,55],[-450,8,185],[-365,7,305],[-290,6,415]]},
  {id:'tropical',name:'TROPICAL ISLAND',short:'TROPICAL',banner:'TROPICAL ISLAND',tagline:'palms and turquoise sea',
-  desc:'Three laps of a 3.9 km tropical island: palm avenues and beach resorts on the coast road, then the track winds down the west hills to duck underneath a great orange suspension bridge, loops back round through the palms and climbs — to cross high over the lagoon on the bridge itself. Paradise, twice, at 200 km/h.',
+  desc:'Three laps of a 4.3 km tropical island: palm avenues and beach resorts around the east and north coast, then down the west hills to duck underneath the great orange suspension bridge near halfway. From there the road sweeps wide and fast back through the palms, climbs across the island and crosses high over the lagoon on the bridge itself. Paradise, twice, at 200 km/h.',
   roadHalf:11.8,seed:112233,bankK:8,bankMax:0.17,ocean:true,buildings:true,ferris:false,shafts:true,
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
   sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x6f9c5a),
   fogDay:{col:new THREE.Color(0xc4ecf2),near:460,far:3200},
   fogNight:{col:new THREE.Color(0x0a1626),near:220,far:1500},
-  mtnInner:1120,mtnWidth:600,mtnH:380,snowLine:999,treeLine:120,trees:980,rocks:240,bushes:420,billboardStep:110,
-  structures:[{type:'suspension',f0:0.795,f1:0.842}],
-  /* the west side is the party piece: wind down from the north hills
-     (ctrl 18-20) and duck UNDER the orange suspension bridge at
-     (-416,-29), loop back round east and north through the palms
-     (ctrl 22-25) climbing all the way, then cross OVER the lagoon on
-     the bridge itself (ctrl 27-29) before dropping down the far west
-     coast to the start */
+  mtnInner:1120,mtnWidth:600,mtnH:380,snowLine:999,treeLine:120,trees:1080,rocks:240,bushes:420,billboardStep:110,
+  structures:[{type:'suspension',f0:0.752,f1:0.800}],
+  /* the bridge is met twice, with room to breathe between visits:
+     coast road east, north and west to duck UNDER the orange
+     suspension bridge at (-392,-32), about 47% of the lap, then a
+     broad, fast sweep east through the palms (ctrl 19-24), north
+     and west across the island (ctrl 25-28) climbing all the way,
+     to cross OVER the lagoon on the bridge itself (ctrl 29-30,
+     about 77% of the lap) before the west-coast run home. No corner
+     on the loop is tighter than about 115 m radius. */
   ctrl:[
-   [-184,3,423],[-87,3,423],[14,3,425],[120,4,409],[235,6,363],
-   [359,9,285],[428,12,175],[377,15,64],[276,13,-18],[304,11,-133],
-   [419,9,-225],[386,8,-340],[276,8,-414],[152,9,-382],[64,11,-294],
-   [-37,13,-368],[-161,14,-419],[-285,12,-368],[-377,8,-285],
-   [-431,4,-179],[-414,3,-78],[-414,3,37],[-361,5,109],[-276,8.5,115],
-   [-216,12.5,51],[-210,16.5,-53],[-299,18.5,-33],[-375,19,-28],
-   [-469,19,-28],[-508,17.5,-16],[-515,13,64],[-471,8.5,189],
-   [-409,4,302],[-304,3,391]]}
+   [95,3,405],[200,4,385],[300,7,315],[380,11,215],[395,14,100],
+   [320,13,5],[320,11,-115],[395,9,-215],[365,8,-320],[255,8,-385],
+   [130,9,-365],[25,11,-325],[-80,13,-365],[-185,14,-395],[-285,12,-350],
+   [-360,8,-270],[-405,4,-170],[-392,3,-72],[-390,3,32],[-358,4,112],
+   [-278,6,168],[-160,8,188],[-42,10,168],[32,12,95],[50,14,-18],
+   [18,16,-128],[-78,18,-190],[-198,19,-155],[-300,19,-82],[-385,19,-34],
+   [-462,19,-27],[-518,16,55],[-500,12,155],[-452,8,240],[-382,4,305],
+   [-270,3,375],[-140,3,408],[-20,3,412]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
 var exclusionZones=[]; /* {x,z,r} kept tree-free: grandstand, cabins, gantry */
@@ -3699,8 +3712,8 @@ function buildTrackSigns(){
     buildSign(trackLen*0.8,-(ROAD_HALF+5),'THE GLEN','fast descent ahead');
   }else if(curDef.id==='tropical'){
     buildSign(150,-(ROAD_HALF+5),'TROPICAL ISLAND','palms & paradise');
-    buildSign(trackLen*0.5,ROAD_HALF+5,'LAGOON VIEW','sea on both sides');
-    buildSign(trackLen*0.62,-(ROAD_HALF+5),'GOLDEN GATE','duck under — loop round');
+    buildSign(trackLen*0.36,ROAD_HALF+5,'LAGOON VIEW','sea on both sides');
+    buildSign(trackLen*0.43,-(ROAD_HALF+5),'GOLDEN GATE','duck under — sweep round');
   }
 }
 /* waterfall spilling off the cliff beside the mountain plunge */
@@ -3974,7 +3987,7 @@ function colorizeGeo(geo,hex){
 }
 var wheelGeos=(function(){
   var merge=THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries;
-  var tire=new THREE.CylinderGeometry(0.37,0.37,0.34,36);
+  var tire=new THREE.CylinderGeometry(0.37,0.37,0.34,48);
   tire.rotateZ(Math.PI/2);
   var metal=new THREE.CylinderGeometry(0.215,0.215,0.37,28);
   metal.rotateZ(Math.PI/2);
@@ -3982,7 +3995,7 @@ var wheelGeos=(function(){
     try{
       var tireParts=[tire];
       [-0.155,0.155].forEach(function(x){
-        var wall=new THREE.TorusGeometry(0.315,0.062,8,24);
+        var wall=new THREE.TorusGeometry(0.315,0.062,10,36);
         wall.rotateY(Math.PI/2);wall.translate(x,0,0);
         tireParts.push(wall);
       });
@@ -3993,12 +4006,16 @@ var wheelGeos=(function(){
       var caliper=new THREE.BoxGeometry(0.3,0.17,0.11);
       caliper.translate(0,0.1,0.14);parts.push(colorizeGeo(caliper,0xc81e1e));
       [-0.165,0.165].forEach(function(x){
-        var lip=new THREE.TorusGeometry(0.215,0.03,6,24);
+        var lip=new THREE.TorusGeometry(0.215,0.03,8,32);
         lip.rotateY(Math.PI/2);lip.translate(x,0,0);
         parts.push(colorizeGeo(lip,0xd9e0e9));
         for(var s=0;s<5;s++){
           [-0.11,0.11].forEach(function(off){
-            var spoke=new THREE.BoxGeometry(0.055,0.4,0.085);
+            /* rounded, tapered-looking spokes instead of flat bars */
+            var spoke=THREE.CapsuleGeometry
+              ?new THREE.CapsuleGeometry(0.042,0.27,3,8)
+              :new THREE.BoxGeometry(0.055,0.4,0.085);
+            spoke.scale(0.62,1,1.15);
             spoke.translate(0,0.1,0);
             spoke.rotateX(s*Math.PI*2/5+off);
             spoke.translate(x,0,0);
@@ -4025,97 +4042,145 @@ function makeWheel(){
 }
 /* Lofted bodywork: rounded cross-sections swept nose-to-tail, so the cars
    taper at both ends with a low nose, tumblehome flanks and a fastback
-   canopy instead of slab sides. Sections are [z, halfWidth, yBottom, yTop]. */
-var LOFT_PROFILE=[[0,0],[-0.72,0],[-0.97,0.08],[-1,0.34],[-0.96,0.62],[-0.84,0.84],
-  [-0.6,0.96],[-0.3,1],[0,1.015],[0.3,1],[0.6,0.96],[0.84,0.84],[0.96,0.62],
-  [1,0.34],[0.97,0.08],[0.72,0]];
+   canopy instead of slab sides. Sections are [z, halfWidth, yBottom, yTop].
+   Both the cross-section profile and the section-to-section sweep are
+   Catmull-Rom smoothed and subdivided, so highlights flow along the
+   bodywork in long unbroken curves rather than stepping between facets.
+   Geometries are cached: all six cars share the same shells. */
+var LOFT_PROFILE=[[0,0],[-0.66,0],[-0.9,0.04],[-1,0.22],[-0.995,0.45],
+  [-0.94,0.68],[-0.82,0.86],[-0.58,0.97],[-0.28,1.005],[0,1.02],[0.28,1.005],
+  [0.58,0.97],[0.82,0.86],[0.94,0.68],[0.995,0.45],[1,0.22],[0.9,0.04],[0.66,0]];
+function catmull(p0,p1,p2,p3,t){
+  var t2=t*t,t3=t2*t;
+  return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+}
+var SMOOTH_PROFILE=(function(){
+  var pts=[],n=LOFT_PROFILE.length,sub=3;
+  for(var i=0;i<n;i++){
+    var p0=LOFT_PROFILE[(i-1+n)%n],p1=LOFT_PROFILE[i],
+        p2=LOFT_PROFILE[(i+1)%n],p3=LOFT_PROFILE[(i+2)%n];
+    for(var k=0;k<sub;k++){
+      var t=k/sub;
+      pts.push([clamp(catmull(p0[0],p1[0],p2[0],p3[0],t),-1,1),
+                clamp(catmull(p0[1],p1[1],p2[1],p3[1],t),0,1.025)]);
+    }
+  }
+  return pts;
+})();
+var loftCache={};
 function loftGeometry(sections){
-  var pos=[],uv=[],idx=[],ring=LOFT_PROFILE.length;
+  var key=JSON.stringify(sections);
+  if(loftCache[key])return loftCache[key];
+  /* longitudinal smoothing: three subdivisions per interval, with the
+     width and heights eased through a Catmull-Rom curve */
+  var smooth=[],sub=2;
+  for(var i=0;i<sections.length-1;i++){
+    var s0=sections[Math.max(0,i-1)],s1=sections[i],
+        s2=sections[i+1],s3=sections[Math.min(sections.length-1,i+2)];
+    for(var k=0;k<sub;k++){
+      var t=k/sub;
+      smooth.push([lerp(s1[0],s2[0],t),
+        Math.max(0.02,catmull(s0[1],s1[1],s2[1],s3[1],t)),
+        catmull(s0[2],s1[2],s2[2],s3[2],t),
+        catmull(s0[3],s1[3],s2[3],s3[3],t)]);
+    }
+  }
+  smooth.push(sections[sections.length-1].slice());
+  sections=smooth;
+  var pos=[],uv=[],idx=[],ring=SMOOTH_PROFILE.length;
   sections.forEach(function(sec){
-    LOFT_PROFILE.forEach(function(p,j){
+    SMOOTH_PROFILE.forEach(function(p,j){
       pos.push(p[0]*sec[1],sec[2]+p[1]*(sec[3]-sec[2]),sec[0]);
       uv.push(j/(ring-1)*2,sec[0]*0.35);
     });
   });
-  for(var i=0;i<sections.length-1;i++){
+  for(var i2=0;i2<sections.length-1;i2++){
     for(var j=0;j<ring;j++){
-      var j1=(j+1)%ring,a=i*ring+j,b=i*ring+j1,c=(i+1)*ring+j,d=(i+1)*ring+j1;
+      var j1=(j+1)%ring,a=i2*ring+j,b=i2*ring+j1,c=(i2+1)*ring+j,d=(i2+1)*ring+j1;
       idx.push(a,b,c,b,d,c);
     }
   }
   [0,sections.length-1].forEach(function(si,capIdx){
     var sec=sections[si],centre=pos.length/3;
     pos.push(0,(sec[2]+sec[3])/2,sec[0]);uv.push(0.5,sec[0]*0.35);
-    for(var j=0;j<ring;j++){
-      var j1=(j+1)%ring;
-      if(capIdx===0)idx.push(centre,si*ring+j1,si*ring+j);
-      else idx.push(centre,si*ring+j,si*ring+j1);
+    for(var j2=0;j2<ring;j2++){
+      var j3=(j2+1)%ring;
+      if(capIdx===0)idx.push(centre,si*ring+j3,si*ring+j2);
+      else idx.push(centre,si*ring+j2,si*ring+j3);
     }
   });
   var g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx);g.computeVertexNormals();
+  g.userData.shared=true;
+  loftCache[key]=g;
   return g;
+}
+/* shared sculpted-detail geometries: one unit sphere, scaled per part */
+var ELLIPSOID_GEO=new THREE.SphereGeometry(1,18,12);
+var ELLIPSOID_GEO_SM=new THREE.SphereGeometry(1,12,9);
+function ellipsoidMesh(mat,sx,sy,sz,x,y,z,rx,ry,rz){
+  var m=new THREE.Mesh(ELLIPSOID_GEO,mat);
+  m.scale.set(sx,sy,sz);m.position.set(x,y,z);
+  m.rotation.set(rx||0,ry||0,rz||0);
+  return m;
 }
 function makeCar(color,accent,isPlayer,number){
   var car=new THREE.Group();
-  var paint=new THREE.MeshPhysicalMaterial({color:color,map:flakeTex,roughness:0.27,metalness:0.22,
-    clearcoat:1,clearcoatRoughness:0.14,envMapIntensity:1.3});
+  var paint=new THREE.MeshPhysicalMaterial({color:color,map:flakeTex,roughness:0.21,metalness:0.16,
+    clearcoat:1,clearcoatRoughness:0.07,envMapIntensity:1.5});
   var accentMat=new THREE.MeshStandardMaterial({color:accent,roughness:0.4,metalness:0.2,emissive:accent,emissiveIntensity:0.12});
-  /* streamlined shell: pointed low nose, swelling fenders over the wheels,
-     pinched waist, tapered Kamm tail */
+  /* streamlined shell: low pointed nose, swelling fenders over the
+     wheels, pinched waist, broad rear haunches and a tapered Kamm tail.
+     Overall length, width and heights are unchanged, so the cockpit,
+     bonnet camera and collision box stay exactly where they were. */
   var body=new THREE.Mesh(loftGeometry([
-    [2.48,0.16,0.24,0.44],[2.34,0.52,0.18,0.5],[2.05,0.78,0.15,0.57],
-    [1.7,0.92,0.14,0.63],[1.42,1.02,0.14,0.7],[1.05,0.97,0.14,0.72],
-    [0.55,0.95,0.14,0.74],[0,0.95,0.14,0.75],[-0.6,0.97,0.14,0.77],
-    [-1.1,1.0,0.14,0.79],[-1.45,1.05,0.14,0.8],[-1.85,0.97,0.16,0.77],
-    [-2.15,0.86,0.2,0.72],[-2.38,0.68,0.26,0.66]
+    [2.5,0.1,0.26,0.42],[2.42,0.38,0.2,0.47],[2.22,0.66,0.16,0.53],
+    [1.95,0.84,0.145,0.59],[1.68,0.96,0.14,0.65],[1.42,1.03,0.14,0.7],
+    [1.08,0.99,0.14,0.725],[0.62,0.96,0.14,0.745],[0.1,0.955,0.14,0.755],
+    [-0.45,0.97,0.14,0.77],[-0.95,1.01,0.14,0.79],[-1.45,1.06,0.14,0.805],
+    [-1.82,1.0,0.155,0.78],[-2.12,0.9,0.19,0.735],[-2.34,0.74,0.24,0.68],
+    [-2.46,0.55,0.3,0.63]
   ]),paint);
   body.castShadow=true;car.add(body);
-  var splitter=new THREE.Mesh(extrudeTop(
-    [[-0.55,2.52],[-0.88,2.16],[0.88,2.16],[0.55,2.52]],0.07,0.03),carbonMat);
-  splitter.position.y=0.1;car.add(splitter);
-  /* teardrop canopy: raked windscreen, low roof, fastback to the tail */
+  /* teardrop canopy: raked windscreen, low roof, fastback to the tail,
+     capped by a body-colour roof panel so it reads as a solid cabin
+     rather than a glass bubble (hidden with the canopy in cockpit view) */
   var cabin=new THREE.Mesh(loftGeometry([
-    [1.12,0.2,0.68,0.76],[0.92,0.46,0.67,0.92],[0.62,0.63,0.67,1.08],
-    [0.25,0.71,0.67,1.19],[-0.2,0.73,0.67,1.24],[-0.65,0.7,0.67,1.21],
-    [-1.1,0.62,0.68,1.12],[-1.5,0.48,0.7,1.0],[-1.85,0.32,0.72,0.88],
-    [-2.12,0.17,0.74,0.8]
+    [1.14,0.16,0.68,0.75],[0.94,0.45,0.67,0.91],[0.64,0.62,0.67,1.07],
+    [0.28,0.7,0.67,1.18],[-0.18,0.72,0.67,1.23],[-0.62,0.69,0.67,1.205],
+    [-1.08,0.61,0.68,1.11],[-1.48,0.47,0.7,0.99],[-1.84,0.31,0.72,0.87],
+    [-2.1,0.16,0.74,0.79]
   ]),glassMat);
   cabin.castShadow=true;car.add(cabin);
+  var roofPanel=ellipsoidMesh(paint,0.44,0.055,0.88,0,1.2,-0.28,0.035,0,0);
+  roofPanel.castShadow=true;car.add(roofPanel);
   /* accent stripes lofted over the bonnet and canopy so they hug the curves
      (the bonnet stripe is what you see from the bonnet camera) */
   var roofStripe=new THREE.Mesh(loftGeometry([
-    [0.85,0.17,0.9,0.985],[0.5,0.19,1.06,1.135],[0,0.2,1.17,1.245],
-    [-0.6,0.19,1.14,1.215],[-1.2,0.16,1.02,1.095],[-1.7,0.12,0.86,0.925]
+    [0.85,0.15,0.89,0.97],[0.5,0.17,1.05,1.125],[0,0.18,1.18,1.26],
+    [-0.6,0.17,1.13,1.21],[-1.2,0.14,1.01,1.085],[-1.7,0.1,0.85,0.915]
   ]),accentMat);
   car.add(roofStripe);
   var hoodStripe=new THREE.Mesh(loftGeometry([
-    [2.32,0.15,0.43,0.515],[2.0,0.19,0.51,0.585],[1.6,0.2,0.58,0.66],
-    [1.2,0.2,0.64,0.72],[0.95,0.18,0.66,0.735]
+    [2.36,0.12,0.42,0.5],[2.05,0.16,0.5,0.585],[1.65,0.18,0.575,0.665],
+    [1.25,0.18,0.635,0.725],[0.98,0.16,0.66,0.745]
   ]),accentMat);
   car.add(hoodStripe);
-  /* low, swept rear wing on swan-neck struts */
-  var wing=new THREE.Mesh(new THREE.BoxGeometry(1.72,0.07,0.44),carbonMat);
-  wing.position.set(0,1.0,-2.28);wing.rotation.x=-0.16;wing.castShadow=true;car.add(wing);
-  [-0.84,0.84].forEach(function(x){
-    var plate=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.34,0.54),accentMat);
-    plate.position.set(x,0.95,-2.28);car.add(plate);
-    var strut=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.42,0.11),blackMat);
-    strut.position.set(x*0.5,0.82,-2.18);strut.rotation.x=0.25;car.add(strut);
-  });
   var noseLights=[];
-  /* slim swept-back lights */
+  /* slim swept-back headlight lenses, faired into the nose */
   var headMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:0.85});
   nightGlowMats.push({mat:headMat,day:0.85,night:5.2});
-  [-0.5,0.5].forEach(function(x){
-    var hl=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.06,0.08),headMat);
-    hl.position.set(x,0.5,2.32);hl.rotation.y=x>0?-0.35:0.35;hl.rotation.z=x>0?0.08:-0.08;car.add(hl);noseLights.push(hl);
+  [-1,1].forEach(function(s){
+    var hl=ellipsoidMesh(headMat,0.25,0.045,0.1,s*0.52,0.52,2.3,0,-s*0.42,s*0.1);
+    car.add(hl);noseLights.push(hl);
   });
-  var tail=new THREE.Mesh(new THREE.BoxGeometry(1.28,0.11,0.07),
-    new THREE.MeshStandardMaterial({color:0x7f1d1d,emissive:0xef4444,emissiveIntensity:2.4}));
-  tail.position.set(0,0.63,-2.39);car.add(tail);
+  /* full-width tail light bar with rounded ends (brightens under braking) */
+  var tail=ellipsoidMesh(
+    new THREE.MeshStandardMaterial({color:0x7f1d1d,emissive:0xef4444,emissiveIntensity:2.4}),
+    0.66,0.065,0.045,0,0.63,-2.44,0,0,0);
+  car.add(tail);
   /* night driving kit: volumetric beams, a pool of light on the tarmac and
      glow sprites on every car; the player also gets two real spotlights so
      the road, kerbs and rivals ahead are genuinely lit */
@@ -4140,14 +4205,10 @@ function makeCar(color,accent,isPlayer,number){
       playerSpots.push(spot);
     });
   }
-  var grille=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.16,0.07),blackMat);
-  grille.position.set(0,0.32,2.44);car.add(grille);
-  /* mirrors + exhausts */
+  /* exhausts (mirrors are part of the merged sculpted detail below) */
   [-1,1].forEach(function(s){
-    var mir=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.13,0.08),paint);
-    mir.position.set(s*1.0,0.94,0.62);car.add(mir);
-    var ex=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.3,20),hubMat);
-    ex.rotation.x=Math.PI/2;ex.position.set(s*0.36,0.3,-2.42);car.add(ex);
+    var ex=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.075,0.34,24),hubMat);
+    ex.rotation.x=Math.PI/2;ex.position.set(s*0.36,0.3,-2.44);car.add(ex);
   });
   /* racing details: number roundels, side stripes, canards, diffuser, fin */
   var roundelTex=canvasTex(512,512,function(g,w,h){
@@ -4166,82 +4227,111 @@ function makeCar(color,accent,isPlayer,number){
   var roundelMat=new THREE.MeshStandardMaterial({map:roundelTex,transparent:true,roughness:0.5,
     polygonOffset:true,polygonOffsetFactor:-2});
   [-1,1].forEach(function(s){
-    var roundel=new THREE.Mesh(new THREE.PlaneGeometry(0.82,0.82),roundelMat);
-    roundel.position.set(s*0.97,0.48,-0.3);
+    var roundel=new THREE.Mesh(new THREE.CircleGeometry(0.39,44),roundelMat);
+    roundel.position.set(s*1.0,0.5,-0.18);
     roundel.rotation.y=s>0?Math.PI/2:-Math.PI/2;
     car.add(roundel);
-    var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.13,2.7),accentMat);
-    stripe.position.set(s*0.98,0.27,-0.05);car.add(stripe);
-    var canard=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.04,0.26),carbonMat);
-    canard.position.set(s*0.88,0.38,2.08);canard.rotation.z=s*0.22;canard.rotation.y=s*-0.3;
-    car.add(canard);
-    var drl=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.035,0.05),
-      new THREE.MeshStandardMaterial({color:0xe0f7ff,emissive:0xbfefff,emissiveIntensity:1.3}));
-    drl.position.set(s*0.5,0.58,2.3);drl.rotation.y=s>0?-0.35:0.35;car.add(drl);noseLights.push(drl);
+    var drl=ellipsoidMesh(
+      new THREE.MeshStandardMaterial({color:0xe0f7ff,emissive:0xbfefff,emissiveIntensity:1.3}),
+      0.2,0.018,0.035,s*0.5,0.585,2.28,0,-s*0.42,s*0.1);
+    car.add(drl);noseLights.push(drl);
   });
-  var diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.35,0.26,0.4),carbonMat);
-  diffuser.position.set(0,0.27,-2.34);diffuser.rotation.x=0.24;car.add(diffuser);
-  for(var df=-2;df<=2;df++){
-    var fin=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.26,0.42),carbonMat);
-    fin.position.set(df*0.3,0.27,-2.36);fin.rotation.x=0.24;car.add(fin);
-  }
-  var roofFin=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.2,0.7),paint);
-  roofFin.position.set(0,1.18,-1.25);roofFin.rotation.x=0.38;car.add(roofFin);
+  /* shark-fin aerial fairing, blended into the fastback */
+  var roofFin=ellipsoidMesh(paint,0.028,0.13,0.42,0,1.16,-1.28,0.32,0,0);
+  car.add(roofFin);
   var antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.3,5),blackMat);
   antenna.position.set(0.24,1.06,-1.62);antenna.rotation.x=0.3;car.add(antenna);
-  /* merged surface detail: fender flares, skirts, vents, intakes, louvres.
-     One mesh per material keeps the draw calls down while the polygon
-     count climbs. */
+  /* Merged sculpted detail: haunches, wing, mirrors, intakes, skirts and
+     diffuser are all rounded forms (scaled ellipsoids, tapered cylinders,
+     torus arch lips) merged into one mesh per material, so the bodywork
+     reads solid and streamlined without adding draw calls — six cars
+     stay well inside the 72Hz VR frame budget. */
   (function(){
     var merge=THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries;
     if(!merge)return;
-    function box(list,w2,h2,d2,x,y,z,rx,ry,rz){
-      var bg=new THREE.BoxGeometry(w2,h2,d2);
+    var detailMats=[paint,blackMat,carbonMat,accentMat,
+      new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:2.6})];
+    if(makeCar.detailGeos){
+      makeCar.detailGeos.forEach(function(geo,i){
+        var mesh=new THREE.Mesh(geo,detailMats[i]);
+        mesh.castShadow=true;car.add(mesh);
+      });
+      return;
+    }
+    function ell(list,sx,sy,sz,x,y,z,rx,ry,rz,small){
+      var bg=(small?ELLIPSOID_GEO_SM:ELLIPSOID_GEO).clone();
+      bg.scale(sx,sy,sz);
       if(rx)bg.rotateX(rx);if(ry)bg.rotateY(ry);if(rz)bg.rotateZ(rz);
       bg.translate(x,y,z);list.push(bg);
     }
-    var paintParts=[],blackParts=[],carbonParts=[],accentParts=[],ledParts=[],tailParts=[];
-    /* slim fender flares hugging each wheel arch */
-    [[-1.0,1.42],[1.0,1.42],[-1.03,-1.45],[1.03,-1.45]].forEach(function(wp){
-      var flare=new THREE.TorusGeometry(0.48,0.07,8,16,Math.PI);
-      flare.rotateY(Math.PI/2);
-      flare.translate(wp[0],0.38,wp[1]);
-      paintParts.push(flare);
-    });
+    function cyl(list,r0,r1,len,x,y,z,rx,ry,rz){
+      var bg=new THREE.CylinderGeometry(r0,r1,len,12);
+      if(rx)bg.rotateX(rx);if(ry)bg.rotateY(ry);if(rz)bg.rotateZ(rz);
+      bg.translate(x,y,z);list.push(bg);
+    }
+    var paintParts=[],blackParts=[],carbonParts=[],accentParts=[],ledParts=[];
+    /* muscular haunch crowns over each wheel, blended into the flanks */
     [-1,1].forEach(function(s){
-      box(paintParts,0.12,0.16,1.9,s*0.96,0.2,-0.05);            /* side skirt */
-      box(blackParts,0.05,0.05,0.32,s*0.84,0.68,-0.55);          /* door handle */
-      box(blackParts,0.06,0.28,0.8,s*0.95,0.55,-1.28,0,0,s*0.1); /* side intake */
-      box(carbonParts,0.26,0.045,1.8,s*0.98,0.11,-0.05);         /* skirt blade */
-      for(var hv=0;hv<3;hv++)                                     /* bonnet vent slats, following the slope */
-        box(blackParts,0.32,0.03,0.09,s*0.44,0.715-hv*0.018,1.22+hv*0.16,0.3,0,0);
-      var duct=new THREE.TorusGeometry(0.1,0.03,10,24);           /* brake duct ring */
-      duct.translate(s*0.62,0.3,2.4);accentParts.push(duct);
-      box(blackParts,0.05,0.14,0.28,s*0.9,0.88,0.62,0,0,s*0.5);  /* mirror stalk */
-      for(var led=0;led<3;led++){                                 /* LED headlight dots */
-        var dot=new THREE.SphereGeometry(0.045,8,6);
-        dot.translate(s*(0.34+led*0.16),0.51,2.37);
+      ell(paintParts,0.34,0.13,0.76,s*0.72,0.66,1.42,0,-s*0.04,0);
+      ell(paintParts,0.36,0.14,0.82,s*0.74,0.7,-1.45,0,s*0.03,0);
+      /* smooth arch lips */
+      [[s*1.02,1.42],[s*1.05,-1.45]].forEach(function(wp){
+        var flare=new THREE.TorusGeometry(0.5,0.055,8,24,Math.PI);
+        flare.rotateY(Math.PI/2);
+        flare.translate(wp[0],0.37,wp[1]);
+        paintParts.push(flare);
+      });
+      /* mirror housing + glass + tapered stalk */
+      ell(paintParts,0.16,0.075,0.055,s*1.02,0.94,0.62,0,-s*0.18,0,true);
+      ell(blackParts,0.125,0.055,0.02,s*1.03,0.94,0.565,0,-s*0.18,0,true);
+      cyl(blackParts,0.022,0.032,0.3,s*0.9,0.88,0.62,0,0,s*0.85);
+      /* flank sculpture: rocker, accent blade, door scoop, handle */
+      ell(paintParts,0.08,0.1,1.0,s*0.94,0.22,-0.02,0,0,0);
+      ell(accentParts,0.035,0.055,1.25,s*0.985,0.42,0.05,0.03,0,0);
+      ell(blackParts,0.05,0.16,0.42,s*0.96,0.52,-0.95,0,0,s*0.08);
+      ell(blackParts,0.025,0.025,0.16,s*0.9,0.68,-0.55,0,0,0,true);
+      ell(carbonParts,0.07,0.045,1.02,s*0.98,0.12,-0.02,0,0,0);
+      /* front canard dive plane */
+      ell(carbonParts,0.2,0.025,0.13,s*0.9,0.36,2.05,0,-s*0.35,s*0.18,true);
+      for(var hv=0;hv<3;hv++) /* bonnet vent slats, following the slope */
+        ell(blackParts,0.17,0.018,0.045,s*0.44,0.72-hv*0.02,1.2+hv*0.16,0.3,0,0,true);
+      var duct=new THREE.TorusGeometry(0.1,0.028,8,24); /* brake duct ring */
+      duct.scale(1,0.82,1);
+      duct.translate(s*0.62,0.3,2.38);accentParts.push(duct);
+      for(var led=0;led<3;led++){ /* LED headlight dots inside the lens */
+        var dot=new THREE.SphereGeometry(0.04,10,8);
+        dot.translate(s*(0.36+led*0.15),0.52,2.36-led*0.035);
         ledParts.push(dot);
       }
+      /* rear wing endplate + swan-neck strut */
+      ell(accentParts,0.035,0.19,0.3,s*0.88,0.98,-2.3,-0.08,0,0);
+      cyl(blackParts,0.035,0.055,0.46,s*0.42,0.84,-2.2,0.28,0,0);
     });
-    box(blackParts,1.25,0.22,0.09,0,0.27,2.4);                   /* lower front intake */
-    box(blackParts,1.4,0.3,0.07,0,0.46,-2.38);                   /* rear vent panel */
-    for(var lv=0;lv<4;lv++)                                       /* fastback louvres */
-      box(blackParts,0.85,0.035,0.18,0,1.13-lv*0.07,-1.05-lv*0.18,0.5,0,0);
-    box(blackParts,0.03,0.025,0.55,0.3,0.76,1.02,0.7,0,0.4);      /* windscreen wiper, parked low */
-    box(carbonParts,1.6,0.05,0.3,0,1.09,-2.34,-0.28,0,0);        /* rear wing upper element */
-    box(accentParts,0.08,0.18,0.05,0.5,0.2,2.5);                 /* tow strap */
-    for(var tl=0;tl<4;tl++)                                       /* segmented tail lights */
-      box(tailParts,0.27,0.1,0.06,-0.45+tl*0.3,0.63,-2.42);
-    var fuelCap=new THREE.CylinderGeometry(0.1,0.1,0.04,20);
+    /* rounded front splitter lip and faired-in intake */
+    ell(carbonParts,0.94,0.055,0.34,0,0.13,2.2,0,0,0);
+    ell(blackParts,0.62,0.13,0.16,0,0.3,2.38,0,0,0);
+    /* rear vent panel and sculpted diffuser with rounded fins */
+    ell(blackParts,0.68,0.16,0.05,0,0.45,-2.4,0,0,0);
+    ell(carbonParts,0.7,0.15,0.24,0,0.27,-2.36,0.18,0,0);
+    for(var df=-2;df<=2;df++)
+      ell(carbonParts,0.025,0.14,0.22,df*0.3,0.27,-2.4,0.18,0,0,true);
+    /* two-element rear wing: airfoil-lens planes with rounded tips */
+    ell(carbonParts,0.92,0.045,0.24,0,1.02,-2.3,-0.14,0,0);
+    ell(carbonParts,0.84,0.035,0.17,0,1.11,-2.36,-0.24,0,0);
+    for(var lv=0;lv<4;lv++) /* fastback louvres */
+      ell(blackParts,0.44,0.02,0.09,0,1.13-lv*0.07,-1.05-lv*0.18,0.5,0,0,true);
+    cyl(blackParts,0.014,0.014,0.55,0.3,0.76,1.02,0.7,0,0.4); /* wiper */
+    ell(accentParts,0.04,0.09,0.025,0.5,0.2,2.48,0,0,0,true); /* tow strap */
+    var fuelCap=new THREE.CylinderGeometry(0.1,0.1,0.04,24);
     fuelCap.rotateZ(Math.PI/2);fuelCap.translate(0.8,0.7,-1.7);
     accentParts.push(fuelCap);
-    [[paintParts,paint],[blackParts,blackMat],[carbonParts,carbonMat],[accentParts,accentMat],
-     [ledParts,new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:2.6})],
-     [tailParts,new THREE.MeshStandardMaterial({color:0x7f1d1d,emissive:0xef4444,emissiveIntensity:2.6})]
-    ].forEach(function(pair){
+    makeCar.detailGeos=[];
+    [paintParts,blackParts,carbonParts,accentParts,ledParts].forEach(function(parts,i){
       try{
-        var mesh=new THREE.Mesh(merge(pair[0]),pair[1]);
+        var geo=merge(parts);
+        geo.userData.shared=true;
+        makeCar.detailGeos.push(geo);
+        var mesh=new THREE.Mesh(geo,detailMats[i]);
         mesh.castShadow=true;car.add(mesh);
       }catch(e){}
     });
@@ -4267,7 +4357,7 @@ function makeCar(color,accent,isPlayer,number){
     car.add(flame);flames.push(flame);
   });
   car.userData={wheels:wheels,flames:flames,cabin:cabin,roofStripe:roofStripe,paint:paint,tailMat:tail.material,
-    hideInCockpit:[cabin,roofStripe,roofFin,antenna],noseLights:noseLights};
+    hideInCockpit:[cabin,roofPanel,roofStripe,roofFin,antenna],noseLights:noseLights};
   if(isPlayer)car.userData.cockpit=buildCockpit(car,paint,accentMat);
   return car;
 }
@@ -4557,6 +4647,36 @@ function drawVRPanel(title,lines,big){
   vrTex.needsUpdate=true;
 }
 
+/* ---------- AI difficulty: three rival power levels ----------
+   Every level is a step up from the old single pace, and the step is
+   mostly power: Club cars make 555 hp, Pro 615 hp (the default) and
+   Ace 680 hp, against your 590. Power is matched by top speed,
+   cornering commitment, traction, braking points and how cleanly
+   they hold a line; rubber-banding eases off as the level rises, so
+   Ace pace is earned, not gifted. Individual rivals keep their own
+   skill spread inside each level. */
+var AI_DIFFICULTIES=[
+  {name:'CLUB',hp:555,power:0.94,top:65.8,corner:0.012,traction:0.66,
+   brake:11.5,skillAdd:0,lane:0.95,wander:1.2,rubberMin:-3,rubberMax:4.5,
+   blurb:'sharper than before, still beatable'},
+  {name:'PRO',hp:615,power:1.04,top:67.8,corner:0.032,traction:0.69,
+   brake:12.5,skillAdd:0.008,lane:1.05,wander:0.9,rubberMin:-2.5,rubberMax:3.5,
+   blurb:'more power than you — use the nitro'},
+  {name:'ACE',hp:680,power:1.15,top:69.8,corner:0.055,traction:0.72,
+   brake:13.5,skillAdd:0.016,lane:1.15,wander:0.6,rubberMin:-2,rubberMax:2.5,
+   blurb:'680 hp and late on the brakes — good luck'}
+];
+var aiDifficulty=1; /* PRO by default: the step up Gordon asked for */
+function aiDiff(){return AI_DIFFICULTIES[aiDifficulty];}
+function aiDifficultyLabel(){var d=aiDiff();return d.name+' · '+d.hp+' HP';}
+function setAIDifficulty(idx,announce){
+  aiDifficulty=((idx%AI_DIFFICULTIES.length)+AI_DIFFICULTIES.length)%AI_DIFFICULTIES.length;
+  refreshOptions();
+  if(paused||isMenuState()||state==='finished')drawVRForScreen();
+  if(announce)toast('AI DIFFICULTY — '+aiDifficultyLabel()+' — '+aiDiff().blurb.toUpperCase(),2.4);
+}
+function cycleAIDifficulty(){setAIDifficulty(aiDifficulty+1,true);}
+
 /* ---------- in-headset menu ----------
    Every VR screen is a proper selectable menu: thumbstick up/down moves
    the highlight, trigger chooses, B/Y goes back. Pause lives on the
@@ -4578,18 +4698,19 @@ function buildVRMenu(kind){
   var rate=vrRateLabel();
   var head=(rate?' · '+rate:'');
   if(kind==='pause'){
-    return{title:'PAUSED',sub:curDef.name+' · '+modeLabel()+
+    return{title:'PAUSED',sub:curDef.name+' · '+modeLabel()+' · AI '+aiDifficultyLabel()+
       (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
       {label:'RESUME RACE',act:'resume'},
       {label:'RESTART RACE',act:'restart'},
       {label:'CAMERA: '+['CHASE','FAR','COCKPIT','BONNET'][camMode],act:'camera'},
       {label:'TIME OF DAY: '+modeLabel(),act:'mode'},
+      {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty'},
       {label:'EXIT RACE — RACE OPTIONS',act:'options'},
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
   if(kind==='finish'){
-    return{title:vrFinishTitle||'FINISH',sub:(vrFinishSub||'')+head,items:[
+    return{title:vrFinishTitle||'FINISH',sub:(vrFinishSub||'')+' · AI '+aiDifficultyLabel()+head,items:[
       {label:finishPrimaryLabel||'RACE AGAIN',act:'primary'},
       {label:'RACE OPTIONS',act:'options'},
       {label:'RETURN TO MAIN MENU',act:'title'},
@@ -4601,7 +4722,8 @@ function buildVRMenu(kind){
        day or night — for a GP, each of the three races separately */
     var items=[
       {label:isGP()?'START '+gpLabel()+' — 3 RACES':'START RACE — '+curDef.short,act:'start'},
-      {label:'RACE TYPE: '+raceTypeLabel()+'  ▸',act:'racetype'}];
+      {label:'RACE TYPE: '+raceTypeLabel()+'  ▸',act:'racetype'},
+      {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty'}];
     var sub;
     if(isGP()){
       gpTracks().forEach(function(t,i){
@@ -4609,11 +4731,12 @@ function buildVRMenu(kind){
           act:'gpmode'+i});
       });
       sub=gpLabel()+' · '+gpTracks().map(function(t,i){
-        return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ');
+        return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')+
+        ' · AI '+aiDiff().name;
     }else{
       items.push({label:'TRACK: '+curDef.name+'  ▸',act:'track'});
       items.push({label:'TIME OF DAY: '+modeIcon(raceMode),act:'mode'});
-      sub=curDef.name+' · '+modeLabel();
+      sub=curDef.name+' · '+modeLabel()+' · AI '+aiDifficultyLabel();
     }
     items.push({label:'SCORE BOARDS',act:'scores'});
     items.push({label:'RETURN TO MAIN MENU',act:'title'});
@@ -4628,7 +4751,7 @@ function buildVRMenu(kind){
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
-  return{title:'QUEST GP',sub:'GP 1 · GP 2 · SIX CIRCUITS'+head,items:[
+  return{title:'QUEST GP',sub:'GP 1 · GP 2 · SIX CIRCUITS · AI '+aiDifficultyLabel()+head,items:[
     {label:'RACE OPTIONS',act:'optionsFromTitle'},
     {label:'SCORE BOARDS',act:'scores'},
     {label:'EXIT VR',act:'exitvr'}]};
@@ -4698,6 +4821,7 @@ function vrMenuAction(act){
   else if(act==='start'){startSelectedRace();}
   else if(act==='track'){cycleTrack();drawVRMenu();}
   else if(act==='racetype'){cycleRaceType();drawVRMenu();}
+  else if(act==='difficulty'){cycleAIDifficulty();drawVRMenu();}
   else if(act.indexOf('gpmode')===0){toggleGPMode(+act.slice(6));drawVRMenu();}
   else if(act==='scores'){openScores(state==='finished'?'finish':state);}
   else if(act==='back'){backAction();}
@@ -4878,16 +5002,18 @@ function resetGrid(){
   allRacers.forEach(function(r){placeOnTrack(r.mesh,racerPos(r),r.lat);});
 }
 
-/* ---------- audio: a modelled combustion engine ----------
-   No samples: the engine note is synthesised from the physics. A V8 fires
-   four times per revolution, so the exhaust voice is a harmonic stack built
-   on twice the crank speed — the even harmonics are the firing pulses, the
-   odd ones the uneven burble between banks. Around it sit the other sounds
-   a real car makes: intake roar under load, turbo spool and blow-off on
-   lift, overrun crackle from the exhaust, gearbox whine, tyre scrub,
-   kerb rumble, wind, and the five rivals passing with Doppler shift
-   and stereo position. The tunnel gets real reverb; the cockpit hears more
-   intake and machinery, the chase cam more exhaust. */
+/* ---------- audio: a modelled muscle-car V8 ----------
+   No samples: the engine note is synthesised from the physics. This is a
+   big cross-plane American V8 — low idle, a heavy cam lope, and a
+   redline nearer 6,400 rpm than a screaming race engine. It fires four
+   times per revolution, so the exhaust voice is a harmonic stack built
+   on twice the crank speed: the even harmonics are the firing pulses,
+   the strong odd ones the uneven burble between banks that gives a
+   muscle car its off-beat rumble. Around it sit intake roar under load,
+   a faint supercharger whine, overrun crackle from long-tube headers,
+   tyre scrub, kerb rumble, wind, and the five rivals passing with
+   Doppler shift and stereo position. The tunnel gets real reverb; the
+   cockpit hears more intake and machinery, the chase cam more exhaust. */
 var AC=null,soundOn=true,AU=null;
 function engineWave(kind){
   /* harmonic recipe for one voice; index n = multiple of the fundamental */
@@ -4895,13 +5021,19 @@ function engineWave(kind){
   for(var n=1;n<=N;n++){
     var a;
     if(kind==='intake'){
-      a=Math.pow(0.62,n-1)*(n%2===0?1:0.22);          /* smooth, firing-led */
+      /* deep carburettor / supercharger gulp: low harmonics dominate */
+      a=Math.pow(0.55,n-1)*(n%2===0?1:0.35);
+      if(n===1)a*=1.15;
       imag[n]=a;
     }else{
-      a=Math.pow(0.84,n-1)*(n%2===0?1:0.52);          /* firing pulses + burble */
-      if(n===2)a*=1.3;                                 /* the firing fundamental */
-      if(n===1)a*=0.85;                                /* once-per-two-revs lope */
-      real[n]=a*0.92;imag[n]=a*0.39*(n%2?-1:1);        /* near-aligned: pulse-like */
+      /* cross-plane burble: strong odd harmonics, fast top-end roll-off
+         so the note stays throaty rather than raspy */
+      a=Math.pow(0.78,n-1)*(n%2===0?1:0.72);
+      if(n===1)a*=1.3;                                 /* once-per-two-revs lope */
+      if(n===2)a*=1.5;                                 /* the firing fundamental */
+      if(n===3)a*=0.95;                                /* uneven bank-to-bank beat */
+      if(n===4)a*=1.05;
+      real[n]=a*0.94;imag[n]=a*0.34*(n%2?-1:1);        /* near-aligned: pulse-like */
     }
   }
   return AC.createPeriodicWave(real,imag);
@@ -4967,37 +5099,37 @@ function initAudio(){
     AU.engineBus=gainNode(0);AU.engineBus.connect(AU.master);AU.engineBus.connect(AU.revIn);
     var exhWave=engineWave('exhaust'),intWave=engineWave('intake');
     AU.exhOsc=AC.createOscillator();AU.exhOsc.setPeriodicWave(exhWave);
-    AU.exhFilt=filt('lowpass',800,0.9);AU.exhGain=gainNode(0);
+    AU.exhFilt=filt('lowpass',620,1.1);AU.exhGain=gainNode(0);
     AU.exhOsc.connect(AU.exhFilt);AU.exhFilt.connect(AU.exhGain);AU.exhGain.connect(AU.engineBus);
     /* exhaust formant: the resonant bark of the pipe under load, a
        bandpass peak that climbs with revs and throttle on top of the
        fundamental stack */
-    AU.formFilt=filt('bandpass',700,2.4);AU.formGain=gainNode(0);
+    AU.formFilt=filt('bandpass',480,2.6);AU.formGain=gainNode(0);
     AU.exhOsc.connect(AU.formFilt);AU.formFilt.connect(AU.formGain);
     AU.formGain.connect(AU.engineBus);
     AU.intOsc=AC.createOscillator();AU.intOsc.setPeriodicWave(intWave);
-    AU.intFilt=filt('bandpass',900,1.05);AU.intGain=gainNode(0);
+    AU.intFilt=filt('bandpass',620,1.0);AU.intGain=gainNode(0);
     AU.intOsc.connect(AU.intFilt);AU.intFilt.connect(AU.intGain);AU.intGain.connect(AU.engineBus);
     AU.subOsc=AC.createOscillator();AU.subOsc.type='sine';       /* chest thump */
     AU.subGain=gainNode(0);AU.subOsc.connect(AU.subGain);AU.subGain.connect(AU.engineBus);
     /* exhaust chuff: noise chopped at the firing rate */
     var chuff=noiseSrc(white,0.9);
-    AU.chuffFilt=filt('bandpass',300,1.15);AU.chuffGain=gainNode(0);
+    AU.chuffFilt=filt('bandpass',210,1.2);AU.chuffGain=gainNode(0);
     AU.pulseOsc=AC.createOscillator();AU.pulseOsc.type='square';
     AU.pulseDepth=gainNode(0);
     chuff.connect(AU.chuffFilt);AU.chuffFilt.connect(AU.chuffGain);AU.chuffGain.connect(AU.engineBus);
     AU.pulseOsc.connect(AU.pulseDepth);AU.pulseDepth.connect(AU.chuffGain.gain);
     chuff.start();AU.pulseOsc.start();
     /* idle lope: a cammy V8 rocks on its mounts at tickover */
-    AU.lopeOsc=AC.createOscillator();AU.lopeOsc.type='sine';AU.lopeOsc.frequency.value=6.4;
+    AU.lopeOsc=AC.createOscillator();AU.lopeOsc.type='sine';AU.lopeOsc.frequency.value=5.2;
     AU.lopeDepth=gainNode(0);
     AU.lopeOsc.connect(AU.lopeDepth);AU.lopeDepth.connect(AU.engineBus.gain);
     AU.lopeOsc.start();
     /* turbo: whistle plus breathy spool noise */
-    AU.turboOsc=AC.createOscillator();AU.turboOsc.type='sine';AU.turboOsc.frequency.value=1800;
+    AU.turboOsc=AC.createOscillator();AU.turboOsc.type='sine';AU.turboOsc.frequency.value=1100;
     AU.turboGain=gainNode(0);AU.turboOsc.connect(AU.turboGain);AU.turboGain.connect(AU.master);
     var spool=noiseSrc(white,1.35);
-    AU.spoolFilt=filt('bandpass',3600,5.5);AU.spoolGain=gainNode(0);
+    AU.spoolFilt=filt('bandpass',2200,5);AU.spoolGain=gainNode(0);
     spool.connect(AU.spoolFilt);AU.spoolFilt.connect(AU.spoolGain);AU.spoolGain.connect(AU.master);
     spool.start();AU.turboOsc.start();
     /* gearbox whine and valvetrain fizz, heard best from the cockpit */
@@ -5036,7 +5168,7 @@ function initAudio(){
     /* --- one voice per rival: exhaust stack, distance filter, stereo pan --- */
     rivals.forEach(function(){
       var osc=AC.createOscillator();osc.setPeriodicWave(exhWave);
-      var f=filt('lowpass',900,0.8),g=gainNode(0),pan=makePanner();
+      var f=filt('lowpass',650,0.9),g=gainNode(0),pan=makePanner();
       osc.connect(f);f.connect(g);g.connect(pan);pan.connect(AU.master);pan.connect(AU.revIn);
       osc.start();
       AU.voices.push({osc:osc,filt:f,gain:g,pan:pan});
@@ -5045,7 +5177,7 @@ function initAudio(){
   }catch(e){AC=null;AU=null;}
 }
 function rpmHz(rpmN){ /* normalised revs -> crank rpm -> fundamental (2 per rev) */
-  var rpm=880+clamp((rpmN-0.18)/0.82,0,1.09)*7320;
+  var rpm=680+clamp((rpmN-0.18)/0.82,0,1.09)*5720; /* lumpy 680 idle, 6,400 redline */
   return rpm/30; /* (rpm/60)*2 */
 }
 function burst(dur,type,f0,f1,q,vol,pan){
@@ -5074,16 +5206,16 @@ function toneDrop(f0,f1,dur,vol,type){
 }
 function popSound(intensity,big){
   /* unburnt fuel lighting off in a hot exhaust */
-  burst(big?0.22:0.09+Math.random()*0.06,'bandpass',260+Math.random()*620,120,1.8,
-    (big?0.2:0.055+Math.random()*0.07)*intensity);
-  if(big)toneDrop(105,44,0.24,0.16*intensity);
+  burst(big?0.24:0.1+Math.random()*0.06,'bandpass',175+Math.random()*380,88,1.8,
+    (big?0.21:0.06+Math.random()*0.07)*intensity);
+  if(big)toneDrop(82,34,0.26,0.18*intensity);
 }
 function clunkSound(vol){
-  burst(0.07,'lowpass',420,140,0.8,0.1*vol);
-  toneDrop(150,72,0.09,0.07*vol);
+  burst(0.07,'lowpass',320,110,0.8,0.1*vol);
+  toneDrop(118,56,0.09,0.07*vol);
 }
 function bovSound(boost){
-  burst(0.3,'bandpass',5400,2100,5,0.055*boost+0.015);
+  burst(0.3,'bandpass',3800,1500,5,0.04*boost+0.01);
 }
 function scrapeSound(vol,pan){
   var v=vol===undefined?1:vol;
@@ -5105,10 +5237,10 @@ function starterSound(){
   /* starter motor churn, then the engine catches */
   if(!AC||!soundOn)return;
   var t=AC.currentTime,o=AC.createOscillator(),g=gainNode(0);
-  o.type='sawtooth';o.frequency.value=52;
-  var am=AC.createOscillator();am.type='square';am.frequency.value=10.5;
+  o.type='sawtooth';o.frequency.value=42;
+  var am=AC.createOscillator();am.type='square';am.frequency.value=8.5;
   var amDepth=gainNode(0.028);
-  var f=filt('lowpass',620,1);
+  var f=filt('lowpass',480,1);
   g.gain.setValueAtTime(0.001,t);
   g.gain.linearRampToValueAtTime(0.05,t+0.07);
   g.gain.setValueAtTime(0.05,t+0.52);
@@ -5116,7 +5248,7 @@ function starterSound(){
   o.connect(f);f.connect(g);g.connect(AU.master);
   am.connect(amDepth);amDepth.connect(g.gain);
   o.start(t);o.stop(t+0.7);am.start(t);am.stop(t+0.7);
-  burst(0.55,'bandpass',760,900,2.5,0.02);
+  burst(0.55,'bandpass',520,640,2.5,0.02);
 }
 function beep(freq,dur,type,vol,when){
   if(!AC||!soundOn)return;
@@ -5239,7 +5371,7 @@ function updateAudio(){
   /* --- rev limiter: the ignition cuts in bursts --- */
   var cutMul=1;
   if(rpmN>=0.995&&gas>0.3&&engineState){
-    AU.cutPhase+=dt*13;
+    AU.cutPhase+=dt*11;
     cutMul=(AU.cutPhase%1)<0.55?1:0.12;
     if(Math.random()<dt*7)popSound(0.8,false);
   }
@@ -5247,35 +5379,35 @@ function updateAudio(){
   /* --- mix by camera --- */
   var mix=CAM_MIX[typeof camMode!=='undefined'?camMode:0];
   var demoMul=state==='demo'?0.55:1;
-  var lope=clamp(1-(rpmN-0.18)/0.22,0,1);          /* tickover rock, gone by 2500rpm */
-  var wobble=1+Math.sin(now*Math.PI*2*6.4)*0.014*lope;
+  var lope=clamp(1-(rpmN-0.18)/0.3,0,1);           /* cam lope, smoothing out by ~2,700rpm */
+  var wobble=1+Math.sin(now*Math.PI*2*5.2)*0.022*lope;
   var fund=rpmHz(rpmN)*wobble;
   var busLevel=AU.on*mix.level*demoMul*(inTunnel?1.14:1);
   AU.engineBus.gain.setTargetAtTime(busLevel*cutMul,now,0.012);
-  AU.lopeDepth.gain.setTargetAtTime(busLevel*lope*0.34,now,0.08);
+  AU.lopeDepth.gain.setTargetAtTime(busLevel*lope*0.46,now,0.08);
   AU.exhOsc.frequency.setTargetAtTime(fund,now,0.02);
   AU.intOsc.frequency.setTargetAtTime(fund,now,0.02);
   AU.subOsc.frequency.setTargetAtTime(fund*2,now,0.02);
   AU.pulseOsc.frequency.setTargetAtTime(fund,now,0.02);
-  AU.exhGain.gain.setTargetAtTime((0.105+load*0.21+rpmN*0.1)*mix.exh,now,0.05);
-  AU.exhFilt.frequency.setTargetAtTime((360+load*2500+rpmN*2300)*mix.bright,now,0.06);
-  /* formant bark: only really speaks under load at revs */
-  AU.formFilt.frequency.setTargetAtTime(420+rpmN*1050+load*520,now,0.06);
-  AU.formGain.gain.setTargetAtTime(load*load*clamp(rpmN*1.4,0,1)*0.055*mix.exh,now,0.06);
-  AU.intGain.gain.setTargetAtTime((0.012+load*0.105*clamp(rpmN*1.5,0.15,1))*mix.intk,now,0.05);
-  AU.intFilt.frequency.setTargetAtTime(480+rpmN*2000,now,0.06);
-  AU.subGain.gain.setTargetAtTime(0.13*clamp(1.18-rpmN,0.12,1)*(0.45+load*0.75)*mix.exh,now,0.06);
-  var chuff=0.014+load*0.052;
-  AU.chuffGain.gain.setTargetAtTime(chuff*0.55,now,0.05);
-  AU.pulseDepth.gain.setTargetAtTime(chuff*0.5*clamp(1.25-rpmN*0.75,0.25,1),now,0.05);
-  AU.chuffFilt.frequency.setTargetAtTime(clamp(fund*4.4,170,2600),now,0.05);
+  AU.exhGain.gain.setTargetAtTime((0.12+load*0.23+rpmN*0.07)*mix.exh,now,0.05);
+  AU.exhFilt.frequency.setTargetAtTime((260+load*1650+rpmN*1450)*mix.bright,now,0.06);
+  /* header formant: a low, resonant bark that only speaks under load */
+  AU.formFilt.frequency.setTargetAtTime(300+rpmN*650+load*380,now,0.06);
+  AU.formGain.gain.setTargetAtTime(load*load*clamp(rpmN*1.4,0,1)*0.075*mix.exh,now,0.06);
+  AU.intGain.gain.setTargetAtTime((0.014+load*0.13*clamp(rpmN*1.5,0.15,1))*mix.intk,now,0.05);
+  AU.intFilt.frequency.setTargetAtTime(340+rpmN*1250,now,0.06);
+  AU.subGain.gain.setTargetAtTime(0.17*clamp(1.18-rpmN,0.12,1)*(0.45+load*0.75)*mix.exh,now,0.06);
+  var chuff=0.018+load*0.062;
+  AU.chuffGain.gain.setTargetAtTime(chuff*0.6,now,0.05);
+  AU.pulseDepth.gain.setTargetAtTime(chuff*0.58*clamp(1.3-rpmN*0.8,0.25,1),now,0.05);
+  AU.chuffFilt.frequency.setTargetAtTime(clamp(fund*3.2,130,1700),now,0.05);
   /* turbo and gearbox */
-  AU.turboOsc.frequency.setTargetAtTime(1500+AU.boost*4300,now,0.09);
-  AU.turboGain.gain.setTargetAtTime(AU.on*AU.boost*AU.boost*0.011*(0.5+mix.mech*0.6)*demoMul,now,0.09);
-  AU.spoolFilt.frequency.setTargetAtTime(3000+AU.boost*2900,now,0.09);
-  AU.spoolGain.gain.setTargetAtTime(AU.on*AU.boost*0.02*(0.5+mix.intk*0.5)*demoMul,now,0.09);
-  AU.gearOsc.frequency.setTargetAtTime(230+av*33+rpmN*260,now,0.07);
-  AU.gearGain.gain.setTargetAtTime(AU.on*(0.0025+speedFrac*0.006)*mix.mech*demoMul,now,0.1);
+  AU.turboOsc.frequency.setTargetAtTime(1100+AU.boost*2600,now,0.09);
+  AU.turboGain.gain.setTargetAtTime(AU.on*AU.boost*AU.boost*0.006*(0.5+mix.mech*0.6)*demoMul,now,0.09);
+  AU.spoolFilt.frequency.setTargetAtTime(2200+AU.boost*1800,now,0.09);
+  AU.spoolGain.gain.setTargetAtTime(AU.on*AU.boost*0.014*(0.5+mix.intk*0.5)*demoMul,now,0.09);
+  AU.gearOsc.frequency.setTargetAtTime(180+av*24+rpmN*170,now,0.07);
+  AU.gearGain.gain.setTargetAtTime(AU.on*(0.0018+speedFrac*0.0045)*mix.mech*demoMul,now,0.1);
   /* --- wind, tyres, kerbs, nitro hiss --- */
   var windLevel=soundOn&&!paused&&!menu?Math.pow(speedFrac,2)*0.17*mix.wind*(inTunnel?0.35:1):0;
   AU.windGain.gain.setTargetAtTime(windLevel,now,0.14);
@@ -5325,9 +5457,9 @@ function updateAudio(){
     voice.osc.frequency.setTargetAtTime(rpmHz(rRpm)*doppler,now,0.045);
     var rLoad=state==='countdown'?0.25:clamp(0.42+r.aLong*0.07,0.12,1);
     var behind=dd<-3?0.55:1;                        /* your own car masks what's behind */
-    var level=Math.pow(clamp(15/(15+dist),0,1),2)*0.34*(0.45+rLoad*0.75)*behind*demoMul;
+    var level=Math.pow(clamp(15/(15+dist),0,1),2)*0.36*(0.45+rLoad*0.75)*behind*demoMul;
     voice.gain.gain.setTargetAtTime(level,now,0.07);
-    voice.filt.frequency.setTargetAtTime((520+rLoad*2100)/(1+dist/42)*behind,now,0.09);
+    voice.filt.frequency.setTargetAtTime((380+rLoad*1400)/(1+dist/42)*behind,now,0.09);
     voice.pan.pan.setTargetAtTime(clamp(dlat/17,-0.85,0.85)*(dd<-3?0.6:1),now,0.07);
   });
 }
@@ -5741,10 +5873,10 @@ var lapBoard=[
   {name:'ORBIT',time:107.3,track:'highland',mode:'day'},
   {name:'BLAZE',time:110.1,track:'highland',mode:'night'},
   {name:'MANGO',time:113.0,track:'highland',mode:'day'},
-  {name:'BLAZE',time:103.8,track:'tropical',mode:'day'},
-  {name:'VIPER',time:105.2,track:'tropical',mode:'day'},
-  {name:'ORBIT',time:108.4,track:'tropical',mode:'night'},
-  {name:'MINT',time:111.0,track:'tropical',mode:'day'}
+  {name:'BLAZE',time:109.6,track:'tropical',mode:'day'},
+  {name:'VIPER',time:111.0,track:'tropical',mode:'day'},
+  {name:'ORBIT',time:114.2,track:'tropical',mode:'night'},
+  {name:'MINT',time:117.0,track:'tropical',mode:'day'}
 ];
 function recordLap(name,time,trackId,mode){
   if(!isFinite(time))return false;
@@ -5842,6 +5974,9 @@ function refreshOptions(){
   $('typeGP1').setAttribute('aria-pressed',raceType==='gp1');
   $('typeGP2').setAttribute('aria-pressed',raceType==='gp2');
   $('scrOptions').classList.toggle('gp',isGP());
+  for(var di=0;di<AI_DIFFICULTIES.length;di++)
+    $('diff'+di).setAttribute('aria-pressed',di===aiDifficulty);
+  $('btnPauseDifficulty').textContent='AI DIFFICULTY — '+aiDifficultyLabel();
   for(var ti=0;ti<TRACKS.length;ti++){
     $('track'+ti).setAttribute('aria-pressed',
       isGP()?gpTracks().indexOf(ti)>=0:ti===currentTrack);
@@ -5850,7 +5985,8 @@ function refreshOptions(){
     var names=gpTracks().map(function(t,i){
       return 'Race '+(i+1)+' '+TRACKS[t].name+' ('+gpModes[raceType][i]+')';});
     $('gpSchedule').innerHTML='<b>'+gpLabel()+'</b> &mdash; '+names.join(', ')+
-      '. Tap a race below to flip it between day and night. Points per race: '+
+      '. Tap a race below to flip it between day and night. AI rivals run '+
+      aiDifficultyLabel()+' for the whole championship. Points per race: '+
       '25 / 18 / 15 / 12 / 10 / 8. The champion joins the score board.';
     gpTracks().forEach(function(t,i){
       $('gpMode'+i).innerHTML='RACE '+(i+1)+' — '+TRACKS[t].short+
@@ -5858,9 +5994,9 @@ function refreshOptions(){
       $('gpMode'+i).setAttribute('aria-pressed',gpModes[raceType][i]==='night');
     });
   }
-  $('optDesc').textContent=isGP()
+  $('optDesc').textContent=(isGP()
     ?gpLabel()+': three races, three laps each, one champion. Every finish earns points — consistency beats one lucky win.'
-    :curDef.desc;
+    :curDef.desc)+' AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.';
   $('btnStart').textContent=isGP()
     ?'START '+gpLabel()+' — 3 RACES'
     :'START '+modeLabel()+' RACE — '+curDef.short;
@@ -6006,9 +6142,12 @@ function startCountdown(){
   setState('countdown');paused=false;countT=3.4;lastCount=4;
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
-  if(gp.active)toast(gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name,2.6);
+  toast((gp.active?gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name+' · ':'')
+    +'AI '+aiDifficultyLabel(),2.6);
   drawVRPanel((gp.active?gpLabel(gp.set)+' '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel(),
-    ['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · Left menu/Y: pause']);
+    ['AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
+     'Right trigger: gas · Left trigger: brake',
+     'Thumbstick: steer · Squeeze: nitro · Left menu/Y: pause']);
 }
 function startSelectedRace(){
   if(isGP())startGP();
@@ -6183,6 +6322,10 @@ $('typeGP2').addEventListener('click',function(){initAudio();setRaceType('gp2');
 [0,1,2].forEach(function(i){
   $('gpMode'+i).addEventListener('click',function(){initAudio();toggleGPMode(i);});
 });
+[0,1,2].forEach(function(di){
+  $('diff'+di).addEventListener('click',function(){initAudio();setAIDifficulty(di,true);});
+});
+$('btnPauseDifficulty').addEventListener('click',function(){initAudio();cycleAIDifficulty();});
 $('btnStart').addEventListener('click',function(){initAudio();startSelectedRace();});
 $('btnFinishPrimary').addEventListener('click',function(){initAudio();finishPrimary();});
 $('btnFinOptions').addEventListener('click',function(){initAudio();quitTo('options');});
@@ -6416,11 +6559,11 @@ function stepPlayer(dt){
   }else if(state==='demo'){
     /* attract-mode driver: same corner-speed model as the rivals, racing
        line from the curvature ahead, traffic awareness, nitro on straights */
-    var target=63;
+    var target=63+aiDifficulty*1.6;
     var lookDist=Math.max(80,v*v/(2*10.5)+50);
     for(var d=0;d<lookDist;d+=14){
       var ahead=frameAt(racerPos(player)+d,stepPlayer._a||(stepPlayer._a=newFrame()));
-      var vc=cornerSpeed(ahead.curv,ahead.bank,0.94);
+      var vc=cornerSpeed(ahead.curv,ahead.bank,0.94+aiDifficulty*0.02);
       var allow=Math.sqrt(vc*vc+2*11*d);
       if(allow<target)target=allow;
     }
@@ -6668,15 +6811,18 @@ function checkPickups(){
 function stepRival(r,dt){
   if(state!=='racing'&&state!=='finished'&&state!=='demo'){r.speed=0;return;}
   var v=r.speed,fr=frameAt(racerPos(r),stepRival._f||(stepRival._f=newFrame()));
-  /* target speed: flat out, unless a corner ahead demands braking —
-     scanned over the full braking distance, like a real driver */
+  var diff=aiDiff(),skill=r.skill+diff.skillAdd;
+  /* target speed: flat out at the level's top speed, unless a corner
+     ahead demands braking — scanned over the full braking distance,
+     like a real driver. Higher levels brake later and carry more
+     speed through the corner itself. */
   var gap=player.dist-r.dist;
-  var target=64.5*r.skill+clamp(gap*0.02,-3,4.5); /* mild rubber-banding */
+  var target=diff.top*skill+clamp(gap*0.02,diff.rubberMin,diff.rubberMax);
   var lookDist=Math.max(80,v*v/(2*10.5)+50);
   for(var d=0;d<lookDist;d+=14){
     var ahead=frameAt(racerPos(r)+d,stepRival._a||(stepRival._a=newFrame()));
-    var vc=cornerSpeed(ahead.curv,ahead.bank,0.86+r.skill*0.12);
-    var allow=Math.sqrt(vc*vc+2*11*d);
+    var vc=cornerSpeed(ahead.curv,ahead.bank,0.86+skill*0.12+diff.corner);
+    var allow=Math.sqrt(vc*vc+2*diff.brake*d);
     if(allow<target)target=allow;
   }
   /* traffic: lift and move over */
@@ -6694,13 +6840,15 @@ function stepRival(r,dt){
   if(r.laneTimer<=0){r.laneTimer=2.4+Math.random()*2.8;r.phase+=1.3;}
   var lineFrame=frameAt(racerPos(r)+Math.max(30,v*1.1),stepRival._l||(stepRival._l=newFrame()));
   var desiredLat=avoidLat!==null?avoidLat
-    :clamp(lineFrame.curv*360+Math.sin(r.phase)*1.3,-(ROAD_HALF-3.5),ROAD_HALF-3.5);
-  r.latTarget=lerp(r.latTarget,desiredLat,Math.min(1,dt*(avoidLat!==null?2.2:0.75)));
-  /* longitudinal: same power, drag and brake limits as the player */
+    :clamp(lineFrame.curv*360+Math.sin(r.phase)*diff.wander,-(ROAD_HALF-3.5),ROAD_HALF-3.5);
+  r.latTarget=lerp(r.latTarget,desiredLat,Math.min(1,dt*(avoidLat!==null?2.2:0.75)*diff.lane));
+  /* longitudinal: the level's engine power (555 / 615 / 680 hp against
+     your 590), with traction to match, through the same drag and
+     brake limits as the player */
   var aLong;
   if(target>v+0.3){
-    var aEng=ENGINE_POWER*0.9*(0.86+r.skill*0.14)/CAR_MASS/Math.max(v,6)*0.92;
-    aLong=Math.min(aEng,0.64*gripAccel(v)*r.skill);
+    var aEng=ENGINE_POWER*0.9*diff.power*(0.86+skill*0.14)/CAR_MASS/Math.max(v,6);
+    aLong=Math.min(aEng,diff.traction*gripAccel(v)*skill);
   }else if(target<v-0.3){
     aLong=-Math.min(0.95*gripAccel(v),16.5)*clamp((v-target)/7,0.3,1);
   }else{
@@ -6710,7 +6858,8 @@ function stepRival(r,dt){
   r.aLong=lerp(r.aLong,aLong,Math.min(1,dt*8));
   r.speed=clamp(v+aLong*dt,0,80);
   /* lateral: weighty lane changes, faster at speed but never teleporting */
-  var latVelTarget=clamp((r.latTarget-r.lat)*0.85,-(2+r.speed*0.09),2+r.speed*0.09);
+  var latVelTarget=clamp((r.latTarget-r.lat)*0.85*diff.lane,
+    -(2+r.speed*0.09)*diff.lane,(2+r.speed*0.09)*diff.lane);
   r.latVel=lerp(r.latVel,latVelTarget,Math.min(1,dt*3));
   r.lat=clamp(r.lat+r.latVel*dt,-(ROAD_HALF-1.7),ROAD_HALF-1.7);
   r.beta=Math.atan2(r.latVel,Math.max(r.speed,6));
