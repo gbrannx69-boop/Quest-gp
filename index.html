@@ -162,18 +162,25 @@
   .checker{height:13px;margin:0 -28px 14px;opacity:.92;
     background:repeating-conic-gradient(#f8fafc 0 25%,#0b1026 0 50%) 0 0/22px 22px}
   .checker.bottom{margin:14px -28px 0}
-  #logo{font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;
-    font-size:clamp(62px,13vw,138px);line-height:.95;margin:0;text-transform:uppercase;
+  #logo{position:relative;z-index:1;
+    font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;
+    font-size:clamp(66px,13.5vw,150px);line-height:.95;margin:0;text-transform:uppercase;
     letter-spacing:.01em;color:#fff;
-    filter:drop-shadow(0 5px 0 rgba(2,6,23,.9)) drop-shadow(0 14px 34px rgba(34,211,238,.5))}
+    filter:drop-shadow(0 5px 0 rgba(2,6,23,.95))
+      drop-shadow(0 0 22px rgba(2,6,23,.65))
+      drop-shadow(0 14px 34px rgba(34,211,238,.5))}
   #logo em{font-style:italic;background:linear-gradient(92deg,#22d3ee,#facc15);
     -webkit-background-clip:text;background-clip:text;color:transparent}
-  .logoWrap{animation:logoIn .55s cubic-bezier(.2,1.4,.4,1) both}
+  /* a big chequered flag waves behind the logo (drawn on the canvas
+     by drawTitleFlag); the wrap's top margin leaves room for the
+     cloth above the wordmark so the pole finial never clips */
+  .logoWrap{position:relative;margin-top:min(clamp(34px,7.5vh,74px),12vw);
+    animation:logoIn .55s cubic-bezier(.2,1.4,.4,1) both}
+  #logoFlag{position:absolute;left:50%;top:50%;z-index:0;pointer-events:none;
+    width:min(920px,96vw);aspect-ratio:2.9/1;
+    transform:translate(-50%,-47%) rotate(-1.6deg)}
   @keyframes logoIn{from{opacity:0;transform:translateY(-26px) scale(.94)}
     to{opacity:1;transform:none}}
-  .logoBar{width:min(580px,80vw);height:17px;margin:10px auto 0;transform:skewX(-18deg);
-    background:repeating-conic-gradient(#f8fafc 0 25%,#0b1026 0 50%) 0 0/34px 17px;
-    box-shadow:0 6px 22px rgba(0,0,0,.55),inset 0 0 0 2px rgba(2,6,23,.65)}
   .titleFoot{width:min(700px,94vw)}
   .titleBtns{display:flex;gap:14px;pointer-events:auto}
   .titleBtns .bigBtn{margin:0;min-height:74px}
@@ -249,7 +256,6 @@
     #scrTitle.on{padding-top:calc(14px + env(safe-area-inset-top,0px));
       padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .checker{margin:0 -16px 10px}.checker.bottom{margin:10px -16px 0}
-    .logoBar{height:13px;background-size:26px 13px;margin-top:8px}
     .titleBtns{gap:10px}
     .titleBtns .bigBtn{min-height:64px}
     #btnPressStart{font-size:21px}
@@ -533,8 +539,8 @@
   <!-- TITLE SCREEN -->
   <div class="screen on" id="scrTitle">
     <div class="logoWrap">
+      <canvas id="logoFlag" aria-hidden="true"></canvas>
       <h1 id="logo">Quest <em>GP</em></h1>
-      <div class="logoBar" aria-hidden="true"></div>
     </div>
     <div class="titleFoot">
       <p class="vrStatus" role="status" aria-live="polite"></p>
@@ -5480,15 +5486,98 @@ function drawVRPrize(g,w,h){
   g.fillText(finishChampion?'CHAMPION':prize.word,cx,cy+38);
   g.textAlign='center';
 }
-/* in-headset title: no opaque panel — the Quest GP logo and the two
-   buttons float over the starting grid, mirroring the flat screen */
+/* a chequered flag waving on its pole, drawn in vertical slices so
+   the cloth ripples and shades like fabric: pinned at the hoist
+   (left), the wave grows toward the fly end. Shared by the flat
+   title screen (canvas behind the logo) and the in-headset title.
+   x,y,w,h is the cloth box; the pole is drawn just left of it. */
+function drawWavingFlag(g,x,y,w,h,t,rows){
+  var cols=15,step=Math.max(3,w/170),sx,u,phase,yOff,scaleY,r;
+  function waveY(uu){
+    return Math.sin(uu*5.4-t*7.2)*h*0.095*Math.pow(uu,1.15)
+      +Math.sin(uu*2.4-t*3.6)*h*0.05*uu;
+  }
+  function clothPath(){
+    g.beginPath();
+    for(sx=0;sx<=w;sx+=step){u=sx/w;
+      if(sx===0)g.moveTo(x+sx,y+waveY(u));else g.lineTo(x+sx,y+waveY(u));}
+    for(sx=w;sx>=0;sx-=step){u=sx/w;g.lineTo(x+sx,y+h+waveY(u));}
+    g.closePath();
+  }
+  /* soft shadow silhouette under the cloth */
+  g.save();clothPath();
+  g.shadowColor='rgba(2,6,23,.5)';g.shadowBlur=h*0.06;
+  g.shadowOffsetY=h*0.05;
+  g.fillStyle='rgba(2,6,23,.55)';g.fill();
+  g.restore();
+  /* the cloth, slice by slice */
+  for(sx=0;sx<w;sx+=step){
+    u=sx/w;phase=u*5.4-t*7.2;
+    yOff=waveY(u);
+    scaleY=1-0.045*u*(0.5+0.5*Math.sin(phase+1.3));
+    var col=Math.min(cols-1,Math.floor(u*cols));
+    var cellH=h*scaleY/rows,top=y+yOff+(h-h*scaleY)/2;
+    for(r=0;r<rows;r++){
+      g.fillStyle=(col+r)%2?'#10182e':'#f8fafc';
+      g.fillRect(x+sx,top+r*cellH,step+1,cellH+1);
+    }
+    /* ripple shading: bright on the crest, dark in the trough,
+       plus a slight overall tint so the logo reads over the cloth */
+    var shade=Math.cos(phase)*u;
+    g.fillStyle=shade>0?'rgba(255,255,255,'+(0.20*shade).toFixed(3)+')'
+      :'rgba(2,6,23,'+(-0.30*shade).toFixed(3)+')';
+    g.fillRect(x+sx,top,step+1,h*scaleY);
+    g.fillStyle='rgba(8,12,30,.14)';
+    g.fillRect(x+sx,top,step+1,h*scaleY);
+  }
+  g.save();clothPath();
+  g.strokeStyle='rgba(2,6,23,.4)';g.lineWidth=Math.max(1.5,h*0.008);g.stroke();
+  g.restore();
+  /* pole with a gold finial, in front of the hoist edge */
+  var poleW=Math.max(5,w*0.011),poleX=x-poleW*0.9;
+  var pg=g.createLinearGradient(poleX,0,poleX+poleW,0);
+  pg.addColorStop(0,'#64748b');pg.addColorStop(0.45,'#e2e8f0');pg.addColorStop(1,'#475569');
+  g.fillStyle=pg;
+  g.fillRect(poleX,y-h*0.10,poleW,h*1.24);
+  var fg=g.createRadialGradient(poleX+poleW/2-h*0.015,y-h*0.145,1,
+    poleX+poleW/2,y-h*0.13,h*0.05);
+  fg.addColorStop(0,'#fef9c3');fg.addColorStop(1,'#d97706');
+  g.fillStyle=fg;g.beginPath();
+  g.arc(poleX+poleW/2,y-h*0.13,h*0.045,0,Math.PI*2);g.fill();
+}
+/* the flat title screen's flag, on the canvas behind the logo;
+   redrawn each frame while the title is up (a frozen wave when
+   the viewer prefers reduced motion) */
+var logoFlagEl=null,vrTitleFlagT=0;
+function drawTitleFlag(){
+  if(!logoFlagEl)logoFlagEl=document.getElementById('logoFlag');
+  if(!logoFlagEl)return;
+  var cw=logoFlagEl.clientWidth,ch=logoFlagEl.clientHeight;
+  if(!cw||!ch)return;
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
+  if(logoFlagEl.width!==pw||logoFlagEl.height!==ph){
+    logoFlagEl.width=pw;logoFlagEl.height=ph;
+  }
+  var g=logoFlagEl.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,cw,ch);
+  var clothH=ch*0.70;
+  drawWavingFlag(g,cw*0.045,(ch-clothH)/2,cw*0.93,clothH,
+    reduced?1.35:(typeof elapsed==='number'?elapsed:0),4);
+}
+/* in-headset title: no opaque panel — the Quest GP logo over a
+   waving chequered flag, and the two buttons, float over the
+   starting grid, mirroring the flat screen */
 function drawVRTitle(g,w,h,menu,sel){
   g.clearRect(0,0,w,h);
+  drawWavingFlag(g,88,38,852,172,
+    reduced?1.35:(typeof elapsed==='number'?elapsed:0),3);
   g.textAlign='left';g.textBaseline='alphabetic';
   g.font='900 italic 148px Orbitron, Arial';
   var questW=g.measureText('QUEST ').width,gpW=g.measureText('GP').width;
   var x0=(w-questW-gpW)/2;
-  g.shadowColor='rgba(2,6,23,.92)';g.shadowOffsetY=7;g.shadowBlur=4;
+  g.shadowColor='rgba(2,6,23,.85)';g.shadowOffsetY=6;g.shadowBlur=18;
   g.fillStyle='#ffffff';g.fillText('QUEST ',x0,158);
   var grad=g.createLinearGradient(x0+questW,0,x0+questW+gpW,0);
   grad.addColorStop(0,'#22d3ee');grad.addColorStop(1,'#facc15');
@@ -5496,15 +5585,6 @@ function drawVRTitle(g,w,h,menu,sel){
   g.shadowOffsetY=0;g.shadowBlur=26;g.shadowColor='rgba(34,211,238,.55)';
   g.fillText('GP',x0+questW,158);
   g.shadowBlur=0;g.shadowColor='transparent';
-  /* chequered bar under the logo, skewed like the flat one */
-  g.save();
-  g.translate(w/2,182);g.transform(1,0,-0.32,1,0,0);
-  g.shadowColor='rgba(0,0,0,.55)';g.shadowOffsetY=6;g.shadowBlur=14;
-  for(var cx=0;cx<20;cx++)for(var cy=0;cy<2;cy++){
-    g.fillStyle=(cx+cy)%2?'#0b1026':'#f8fafc';
-    g.fillRect(-320+cx*32,cy*13,32,13);
-  }
-  g.restore();
   /* START / EXIT VR buttons */
   menu.items.forEach(function(item,i){
     var bw=540,bh=82,bx=(w-bw)/2,by=248+i*102,on=i===sel;
@@ -8243,6 +8323,15 @@ function updateVisuals(dt){
     fpos.needsUpdate=true;
     f.geo.computeVertexNormals();
   });
+  /* title screen dressing: the chequered flag waves behind the logo
+     on the flat screen, and the in-headset title panel is redrawn
+     at ~25fps so its flag waves too (the panel is otherwise static) */
+  if(state==='title'&&!paused){
+    if(renderer.xr.isPresenting){
+      vrTitleFlagT+=dt;
+      if(vrTitleFlagT>=0.04){vrTitleFlagT=0;drawVRMenu();}
+    }else drawTitleFlag();
+  }
   updateParticles(dt);
   /* prize ceremony: repeat confetti bursts around the car while the
      result screen is up (gold celebrates longest) */
@@ -8319,7 +8408,9 @@ function updateVisuals(dt){
     vrPanel.visible=paused||state==='countdown'||state==='finished'||isMenuState();
     if(state==='countdown'){vrPanel.position.set(0,2.35,-4.6);vrPanel.scale.setScalar(0.8);}
     else if(state==='finished'){vrPanel.position.set(0,1.58,-3.7);vrPanel.scale.setScalar(1.14);}
-    else if(state==='title'&&!paused){vrPanel.position.set(0,1.78,-4.1);vrPanel.scale.setScalar(1.18);}
+    /* title panel zoomed in 50% like the flat screen: closer and
+       larger, so the logo and its flag fill more of the view */
+    else if(state==='title'&&!paused){vrPanel.position.set(0,1.82,-3.35);vrPanel.scale.setScalar(1.45);}
     else{vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.setScalar(1);}
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
@@ -8329,20 +8420,21 @@ function updateVisuals(dt){
     if(isMenuState()){
       var desired,menuLook;
       if(state==='title'){
-        /* title shot: pulled back behind the whole grid and off to
-           one side, high enough to take in all the cars, the painted
-           slots, the chequered line and the gantry — the logo sits
-           in the sky above them and the buttons below. Narrow
-           (portrait) screens pull further back and higher. */
+        /* title shot: behind the grid and off to one side, zoomed
+           in 50% (every offset two-thirds of the old pulled-back
+           framing, so the cars read half as big again) — the logo
+           and its flag sit in the sky above them and the buttons
+           below. Narrow (portrait) screens pull further back and
+           higher. */
         var aspect=camera.aspect||1.6;
-        var back=aspect<0.75?45:aspect<1.15?38:32;
-        var swayT=reduced?0:Math.sin(elapsed*0.16)*3.4;
+        var back=aspect<0.75?30:aspect<1.15?25.3:21.3;
+        var swayT=reduced?0:Math.sin(elapsed*0.16)*2.3;
         desired=carPos.clone().addScaledVector(fr.tan,-back)
-          .addScaledVector(fr.right,8.5+swayT);
-        desired.y=carPos.y+(aspect<0.75?13.5:10.5);
-        menuLook=carPos.clone().addScaledVector(fr.tan,16)
-          .addScaledVector(fr.right,-1.5);
-        menuLook.y=carPos.y+0.6;
+          .addScaledVector(fr.right,5.7+swayT);
+        desired.y=carPos.y+(aspect<0.75?9:7);
+        menuLook=carPos.clone().addScaledVector(fr.tan,10.7)
+          .addScaledVector(fr.right,-1);
+        menuLook.y=carPos.y+0.4;
       }else{
         var sway=Math.sin(elapsed*0.22)*5.2;
         desired=carPos.clone().addScaledVector(fr.tan,-8.6).addScaledVector(fr.right,sway);
