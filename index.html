@@ -8174,6 +8174,17 @@ var camPos=new THREE.Vector3(10,4,120),snapCamera=true,menuAngle=0,dashTimer=0;
 var VR_FLIP_Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 var vrChaseQuat=new THREE.Quaternion(),vrChaseReady=false,vrChaseMode=-1;
 var vrTmpQ=new THREE.Quaternion(),vrTmpV=new THREE.Vector3(),vrTmpE=new THREE.Euler();
+/* flat-screen external cameras: a smoothed copy of the car's own heading
+   (yaw + a little pitch), never a world-space position eased after the car.
+   Easing the position made the trailing distance grow with speed (the lag
+   of an exponential follow is speed/rate, ~13 m extra at 60 m/s) and cut
+   across corners, while aiming along the track tangent ignored the car's
+   heading (psi) whenever it yawed or drifted — together the camera drifted
+   back, swung wide and sat crooked behind the car. Anchoring the offset to
+   this heading keeps the distance fixed at any speed and the car centred,
+   with the lag bounded to a few degrees so it still breathes in corners. */
+var extCamYaw=0,extCamPitch=0,extCamReady=false;
+var extTmpFwd=new THREE.Vector3(),extTmpLook=new THREE.Vector3();
 function updateCarVisual(r,dt){
   /* the nose points along psi (heading), which can differ from the direction
      of travel when sliding — negative yaw swings the nose to the driver's
@@ -8362,6 +8373,7 @@ function updateVisuals(dt){
   }
 
   if(presenting){
+    extCamReady=false; /* flat-screen chase heading is stale after VR */
     /* The rig is derived from the car's own transform every frame, never
        from the track tangent: following the tangent (with the heading only
        partly applied) let the viewpoint wander and float relative to the
@@ -8384,7 +8396,11 @@ function updateVisuals(dt){
       /* external chase views keep a little lag: the heading eases after
          the car (pitch/roll followed at 60% for comfort) while the rig
          stays at a fixed distance behind it, so it swings gently through
-         corners instead of snapping, without ever falling behind at speed */
+         corners instead of snapping, without ever falling behind at speed.
+         The follow is brisk and the remaining angle is clamped to a few
+         degrees: at the old rate a sustained bend held the rig ~10 degrees
+         off the car's axis for the whole corner, so the car sat crooked
+         and off-centre until the road straightened. */
       vrTmpE.set(-player.mesh.rotation.x*0.6,
         player.mesh.rotation.y+Math.PI,-player.mesh.rotation.z*0.6,'YXZ');
       vrTmpQ.setFromEuler(vrTmpE);
@@ -8392,7 +8408,12 @@ function updateVisuals(dt){
          vrChaseQuat.angleTo(vrTmpQ)>1.1){
         vrChaseQuat.copy(vrTmpQ);vrChaseReady=true;vrChaseMode=camMode;
       }else{
-        vrChaseQuat.slerp(vrTmpQ,1-Math.exp(-Math.min(dt,0.05)*2.8));
+        vrChaseQuat.slerp(vrTmpQ,
+          1-Math.exp(-Math.min(dt,0.05)*(camMode===1?5.2:6.8)));
+        var vrLag=vrChaseQuat.angleTo(vrTmpQ),
+            vrMaxLag=camMode===1?0.13:0.10;
+        if(vrLag>vrMaxLag)
+          vrChaseQuat.slerp(vrTmpQ,1-vrMaxLag/vrLag);
       }
       /* behind the car is +Z in rig space (the rig faces -Z, forwards) */
       vrTmpV.set(0,camMode===1?4.4:2.1,camMode===1?14:9)
@@ -8418,6 +8439,7 @@ function updateVisuals(dt){
     vignette.visible=false;vrPanel.visible=false;
     var carPos=player.mesh.position;
     if(isMenuState()){
+      extCamReady=false;
       var desired,menuLook;
       if(state==='title'){
         /* title shot: behind the grid and off to one side, zoomed
@@ -8446,6 +8468,7 @@ function updateVisuals(dt){
       camera.position.copy(camPos);
       camera.lookAt(menuLook);
     }else if(camMode===2||camMode===3){
+      extCamReady=false; /* chase heading re-snaps behind the car on return */
       /* cockpit: seated behind the wheel. Bonnet: raised to windscreen-top
          height over the nose, looking down the stripe with the road ahead
          clear of the bonnet instead of filling the lower frame */
@@ -8461,19 +8484,44 @@ function updateVisuals(dt){
       camera.lookAt(look);
       camPos.copy(camera.position);
     }else{
+      /* chase / far: fixed offset behind the car's own heading (mesh yaw
+         already includes psi, so a drifting or sliding car stays square in
+         frame), eased only in heading and only by a bounded few degrees.
+         The position is rebuilt from the car every frame, so the distance
+         behind it is the same at a standstill and at full speed, through
+         corners, lane changes and frame hitches alike. */
       var back=camMode===1?15.5:10.2,up=camMode===1?6.2:3.6;
-      var desired2=carPos.clone().addScaledVector(fr.tan,-back)
-        .addScaledVector(fr.right,-player.latVel*0.1);
-      desired2.y=carPos.y+up;
-      if(snapCamera){camPos.copy(desired2);snapCamera=false;}
-      else camPos.lerp(desired2,1-Math.exp(-dt*4.6));
-      camera.position.copy(camPos);
+      var targetYaw=player.mesh.rotation.y,
+          targetPitch=player.mesh.rotation.x*0.6;
+      var dyaw=Math.atan2(Math.sin(targetYaw-extCamYaw),
+                          Math.cos(targetYaw-extCamYaw));
+      if(!extCamReady||snapCamera||Math.abs(dyaw)>1.1){
+        extCamYaw=targetYaw;extCamPitch=targetPitch;
+        extCamReady=true;snapCamera=false;
+      }else{
+        var follow=camMode===1?5.2:6.8,
+            maxLag=camMode===1?0.13:0.10,
+            ease=1-Math.exp(-Math.min(dt,0.05)*follow);
+        extCamYaw+=dyaw*ease;
+        extCamPitch+=(targetPitch-extCamPitch)*ease;
+        dyaw=Math.atan2(Math.sin(targetYaw-extCamYaw),
+                        Math.cos(targetYaw-extCamYaw));
+        if(Math.abs(dyaw)>maxLag)
+          extCamYaw=targetYaw-Math.sign(dyaw)*maxLag;
+      }
+      var cp=Math.cos(extCamPitch);
+      extTmpFwd.set(cp*Math.sin(extCamYaw),-Math.sin(extCamPitch),
+                    cp*Math.cos(extCamYaw));
+      camera.position.copy(carPos).addScaledVector(extTmpFwd,-back);
+      camera.position.y+=up;
       if(shake>0&&!reduced){
         camera.position.x+=(Math.random()-0.5)*shake*0.5;
         camera.position.y+=(Math.random()-0.5)*shake*0.4;
       }
-      var lookAt=carPos.clone().addScaledVector(fr.tan,10);lookAt.y=carPos.y+1.25;
-      camera.lookAt(lookAt);
+      extTmpLook.copy(carPos).addScaledVector(extTmpFwd,10);
+      extTmpLook.y+=1.25;
+      camera.lookAt(extTmpLook);
+      camPos.copy(camera.position);
     }
     var targetFov=68+(camMode===3?5:camMode===2?9:0)+(nitroActive||player.boost>0?10:Math.abs(player.speed)*0.07);
     if(reduced)targetFov=camMode===2?74:68;
