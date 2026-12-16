@@ -139,9 +139,21 @@
   body[data-state="scores"] #controls,
   body[data-state="demo"] #controls,body[data-state="demo"] #sysBtns,
   body[data-state="finished"] #controls{display:none!important}
-  #panel[data-screen="title"]{left:50%;right:auto;top:4.5dvh;bottom:auto;transform:translateX(-50%);
-    width:min(700px,94vw);max-height:93dvh;text-align:center;padding:20px 28px 16px;
-    background:linear-gradient(165deg,rgba(8,12,34,.74),rgba(40,10,56,.64));border-top:0}
+  /* title screen: no panel at all — just the logo up top and the
+     START / VR MODE buttons at the bottom, so the starting grid
+     fills the screen behind them. Only a soft shade at the very
+     top and bottom edges keeps the logo and buttons readable. */
+  #panel[data-screen="title"]{left:0;right:0;top:0;bottom:0;transform:none;
+    width:auto;max-height:none;text-align:center;padding:0;overflow:visible;
+    background:none;border:0;box-shadow:none;backdrop-filter:none;pointer-events:none}
+  #scrTitle.on{display:flex;flex-direction:column;justify-content:space-between;
+    align-items:center;height:100%;
+    padding:calc(20px + env(safe-area-inset-top,0px)) 16px
+      calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #scrTitle::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(2,6,23,.45),transparent 32%,
+      transparent 60%,rgba(2,6,23,.52))}
+  #scrTitle>*{position:relative}
   #panel[data-screen="scores"]{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);
     width:min(800px,96vw);max-height:94dvh;padding:18px 22px 16px}
   #panel[data-screen="options"],#panel[data-screen="finish"]{
@@ -151,27 +163,37 @@
     background:repeating-conic-gradient(#f8fafc 0 25%,#0b1026 0 50%) 0 0/22px 22px}
   .checker.bottom{margin:14px -28px 0}
   #logo{font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;
-    font-size:clamp(54px,10.5vw,96px);line-height:.95;margin:2px 0 4px;text-transform:uppercase;
-    letter-spacing:.01em;color:#fff;filter:drop-shadow(0 6px 22px rgba(34,211,238,.45))}
+    font-size:clamp(62px,13vw,138px);line-height:.95;margin:0;text-transform:uppercase;
+    letter-spacing:.01em;color:#fff;
+    filter:drop-shadow(0 5px 0 rgba(2,6,23,.9)) drop-shadow(0 14px 34px rgba(34,211,238,.5))}
   #logo em{font-style:italic;background:linear-gradient(92deg,#22d3ee,#facc15);
     -webkit-background-clip:text;background-clip:text;color:transparent}
-  .tagline{font-size:19px;font-weight:700;color:#e2e8f0;margin:0 0 4px}
-  .trackStrip{font-family:Orbitron,system-ui,sans-serif;font-size:11.5px;font-weight:800;
-    letter-spacing:.22em;color:#a5f3fc;margin:6px 0 14px}
-  #btnPressStart{background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02;
-    font-size:23px;min-height:64px;animation:pressPulse 1.6s ease-in-out infinite}
+  .logoWrap{animation:logoIn .55s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes logoIn{from{opacity:0;transform:translateY(-26px) scale(.94)}
+    to{opacity:1;transform:none}}
+  .logoBar{width:min(580px,80vw);height:17px;margin:10px auto 0;transform:skewX(-18deg);
+    background:repeating-conic-gradient(#f8fafc 0 25%,#0b1026 0 50%) 0 0/34px 17px;
+    box-shadow:0 6px 22px rgba(0,0,0,.55),inset 0 0 0 2px rgba(2,6,23,.65)}
+  .titleFoot{width:min(700px,94vw)}
+  .titleBtns{display:flex;gap:14px;pointer-events:auto}
+  .titleBtns .bigBtn{margin:0;min-height:74px}
+  .titleBtns .bigBtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  #btnPressStart{flex:1.25;background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02;
+    font-size:27px;letter-spacing:.1em;animation:pressPulse 1.6s ease-in-out infinite}
+  #btnVR{flex:1;font-size:23px;letter-spacing:.08em}
+  /* VR status stays off the clean title screen unless VR actually
+     failed or is blocked — then the explanation matters */
+  #scrTitle .vrStatus{display:none!important;pointer-events:auto;text-align:center;
+    margin:0 0 12px;background:rgba(8,12,30,.85)}
+  #scrTitle .vrStatus.err{display:block!important}
   @keyframes pressPulse{0%,100%{box-shadow:0 0 0 rgba(250,204,21,0)}
     50%{box-shadow:0 0 34px rgba(250,204,21,.65)}}
-  @media (prefers-reduced-motion:reduce){#btnPressStart{animation:none}}
+  @media (prefers-reduced-motion:reduce){#btnPressStart,.logoWrap{animation:none}}
   .btnRow{display:flex;gap:8px;margin:8px 0}
   .btnRow .bigBtn{margin:0;flex:1}
   .ghostBtn{background:rgba(255,255,255,.08);border:1px solid rgba(165,243,252,.45);color:#e2e8f0;
     font-size:15px;min-height:50px}
   .ghostBtn:active{background:rgba(34,211,238,.35)}
-  .hintLine{font-size:14.5px;font-weight:600;color:#cbd5e1;margin:10px 0 0;line-height:1.4}
-  .hintLine b{color:#fde68a}
-  #demoHint{font-family:Orbitron,system-ui,sans-serif;font-size:11px;font-weight:800;
-    letter-spacing:.2em;color:#94a3b8;margin:8px 0 0}
   #panel h2{font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;
     font-size:34px;line-height:1;margin:4px 0 8px;text-transform:uppercase}
   #panel h2 em{color:#22d3ee;font-style:italic}
@@ -224,12 +246,15 @@
   #demoBanner .demoWhat{font-weight:800;font-size:15px;letter-spacing:.08em;color:#e2e8f0}
   #demoBanner .demoPress{font-weight:900;font-size:14px;letter-spacing:.14em;color:#facc15}
   @media (max-width:640px){
-    #panel[data-screen="title"]{top:10px;padding:14px 16px 12px}
+    #scrTitle.on{padding-top:calc(14px + env(safe-area-inset-top,0px));
+      padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .checker{margin:0 -16px 10px}.checker.bottom{margin:10px -16px 0}
-    .tagline{font-size:16px}
-    #btnPressStart{font-size:19px;min-height:56px}
+    .logoBar{height:13px;background-size:26px 13px;margin-top:8px}
+    .titleBtns{gap:10px}
+    .titleBtns .bigBtn{min-height:64px}
+    #btnPressStart{font-size:21px}
+    #btnVR{font-size:18px}
     .ghostBtn{font-size:13px;min-height:46px}
-    .hintLine{font-size:13px}
     #panel h2{font-size:26px}
     #panel[data-screen="options"],#panel[data-screen="finish"]{
       left:10px;right:10px;width:auto;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -507,21 +532,17 @@
 <section id="panel" data-screen="title">
   <!-- TITLE SCREEN -->
   <div class="screen on" id="scrTitle">
-    <div class="checker" aria-hidden="true"></div>
-    <div class="kicker">FULL VR &middot; META QUEST 3 &middot; WEBXR</div>
-    <h1 id="logo">Quest <em>GP</em></h1>
-    <p class="tagline" id="tagline">Six circuits. Nine rivals. Three AI power levels.</p>
-    <div class="trackStrip">ISLAND GP &middot; PINEWOOD &middot; SUMMIT DROP<br>DESERT DUNES &middot; HIGHLAND MOOR &middot; TROPICAL ISLAND</div>
-    <button class="bigBtn" id="btnPressStart">&#9654; PRESS START</button>
-    <div class="btnRow">
-      <button class="bigBtn ghostBtn" id="btnTitleScores">&#9733; SCORE BOARDS</button>
-      <button class="bigBtn ghostBtn btnVR" id="btnVR">ENTER FULL VR &mdash; QUEST 3</button>
+    <div class="logoWrap">
+      <h1 id="logo">Quest <em>GP</em></h1>
+      <div class="logoBar" aria-hidden="true"></div>
     </div>
-    <p class="vrStatus" role="status" aria-live="polite"></p>
-    <p class="hintLine">Best played seated in full VR. On this screen: <b>WASD / arrows</b> drive,
-      <b>Shift</b> nitro, <b>Space</b> drift, <b>C</b> camera. Touch pedals work too.</p>
-    <p id="demoHint">ATTRACT DEMO IN 30s IF IDLE</p>
-    <div class="checker bottom" aria-hidden="true"></div>
+    <div class="titleFoot">
+      <p class="vrStatus" role="status" aria-live="polite"></p>
+      <div class="titleBtns">
+        <button class="bigBtn" id="btnPressStart">&#9654; START</button>
+        <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
+      </div>
+    </div>
   </div>
 
   <!-- RACE SETUP: one choice per screen — race type, tracks, time of
@@ -5405,9 +5426,11 @@ function buildVRMenu(kind){
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
-  return{title:'QUEST GP',sub:'GP 1 · GP 2 · SIX CIRCUITS · '+gridSize+' CARS · AI '+aiDifficultyLabel()+head,items:[
-    {label:'RACE OPTIONS',act:'optionsFromTitle'},
-    {label:'SCORE BOARDS',act:'scores'},
+  /* the title screen in the headset matches the flat one: just the
+     logo and START (plus EXIT VR, so nobody is trapped), with the
+     starting grid visible around and through the panel */
+  return{title:'QUEST GP',sub:'',items:[
+    {label:'▶ START',act:'optionsFromTitle'},
     {label:'EXIT VR',act:'exitvr'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -5457,6 +5480,56 @@ function drawVRPrize(g,w,h){
   g.fillText(finishChampion?'CHAMPION':prize.word,cx,cy+38);
   g.textAlign='center';
 }
+/* in-headset title: no opaque panel — the Quest GP logo and the two
+   buttons float over the starting grid, mirroring the flat screen */
+function drawVRTitle(g,w,h,menu,sel){
+  g.clearRect(0,0,w,h);
+  g.textAlign='left';g.textBaseline='alphabetic';
+  g.font='900 italic 148px Orbitron, Arial';
+  var questW=g.measureText('QUEST ').width,gpW=g.measureText('GP').width;
+  var x0=(w-questW-gpW)/2;
+  g.shadowColor='rgba(2,6,23,.92)';g.shadowOffsetY=7;g.shadowBlur=4;
+  g.fillStyle='#ffffff';g.fillText('QUEST ',x0,158);
+  var grad=g.createLinearGradient(x0+questW,0,x0+questW+gpW,0);
+  grad.addColorStop(0,'#22d3ee');grad.addColorStop(1,'#facc15');
+  g.fillStyle=grad;g.fillText('GP',x0+questW,158);
+  g.shadowOffsetY=0;g.shadowBlur=26;g.shadowColor='rgba(34,211,238,.55)';
+  g.fillText('GP',x0+questW,158);
+  g.shadowBlur=0;g.shadowColor='transparent';
+  /* chequered bar under the logo, skewed like the flat one */
+  g.save();
+  g.translate(w/2,182);g.transform(1,0,-0.32,1,0,0);
+  g.shadowColor='rgba(0,0,0,.55)';g.shadowOffsetY=6;g.shadowBlur=14;
+  for(var cx=0;cx<20;cx++)for(var cy=0;cy<2;cy++){
+    g.fillStyle=(cx+cy)%2?'#0b1026':'#f8fafc';
+    g.fillRect(-320+cx*32,cy*13,32,13);
+  }
+  g.restore();
+  /* START / EXIT VR buttons */
+  menu.items.forEach(function(item,i){
+    var bw=540,bh=82,bx=(w-bw)/2,by=248+i*102,on=i===sel;
+    var accent=i===0?'#facc15':'#22d3ee';
+    g.save();
+    g.translate(bx+bw/2,by+bh/2);g.transform(1,0,-0.14,1,0,0);
+    g.shadowColor=on?accent:'rgba(0,0,0,.5)';g.shadowBlur=on?30:14;g.shadowOffsetY=5;
+    g.fillStyle=on?accent:'rgba(8,12,30,.72)';
+    g.beginPath();
+    if(g.roundRect)g.roundRect(-bw/2,-bh/2,bw,bh,12);else g.rect(-bw/2,-bh/2,bw,bh);
+    g.fill();
+    g.shadowBlur=0;g.shadowOffsetY=0;
+    g.strokeStyle=on?'#ffffff':accent;g.lineWidth=on?5:3;g.stroke();
+    g.restore();
+    g.textAlign='center';
+    g.fillStyle=on?'#2b1a02':'#ffffff';
+    g.font='900 44px Orbitron, Arial';
+    g.fillText(item.label,w/2,by+bh/2+16);
+  });
+  g.textAlign='center';
+  g.shadowColor='rgba(2,6,23,.9)';g.shadowBlur=8;
+  g.fillStyle='#e2e8f0';g.font='700 27px Rajdhani, Arial';
+  g.fillText('Thumbstick ↑↓ choose · Trigger select',w/2,h-18);
+  g.shadowBlur=0;g.shadowColor='transparent';
+}
 function drawVRMenu(){
   var kind=vrMenuCurrent();
   vrMenuKind=kind;
@@ -5465,6 +5538,7 @@ function drawVRMenu(){
   var sel=clamp(vrMenuSel[kind]||0,0,menu.items.length-1);
   vrMenuSel[kind]=sel;
   var g=vrCanvas.getContext('2d'),w=1024,h=512;
+  if(kind==='title'){drawVRTitle(g,w,h,menu,sel);vrTex.needsUpdate=true;return;}
   g.clearRect(0,0,w,h);
   g.fillStyle='rgba(6,10,28,.9)';
   g.beginPath();
@@ -6335,8 +6409,7 @@ function pollVRControllers(){
           pollVRControllers._acted=true;
         }
         else if(squeeze&&!prev.sq){
-          if(state==='title')openScores('title');
-          else if(state==='options'){cycleTrack();drawVRMenu();}
+          if(state==='options'){cycleTrack();drawVRMenu();}
           else if(state==='finished')openScores('finish');
           else if(state==='scores')backAction();
           pollVRControllers._acted=true;
@@ -6759,9 +6832,6 @@ function refreshOptions(){
   });
   $('chipGridVal').textContent=gridSize+' CARS';
   $('posTotal').textContent='/'+gridSize;
-  $('tagline').textContent='Six circuits. '+
-    rivalWord().charAt(0).toUpperCase()+rivalWord().slice(1)+
-    ' rivals. Three AI power levels.';
   $('btnPauseDifficulty').textContent='AI DIFFICULTY — '+aiDifficultyLabel();
   for(var ti=0;ti<TRACKS.length;ti++){
     $('track'+ti).setAttribute('aria-pressed',
@@ -6938,7 +7008,7 @@ function refreshVRButtons(){
     return;
   }
   var retry=vrFailed?'TRY ':'';
-  $('btnVR').textContent=retry+'ENTER FULL VR — QUEST 3';
+  $('btnVR').textContent=retry+'VR MODE';
   $('btnVR2').textContent=retry+(isGP()
     ?'ENTER FULL VR & START '+gpLabel():'ENTER FULL VR & START RACE');
 }
@@ -7248,7 +7318,6 @@ function endDemo(){
 
 /* ---------- screen buttons ---------- */
 $('btnPressStart').addEventListener('click',function(){initAudio();openOptions();});
-$('btnTitleScores').addEventListener('click',function(){initAudio();openScores('title');});
 $('btnOptScores').addEventListener('click',function(){initAudio();openScores('options');});
 $('btnFinScores').addEventListener('click',function(){initAudio();openScores('finish');});
 $('btnScoresBack').addEventListener('click',function(){initAudio();backAction();});
@@ -7346,19 +7415,19 @@ if(vrPermissionBlocked&&navigator.xr){
     vrSupported=ok;
     if(!ok&&!vrStarting&&!vrFailed)
       setVRStatus('No headset detected by this browser yet. In Quest Browser, '+
-        'tap ENTER FULL VR anyway — it will try for real and report any error here.');
+        'tap VR MODE anyway — it will try for real and report any error here.');
     refreshVRButtons();
   }).catch(function(){
     vrSupported=false;
     if(!vrStarting&&!vrFailed)
-      setVRStatus('The browser could not confirm VR support. Tap ENTER FULL VR '+
+      setVRStatus('The browser could not confirm VR support. Tap VR MODE '+
         'to try for real — any error will be shown here.');
     refreshVRButtons();
   });
 }else{
   vrSupported=false;
   setVRStatus('This browser has no WebXR, so full VR cannot start here. '+
-    'Open this page in the Quest 3 browser and tap ENTER FULL VR there.');
+    'Open this page in the Quest 3 browser and tap VR MODE there.');
 }
 function vrErrorText(err){
   var name=(err&&err.name)||'Error';
@@ -7369,12 +7438,12 @@ function vrErrorText(err){
   if(isVRBlockedError(err))return vrBlockedText(detail);
   if(name==='SecurityError'&&/user activation|gesture/i.test(msg))
     return 'VR needs a direct tap to start ('+detail+'). '+
-      'Tap TRY ENTER FULL VR again.';
+      'Tap TRY VR MODE again.';
   if(name==='NotSupportedError')
     return 'This browser says immersive VR is not supported here ('+detail+'). '+
-      'Make sure you are in the Quest 3 browser, then tap TRY ENTER FULL VR again. '+
+      'Make sure you are in the Quest 3 browser, then tap TRY VR MODE again. '+
       'If it keeps failing, tell Muse this exact message.';
-  return 'VR could not start ('+detail+'). Tap TRY ENTER FULL VR to retry. '+
+  return 'VR could not start ('+detail+'). Tap TRY VR MODE to retry. '+
     'If it keeps failing, tell Muse this exact message.';
 }
 function onVRSessionStarted(session){
@@ -7462,7 +7531,7 @@ document.querySelectorAll('.btnVR').forEach(function(btn){
     if(!navigator.xr||!navigator.xr.requestSession){
       vrFailed=true;
       setVRStatus('This browser has no WebXR, so full VR cannot start here. '+
-        'Open this page in the Quest 3 browser and tap ENTER FULL VR there.',true);
+        'Open this page in the Quest 3 browser and tap VR MODE there.',true);
       refreshVRButtons();
       toast('NO WEBXR IN THIS BROWSER — SEE MENU MESSAGE',4);
       return;
@@ -8250,6 +8319,7 @@ function updateVisuals(dt){
     vrPanel.visible=paused||state==='countdown'||state==='finished'||isMenuState();
     if(state==='countdown'){vrPanel.position.set(0,2.35,-4.6);vrPanel.scale.setScalar(0.8);}
     else if(state==='finished'){vrPanel.position.set(0,1.58,-3.7);vrPanel.scale.setScalar(1.14);}
+    else if(state==='title'&&!paused){vrPanel.position.set(0,1.78,-4.1);vrPanel.scale.setScalar(1.18);}
     else{vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.setScalar(1);}
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
@@ -8257,13 +8327,31 @@ function updateVisuals(dt){
     vignette.visible=false;vrPanel.visible=false;
     var carPos=player.mesh.position;
     if(isMenuState()){
-      var sway=Math.sin(elapsed*0.22)*5.2;
-      var desired=carPos.clone().addScaledVector(fr.tan,-8.6).addScaledVector(fr.right,sway);
-      desired.y=carPos.y+3.0;
+      var desired,menuLook;
+      if(state==='title'){
+        /* title shot: pulled back behind the whole grid and off to
+           one side, high enough to take in all the cars, the painted
+           slots, the chequered line and the gantry — the logo sits
+           in the sky above them and the buttons below. Narrow
+           (portrait) screens pull further back and higher. */
+        var aspect=camera.aspect||1.6;
+        var back=aspect<0.75?45:aspect<1.15?38:32;
+        var swayT=reduced?0:Math.sin(elapsed*0.16)*3.4;
+        desired=carPos.clone().addScaledVector(fr.tan,-back)
+          .addScaledVector(fr.right,8.5+swayT);
+        desired.y=carPos.y+(aspect<0.75?13.5:10.5);
+        menuLook=carPos.clone().addScaledVector(fr.tan,16)
+          .addScaledVector(fr.right,-1.5);
+        menuLook.y=carPos.y+0.6;
+      }else{
+        var sway=Math.sin(elapsed*0.22)*5.2;
+        desired=carPos.clone().addScaledVector(fr.tan,-8.6).addScaledVector(fr.right,sway);
+        desired.y=carPos.y+3.0;
+        menuLook=carPos.clone().addScaledVector(fr.tan,7);menuLook.y=carPos.y+0.9;
+      }
       if(snapCamera){camPos.copy(desired);snapCamera=false;}
       else camPos.lerp(desired,Math.min(1,dt*2.2));
       camera.position.copy(camPos);
-      var menuLook=carPos.clone().addScaledVector(fr.tan,7);menuLook.y=carPos.y+0.9;
       camera.lookAt(menuLook);
     }else if(camMode===2||camMode===3){
       /* cockpit: seated behind the wheel. Bonnet: raised to windscreen-top
@@ -8392,13 +8480,6 @@ function tick(now){
     /* attract mode: 30 idle seconds on any menu screen starts a random demo */
     if(isMenuState()&&!renderer.xr.isPresenting){
       idleT=(performance.now()-idleSince)/1000;
-      if(state==='title'){
-        var secsLeft=Math.max(0,Math.ceil(DEMO_IDLE_SECS-idleT));
-        if(tick._demoSecs!==secsLeft){
-          tick._demoSecs=secsLeft;
-          $('demoHint').textContent='ATTRACT DEMO IN '+secsLeft+'s IF IDLE — PRESS START TO RACE';
-        }
-      }
       if(idleT>=DEMO_IDLE_SECS)startDemo();
     }else if(state==='demo'&&!paused){
       demoT+=dt;demoCamT+=dt;
