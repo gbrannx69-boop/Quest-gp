@@ -238,6 +238,59 @@
   .scoreRow .sub{font-size:13px;color:#94a3b8;font-weight:600;flex:none}
   .scoreRow.you{background:rgba(250,204,21,.2);color:#fff;outline:1px solid rgba(250,204,21,.55)}
   .boardNote{font-size:13.5px;font-weight:600;color:#94a3b8;margin:8px 0 2px}
+  /* arcade hi-score / time table: top 10, score first, race time beside it */
+  .board.hi{border-top-color:#facc15;margin:10px 0 14px}
+  .hiRows{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+  .hiRow{display:grid;grid-template-columns:26px 48px 1fr auto auto;align-items:baseline;
+    gap:8px;padding:3.5px 6px;font-size:15.5px;font-weight:700;color:#e2e8f0;
+    font-variant-numeric:tabular-nums;min-width:0}
+  .hiRow:nth-child(odd){background:rgba(255,255,255,.045)}
+  .hiRow .rank{font-family:Orbitron,system-ui,sans-serif;font-size:13px;font-weight:900;color:#94a3b8}
+  .hiRow.r1 .rank{color:#facc15}.hiRow.r2 .rank{color:#e2e8f0}.hiRow.r3 .rank{color:#f59e0b}
+  .hiRow .ini{font-family:Orbitron,system-ui,sans-serif;font-weight:900;letter-spacing:.14em;color:#fff}
+  .hiRow .meta{font-size:12.5px;color:#94a3b8;font-weight:700;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .hiRow .hiScore{font-family:Orbitron,system-ui,sans-serif;font-size:14.5px;font-weight:900;color:#fde68a}
+  .hiRow .hiTime{font-family:Orbitron,system-ui,sans-serif;font-size:13.5px;font-weight:800;color:#a5f3fc}
+  .hiRow.you{background:rgba(250,204,21,.16);color:#fff}
+  .hiRow.latest{outline:1px solid rgba(250,204,21,.75);background:rgba(250,204,21,.24)}
+  /* three-letter initials entry on the finish screen */
+  #hiEntry{margin:10px 0;padding:11px 13px 12px;text-align:center;
+    border:1px solid rgba(250,204,21,.6);
+    background:linear-gradient(160deg,rgba(250,204,21,.14),rgba(34,211,238,.08))}
+  #hiEntry[hidden],#hiEntryBody[hidden],#hiEntryDone[hidden]{display:none}
+  .hiEntryHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  #hiEntryTitle{font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;
+    font-size:19px;letter-spacing:.06em;color:#facc15}
+  #hiEntryMeta{font-family:Orbitron,system-ui,sans-serif;font-weight:800;font-size:13px;
+    letter-spacing:.05em;color:#e2e8f0;font-variant-numeric:tabular-nums}
+  .hiSlots{display:flex;justify-content:center;gap:16px;margin:9px 0 4px}
+  .hiSlotCol{display:grid;justify-items:center;gap:4px}
+  .hiCycle{width:58px;height:32px;border:1px solid rgba(165,243,252,.45);
+    background:rgba(255,255,255,.08);color:#a5f3fc;font-size:15px;cursor:pointer}
+  .hiCycle:active{background:rgba(34,211,238,.4)}
+  .hiLetter{width:66px;height:64px;border:2px solid rgba(255,255,255,.35);
+    background:rgba(2,6,23,.72);color:#fff;cursor:pointer;
+    font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;font-size:38px;line-height:1}
+  .hiLetter.sel{border-color:#facc15;color:#fde68a;
+    box-shadow:0 0 0 2px rgba(250,204,21,.35),0 0 22px rgba(250,204,21,.35);
+    animation:hiBlink 1.1s steps(2,start) infinite}
+  @keyframes hiBlink{50%{box-shadow:0 0 0 2px rgba(250,204,21,.12),0 0 6px rgba(250,204,21,.12)}}
+  @media (prefers-reduced-motion:reduce){.hiLetter.sel{animation:none}}
+  .hiHint{font-size:13.5px!important;margin:5px 0 8px!important;color:#cbd5e1!important}
+  .hiBtns{margin:0}
+  #btnHiEnter{flex:1.4;background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02}
+  #hiEntryDone{margin-top:7px;font-family:Orbitron,system-ui,sans-serif;font-weight:800;
+    font-size:14.5px;letter-spacing:.04em;color:#fde68a;font-variant-numeric:tabular-nums}
+  @media (max-width:640px){
+    .hiRows{grid-template-columns:1fr}
+    .hiRow{font-size:14.5px;grid-template-columns:24px 44px 1fr auto auto;gap:6px}
+    .hiSlots{gap:11px}
+    .hiLetter{width:58px;height:56px;font-size:33px}
+    .hiCycle{width:52px;height:30px}
+    #hiEntryTitle{font-size:16.5px}
+    #hiEntryMeta{font-size:11.5px}
+  }
   #gpStandings{display:none;margin:8px 0 4px}
   #gpStandings .scoreRow{font-size:15.5px;padding:3px 6px}
   #demoBanner{position:fixed;z-index:9;left:50%;transform:translateX(-50%);
@@ -649,6 +702,7 @@
           <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
           <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set in the difficulty step, or from pause</span>
           <b>GRID SIZE</b><span>6, 8 or a maximum of 10 cars on track &mdash; set in the grid-size step of race setup</span>
+          <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your 3-letter initials on the finish screen &mdash; type them, tap &#9650;&#9660;, or in VR use thumbstick &#9664;&#9654; / A-X to change a letter and the trigger to confirm</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; N day/night &middot; T track</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
@@ -669,6 +723,13 @@
   <div class="screen" id="scrScores">
     <div class="kicker">HALL OF FAME</div>
     <h2>Score <em>boards</em></h2>
+    <div class="board hi" id="boardHi">
+      <h3>&#9733; HI-SCORES &mdash; TOP 10</h3>
+      <div class="hiRows" id="hiBoardRows"></div>
+      <p class="boardNote">Score = finish points &times;1,000 + pace bonus against each
+        circuit&rsquo;s par time + difficulty and grid-size bonuses. Race time breaks ties.
+        Finish in the top 10 and enter your 3-letter initials.</p>
+    </div>
     <div class="boards">
       <div class="board" id="boardGP">
         <h3>&#9733; GP CHAMPIONS</h3>
@@ -679,8 +740,8 @@
         <div id="lapBoardRows"></div>
       </div>
     </div>
-    <p class="boardNote">Win GP 1 or GP 2 to join the champions. Your fastest lap on each
-      circuit is recorded here for this session &mdash; beat the rivals&rsquo; marks.</p>
+    <p class="boardNote">Win GP 1 or GP 2 to join the champions. Hi-scores and your fastest
+      lap on each circuit are recorded here for this session &mdash; beat the rivals&rsquo; marks.</p>
     <button class="bigBtn" id="btnScoresBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
   </div>
 
@@ -748,6 +809,38 @@
           <div><div class="lab">TIME</div><div class="val" id="resTime">&mdash;</div></div>
           <div><div class="lab">BEST LAP</div><div class="val" id="resBest">&mdash;</div></div>
           <div><div class="lab" id="resPrizeLab">PRIZE</div><div class="val" id="resPrize">&mdash;</div></div>
+        </div>
+        <div id="hiEntry" hidden>
+          <div class="hiEntryHead">
+            <span id="hiEntryTitle">&#9733; NEW HI-SCORE!</span>
+            <span id="hiEntryMeta"></span>
+          </div>
+          <div id="hiEntryBody">
+            <div class="hiSlots" role="group" aria-label="Enter your three-letter initials">
+              <div class="hiSlotCol">
+                <button class="hiCycle" data-slot="0" data-dir="1" aria-label="First initial, next letter">&#9650;</button>
+                <button class="hiLetter sel" data-slot="0" aria-label="First initial A">A</button>
+                <button class="hiCycle" data-slot="0" data-dir="-1" aria-label="First initial, previous letter">&#9660;</button>
+              </div>
+              <div class="hiSlotCol">
+                <button class="hiCycle" data-slot="1" data-dir="1" aria-label="Second initial, next letter">&#9650;</button>
+                <button class="hiLetter" data-slot="1" aria-label="Second initial A">A</button>
+                <button class="hiCycle" data-slot="1" data-dir="-1" aria-label="Second initial, previous letter">&#9660;</button>
+              </div>
+              <div class="hiSlotCol">
+                <button class="hiCycle" data-slot="2" data-dir="1" aria-label="Third initial, next letter">&#9650;</button>
+                <button class="hiLetter" data-slot="2" aria-label="Third initial A">A</button>
+                <button class="hiCycle" data-slot="2" data-dir="-1" aria-label="Third initial, previous letter">&#9660;</button>
+              </div>
+            </div>
+            <p class="hiHint">Type three letters, or tap &#9650; &#9660; to spell your initials.
+              Leaving this screen saves the initials shown &mdash; SKIP discards the score.</p>
+            <div class="btnRow hiBtns">
+              <button class="bigBtn" id="btnHiEnter">&#9733; ENTER HI-SCORE</button>
+              <button class="bigBtn ghostBtn" id="btnHiSkip">SKIP</button>
+            </div>
+          </div>
+          <div id="hiEntryDone" hidden></div>
         </div>
         <div id="gpStandings"></div>
         <button class="bigBtn" id="btnFinishPrimary">RACE AGAIN</button>
@@ -5339,12 +5432,25 @@ function buildVRMenu(kind){
       {label:'EXIT VR',act:'exitvr'}]};
   }
   if(kind==='finish'){
-    return{title:vrFinishTitle||'FINISH',sub:(vrFinishSub||'')+' · AI '+aiDifficultyLabel()+head,items:[
-      {label:finishPrimaryLabel||'RACE AGAIN',act:'primary'},
-      {label:'RACE OPTIONS',act:'options'},
-      {label:'RETURN TO MAIN MENU',act:'title'},
-      {label:'SCORE BOARDS',act:'scores'},
-      {label:'EXIT VR',act:'exitvr'}]};
+    var finItems=[];
+    if(hiEntryActive()){
+      for(var hi=0;hi<3;hi++)
+        finItems.push({label:'INITIAL '+(hi+1)+' — '+hiPending.initials.charAt(hi)+'   ◀ ▶',
+          act:'hiSlot:'+hi});
+      finItems.push({label:'★ ENTER HI-SCORE — '+hiPending.initials,act:'hiEnter'});
+      finItems.push({label:'SKIP HI-SCORE',act:'hiSkip'});
+    }
+    finItems.push({label:finishPrimaryLabel||'RACE AGAIN',act:'primary'});
+    finItems.push({label:'RACE OPTIONS',act:'options'});
+    finItems.push({label:'RETURN TO MAIN MENU',act:'title'});
+    finItems.push({label:'SCORE BOARDS',act:'scores'});
+    finItems.push({label:'EXIT VR',act:'exitvr'});
+    return{title:vrFinishTitle||'FINISH',
+      sub:hiEntryActive()
+        ?('★ NEW HI-SCORE #'+hiPending.rank+' · '+fmtScore(hiPending.score)+
+          ' PTS · '+fmtTime(hiPending.time)+' · ◀▶ / A-X LETTER')
+        :((vrFinishSub||'')+' · AI '+aiDifficultyLabel()+head),
+      items:finItems};
   }
   if(kind.indexOf('options-')===0){
     /* race setup, one choice per screen: race type -> tracks ->
@@ -5426,10 +5532,11 @@ function buildVRMenu(kind){
   }
   if(kind==='scores'){
     var champ=gpWinners[0];
-    return{title:'SCORE BOARDS',
-      sub:'GP champion: '+champ.name+' — '+champ.points+' pts'+head,items:[
-      {label:'BACK',act:'back'},
-      {label:'RETURN TO MAIN MENU',act:'title'},
+    return{title:'HI-SCORES',
+      sub:'TOP 10 · SCORE + RACE TIME · GP CHAMPION '+champ.name+' '+champ.points+' PTS'+head,
+      items:[
+      {label:'◀ BACK',act:'back'},
+      {label:'MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
   /* the title screen in the headset matches the flat one: just the
@@ -5638,20 +5745,71 @@ function drawVRMenu(){
   g.shadowBlur=0;
   g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
   g.fillText(menu.sub,w/2,150);
-  var rowH=menu.items.length>7?36:40,startY=176+(7-menu.items.length)*18;
+  if(kind==='scores'){
+    /* the top-10 hi-score / time table, two columns of five */
+    hiScores.slice(0,10).forEach(function(e,i){
+      var col=i<5?0:1,row=i%5,x=col?532:64,y=202+row*37;
+      if(e.you){
+        g.fillStyle='rgba(250,204,21,.2)';
+        g.beginPath();
+        if(g.roundRect)g.roundRect(x,y-27,428,34,8);else g.rect(x,y-27,428,34);
+        g.fill();
+      }else if(row%2===0){
+        g.fillStyle='rgba(255,255,255,.045)';g.fillRect(x,y-27,428,34);
+      }
+      g.textAlign='left';
+      g.fillStyle=i===0?'#facc15':i===1?'#e2e8f0':i===2?'#f59e0b':'#94a3b8';
+      g.font='900 24px Rajdhani, Arial';g.fillText(String(i+1),x+12,y);
+      g.fillStyle='#ffffff';g.font='900 26px Orbitron, Arial';
+      g.fillText(e.ini,x+48,y);
+      g.textAlign='right';
+      g.fillStyle='#fde68a';g.font='900 24px Orbitron, Arial';
+      g.fillText(fmtScore(e.score),x+238,y);
+      g.fillStyle='#a5f3fc';g.font='800 23px Orbitron, Arial';
+      g.fillText(fmtTime(e.time),x+326,y);
+      g.textAlign='left';
+      g.fillStyle='#94a3b8';g.font='700 19px Rajdhani, Arial';
+      g.fillText(hiTrackShort(e.track),x+336,y);
+      g.textAlign='center';
+    });
+    g.fillStyle='#94a3b8';g.font='600 24px Rajdhani, Arial';
+    g.fillText('Score: finish points + pace vs par + difficulty / grid bonuses',w/2,398);
+    var bw=[250,300,250],bx=(w-836)/2;
+    menu.items.forEach(function(item,i){
+      var on=i===sel;
+      g.fillStyle=on?'rgba(34,211,238,.32)':'rgba(255,255,255,.06)';
+      g.beginPath();
+      if(g.roundRect)g.roundRect(bx,420,bw[i],46,10);else g.rect(bx,420,bw[i],46);
+      g.fill();
+      g.strokeStyle=on?'#facc15':'rgba(165,243,252,.4)';g.lineWidth=on?3:2;g.stroke();
+      g.fillStyle=on?'#ffffff':'#cbd5e1';
+      g.font=(on?'800':'600')+' 29px Rajdhani, Arial';
+      g.fillText(item.label,bx+bw[i]/2,452);
+      bx+=bw[i]+18;
+    });
+    g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
+    g.fillText('Thumbstick ◀ ▶ choose · Trigger select · B/Y back',w/2,h-18);
+    vrTex.needsUpdate=true;
+    return;
+  }
+  var rowCount=menu.items.length;
+  var rowH=rowCount>8?31:rowCount>7?36:40;
+  var startY=rowCount>8?190:176+(7-rowCount)*18;
   menu.items.forEach(function(item,i){
     var y=startY+i*rowH;
     if(i===sel){
       g.fillStyle=prize?prize.main+'44':'rgba(34,211,238,.32)';
       g.beginPath();
-      if(g.roundRect)g.roundRect(112,y-30,w-224,38,10);else g.rect(112,y-30,w-224,38);
+      if(g.roundRect)g.roundRect(112,y-(rowCount>8?24:30),w-224,rowCount>8?30:38,10);
+      else g.rect(112,y-(rowCount>8?24:30),w-224,rowCount>8?30:38);
       g.fill();
       g.strokeStyle=prize?prize.main:'#facc15';g.lineWidth=3;g.stroke();
-      g.fillStyle=prize?prize.main:'#facc15';g.font='900 34px Rajdhani, Arial';g.textAlign='left';
+      g.fillStyle=prize?prize.main:'#facc15';
+      g.font='900 '+(rowCount>8?27:34)+'px Rajdhani, Arial';g.textAlign='left';
       g.fillText('▶',140,y);
     }
     g.fillStyle=i===sel?'#ffffff':'#cbd5e1';
-    g.font=(i===sel?'800':'600')+' '+(menu.items.length>7?31:34)+'px Rajdhani, Arial';
+    g.font=(i===sel?'800':'600')+' '+(rowCount>8?27:rowCount>7?31:34)+'px Rajdhani, Arial';
     g.textAlign='left';
     g.fillText(item.label,190,y);
     g.textAlign='center';
@@ -5659,15 +5817,28 @@ function drawVRMenu(){
   g.fillStyle='#94a3b8';g.font='600 28px Rajdhani, Arial';
   g.fillText(kind==='pause'
     ?'Thumbstick ↑↓ choose · Trigger select · Left menu/Y resumes'
-    :'Thumbstick ↑↓ choose · Trigger select · B/Y back',w/2,h-26);
+    :hiEntryActive()
+      ?'Thumbstick ↑↓ choose · ◀▶ / A-X change letter · Trigger select'
+      :'Thumbstick ↑↓ choose · Trigger select · B/Y back',w/2,h-26);
   vrTex.needsUpdate=true;
 }
 function vrMenuMove(dir){
   var kind=vrMenuCurrent();
-  var count=buildVRMenu(kind).items.length;
-  vrMenuSel[kind]=((vrMenuSel[kind]||0)+dir+count)%count;
+  var items=buildVRMenu(kind).items;
+  vrMenuSel[kind]=((vrMenuSel[kind]||0)+dir+items.length)%items.length;
+  var act=items[vrMenuSel[kind]].act;
+  if(kind==='finish'&&hiEntryActive()&&act.indexOf('hiSlot:')===0){
+    hiPending.slot=+act.slice(7);
+    renderHiEntry(); /* flat screen stays in step behind the headset */
+  }
   beep(660,0.055,'sine',0.07);
   drawVRMenu();
+}
+function vrHiSlot(){
+  var items=buildVRMenu('finish').items;
+  var sel=clamp(vrMenuSel.finish||0,0,items.length-1);
+  var act=items[sel].act;
+  return act.indexOf('hiSlot:')===0?+act.slice(7):(hiPending?hiPending.slot:0);
 }
 function vrMenuAction(act){
   noteInteraction();
@@ -5690,6 +5861,9 @@ function vrMenuAction(act){
   else if(act==='racetype'){cycleRaceType();drawVRMenu();}
   else if(act==='difficulty'){cycleAIDifficulty();drawVRMenu();}
   else if(act.indexOf('gpmode')===0){toggleGPMode(+act.slice(6));drawVRMenu();}
+  else if(act.indexOf('hiSlot:')===0){cycleHiLetter(+act.slice(7),1);}
+  else if(act==='hiEnter'){commitHiScore();}
+  else if(act==='hiSkip'){skipHiScore();}
   else if(act==='scores'){openScores(state==='finished'?'finish':state);}
   else if(act==='back'){backAction();}
   else if(act==='primary'){finishPrimary();}
@@ -6359,6 +6533,29 @@ var keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
 window.addEventListener('keydown',function(e){
   if(state==='demo'){e.preventDefault();initAudio();endDemo();return;}
   noteInteraction();
+  /* three-letter hi-score entry owns the keyboard on the finish screen */
+  if(state==='finished'&&hiEntryActive()){
+    var ae=document.activeElement;
+    var onHiBtn=ae&&ae.closest&&ae.closest('#hiEntry');
+    if(/^Key[A-Z]$/.test(e.code)){
+      initAudio();setHiLetter(hiPending.slot,e.code.slice(3),true);
+      e.preventDefault();return;
+    }
+    if(e.code==='Backspace'){
+      selectHiSlot(hiPending.slot-1);e.preventDefault();return;
+    }
+    if(e.code==='ArrowUp'||e.code==='ArrowDown'){
+      initAudio();cycleHiLetter(hiPending.slot,e.code==='ArrowUp'?1:-1);
+      e.preventDefault();return;
+    }
+    if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+      selectHiSlot(hiPending.slot+(e.code==='ArrowRight'?1:-1));
+      e.preventDefault();return;
+    }
+    if(e.code==='Enter'&&!onHiBtn){
+      initAudio();commitHiScore();e.preventDefault();return;
+    }
+  }
   if(keyMap[e.code]){input[keyMap[e.code]]=true;e.preventDefault();initAudio();}
   if(e.code==='KeyC')cycleCamera();
   if(e.code==='KeyN'&&(state==='options'||state==='racing'||state==='countdown'||state==='finished'))toggleRaceMode();
@@ -6419,7 +6616,21 @@ function pollGamepad(){
         var btnA2=!!(gp.buttons[0]&&gp.buttons[0].pressed);
         var btnB2=!!(gp.buttons[1]&&gp.buttons[1].pressed);
         var btnStart2=!!(gp.buttons[9]&&gp.buttons[9].pressed);
-        if((btnA2||btnStart2)&&(isMenuState()||state==='finished')){initAudio();primaryAction();}
+        if(state==='finished'&&hiEntryActive()){
+          /* d-pad spells the initials, A confirms, B skips */
+          var dUp=!!(gp.buttons[12]&&gp.buttons[12].pressed);
+          var dDown=!!(gp.buttons[13]&&gp.buttons[13].pressed);
+          var dLeft=!!(gp.buttons[14]&&gp.buttons[14].pressed);
+          var dRight=!!(gp.buttons[15]&&gp.buttons[15].pressed);
+          initAudio();
+          if(dUp)cycleHiLetter(hiPending.slot,1);
+          else if(dDown)cycleHiLetter(hiPending.slot,-1);
+          else if(dLeft)selectHiSlot(hiPending.slot-1);
+          else if(dRight)selectHiSlot(hiPending.slot+1);
+          else if(btnA2||btnStart2)commitHiScore();
+          else if(btnB2)skipHiScore();
+        }
+        else if((btnA2||btnStart2)&&(isMenuState()||state==='finished')){initAudio();primaryAction();}
         else if(btnB2&&(isMenuState()||state==='finished'))backAction();
       }
     }
@@ -6478,7 +6689,19 @@ function pollVRControllers(){
         /* selectable VR menu: stick up/down, trigger chooses, B/Y backs
            out (resume from pause, options from finish, title from
            options). Squeeze and A/X keep their old shortcut meanings. */
-        if(stickY<-0.62&&!(prev.sy<-0.62)){vrMenuMove(-1);pollVRControllers._acted=true;}
+        if(state==='finished'&&hiEntryActive()&&ax<-0.62&&!(prev.sx<-0.62)){
+          cycleHiLetter(vrHiSlot(),-1);pollVRControllers._acted=true;
+        }
+        else if(state==='finished'&&hiEntryActive()&&ax>0.62&&!(prev.sx>0.62)){
+          cycleHiLetter(vrHiSlot(),1);pollVRControllers._acted=true;
+        }
+        else if(state==='scores'&&ax<-0.62&&!(prev.sx<-0.62)){
+          vrMenuMove(-1);pollVRControllers._acted=true;
+        }
+        else if(state==='scores'&&ax>0.62&&!(prev.sx>0.62)){
+          vrMenuMove(1);pollVRControllers._acted=true;
+        }
+        else if(stickY<-0.62&&!(prev.sy<-0.62)){vrMenuMove(-1);pollVRControllers._acted=true;}
         else if(stickY>0.62&&!(prev.sy>0.62)){vrMenuMove(1);pollVRControllers._acted=true;}
         else if(trigEdge){vrMenuSelect();pollVRControllers._acted=true;}
         else if(paused&&pauseEdge){togglePause();pollVRControllers._acted=true;}
@@ -6489,19 +6712,22 @@ function pollVRControllers(){
           pollVRControllers._acted=true;
         }
         else if(squeeze&&!prev.sq){
-          if(state==='options'){cycleTrack();drawVRMenu();}
+          if(state==='finished'&&hiEntryActive())cycleHiLetter(vrHiSlot(),-1);
+          else if(state==='options'){cycleTrack();drawVRMenu();}
           else if(state==='finished')openScores('finish');
           else if(state==='scores')backAction();
           pollVRControllers._acted=true;
         }
         else if(btnA&&!prev.a&&(paused||state==='options'||state==='finished')){
-          toggleRaceMode();drawVRMenu();pollVRControllers._acted=true;
+          if(state==='finished'&&hiEntryActive())cycleHiLetter(vrHiSlot(),1);
+          else{toggleRaceMode();drawVRMenu();}
+          pollVRControllers._acted=true;
         }
       }else if((state==='racing'||state==='countdown')&&pauseEdge){
         togglePause();pollVRControllers._acted=true;
       }
     }
-    vrPrevButtons[key]={b:btnB,t:trigger>0.7,stick:btnStick,a:btnA,sq:squeeze,sy:stickY,menu:btnMenu};
+    vrPrevButtons[key]={b:btnB,t:trigger>0.7,stick:btnStick,a:btnA,sq:squeeze,sy:stickY,sx:ax,menu:btnMenu};
   }
   if(steerCount)input.vrSteer=clamp(steerSum/steerCount,-1,1);
 }
@@ -6639,6 +6865,7 @@ function setTrack(idx,announce){
   }
   if(wasPaused||wasFinished){
     /* changing track abandons the current race (and any GP in progress) */
+    if(wasFinished){commitPendingHiScore();hiPending=null;}
     paused=false;gp.active=false;raceType='single';
     $('btnPause').textContent='II';
     raceTime=0;bigMsg('');
@@ -6752,6 +6979,155 @@ var lapBoard=[
   {name:'ORBIT',time:114.2,track:'tropical',mode:'night'},
   {name:'MINT',time:117.0,track:'tropical',mode:'day'}
 ];
+/* arcade hi-score / time table: the top 10 race scores, each with its
+   race time. Score = finish points x1,000 (the GP points scale, so a
+   win is 25,000 before bonuses) + a pace bonus of up to 14,000 against
+   the circuit's par time (the seeded fastest lap x3, plus 10%), +
+   0/1,500/3,000 for Club/Pro/Ace and 250 per car over a 6-car grid.
+   Race time breaks ties. Seeded with the rivals' initials, like the
+   other boards, and kept for the session. A top-10 finish offers the
+   classic three-letter initials entry on the finish screen (flat, VR
+   and gamepad all drive the same pending entry). */
+var HI_PAR_LAP={island:88.9,forest:108.5,mountain:114.2,desert:92.4,
+  highland:104.6,tropical:109.6};
+var hiScores=[
+  {ini:'VIP',score:36420,time:271.8,track:'island',pos:1,mode:'day'},
+  {ini:'BLA',score:34880,time:334.2,track:'tropical',pos:1,mode:'day'},
+  {ini:'ORB',score:33240,time:329.6,track:'forest',pos:1,mode:'night'},
+  {ini:'MAN',score:31760,time:288.5,track:'desert',pos:1,mode:'day'},
+  {ini:'MIN',score:29640,time:318.9,track:'highland',pos:2,mode:'day'},
+  {ini:'COR',score:27890,time:356.4,track:'mountain',pos:2,mode:'day'},
+  {ini:'ONY',score:25430,time:289.7,track:'island',pos:3,mode:'night'},
+  {ini:'IVO',score:23180,time:301.2,track:'desert',pos:4,mode:'day'},
+  {ini:'VOL',score:20860,time:337.5,track:'highland',pos:5,mode:'night'},
+  {ini:'QGP',score:18420,time:352.8,track:'forest',pos:6,mode:'day'}
+];
+var hiPending=null,hiLastInitials='AAA',hiEntrySeq=0;
+function fmtScore(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function hiTrackShort(id){
+  for(var i=0;i<TRACKS.length;i++)if(TRACKS[i].id===id)return TRACKS[i].short;
+  return '';
+}
+function hiSort(a,b){return b.score-a.score||a.time-b.time;}
+function computeHiScore(pos,time,trackId){
+  if(!isFinite(time)||time<=0)return 0;
+  var par=(HI_PAR_LAP[trackId]||100)*3*1.10;
+  var pace=clamp(Math.round(8000+((par-time)/par)*45000),0,14000);
+  return GP_POINTS[pos-1]*1000+pace+[0,1500,3000][aiDifficulty]+(gridSize-6)*250;
+}
+function hiEntryActive(){
+  return !!(hiPending&&hiPending.qualifies&&!hiPending.done);
+}
+function prepareHiScore(pos,time,best){
+  var score=computeHiScore(pos,time,curDef.id);
+  var cand={ini:hiLastInitials,score:score,time:time,track:curDef.id,pos:pos,mode:raceMode};
+  var ranked=hiScores.concat([cand]).sort(hiSort);
+  var rank=ranked.indexOf(cand)+1;
+  hiPending={score:score,time:time,bestLap:best,track:curDef.id,pos:pos,
+    mode:raceMode,diff:aiDiff().name,grid:gridSize,rank:rank,
+    qualifies:rank<=10,done:rank>10,entered:false,skipped:false,
+    initials:hiLastInitials,slot:0,entryId:0};
+  return hiPending;
+}
+function renderHiEntry(){
+  var box=$('hiEntry');
+  if(!hiPending){box.hidden=true;return;}
+  box.hidden=false;
+  var hp=hiPending;
+  $('hiEntryMeta').textContent='#'+hp.rank+' · '+fmtScore(hp.score)+' PTS · '+
+    fmtTime(hp.time)+' · '+hiTrackShort(hp.track)+' · P'+hp.pos;
+  var active=hiEntryActive();
+  $('hiEntryBody').hidden=!active;
+  $('hiEntryDone').hidden=active;
+  if(active){
+    $('hiEntryTitle').textContent='★ NEW HI-SCORE!';
+    var words=['First','Second','Third'];
+    document.querySelectorAll('.hiLetter').forEach(function(el,i){
+      el.textContent=hp.initials.charAt(i);
+      el.classList.toggle('sel',i===hp.slot);
+      el.setAttribute('aria-label',words[i]+' initial '+hp.initials.charAt(i));
+    });
+  }else if(hp.entered){
+    $('hiEntryTitle').textContent='★ HI-SCORE TABLE';
+    $('hiEntryDone').textContent='ENTERED — #'+hp.rank+' · '+hp.initials+' · '+
+      fmtScore(hp.score)+' PTS · '+fmtTime(hp.time);
+  }else if(hp.skipped){
+    $('hiEntryTitle').textContent='HI-SCORE';
+    $('hiEntryDone').textContent='Skipped — '+fmtScore(hp.score)+' PTS · '+
+      fmtTime(hp.time)+' not entered.';
+  }else{
+    $('hiEntryTitle').textContent='HI-SCORE';
+    $('hiEntryDone').textContent=fmtScore(hp.score)+' PTS · '+fmtTime(hp.time)+
+      ' — #'+hp.rank+' overall. Top 10 makes the table.';
+  }
+}
+function selectHiSlot(slot){
+  if(!hiEntryActive())return;
+  hiPending.slot=clamp(slot,0,2);
+  vrMenuSel.finish=hiPending.slot; /* VR highlight follows the letter */
+  renderHiEntry();
+  if(state==='finished')drawVRForScreen();
+}
+function setHiLetter(slot,letter,advance){
+  if(!hiEntryActive())return;
+  letter=String(letter||'A').toUpperCase().replace(/[^A-Z]/g,'').charAt(0)||'A';
+  slot=clamp(slot,0,2);
+  hiPending.initials=hiPending.initials.substring(0,slot)+letter+
+    hiPending.initials.substring(slot+1);
+  hiPending.slot=advance?Math.min(2,slot+1):slot;
+  vrMenuSel.finish=hiPending.slot;
+  beep(740+slot*90,0.06,'sine',0.08);
+  renderHiEntry();
+  if(state==='finished')drawVRForScreen();
+}
+function cycleHiLetter(slot,dir){
+  if(!hiEntryActive())return;
+  slot=clamp(slot,0,2);
+  var code=hiPending.initials.charCodeAt(slot)-65;
+  code=((code+dir)%26+26)%26;
+  setHiLetter(slot,String.fromCharCode(65+code),false);
+}
+function commitHiScore(){
+  if(!hiEntryActive())return false;
+  var hp=hiPending;
+  var entry={ini:hp.initials,score:hp.score,time:hp.time,track:hp.track,
+    pos:hp.pos,mode:hp.mode,you:true,id:++hiEntrySeq};
+  hiScores.push(entry);
+  hiScores.sort(hiSort);
+  hiScores=hiScores.slice(0,10);
+  hp.rank=hiScores.indexOf(entry)+1;
+  hp.entryId=entry.id;
+  hp.entered=hp.rank>0;hp.done=true;
+  hiLastInitials=hp.initials;
+  vrMenuSel.finish=0;
+  renderHiEntry();
+  renderScores();
+  if(state==='finished')drawVRForScreen();
+  [784,988,1175].forEach(function(f,i){beep(f,0.16,'triangle',0.16,i*0.09);});
+  toast('HI-SCORE ENTERED — #'+hp.rank+' '+hp.initials+' · '+fmtScore(hp.score)+' PTS',2.6);
+  return true;
+}
+function skipHiScore(){
+  if(!hiEntryActive())return false;
+  hiPending.skipped=true;hiPending.done=true;
+  vrMenuSel.finish=0;
+  renderHiEntry();
+  if(state==='finished')drawVRForScreen();
+  toast('HI-SCORE SKIPPED',1.6);
+  return true;
+}
+/* leaving the finish screen by any route saves the initials shown;
+   SKIP is the explicit way to discard the score */
+function commitPendingHiScore(){if(hiEntryActive())commitHiScore();}
+function hiRowHTML(e,i){
+  return '<div class="hiRow r'+(i+1)+(e.you?' you':'')+
+    (hiPending&&hiPending.entered&&e.id===hiPending.entryId?' latest':'')+'">'+
+    '<span class="rank">'+(i+1)+'</span><span class="ini">'+e.ini+'</span>'+
+    '<span class="meta">'+hiTrackShort(e.track)+' · P'+e.pos+' '+
+      (e.mode==='night'?'☾':'☀')+'</span>'+
+    '<span class="hiScore">'+fmtScore(e.score)+'</span>'+
+    '<span class="hiTime">'+fmtTime(e.time)+'</span></div>';
+}
 function recordLap(name,time,trackId,mode){
   if(!isFinite(time))return false;
   for(var i=0;i<lapBoard.length;i++){
@@ -6782,6 +7158,7 @@ function scoreRow(rank,who,pts,sub){
     '<span class="pts">'+pts+'</span></div>';
 }
 function renderScores(){
+  $('hiBoardRows').innerHTML=hiScores.slice(0,10).map(hiRowHTML).join('');
   $('gpBoardRows').innerHTML=gpWinners.slice(0,6).map(function(e,i){
     return scoreRow(i+1,e.name,e.points+' PTS',e.wins?(e.wins+(e.wins===1?' win':' wins')):'');
   }).join('');
@@ -6874,13 +7251,17 @@ function showScreen(name){
   else if(name==='finish')setState('finished');
   if(name==='options'){applyOptionsStepUI();refreshOptions();}
   if(name==='scores')renderScores();
+  if(name==='finish')renderHiEntry();
   if(name==='pause')$('pauseKicker').textContent='PAUSED · '+curDef.name+' · '+modeLabel()+
     (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
   noteInteraction();
   drawVRForScreen();
 }
 function hidePanel(){panel.classList.add('hidden');}
-function openScores(from){scoresReturn=from;showScreen('scores');}
+function openScores(from){
+  if(from==='finish')commitPendingHiScore();
+  scoresReturn=from;vrMenuSel.scores=0;showScreen('scores');
+}
 function backAction(){
   noteInteraction();
   if(state==='options')prevOptionsStep();
@@ -6888,6 +7269,7 @@ function backAction(){
   else if(state==='finished')quitTo('options');
 }
 function quitTo(screen){
+  commitPendingHiScore();hiPending=null;
   gp.active=false;paused=false;finishFxBursts=0;
   if(screen==='options')optionsStep='type'; /* setup starts at race type */
   $('btnPause').textContent='II';
@@ -7113,6 +7495,7 @@ function toggleGPMode(i){
 
 /* ---------- starting races ---------- */
 function startCountdown(){
+  commitPendingHiScore();hiPending=null;
   initAudio();resetGrid();finishFxBursts=0;
   setState('countdown');paused=false;countT=3.4;lastCount=4;
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
@@ -7145,6 +7528,7 @@ function nextGPRace(){
   startCountdown();
 }
 function finishPrimary(){
+  commitPendingHiScore();
   if(gp.active&&gp.raceIndex<2)nextGPRace();
   else if(gp.active)startGP();
   else startCountdown();
@@ -7221,6 +7605,9 @@ function finishRace(){
   var playerLapImproved=recordLap('YOU',bestLap,curDef.id,raceMode);
   var playerRank=lapRank('YOU',curDef.id);
   rivals.forEach(function(r){recordLap(r.name,r.bestLap,curDef.id,raceMode);});
+  /* hi-score / time table: score this result and, if it makes the
+     top 10, offer the three-letter initials entry */
+  var hiResult=prepareHiScore(finishPos,raceTime,bestLap);
   var finTitle,finText,primaryLabel,vrTitle,vrLines;
   if(gp.active){
     order.forEach(function(r,i){gp.points[r.name]+=GP_POINTS[i];});
@@ -7287,6 +7674,9 @@ function finishRace(){
     vrLines=['Time '+fmtTime(raceTime)+(isFinite(bestLap)?' · Best lap '+fmtTime(bestLap):''),
       'Pull a trigger to race again'];
   }
+  if(hiResult.qualifies)
+    finText+=' ★ New hi-score — #'+hiResult.rank+' with '+fmtScore(hiResult.score)+
+      ' pts. Enter your three initials to claim it.';
   /* a championship crown outranks the finale's own medal: gold
      ceremony even if the last race itself finished off the podium */
   finishPrize=finishChampion?'gold':racePrize;
@@ -7322,6 +7712,7 @@ function finishRace(){
     :(finishPos<=3?prize.word:'NONE');
   $('btnFinishPrimary').textContent=primaryLabel;
   finishPrimaryLabel=primaryLabel;
+  renderHiEntry();
   vrFinishTitle=vrTitle;
   vrFinishSub=vrLines[0]||'';
   vrMenuSel.finish=0;
@@ -7352,6 +7743,7 @@ function togglePause(){
 function primaryAction(){
   if(performance.now()-lastDemoExit<400)return;
   noteInteraction();
+  if(state==='finished'&&hiEntryActive()){commitHiScore();return;}
   if(paused){togglePause();return;}
   if(state==='title')openOptions();
   else if(state==='options'){
@@ -7364,6 +7756,7 @@ function primaryAction(){
 /* ---------- attract demo ---------- */
 function startDemo(){
   if(!isMenuState()||renderer.xr.isPresenting)return;
+  hiPending=null; /* any entry was settled on the way off the finish screen */
   var idx;
   do{idx=Math.floor(Math.random()*TRACKS.length);}while(idx===lastDemoTrack&&TRACKS.length>1);
   lastDemoTrack=idx;
@@ -7400,6 +7793,18 @@ function endDemo(){
 $('btnPressStart').addEventListener('click',function(){initAudio();openOptions();});
 $('btnOptScores').addEventListener('click',function(){initAudio();openScores('options');});
 $('btnFinScores').addEventListener('click',function(){initAudio();openScores('finish');});
+document.querySelectorAll('.hiCycle').forEach(function(el){
+  el.addEventListener('click',function(){
+    initAudio();cycleHiLetter(+el.dataset.slot,+el.dataset.dir);
+  });
+});
+document.querySelectorAll('.hiLetter').forEach(function(el){
+  el.addEventListener('click',function(){
+    initAudio();selectHiSlot(+el.dataset.slot);
+  });
+});
+$('btnHiEnter').addEventListener('click',function(){initAudio();commitHiScore();});
+$('btnHiSkip').addEventListener('click',function(){initAudio();skipHiScore();});
 $('btnScoresBack').addEventListener('click',function(){initAudio();backAction();});
 $('btnOptBack').addEventListener('click',function(){initAudio();prevOptionsStep();});
 $('btnOptNext').addEventListener('click',function(){initAudio();nextOptionsStep();});
