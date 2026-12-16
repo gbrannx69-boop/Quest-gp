@@ -32,7 +32,7 @@
   #speedNum{font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;font-size:64px;line-height:.95;font-variant-numeric:tabular-nums}
   #speedNum small{font-size:16px;font-style:normal;color:#a5f3fc;letter-spacing:.15em}
   #nitroBar{width:190px;height:12px;margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);transform:skewX(-14deg);overflow:hidden}
-  #nitroFill{height:100%;width:45%;background:linear-gradient(90deg,#0891b2,#22d3ee,#a5f3fc);transition:width .08s linear}
+  #nitroFill{height:100%;width:100%;background:linear-gradient(90deg,#0891b2,#22d3ee,#a5f3fc);transition:width .08s linear}
   #nitroLab{font-size:11px;font-weight:700;letter-spacing:.3em;color:#a5f3fc;margin-top:3px}
   #gearLab{font-family:Orbitron,system-ui,sans-serif;font-size:13px;font-weight:800;letter-spacing:.24em;color:#fde68a;margin:1px 0 5px}
   #gearNum{font-size:19px;color:#fff}
@@ -487,7 +487,7 @@
   <div id="speedNum">0<small> KM/H</small></div>
   <div id="gearLab">GEAR <span id="gearNum">1</span></div>
   <div id="nitroBar"><div id="nitroFill"></div></div>
-  <div id="nitroLab">NITRO</div>
+  <div id="nitroLab">NITRO &middot; ONE TANK PER LAP</div>
 </div>
 
 <div id="controls">
@@ -604,7 +604,7 @@
         <div class="ctlTable" id="ctlTable">
           <b>VR STEER</b><span>Left or right thumbstick</span>
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
-          <b>VR NITRO</b><span>Squeeze either grip &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
+          <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
           <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead) &middot; thumbstick up/down + trigger chooses in menus</span>
           <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
           <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set in the difficulty step, or from pause</span>
@@ -1781,16 +1781,70 @@ function buildRailPosts(){ /* rail posts */
   posts.count=idx;worldGroup.add(posts);
 }
 
-/* start line */
+/* The grid: one definition shared by the painted slots and the cars
+   themselves, so the boxes on the tarmac always match where everyone
+   actually lines up. Order is grid order, P1 first; you start P4. */
+var GRID_SLOTS=[
+  {dist:-5,lat:-5.4},{dist:-10,lat:5.4},{dist:-15,lat:-5.4},
+  {dist:-16,lat:0},{dist:-22,lat:5.4},{dist:-27,lat:-5.4}
+];
+var RIVAL_SLOT=[0,1,2,4,5],PLAYER_SLOT=3;
+/* start/finish line with a painted grid behind it */
 function buildStartLine(){
-  var tex=canvasTex(256,64,function(g,w,h){
-    for(var y=0;y<4;y++)for(var x=0;x<16;x++){g.fillStyle=(x+y)%2?'#0f172a':'#f8fafc';g.fillRect(x*w/16,y*h/4,w/16,h/4);}
+  var tex=canvasTex(448,96,function(g,w,h){
+    for(var y=0;y<3;y++)for(var x=0;x<14;x++){
+      g.fillStyle=(x+y)%2?'#0f172a':'#f8fafc';
+      g.fillRect(x*w/14,y*h/3,w/14,h/3);
+    }
   });
-  var fr=frameAt(0,newFrame());
-  var m=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,4.2),new THREE.MeshStandardMaterial({map:tex,roughness:0.9}));
-  m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,0,0);
-  var holder=new THREE.Group();holder.add(m);m.position.y=0.05;
-  placeOnTrack(holder,0,0);worldGroup.add(holder);
+  var lineGeo=new THREE.PlaneGeometry(ROAD_HALF*2,5.2);lineGeo.rotateX(-Math.PI/2);
+  var line=new THREE.Mesh(lineGeo,new THREE.MeshStandardMaterial({map:tex,roughness:0.9}));
+  placeOnTrack(line,0,0,0,0.13);worldGroup.add(line);
+  /* solid white borders fore and aft of the chequers */
+  var borderGeo=new THREE.PlaneGeometry(ROAD_HALF*2,0.5);borderGeo.rotateX(-Math.PI/2);
+  var borderMat=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:0.85});
+  [-2.9,2.9].forEach(function(sd){
+    var b=new THREE.Mesh(borderGeo,borderMat);
+    placeOnTrack(b,sd,0,0,0.125);worldGroup.add(b);
+  });
+  /* white edge lines marking out the start straight */
+  var edgeGeo=new THREE.PlaneGeometry(0.38,4.9);edgeGeo.rotateX(-Math.PI/2);
+  var edgeCount=0,edgeDummy=new THREE.Object3D();
+  var edges=new THREE.InstancedMesh(edgeGeo,borderMat,32);
+  for(var es=-46;es<=22&&edgeCount<30;es+=4.6){
+    [-1,1].forEach(function(side){
+      placeOnTrack(edgeDummy,es,side*(ROAD_HALF-0.6),0,0.075);
+      edgeDummy.updateMatrix();
+      edges.setMatrixAt(edgeCount++,edgeDummy.matrix);
+    });
+  }
+  edges.count=edgeCount;worldGroup.add(edges);
+  /* painted grid slots, numbered, yours picked out in cyan. The
+     texture is flipped both ways so the number reads correctly to a
+     driver approaching the slot from behind. */
+  GRID_SLOTS.forEach(function(slot,i){
+    var mine=i===PLAYER_SLOT;
+    var slotTex=canvasTex(256,448,function(g,w,h){
+      var col=mine?'#22d3ee':'#f8fafc';
+      g.strokeStyle=col;g.lineWidth=15;
+      g.strokeRect(18,18,w-36,h-36);
+      g.fillStyle=col;g.fillRect(18,18,w-36,28); /* front line */
+      g.font='900 100px Orbitron, Arial';g.textAlign='center';g.textBaseline='middle';
+      g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=12;
+      g.fillText(String(i+1),w/2,138);
+      g.shadowBlur=0;
+      for(var cx=0;cx<8;cx++)for(var cy=0;cy<2;cy++){
+        g.fillStyle=(cx+cy)%2?'#0f172a':'#f8fafc';
+        g.fillRect(30+cx*(w-60)/8,h-82+cy*24,(w-60)/8,24);
+      }
+    },-1,-1);
+    var slotGeo=new THREE.PlaneGeometry(3.7,6.6);slotGeo.rotateX(-Math.PI/2);
+    var slotMesh=new THREE.Mesh(slotGeo,new THREE.MeshStandardMaterial({
+      map:slotTex,transparent:true,roughness:0.9,depthWrite:false}));
+    slotMesh.renderOrder=2;
+    placeOnTrack(slotMesh,slot.dist,slot.lat,0,0.13);
+    worldGroup.add(slotMesh);
+  });
 }
 function buildRoad(){
   asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'?0xd8dde2:0xffffff))));
@@ -3028,10 +3082,44 @@ function buildGantry(){
   var banner=new THREE.Mesh(new THREE.PlaneGeometry(27,2.4),bannerMat);
   banner.position.set(0,8.2,-0.45);banner.rotation.y=Math.PI;g.add(banner);
   var banner2=banner.clone();banner2.position.z=0.45;banner2.rotation.y=0;g.add(banner2);
-  for(var i=0;i<3;i++){
-    var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.36,20,16),
-      new THREE.MeshStandardMaterial({color:0x330000,emissive:0x220000,emissiveIntensity:1}));
-    lamp.position.set((i-1)*1.5,6.9,-0.5);g.add(lamp);gantryLights.push(lamp);
+  /* the start-light panel slung under the beam: five reds over five
+     greens in a black housing with chequered trim, lamps on both
+     faces so the grid and the run to the flag both see them */
+  var housing=new THREE.Mesh(new THREE.BoxGeometry(10.6,2.6,0.6),
+    new THREE.MeshStandardMaterial({color:0x111827,roughness:0.5,metalness:0.4}));
+  housing.position.y=5.5;housing.castShadow=true;g.add(housing);
+  [-3.8,3.8].forEach(function(hx){
+    var hanger=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.95,0.28),steel);
+    hanger.position.set(hx,7.1,0);g.add(hanger);
+  });
+  var trimTex=canvasTex(512,32,function(gr,w,h){
+    for(var cx=0;cx<32;cx++)for(var cy=0;cy<2;cy++){
+      gr.fillStyle=(cx+cy)%2?'#f8fafc':'#0f172a';
+      gr.fillRect(cx*w/32,cy*h/2,w/32,h/2);
+    }
+  });
+  var trimMat=new THREE.MeshBasicMaterial({map:trimTex});
+  [6.62,4.38].forEach(function(ty){
+    [-0.32,0.32].forEach(function(tz){
+      var trim=new THREE.Mesh(new THREE.PlaneGeometry(10.6,0.34),trimMat);
+      trim.position.set(0,ty,tz);
+      if(tz<0)trim.rotation.y=Math.PI;
+      g.add(trim);
+    });
+  });
+  var lampGeo=new THREE.SphereGeometry(0.42,20,14);
+  for(var i=0;i<5;i++){
+    [['red',6.08],['green',4.92]].forEach(function(row){
+      [-0.36,0.36].forEach(function(lz){
+        var lampMat=new THREE.MeshStandardMaterial({
+          color:0x1a0d0d,emissive:0x2a0605,emissiveIntensity:1,roughness:0.35});
+        var lamp=new THREE.Mesh(lampGeo,lampMat);
+        lamp.scale.z=0.55;
+        lamp.position.set((2-i)*1.85,row[1],lz); /* local +X is the driver's left */
+        g.add(lamp);
+        gantryLights.push({mat:lampMat,kind:row[0],i:i});
+      });
+    });
   }
   (function(){ /* truss diagonals across the beam, merged */
     var parts=[];
@@ -3049,11 +3137,122 @@ function buildGantry(){
   placeOnTrack(g,0,0);worldGroup.add(g);
   exclusionZones.push({x:g.position.x,z:g.position.z,r:20});
 }
-function setGantry(mode){ /* 0 off, 1..3 reds, 4 green */
-  gantryLights.forEach(function(l,i){
-    if(mode===4){l.material.emissive.setHex(0x22c55e);l.material.color.setHex(0x052e16);}
-    else if(i<mode){l.material.emissive.setHex(0xef4444);l.material.color.setHex(0x450a0a);}
-    else{l.material.emissive.setHex(0x220000);l.material.color.setHex(0x330000);}
+function setGantry(mode){ /* 0 off, 1..3 reds filling, 4 all green */
+  var reds=[0,2,4,5,0][mode]||0,greens=mode===4?5:0;
+  gantryLights.forEach(function(l){
+    var lit=l.kind==='red'?l.i<reds:l.i<greens;
+    if(lit){
+      l.mat.emissive.setHex(l.kind==='red'?0xe10600:0x00c853);
+      l.mat.emissiveIntensity=l.kind==='red'?2.3:3.0;
+      l.mat.color.setHex(l.kind==='red'?0x450a0a:0x052e16);
+    }else{
+      l.mat.emissive.setHex(l.kind==='red'?0x2a0605:0x04150a);
+      l.mat.emissiveIntensity=1;
+      l.mat.color.setHex(l.kind==='red'?0x1a0d0d:0x0a140d);
+    }
+  });
+}
+
+/* Marshals with chequered flags on stands either side of the line,
+   just past it, flags overhanging the road edge. They flutter gently
+   all race and wave hard on the final lap and at the finish. */
+var finishFlags=[];
+function buildFinishFlags(){
+  var flagTex=canvasTex(512,336,function(g,w,h){
+    for(var y=0;y<6;y++)for(var x=0;x<8;x++){
+      g.fillStyle=(x+y)%2?'#111827':'#f8fafc';
+      g.fillRect(x*w/8,y*h/6,w/8,h/6);
+    }
+    var grad=g.createLinearGradient(0,0,w,0);
+    grad.addColorStop(0,'rgba(0,0,0,.18)');grad.addColorStop(0.5,'rgba(255,255,255,.06)');
+    grad.addColorStop(1,'rgba(0,0,0,.12)');
+    g.fillStyle=grad;g.fillRect(0,0,w,h);
+  });
+  var signTex=canvasTex(512,160,function(g,w,h){
+    g.fillStyle='#0b1026';g.fillRect(0,0,w,h);
+    for(var cx=0;cx<24;cx++)for(var cy=0;cy<2;cy++){
+      g.fillStyle=(cx+cy)%2?'#f8fafc':'#0f172a';
+      g.fillRect(cx*w/24,cy*14,w/24,14);
+      g.fillRect(cx*w/24,h-28+cy*14,w/24,14);
+    }
+    g.font='900 italic 84px Orbitron, Arial';g.textAlign='center';g.textBaseline='middle';
+    g.fillStyle='#ffffff';g.fillText('FINISH',w/2,h/2+2);
+  });
+  [-1,1].forEach(function(side){
+    var dir=side>0?1:-1; /* local +X points at the road from the right-hand stand */
+    var g=new THREE.Group();
+    var concrete=new THREE.MeshStandardMaterial({color:0x9aa3ad,roughness:0.95});
+    var plinth=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.3,3.4),concrete);
+    plinth.position.y=1.15;plinth.castShadow=true;g.add(plinth);
+    var band=new THREE.Mesh(new THREE.BoxGeometry(3.52,0.55,3.52),
+      new THREE.MeshStandardMaterial({map:flagTex,roughness:0.85}));
+    band.position.y=2.05;g.add(band);
+    var platform=new THREE.Mesh(new THREE.BoxGeometry(3.8,0.18,3.8),
+      new THREE.MeshStandardMaterial({color:0x475569,roughness:0.7,metalness:0.4}));
+    platform.position.y=2.39;g.add(platform);
+    var sign=new THREE.Mesh(new THREE.PlaneGeometry(3.0,0.94),
+      new THREE.MeshBasicMaterial({map:signTex}));
+    sign.position.set(0,1.1,-1.72);sign.rotation.y=Math.PI;g.add(sign);
+    /* guard rails on the back and outer edges of the platform */
+    var railMat=new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:0.4,metalness:0.7});
+    [[-1.75,1.75],[1.75,1.75],[-dir*1.75,-1.75]].forEach(function(rp){
+      var post=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,1.0,8),railMat);
+      post.position.set(rp[0],2.98,rp[1]);g.add(post);
+    });
+    var railBack=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.07,0.07),railMat);
+    railBack.position.set(0,3.48,1.75);g.add(railBack);
+    var railSide=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,3.6),railMat);
+    railSide.position.set(-dir*1.75,3.48,0);g.add(railSide);
+    /* the marshal: hi-vis orange, cap, one arm down, one waving */
+    var marshal=new THREE.Group();
+    marshal.position.set(dir*0.55,2.48,0.2);marshal.rotation.y=dir*0.35;
+    var hivis=new THREE.MeshStandardMaterial({color:0xf97316,roughness:0.8,
+      emissive:0x7c2d12,emissiveIntensity:0.35});
+    var dark=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.9});
+    [-0.16,0.16].forEach(function(lx){
+      var leg=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.85,0.26),dark);
+      leg.position.set(lx,0.43,0);marshal.add(leg);
+      var boot=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.12,0.4),dark);
+      boot.position.set(lx,0.06,-0.05);marshal.add(boot);
+    });
+    var torso=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.78,0.36),hivis);
+    torso.position.y=1.24;torso.castShadow=true;marshal.add(torso);
+    var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.64,0.12,0.38),
+      new THREE.MeshStandardMaterial({color:0xe2e8f0,roughness:0.35,metalness:0.5}));
+    stripe.position.y=1.16;marshal.add(stripe);
+    var skin=new THREE.MeshStandardMaterial({color:0xe8b48c,roughness:0.75});
+    var head=new THREE.Mesh(new THREE.SphereGeometry(0.21,16,12),skin);
+    head.position.y=1.92;marshal.add(head);
+    var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.24,0.15,14),dark);
+    cap.position.y=2.07;marshal.add(cap);
+    var brim=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.05,0.3),dark);
+    brim.position.set(0,2.0,-0.27);marshal.add(brim);
+    var armDown=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.72,10),hivis);
+    armDown.position.set(-dir*0.42,1.22,0);armDown.rotation.z=dir*0.22;marshal.add(armDown);
+    var handDown=new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),skin);
+    handDown.position.set(-dir*0.5,0.88,0);marshal.add(handDown);
+    g.add(marshal);
+    /* waving arm, pole and flag pivot together at the shoulder */
+    var wave=new THREE.Group();
+    wave.position.set(dir*0.93,3.98,0.2);
+    var armUp=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.8,10),hivis);
+    armUp.position.set(dir*0.22,0.3,0);armUp.rotation.z=-dir*0.58;wave.add(armUp);
+    var handUp=new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),skin);
+    handUp.position.set(dir*0.44,0.62,0);wave.add(handUp);
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,5.0,8),
+      new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:0.4,metalness:0.6}));
+    pole.position.set(dir*0.52,2.5,0);pole.rotation.z=-dir*0.08;wave.add(pole);
+    var flagGeo=new THREE.PlaneGeometry(3.8,2.5,20,12);
+    var flag=new THREE.Mesh(flagGeo,new THREE.MeshStandardMaterial({
+      map:flagTex,side:THREE.DoubleSide,roughness:0.9}));
+    flag.position.set(dir*2.52,3.6,0);flag.castShadow=true;wave.add(flag);
+    g.add(wave);
+    placeOnTrack(g,9,side*(ROAD_HALF+4.7));
+    worldGroup.add(g);
+    exclusionZones.push({x:g.position.x,z:g.position.z,r:9});
+    finishFlags.push({wave:wave,geo:flagGeo,
+      base:flagGeo.attributes.position.array.slice(),dir:dir,
+      phase:side>0?0:2.2});
   });
 }
 
@@ -5297,28 +5496,13 @@ var vignette=(function(){
   camera.add(m);return m;
 })();
 
-/* ---------- pickups & boost pads ---------- */
-var pickups=[],pads=[];
-function buildPickups(){
-  var canMat=new THREE.MeshStandardMaterial({color:0x0e7490,roughness:0.3,metalness:0.6,emissive:0x0891b2,emissiveIntensity:0.7});
-  nightGlowMats.push({mat:canMat,day:0.7,night:1.9,world:1});
-  var ringMat=new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:0.9});
-  var lanes=[-0.65,0,0.65,0.34,-0.34,0].map(function(f){return f*ROAD_HALF;});
-  for(var i=0;i<22;i++){
-    var s=46+i*(trackLen-80)/22,lat=lanes[i%lanes.length];
-    var grp=new THREE.Group();
-    var can=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.95,26),canMat);
-    grp.add(can);
-    var capTop=new THREE.Mesh(new THREE.SphereGeometry(0.2,18,14),canMat);
-    capTop.position.y=0.55;grp.add(capTop);
-    var band=new THREE.Mesh(new THREE.CylinderGeometry(0.355,0.355,0.22,26),
-      new THREE.MeshStandardMaterial({color:0xfacc15,roughness:0.4,emissive:0x854d0e,emissiveIntensity:0.7}));
-    grp.add(band);
-    var ring=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.05,12,40),ringMat);
-    ring.rotation.x=Math.PI/2;grp.add(ring);
-    placeOnTrack(grp,s,lat,0,1.0);worldGroup.add(grp);
-    pickups.push({grp:grp,s:s,lat:lat,active:true,respawn:0,phase:i*1.3});
-  }
+/* ---------- boost pads ----------
+   No nitro bottles on the track any more: you get one full tank of
+   nitro per lap, refilled as you cross the start line, and it hits
+   hard enough that where you spend it is a real decision. The chevron
+   boost pads stay as a separate, smaller kick. */
+var pads=[];
+function buildBoostPads(){
   var padTex=canvasTex(256,512,function(g,w,h){
     g.fillStyle='rgba(8,47,73,.92)';g.fillRect(0,0,w,h);
     g.strokeStyle='rgba(103,232,249,.9)';g.lineWidth=8;g.strokeRect(8,8,w-16,h-16);
@@ -5412,7 +5596,7 @@ var RIVAL_DEFS=[
 ];
 var player={
   mesh:makeCar(0x06b6d4,0xfacc15,true,7),isPlayer:true,name:'YOU',
-  dist:-16,lat:0,latVel:0,speed:0,steerVis:0,nitro:0.45,boost:0,lap:1,finished:false,
+  dist:-16,lat:0,latVel:0,speed:0,steerVis:0,nitro:1,boost:0,lap:1,finished:false,
   beta:0,psi:0,delta:0,gear:0,shiftT:0,aLong:0,aLat:0,driftAmt:0,slip:0,
   steerInput:0,rpmN:0.18,wheelspin:false,braking:false,onKerb:false,
   susp:newSusp(),bumpCool:0,scrapeSide:0
@@ -5420,7 +5604,7 @@ var player={
 scene.add(player.mesh);
 var rivals=RIVAL_DEFS.map(function(d,i){
   var r={mesh:makeCar(d.color,d.accent,false,d.number),name:d.name,skill:d.skill,
-    dist:[-5,-10,-15,-22,-27][i],lat:[-5.4,5.4,-5.4,5.4,-5.4][i],
+    dist:GRID_SLOTS[RIVAL_SLOT[i]].dist,lat:GRID_SLOTS[RIVAL_SLOT[i]].lat,
     latTarget:0,speed:0,steerVis:0,phase:i*2.1,laneTimer:2+i,finished:false,
     aLong:0,aLat:0,latVel:0,beta:0,psi:0,susp:newSusp(),bumpCool:0};
   r.latTarget=r.lat;scene.add(r.mesh);return r;
@@ -5433,17 +5617,16 @@ function racePosition(){
   return sorted.indexOf(player)+1;
 }
 function resetGrid(){
-  player.dist=-16;player.lat=0;player.latVel=0;player.speed=0;player.nitro=0.45;player.boost=0;player.finished=false;player.lap=1;
+  player.dist=GRID_SLOTS[PLAYER_SLOT].dist;player.lat=GRID_SLOTS[PLAYER_SLOT].lat;player.latVel=0;player.speed=0;player.nitro=1;player.boost=0;player.finished=false;player.lap=1;
   player.beta=0;player.psi=0;player.delta=0;player.gear=0;player.shiftT=0;
   player.aLong=0;player.aLat=0;player.driftAmt=0;player.slip=0;player.steerInput=0;
   player.bumpCool=0;player.scrapeSide=0;resetSusp(player);
   rivals.forEach(function(r,i){
-    r.dist=[-5,-10,-15,-22,-27][i];r.lat=[-5.4,5.4,-5.4,5.4,-5.4][i];r.latTarget=r.lat;
+    r.dist=GRID_SLOTS[RIVAL_SLOT[i]].dist;r.lat=GRID_SLOTS[RIVAL_SLOT[i]].lat;r.latTarget=r.lat;
     r.speed=0;r.finished=false;r.laneTimer=2+i*1.7;r.aLong=0;r.aLat=0;r.latVel=0;r.beta=0;r.psi=0;
     r.bumpCool=0;resetSusp(r);
     r.bestLap=Infinity;r.lapStart=null;r.prevDist=r.dist;
   });
-  pickups.forEach(function(p){p.active=true;p.grp.visible=true;});
   pads.forEach(function(p){p.cool=0;});
   allRacers.forEach(function(r){placeOnTrack(r.mesh,racerPos(r),r.lat);});
 }
@@ -6156,7 +6339,7 @@ function buildWorld(idx){
   nightColorMats=nightColorMats.filter(notWorld);
   nightOpacityMats=nightOpacityMats.filter(notWorld);
   animRotors=[];animBalloons=[];animFlags=[];animBeam=null;
-  gantryLights=[];pickups=[];pads=[];ferris=null;
+  gantryLights=[];pads=[];finishFlags=[];ferris=null;
   shaftMat=null;dappleMat=null;dustMat=null;waterfallTex=null;
   exclusionZones=[];pendingTreeSpots=[];
   ROAD_HALF=curDef.roadHalf;
@@ -6181,6 +6364,7 @@ function buildWorld(idx){
   buildGrandstand();
   if(curDef.ferris)buildFerris();
   buildGantry();
+  buildFinishFlags();
   buildRoadside();
   buildStructures();
   if(curDef.id!=='island'&&curDef.id!=='desert')buildCabins();
@@ -6188,7 +6372,7 @@ function buildWorld(idx){
   buildWaterfall();
   buildTrees();
   buildSunShafts();
-  buildPickups();
+  buildBoostPads();
   buildMinimap();
   for(var ti=0;ti<TRACKS.length;ti++){
     var btn=document.getElementById('track'+ti);
@@ -6841,7 +7025,7 @@ function finishRace(){
       :finishPos===3?'Bronze at '+curDef.name+' — on the podium, with '+order[0].name+
         ' and '+order[1].name+' ahead. Chase them down next time.'
       :'No medal at '+curDef.name+' — '+order[0].name+' wins and the podium slips away. '+
-        'Hit more boost pads, save nitro for the straights, and run it back.';
+        'Spend your one nitro tank per lap on the long straights, hit the boost pads, and run it back.';
     if(playerLapImproved&&playerRank>0&&playerRank<=4)
       finText+=' Your best lap is P'+playerRank+' on the '+curDef.name+' fastest-lap board.';
     primaryLabel=(finishPos>3?'RUN IT BACK — ':'RACE AGAIN — ')+modeLabel();
@@ -6934,7 +7118,7 @@ function startDemo(){
   setRaceMode(mode,false);
   resetGrid();
   /* rolling start, already at speed and in the thick of it */
-  player.dist=30;player.lat=0;player.speed=32;player.nitro=0.8;
+  player.dist=30;player.lat=0;player.speed=32;player.nitro=1;
   var demoGrid=[[46,-4.5,34],[38,4.5,33],[22,-4.5,31],[14,4.5,30],[6,-4.5,29]];
   rivals.forEach(function(r,i){
     r.dist=demoGrid[i][0];r.lat=demoGrid[i][1];r.latTarget=r.lat;r.speed=demoGrid[i][2];
@@ -7288,9 +7472,10 @@ function stepPlayer(dt){
   }else if(player.gear>0&&v<GEAR_TOP[player.gear-1]*0.8){
     player.gear--;player.shiftT=0.1;
   }
-  player.rpmN=clamp(Math.abs(v)/GEAR_TOP[player.gear],0.18,1.06);
+  player.rpmN=clamp(Math.abs(v)/GEAR_TOP[player.gear],0.18,1.28);
   var torqueF=0.55+0.75*player.rpmN-0.35*player.rpmN*player.rpmN;
-  if(player.rpmN>1)torqueF*=clamp(1-(player.rpmN-1)*7,0,1); /* rev limiter */
+  var revLimit=nitroActive?1.2:1; /* nitro raises the ceiling: a real top-speed gain */
+  if(player.rpmN>revLimit)torqueF*=clamp(1-(player.rpmN-revLimit)*7,0,1); /* rev limiter */
   /* --- longitudinal forces --- */
   var gripCircleLong=Math.sqrt(Math.max(grip*grip-Math.pow(0.85*aLatTire,2),
     Math.pow(0.25*grip,2)));
@@ -7298,9 +7483,9 @@ function stepPlayer(dt){
   player.wheelspin=false;player.braking=false;
   if(v>=-0.5){
     if(gas>0&&player.shiftT<=0){
-      var power=ENGINE_POWER*0.9*(nitroActive?1.38:1)*(player.boost>0?1.3:1);
+      var power=ENGINE_POWER*0.9*(nitroActive?1.55:1)*(player.boost>0?1.3:1);
       var aEng=power/CAR_MASS/Math.max(v,6)*torqueF*gas;
-      var aTrac=0.64*grip; /* rear tyres only, even with weight transfer */
+      var aTrac=(nitroActive?0.74:0.64)*grip; /* rear tyres only; nitro squats the car onto them */
       if(aEng>aTrac&&v<28)player.wheelspin=true;
       aLong+=Math.min(aEng,aTrac,gripCircleLong);
     }
@@ -7316,13 +7501,13 @@ function stepPlayer(dt){
     if(gas>0)aLong+=9*gas;
     if(brake>0)aLong-=4.6*brake;
   }
-  aLong-=0.00062*v*Math.abs(v);                 /* aero drag, big rear wing included */
+  aLong-=0.00062*(nitroActive?0.58:1)*v*Math.abs(v); /* aero drag; nitro punches through it */
   if(Math.abs(v)>0.3)aLong-=Math.sign(v)*(0.12+(player.onKerb?0.4:0));
   aLong-=GRAV*fr.slope;                          /* gravity on the hills */
   if(saturated)aLong-=0.7;                       /* scrubbing front tyres */
   if(player.driftAmt>0.05&&v>0)aLong-=player.driftAmt*(1.6+Math.abs(player.beta)*14);
   player.aLong=aLong;
-  var vNew=clamp(v+aLong*dt,-9,88);
+  var vNew=clamp(v+aLong*dt,-9,nitroActive?93:88);
   if(Math.abs(vNew)<0.12&&gas===0&&brake===0)vNew=0;
   player.speed=vNew;
   /* --- heading (psi) vs velocity direction (beta) --- */
@@ -7417,11 +7602,13 @@ function stepPlayer(dt){
       0.85,0xd8dce2,1.6);
   }
   if(nitroActive){
-    player.nitro=Math.max(0,player.nitro-0.3*dt);
+    /* a full tank is about four seconds of serious shove, once a lap */
+    player.nitro=Math.max(0,player.nitro-0.24*dt);
+    if(!reduced)shake=Math.max(shake,0.045);
     var back=player.mesh.position.clone().addScaledVector(fr.tan,-2.6);back.y+=0.4;
     emit(back,fr.tan.clone().multiplyScalar(-9),0.35,0x38e1ff,2.4);
-  }else{
-    player.nitro=Math.min(1,player.nitro+0.016*dt);
+  }else if(state==='demo'&&player.nitro<=0.02){
+    player.nitro=1; /* the attract-mode driver gets a fresh tank too */
   }
   if(scrapeCool>0)scrapeCool-=dt;
   if(bumpCool>0)bumpCool-=dt;
@@ -7433,29 +7620,19 @@ function stepPlayer(dt){
     if(prevDist<mark&&player.dist>=mark){
       if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
       lapStartAt=raceTime;
-      pickups.forEach(function(p){p.active=true;p.grp.visible=true;});
-      if(idx===0){toast('LAP 2 — KEEP PUSHING',2.4);beep(880,0.18,'triangle',0.2);}
-      else{toast('FINAL LAP!',2.6);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
+      player.nitro=1; /* fresh tank for the new lap */
+      if(idx===0){toast('LAP 2 — NITRO TANK REFILLED',2.4);beep(880,0.18,'triangle',0.2);}
+      else{toast('FINAL LAP! — NITRO TANK REFILLED',2.6);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
     }
   });
   if(player.dist>=3*trackLen){
     if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
     finishRace();
   }
-  checkPickups();
+  checkBoostPads();
 }
-function checkPickups(){
+function checkBoostPads(){
   var ps=racerPos(player);
-  pickups.forEach(function(p){
-    if(p.active&&Math.abs(wrapDiff(p.s,ps))<2.5&&Math.abs(p.lat-player.lat)<2.3){
-      p.active=false;p.grp.visible=false;p.respawn=14;
-      player.nitro=Math.min(1,player.nitro+0.4);
-      toast('+ NITRO',1.4);
-      beep(990,0.12,'sine',0.2);beep(1320,0.2,'sine',0.2,0.09);
-      var pos=p.grp.position.clone();
-      for(var k=0;k<22;k++)emit(pos,new THREE.Vector3(0,2.5,0),0.7,0x38e1ff,4.5);
-    }
-  });
   pads.forEach(function(p){
     if(p.cool<=0&&Math.abs(wrapDiff(p.s,ps))<3.8&&Math.abs(p.lat-player.lat)<2.7&&player.speed>8){
       p.cool=5;player.boost=1.7;
@@ -7482,23 +7659,65 @@ function stepRival(r,dt){
     var allow=Math.sqrt(vc*vc+2*diff.brake*d);
     if(allow<target)target=allow;
   }
-  /* traffic: lift and move over */
-  var avoidLat=null;
+  /* traffic: look well ahead, predict where the car in front will be,
+     pick the escape lane with the most room (counting other traffic),
+     and cap the closing speed by the gap so they brake early and
+     smoothly instead of arriving at your bumper and hoping. A car
+     alongside or right behind freezes their wander, so they hold
+     their line instead of drifting into you. */
+  var avoidLat=null,avoidUrgency=0,trafficCap=Infinity,holdLine=false;
   allRacers.forEach(function(o){
     if(o===r)return;
-    var dd=o.dist-r.dist;
-    if(dd>0&&dd<9&&Math.abs(o.lat-r.lat)<2.2){
-      target=Math.min(target,o.speed+1.5);
-      avoidLat=clamp(r.lat+(r.lat>=o.lat?3.6:-3.6),-(ROAD_HALF-2.9),ROAD_HALF-2.9);
+    var dd=o.dist-r.dist,latDiff=o.lat-r.lat,closing=v-o.speed;
+    if(dd>-7&&dd<1&&Math.abs(latDiff)<3.4)holdLine=true;
+    if(dd<=0||dd>48)return;
+    var horizon=clamp(14+Math.max(0,closing)*1.8,14,48);
+    if(dd>horizon)return;
+    var tHit=closing>0.5?dd/closing:99;
+    var predLat=o.lat+clamp(o.latVel||0,-6,6)*Math.min(tHit,1.6)*0.7;
+    var overlap=3.15-Math.abs(predLat-r.lat);
+    if(overlap<=0){
+      /* not on a collision course, but close alongside: ease away */
+      if(dd<9&&Math.abs(latDiff)<4.6&&avoidUrgency<0.35){
+        avoidUrgency=0.35;
+        avoidLat=clamp(r.lat+(r.lat>=o.lat?1.6:-1.6),-(ROAD_HALF-2.6),ROAD_HALF-2.6);
+      }
+      return;
     }
+    var urgency=clamp(overlap/3.15*0.65+clamp(1-dd/horizon,0,1)*0.75,0,1.4);
+    var best=null,bestScore=-1e9;
+    [-1,1].forEach(function(side){
+      var cand=clamp(predLat+side*3.6,-(ROAD_HALF-2.6),ROAD_HALF-2.6);
+      var score=Math.abs(cand-predLat)*2-Math.abs(cand-r.lat)*0.35;
+      allRacers.forEach(function(q){
+        if(q===r||q===o)return;
+        var qd=q.dist-r.dist;
+        if(qd>-9&&qd<28){
+          var ql=Math.abs(q.lat-cand);
+          if(ql<3.5)score-=(3.5-ql)*2.6;
+        }
+      });
+      if(score>bestScore){bestScore=score;best=cand;}
+    });
+    if(urgency>avoidUrgency){avoidUrgency=urgency;avoidLat=best;}
+    /* brake for the gap: the tighter the escape slot, the earlier
+       they lift; anticipate the car ahead accelerating away */
+    var escapeClear=Math.abs(best-predLat);
+    var safeGap=escapeClear>3.2?6.5:9.5;
+    var allowedClosing=Math.max(0,(dd-safeGap)*0.55);
+    trafficCap=Math.min(trafficCap,
+      o.speed+allowedClosing+clamp(o.aLong||0,0,8)*0.35);
   });
+  if(trafficCap<target)target=trafficCap;
   /* racing line: wide on entry, clip the apex, wide on exit */
   r.laneTimer-=dt;
   if(r.laneTimer<=0){r.laneTimer=2.4+Math.random()*2.8;r.phase+=1.3;}
   var lineFrame=frameAt(racerPos(r)+Math.max(30,v*1.1),stepRival._l||(stepRival._l=newFrame()));
   var desiredLat=avoidLat!==null?avoidLat
+    :holdLine?clamp(r.lat,-(ROAD_HALF-2.6),ROAD_HALF-2.6)
     :clamp(lineFrame.curv*360+Math.sin(r.phase)*diff.wander,-(ROAD_HALF-3.5),ROAD_HALF-3.5);
-  r.latTarget=lerp(r.latTarget,desiredLat,Math.min(1,dt*(avoidLat!==null?2.2:0.75)*diff.lane));
+  r.latTarget=lerp(r.latTarget,desiredLat,
+    Math.min(1,dt*(avoidLat!==null?2.2+avoidUrgency*2.6:0.75)*diff.lane));
   /* longitudinal: the level's engine power (555 / 615 / 680 hp against
      your 590), with traction to match, through the same drag and
      brake limits as the player */
@@ -7507,7 +7726,7 @@ function stepRival(r,dt){
     var aEng=ENGINE_POWER*0.9*diff.power*(0.86+skill*0.14)/CAR_MASS/Math.max(v,6);
     aLong=Math.min(aEng,diff.traction*gripAccel(v)*skill);
   }else if(target<v-0.3){
-    aLong=-Math.min(0.95*gripAccel(v),16.5)*clamp((v-target)/7,0.3,1);
+    aLong=-Math.min(0.95*gripAccel(v),16.5)*clamp((v-target)/(7-avoidUrgency*2.5),0.3,1.15);
   }else{
     aLong=(target-v)*0.8;
   }
@@ -7515,9 +7734,10 @@ function stepRival(r,dt){
   r.aLong=lerp(r.aLong,aLong,Math.min(1,dt*8));
   r.speed=clamp(v+aLong*dt,0,80);
   /* lateral: weighty lane changes, faster at speed but never teleporting */
-  var latVelTarget=clamp((r.latTarget-r.lat)*0.85*diff.lane,
-    -(2+r.speed*0.09)*diff.lane,(2+r.speed*0.09)*diff.lane);
-  r.latVel=lerp(r.latVel,latVelTarget,Math.min(1,dt*3));
+  var latCap=(2+r.speed*0.09)*diff.lane*(1+avoidUrgency*0.95);
+  var latVelTarget=clamp((r.latTarget-r.lat)*(0.85+avoidUrgency*0.9)*diff.lane,
+    -latCap,latCap);
+  r.latVel=lerp(r.latVel,latVelTarget,Math.min(1,dt*(3+avoidUrgency*3)));
   r.lat=clamp(r.lat+r.latVel*dt,-(ROAD_HALF-1.7),ROAD_HALF-1.7);
   r.beta=Math.atan2(r.latVel,Math.max(r.speed,6));
   r.yawKick=(r.yawKick||0)*Math.exp(-dt*2.6); /* contact yaw, decaying */
@@ -7686,9 +7906,6 @@ function stepRace(dt){
   stepPlayer(dt);
   rivals.forEach(function(r){stepRival(r,dt);});
   checkBumps(dt);
-  pickups.forEach(function(p){
-    if(!p.active&&p.respawn>0){p.respawn-=dt;if(p.respawn<=0){p.active=true;p.grp.visible=true;}}
-  });
   pads.forEach(function(p){if(p.cool>0)p.cool-=dt;});
 }
 
@@ -7813,10 +8030,21 @@ function updateVisuals(dt){
   animFlags.forEach(function(f){
     f.mesh.rotation.y=f.base+Math.sin(elapsed*3.1+f.phase)*0.34;
   });
-  pickups.forEach(function(p){
-    if(p.baseY===undefined)p.baseY=p.grp.position.y;
-    p.grp.position.y=p.baseY+Math.sin(elapsed*2.4+p.phase)*0.22;
-    p.grp.rotation.y+=dt*2.2;
+  /* the marshals' chequered flags: a gentle flutter normally, waving
+     hard through the final lap and once you have taken the flag */
+  var flagEnergy=state==='finished'?1.5
+    :(state==='racing'&&player.dist>2*trackLen)?0.85:0.28;
+  finishFlags.forEach(function(f){
+    f.wave.rotation.z=Math.sin(elapsed*(5+6*flagEnergy)+f.phase)*0.17*flagEnergy;
+    f.wave.rotation.y=Math.sin(elapsed*(3.2+3*flagEnergy)+f.phase)*0.1*flagEnergy;
+    var fpos=f.geo.attributes.position,amp=0.1+0.34*flagEnergy,fsp=7+8*flagEnergy;
+    for(var vi=0;vi<fpos.count;vi++){
+      var bx=f.base[vi*3],by=f.base[vi*3+1];
+      var fu=f.dir>0?(bx+1.9)/3.8:(1.9-bx)/3.8; /* 0 at the pole, 1 at the fly end */
+      fpos.setZ(vi,Math.sin(fu*7-elapsed*fsp+f.phase+by*0.8)*amp*fu);
+    }
+    fpos.needsUpdate=true;
+    f.geo.computeVertexNormals();
   });
   updateParticles(dt);
   /* prize ceremony: repeat confetti bursts around the car while the
