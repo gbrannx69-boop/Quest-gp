@@ -322,6 +322,148 @@
     .readyRow .rl{flex-basis:92px}
     .readyRow .rv{font-size:13px}
   }
+
+  /* ---------- prize ceremony / defeat screen ----------
+     The finish screen is a ceremony, not a plain result card: gold,
+     silver and bronze get a medal, podium, confetti and fanfare;
+     4th or later gets the defeat screen — rain, a grey medal and
+     the podium you missed. The VR panel mirrors the same themes. */
+  body[data-state="finished"] #topHud,body[data-state="finished"] #sysBtns,
+  body[data-state="finished"] #minimapWrap,body[data-state="finished"] #speedo{display:none!important}
+  #panel[data-screen="finish"]{left:50%;right:auto;top:50%;bottom:auto;
+    transform:translate(-50%,-50%);width:min(760px,95vw);max-height:95dvh;
+    padding:0;overflow:hidden;border-top:0}
+  #scrFinish{--prize:#facc15;--prize2:#f59e0b;--prize-deep:#854d0e;
+    --prize-ink:#2b1a02;--prize-soft:rgba(250,204,21,.16);
+    position:relative;overflow:hidden;max-height:95dvh;overflow-y:auto;
+    padding:22px 28px 20px;text-align:center;
+    background:
+      radial-gradient(560px 300px at 50% -60px,var(--prize-soft),transparent 70%),
+      linear-gradient(165deg,rgba(10,14,38,.92),rgba(30,10,48,.9))}
+  #scrFinish[data-prize="silver"]{--prize:#e2e8f0;--prize2:#94a3b8;
+    --prize-deep:#475569;--prize-ink:#17202e;--prize-soft:rgba(226,232,240,.15)}
+  #scrFinish[data-prize="bronze"]{--prize:#f0a35e;--prize2:#b45309;
+    --prize-deep:#7c2d12;--prize-ink:#2b1402;--prize-soft:rgba(240,163,94,.16)}
+  #scrFinish[data-prize="defeat"]{--prize:#f87171;--prize2:#991b1b;
+    --prize-deep:#450a0a;--prize-ink:#fff1f2;--prize-soft:rgba(248,113,113,.1);
+    background:
+      radial-gradient(560px 300px at 50% -60px,rgba(248,113,113,.1),transparent 70%),
+      linear-gradient(165deg,rgba(16,18,30,.94),rgba(38,10,16,.92))}
+  /* sunburst rays behind the medal; rain streaks on defeat */
+  #scrFinish::before{content:"";position:absolute;left:50%;top:-340px;
+    width:820px;height:820px;margin-left:-410px;border-radius:50%;pointer-events:none;
+    background:repeating-conic-gradient(from 0deg,var(--prize-soft) 0 7deg,transparent 7deg 16deg);
+    -webkit-mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);
+    mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);
+    animation:prizeRays 46s linear infinite}
+  #scrFinish[data-prize="defeat"]::before{left:0;top:0;width:100%;height:100%;
+    margin:0;border-radius:0;animation:prizeRain 1.15s linear infinite;
+    background:repeating-linear-gradient(102deg,transparent 0 26px,
+      rgba(165,243,252,.13) 26px 27px,transparent 27px 54px);
+    -webkit-mask-image:none;mask-image:none}
+  @keyframes prizeRays{to{transform:rotate(360deg)}}
+  @keyframes prizeRain{to{background-position:-54px 220px}}
+  #scrFinish .checker{position:relative;margin:0 -28px 12px}
+  #scrFinish .checker.bottom{margin:14px -28px 0}
+  #scrFinish[data-prize="defeat"] .checker{opacity:.45;filter:grayscale(.8)}
+  .prizeLayout{position:relative;display:grid;grid-template-columns:1fr 1.08fr;
+    gap:8px 30px;align-items:start;text-align:left}
+  .prizeHero{text-align:center;min-width:0}
+  #finKicker{color:var(--prize)}
+  .medalWrap{position:relative;width:168px;height:196px;margin:2px auto 0;
+    animation:medalDrop .65s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes medalDrop{from{transform:translateY(-46px) scale(.7);opacity:0}
+    to{transform:none;opacity:1}}
+  #scrFinish[data-prize="defeat"] .medalWrap{animation:medalSink .8s ease-out both}
+  @keyframes medalSink{from{transform:translateY(-14px);opacity:0}
+    to{transform:translateY(8px) rotate(-5deg);opacity:.92}}
+  .medalSvg{width:100%;height:100%;display:block;
+    filter:drop-shadow(0 14px 26px rgba(0,0,0,.55)) drop-shadow(0 0 22px var(--prize-soft))}
+  #scrFinish[data-prize="defeat"] .medalSvg{filter:grayscale(.75) brightness(.8)
+    drop-shadow(0 12px 22px rgba(0,0,0,.6))}
+  .medalShine{position:absolute;left:50%;top:64px;width:118px;height:118px;
+    margin-left:-59px;border-radius:50%;overflow:hidden;pointer-events:none}
+  .medalShine::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-70%;
+    width:44%;transform:skewX(-22deg);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+    animation:medalShine 2.6s ease-in-out .7s infinite}
+  #scrFinish[data-prize="defeat"] .medalShine{display:none}
+  @keyframes medalShine{0%{left:-70%}55%,100%{left:130%}}
+  #prizeLabel{display:inline-block;margin:4px 0 2px;padding:5px 16px;
+    transform:skewX(-10deg);background:linear-gradient(90deg,var(--prize2),var(--prize));
+    color:var(--prize-ink);font-family:Orbitron,system-ui,sans-serif;
+    font-size:14px;font-weight:900;letter-spacing:.14em;
+    box-shadow:0 0 24px var(--prize-soft)}
+  #scrFinish h2{font-size:clamp(36px,6vw,52px);margin:8px 0 6px;color:#fff;
+    text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px var(--prize-soft);
+    animation:prizeTitle .55s ease-out .12s both}
+  #scrFinish h2 em{color:var(--prize)}
+  @keyframes prizeTitle{from{transform:translateY(14px) scale(.94);opacity:0}
+    to{transform:none;opacity:1}}
+  #finText{font-size:16.5px;margin:0 auto;max-width:340px}
+  .prizeDetails{min-width:0;padding-top:26px}
+  /* podium: 2nd and 3rd flank the winner's step */
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:7px;margin:0 0 6px}
+  .podStep{flex:1;max-width:118px;text-align:center;min-width:0}
+  .podName{font-family:Orbitron,system-ui,sans-serif;font-size:14px;font-weight:900;
+    letter-spacing:.06em;color:#e2e8f0;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;margin-bottom:5px}
+  .podStep.you .podName{color:var(--prize)}
+  .podBlock{display:flex;align-items:flex-start;justify-content:center;
+    padding-top:7px;font-family:Orbitron,system-ui,sans-serif;font-weight:900;
+    font-size:30px;color:rgba(255,255,255,.92);transform:skewX(-6deg);
+    border:1px solid rgba(255,255,255,.28);border-bottom:0;
+    text-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .podStep.p1 .podBlock{height:86px;background:linear-gradient(180deg,#facc15,#b45309)}
+  .podStep.p2 .podBlock{height:62px;background:linear-gradient(180deg,#e2e8f0,#64748b)}
+  .podStep.p3 .podBlock{height:46px;background:linear-gradient(180deg,#f0a35e,#92400e)}
+  .podStep.you .podBlock{box-shadow:0 0 0 2px #fff,0 0 26px var(--prize-soft)}
+  #scrFinish[data-prize="defeat"] .podium{opacity:.72;filter:saturate(.55)}
+  #finYouLine{display:none;margin:2px 0 8px;text-align:center;
+    font-family:Orbitron,system-ui,sans-serif;font-size:13.5px;font-weight:900;
+    letter-spacing:.12em;color:#fca5a5}
+  #scrFinish[data-prize="defeat"] #finYouLine{display:block}
+  #scrFinish #resultStats{display:grid;grid-template-columns:repeat(4,1fr);
+    gap:8px;margin:8px 0 10px}
+  #scrFinish #resultStats>div{background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.16);border-top:3px solid var(--prize);
+    padding:7px 4px 5px;text-align:center;min-width:0}
+  #scrFinish #resultStats .val{font-size:21px;white-space:nowrap}
+  #gpStandings{margin:0 0 10px}
+  #gpStandings .scoreRow{padding:2.5px 6px;font-size:15px}
+  #btnFinishPrimary{background:linear-gradient(90deg,var(--prize2),var(--prize))!important;
+    color:var(--prize-ink)!important;box-shadow:0 0 26px var(--prize-soft)}
+  /* falling confetti pieces, built by JS for podium finishes only */
+  #prizeConfetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+  #prizeConfetti i{position:absolute;top:-18px;display:block;border-radius:1px;
+    animation-name:confettiFall;animation-timing-function:linear;
+    animation-iteration-count:infinite;will-change:transform,opacity}
+  @keyframes confettiFall{
+    0%{transform:translate3d(0,-20px,0) rotate(0deg);opacity:0}
+    8%{opacity:1}
+    100%{transform:translate3d(var(--sway,30px),105dvh,0) rotate(720deg);opacity:.85}}
+  .prizeLayout,#scrFinish .checker{position:relative;z-index:1}
+  @media (max-width:640px){
+    #panel[data-screen="finish"]{top:8px;transform:translateX(-50%);
+      width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
+    #scrFinish{padding:14px 16px 13px;max-height:calc(100dvh - 16px)}
+    #scrFinish .checker{margin:0 -16px 9px}
+    #scrFinish .checker.bottom{margin:10px -16px 0}
+    .prizeLayout{grid-template-columns:1fr;gap:2px}
+    .medalWrap{width:122px;height:143px}
+    .medalShine{top:47px;width:86px;height:86px;margin-left:-43px}
+    #scrFinish h2{font-size:34px}
+    #finText{font-size:14.5px;max-width:none}
+    .prizeDetails{padding-top:10px}
+    .podStep.p1 .podBlock{height:64px}.podStep.p2 .podBlock{height:48px}
+    .podStep.p3 .podBlock{height:36px}
+    #scrFinish #resultStats{grid-template-columns:repeat(2,1fr)}
+    #scrFinish #resultStats .val{font-size:19px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #scrFinish::before,.medalWrap,.medalShine::after,#scrFinish h2{animation:none}
+    #prizeConfetti{display:none}
+  }
 </style>
 </head>
 <body data-state="title">
@@ -501,23 +643,81 @@
     <button class="bigBtn" id="btnScoresBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
   </div>
 
-  <!-- RACE RESULT -->
-  <div class="screen" id="scrFinish">
-    <div class="kicker" id="finKicker">RACE COMPLETE</div>
-    <h2 id="finTitle">Finished</h2>
-    <p id="finText"></p>
-    <div id="resultStats">
-      <div><div class="lab">FINISH</div><div class="val" id="resPos">&mdash;</div></div>
-      <div><div class="lab">TIME</div><div class="val" id="resTime">&mdash;</div></div>
-      <div><div class="lab">BEST LAP</div><div class="val" id="resBest">&mdash;</div></div>
+  <!-- PRIZE CEREMONY (gold / silver / bronze) or DEFEAT (4th or later) -->
+  <div class="screen" id="scrFinish" data-prize="gold" aria-live="polite">
+    <div id="prizeConfetti" aria-hidden="true"></div>
+    <div class="checker" aria-hidden="true"></div>
+    <div class="prizeLayout">
+      <div class="prizeHero">
+        <div class="kicker" id="finKicker">PRIZE CEREMONY</div>
+        <div class="medalWrap" aria-hidden="true">
+          <svg class="medalSvg" viewBox="0 0 168 196" role="img" aria-label="">
+            <defs>
+              <radialGradient id="medalFace" cx="38%" cy="32%" r="80%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity=".85"/>
+                <stop offset="34%" stop-color="#ffffff" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="medalMetal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" style="stop-color:var(--prize)"/>
+                <stop offset="55%" style="stop-color:var(--prize2)"/>
+                <stop offset="100%" style="stop-color:var(--prize-deep)"/>
+              </linearGradient>
+            </defs>
+            <!-- ribbon -->
+            <path d="M58 4 L84 58 L70 74 L38 16 Z" fill="#1d4ed8"/>
+            <path d="M110 4 L84 58 L98 74 L130 16 Z" fill="#dc2626"/>
+            <path d="M58 4 L84 58 L77 66 L47 12 Z" fill="#f8fafc" opacity=".85"/>
+            <path d="M110 4 L84 58 L91 66 L121 12 Z" fill="#f8fafc" opacity=".85"/>
+            <!-- medal -->
+            <circle cx="84" cy="128" r="60" fill="url(#medalMetal)"/>
+            <circle cx="84" cy="128" r="60" fill="url(#medalFace)"/>
+            <circle cx="84" cy="128" r="49" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="3"/>
+            <circle cx="84" cy="128" r="43" fill="rgba(0,0,0,.14)"/>
+            <path id="medalCrack" d="M52 92 L74 118 L64 134 L88 162" fill="none"
+              stroke="rgba(15,23,42,.75)" stroke-width="4" stroke-linejoin="round" style="display:none"/>
+            <text id="medalNum" x="84" y="140" text-anchor="middle"
+              font-family="Orbitron, Arial, sans-serif" font-size="52" font-weight="900"
+              font-style="italic" fill="#ffffff" stroke="rgba(0,0,0,.28)" stroke-width="1.5">1</text>
+            <text id="medalWord" x="84" y="166" text-anchor="middle"
+              font-family="Orbitron, Arial, sans-serif" font-size="16" font-weight="900"
+              letter-spacing="3" fill="#ffffff">GOLD</text>
+            <!-- laurel sprigs -->
+            <g fill="rgba(255,255,255,.8)">
+              <ellipse cx="40" cy="150" rx="10" ry="4.5" transform="rotate(-38 40 150)"/>
+              <ellipse cx="36" cy="132" rx="10" ry="4.5" transform="rotate(-62 36 132)"/>
+              <ellipse cx="128" cy="150" rx="10" ry="4.5" transform="rotate(38 128 150)"/>
+              <ellipse cx="132" cy="132" rx="10" ry="4.5" transform="rotate(62 132 132)"/>
+            </g>
+          </svg>
+          <div class="medalShine"></div>
+        </div>
+        <div id="prizeLabel">1ST PLACE &middot; GOLD MEDAL</div>
+        <h2 id="finTitle">Gold <em>medal!</em></h2>
+        <p id="finText"></p>
+      </div>
+      <div class="prizeDetails">
+        <div class="podium" aria-label="Race podium">
+          <div class="podStep p2" id="pod2"><div class="podName">&mdash;</div><div class="podBlock">2</div></div>
+          <div class="podStep p1" id="pod1"><div class="podName">&mdash;</div><div class="podBlock">1</div></div>
+          <div class="podStep p3" id="pod3"><div class="podName">&mdash;</div><div class="podBlock">3</div></div>
+        </div>
+        <div id="finYouLine"></div>
+        <div id="resultStats">
+          <div><div class="lab">FINISH</div><div class="val" id="resPos">&mdash;</div></div>
+          <div><div class="lab">TIME</div><div class="val" id="resTime">&mdash;</div></div>
+          <div><div class="lab">BEST LAP</div><div class="val" id="resBest">&mdash;</div></div>
+          <div><div class="lab" id="resPrizeLab">PRIZE</div><div class="val" id="resPrize">&mdash;</div></div>
+        </div>
+        <div id="gpStandings"></div>
+        <button class="bigBtn" id="btnFinishPrimary">RACE AGAIN</button>
+        <div class="btnRow">
+          <button class="bigBtn ghostBtn" id="btnFinScores">&#9733; SCORES</button>
+          <button class="bigBtn ghostBtn" id="btnFinOptions">OPTIONS</button>
+          <button class="bigBtn ghostBtn" id="btnFinTitle">TITLE</button>
+        </div>
+      </div>
     </div>
-    <div id="gpStandings"></div>
-    <button class="bigBtn" id="btnFinishPrimary" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">RACE AGAIN</button>
-    <div class="btnRow">
-      <button class="bigBtn ghostBtn" id="btnFinScores">&#9733; SCORES</button>
-      <button class="bigBtn ghostBtn" id="btnFinOptions">OPTIONS</button>
-      <button class="bigBtn ghostBtn" id="btnFinTitle">TITLE</button>
-    </div>
+    <div class="checker bottom" aria-hidden="true"></div>
   </div>
 
   <!-- PAUSE -->
@@ -4813,6 +5013,23 @@ function cycleAIDifficulty(){setAIDifficulty(aiDifficulty+1,true);}
 var vrMenuKind='title',vrMenuItems=[],vrMenuSel={};
 var optionsStep='type'; /* 'type'|'track'|'time'|'difficulty'|'ready' */
 var vrFinishTitle='',vrFinishSub='';
+/* prize ceremony state: 'gold'|'silver'|'bronze' for a podium finish,
+   'defeat' for 4th or later. finishOrder holds the classification so
+   the flat podium and the VR panel can name the medallists. */
+var finishPrize='gold',finishOrder=[],finishChampion=false;
+var finishFxT=0,finishFxBursts=0;
+var PRIZES={
+  gold:{word:'GOLD',label:'GOLD MEDAL',main:'#facc15',deep:'#b45309',
+    confetti:['#facc15','#f59e0b','#ffffff','#22d3ee','#ef4444'],pieces:95,bursts:4},
+  silver:{word:'SILVER',label:'SILVER MEDAL',main:'#e2e8f0',deep:'#64748b',
+    confetti:['#e2e8f0','#94a3b8','#ffffff','#7dd3fc'],pieces:70,bursts:3},
+  bronze:{word:'BRONZE',label:'BRONZE MEDAL',main:'#f0a35e',deep:'#92400e',
+    confetti:['#f0a35e','#b45309','#ffffff','#facc15'],pieces:60,bursts:2},
+  defeat:{word:'DEFEAT',label:'NO MEDAL',main:'#f87171',deep:'#991b1b',
+    confetti:[],pieces:0,bursts:0}
+};
+function prizeForPos(pos){return pos===1?'gold':pos===2?'silver':pos===3?'bronze':'defeat';}
+function ordinal(n){return n+(n===1?'ST':n===2?'ND':n===3?'RD':'TH');}
 function vrMenuCurrent(){
   if(paused)return'pause';
   if(state==='finished')return'finish';
@@ -4927,6 +5144,53 @@ function buildVRMenu(kind){
     {label:'SCORE BOARDS',act:'scores'},
     {label:'EXIT VR',act:'exitvr'}]};
 }
+/* prize ceremony dressing for the in-headset finish panel: confetti
+   and a medal for the podium, rain and a cracked grey medal on defeat.
+   Confetti positions are seeded from the index so redraws (moving the
+   menu highlight) never make the pieces jump. */
+function drawVRPrize(g,w,h){
+  var prize=PRIZES[finishPrize]||PRIZES.gold,i,x,y;
+  if(finishPrize==='defeat'){
+    g.strokeStyle='rgba(165,243,252,.22)';g.lineWidth=2;g.beginPath();
+    for(i=0;i<70;i++){
+      x=(i*149)%w;y=(i*83)%h;
+      g.moveTo(x,y);g.lineTo(x-7,y+26);
+    }
+    g.stroke();
+  }else{
+    for(i=0;i<110;i++){
+      x=(i*137+41)%w;y=(i*89+23)%h;
+      g.save();g.translate(x,y);g.rotate((i*47)%180*Math.PI/180);
+      g.fillStyle=prize.confetti[i%prize.confetti.length];
+      g.globalAlpha=0.5+((i*29)%50)/100;
+      g.fillRect(-7,-3,14,6);
+      g.restore();
+    }
+    g.globalAlpha=1;
+  }
+  /* medal, top-left of the title */
+  var cx=112,cy=112;
+  g.fillStyle='#1d4ed8';
+  g.beginPath();g.moveTo(cx-26,18);g.lineTo(cx,66);g.lineTo(cx-13,80);g.lineTo(cx-42,28);g.closePath();g.fill();
+  g.fillStyle='#dc2626';
+  g.beginPath();g.moveTo(cx+26,18);g.lineTo(cx,66);g.lineTo(cx+13,80);g.lineTo(cx+42,28);g.closePath();g.fill();
+  var grad=g.createRadialGradient(cx-16,cy-18,8,cx,cy,58);
+  if(finishPrize==='defeat'){grad.addColorStop(0,'#9ca3af');grad.addColorStop(1,'#4b5563');}
+  else{grad.addColorStop(0,'#ffffff');grad.addColorStop(0.35,prize.main);grad.addColorStop(1,prize.deep);}
+  g.fillStyle=grad;g.beginPath();g.arc(cx,cy,54,0,Math.PI*2);g.fill();
+  g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=3;
+  g.beginPath();g.arc(cx,cy,44,0,Math.PI*2);g.stroke();
+  if(finishPrize==='defeat'){
+    g.strokeStyle='rgba(15,23,42,.8)';g.lineWidth=4;g.beginPath();
+    g.moveTo(cx-28,cy-34);g.lineTo(cx-8,cy-8);g.lineTo(cx-18,cy+8);g.lineTo(cx+4,cy+36);g.stroke();
+  }
+  g.textAlign='center';g.fillStyle='#ffffff';
+  g.font='900 italic 52px Orbitron, Arial';
+  g.fillText(finishChampion?'★':String(finishPos||''),cx,cy+12);
+  g.font='900 17px Orbitron, Arial';
+  g.fillText(finishChampion?'CHAMPION':prize.word,cx,cy+38);
+  g.textAlign='center';
+}
 function drawVRMenu(){
   var kind=vrMenuCurrent();
   vrMenuKind=kind;
@@ -4940,24 +5204,30 @@ function drawVRMenu(){
   g.beginPath();
   if(g.roundRect)g.roundRect(8,8,w-16,h-16,36);else g.rect(8,8,w-16,h-16);
   g.fill();
-  g.strokeStyle='#22d3ee';g.lineWidth=6;g.stroke();
+  var prize=kind==='finish'?(PRIZES[finishPrize]||PRIZES.gold):null;
+  g.strokeStyle=prize?prize.main:'#22d3ee';g.lineWidth=prize?8:6;g.stroke();
+  if(prize)drawVRPrize(g,w,h);
   g.textAlign='center';
-  g.fillStyle='#facc15';g.font='700 30px Rajdhani, Arial';
-  g.fillText('QUEST GP — FULL VR',w/2,50);
+  g.fillStyle=prize?prize.main:'#facc15';g.font='700 30px Rajdhani, Arial';
+  g.fillText(prize
+    ?(finishPrize==='defeat'?'DEFEAT — OFF THE PODIUM':'★ PRIZE CEREMONY ★')
+    :'QUEST GP — FULL VR',w/2,50);
   g.fillStyle='#ffffff';g.font='900 italic 58px Orbitron, Arial';
+  if(prize){g.shadowColor=prize.main;g.shadowBlur=26;}
   g.fillText(menu.title,w/2,112);
+  g.shadowBlur=0;
   g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
   g.fillText(menu.sub,w/2,150);
   var rowH=menu.items.length>7?36:40,startY=176+(7-menu.items.length)*18;
   menu.items.forEach(function(item,i){
     var y=startY+i*rowH;
     if(i===sel){
-      g.fillStyle='rgba(34,211,238,.32)';
+      g.fillStyle=prize?prize.main+'44':'rgba(34,211,238,.32)';
       g.beginPath();
       if(g.roundRect)g.roundRect(112,y-30,w-224,38,10);else g.rect(112,y-30,w-224,38);
       g.fill();
-      g.strokeStyle='#facc15';g.lineWidth=3;g.stroke();
-      g.fillStyle='#facc15';g.font='900 34px Rajdhani, Arial';g.textAlign='left';
+      g.strokeStyle=prize?prize.main:'#facc15';g.lineWidth=3;g.stroke();
+      g.fillStyle=prize?prize.main:'#facc15';g.font='900 34px Rajdhani, Arial';g.textAlign='left';
       g.fillText('▶',140,y);
     }
     g.fillStyle=i===sel?'#ffffff':'#cbd5e1';
@@ -6188,7 +6458,7 @@ function backAction(){
   else if(state==='finished')quitTo('options');
 }
 function quitTo(screen){
-  gp.active=false;paused=false;
+  gp.active=false;paused=false;finishFxBursts=0;
   if(screen==='options')optionsStep='type'; /* setup starts at race type */
   $('btnPause').textContent='II';
   resetGrid();raceTime=0;bigMsg('');snapCamera=true;
@@ -6405,7 +6675,7 @@ function toggleGPMode(i){
 
 /* ---------- starting races ---------- */
 function startCountdown(){
-  initAudio();resetGrid();
+  initAudio();resetGrid();finishFxBursts=0;
   setState('countdown');paused=false;countT=3.4;lastCount=4;
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
@@ -6441,11 +6711,74 @@ function finishPrimary(){
   else if(gp.active)startGP();
   else startCountdown();
 }
+/* ---------- prize ceremony effects ----------
+   Podium finishes get falling confetti on the flat screen, repeated
+   confetti bursts around the car in the 3D world (seen in VR too)
+   and a fanfare pitched to the medal. Defeat gets none of that:
+   a descending sting and a puff of grey smoke instead. */
+function buildPrizeConfetti(){
+  var layer=$('prizeConfetti'),prize=PRIZES[finishPrize];
+  layer.innerHTML='';
+  if(!prize||!prize.pieces||reduced)return;
+  var frag=document.createDocumentFragment();
+  for(var i=0;i<prize.pieces;i++){
+    var piece=document.createElement('i');
+    var size=6+Math.random()*7;
+    piece.style.left=(Math.random()*100)+'%';
+    piece.style.width=size+'px';
+    piece.style.height=(size*(0.4+Math.random()*0.9))+'px';
+    piece.style.background=prize.confetti[i%prize.confetti.length];
+    if(Math.random()<0.3)piece.style.borderRadius='50%';
+    var dur=2.8+Math.random()*2.6;
+    piece.style.animationDuration=dur+'s';
+    piece.style.animationDelay=(-Math.random()*dur)+'s';
+    piece.style.setProperty('--sway',((Math.random()-0.5)*160)+'px');
+    frag.appendChild(piece);
+  }
+  layer.appendChild(frag);
+}
+function prizeFanfare(){
+  if(finishPrize==='gold'){
+    [523,659,784,1046,784,1046,1318].forEach(function(f,i){
+      beep(f,i>4?0.55:0.24,'triangle',0.24,i*0.15);
+    });
+    beep(1568,0.8,'sine',0.14,1.05);
+  }else if(finishPrize==='silver'){
+    [523,659,784,1046].forEach(function(f,i){beep(f,0.3,'triangle',0.22,i*0.16);});
+  }else if(finishPrize==='bronze'){
+    [440,554,659,880].forEach(function(f,i){beep(f,0.3,'triangle',0.2,i*0.16);});
+  }else{
+    [392,330,262,196].forEach(function(f,i){beep(f,0.42,'triangle',0.16,i*0.24);});
+    beep(131,0.9,'sine',0.12,0.95);
+  }
+}
+function prizeBurst(){
+  var prize=PRIZES[finishPrize],p=player.mesh.position.clone();
+  p.y+=1.7;
+  if(finishPrize==='defeat'){
+    for(var j=0;j<36;j++){
+      emit(p,new THREE.Vector3((Math.random()-0.5)*3,Math.random()*1.6+0.4,
+        (Math.random()-0.5)*3),1.6+Math.random(),j%3?0x6b7280:0x991b1b,0);
+    }
+    return;
+  }
+  var cols=prize.confetti.map(function(c){return parseInt(c.slice(1),16);});
+  for(var i=0;i<150;i++){
+    emit(p,new THREE.Vector3((Math.random()-0.5)*15,Math.random()*11+4,
+      (Math.random()-0.5)*15),1.5+Math.random()*1.1,cols[i%cols.length],0);
+  }
+}
 function finishRace(){
   setState('finished');
   var order=classification();
   finishPos=order.indexOf(player)+1;
-  bigMsg('FINISH!');msgTimer=2.4;
+  finishOrder=order;
+  finishChampion=false;
+  var racePrize=prizeForPos(finishPos);
+  var medalTitle=finishPos<=3
+    ?PRIZES[racePrize].word.charAt(0)+PRIZES[racePrize].word.slice(1).toLowerCase()+' <em>medal!</em>'
+    :'Defeat &mdash; <em>P'+finishPos+'</em>';
+  var medalVRTitle=finishPos<=3?PRIZES[racePrize].label+'!':'DEFEAT — P'+finishPos;
   /* record fastest laps: yours and the rivals' */
   var playerLapImproved=recordLap('YOU',bestLap,curDef.id,raceMode);
   var playerRank=lapRank('YOU',curDef.id);
@@ -6460,65 +6793,111 @@ function finishRace(){
     $('gpStandings').innerHTML=standingsHTML();
     if(gp.raceIndex<2){
       var next=TRACKS[GP_SETS[gp.set][gp.raceIndex+1]];
-      finTitle=finishPos===1?'You <em>win!</em>':'Finished <em>P'+finishPos+'</em>';
-      finText=gpLabel(gp.set)+' race '+(gp.raceIndex+1)+' of 3 complete. '+leader.name+
+      finTitle=medalTitle;
+      finText=(finishPos===1?'Gold at '+curDef.name+' — the top step is yours. '
+        :finishPos===2?'Silver at '+curDef.name+', just behind '+order[0].name+'. '
+        :finishPos===3?'Bronze at '+curDef.name+' — a podium worth celebrating. '
+        :'No medal at '+curDef.name+' — '+order[0].name+' takes gold and the podium slips away. ')+
+        gpLabel(gp.set)+' race '+(gp.raceIndex+1)+' of 3 complete. '+leader.name+
         ' leads the championship on '+leader.points+' pts. Next: '+next.name+
         ' ('+gp.modes[gp.raceIndex+1]+').';
       primaryLabel='NEXT RACE — '+next.short;
-      vrTitle=finishPos===1?'YOU WIN!':'P'+finishPos+' FINISH';
+      vrTitle=medalVRTitle;
       vrLines=[gpLabel(gp.set)+': '+leader.name+' leads on '+leader.points+' pts',
         'Next: '+next.name+' — '+gp.modes[gp.raceIndex+1].toUpperCase()];
     }else{
       var champ=table[0];
       recordGPWinner(champ.name,champ.points,champ.wins);
-      finTitle=champ.name==='YOU'?gpLabel(gp.set)+' <em>champion!</em>':champ.name+' <em>champion</em>';
-      finText=champ.name==='YOU'
-        ?'Champion of '+gpLabel(gp.set)+' with '+champ.points+' points — your name is on the score board. Defend the crown?'
-        :champ.name+' takes '+gpLabel(gp.set)+' with '+champ.points+' points. You finished on '+
-          (gp.points.YOU||0)+' pts — run it again and take the crown.';
+      finishChampion=champ.name==='YOU';
+      if(finishChampion){
+        finTitle=gpLabel(gp.set)+' <em>champion!</em>';
+        finText='Champion of '+gpLabel(gp.set)+' with '+champ.points+' points'+
+          (finishPos===1?' and gold in the finale':' — sealed with P'+finishPos+' in the finale')+
+          '. Your name is on the score board. Defend the crown?';
+        vrTitle=gpLabel(gp.set)+' CHAMPION!';
+      }else{
+        finTitle=medalTitle;
+        finText=champ.name+' takes '+gpLabel(gp.set)+' with '+champ.points+' points. '+
+          (finishPos<=3
+            ?'You still leave the finale with '+PRIZES[racePrize].word.toLowerCase()+
+              ' — run it again and take the crown.'
+            :'You finished on '+(gp.points.YOU||0)+' pts — run it again and take the crown.');
+        vrTitle=medalVRTitle;
+      }
       primaryLabel='RACE '+gpLabel(gp.set)+' AGAIN';
-      vrTitle=champ.name==='YOU'?gpLabel(gp.set)+' CHAMPION!':champ.name+' CHAMPION';
-      vrLines=['Final points: '+champ.points+' · You: '+(gp.points.YOU||0),
+      vrLines=['Final points: '+champ.points+' · You: '+(gp.points.YOU||0)+
+          ' · Finale: P'+finishPos,
         'Pull a trigger to race '+gpLabel(gp.set)+' again'];
     }
   }else{
     $('gpStandings').style.display='none';
     $('gpStandings').innerHTML='';
-    finTitle=finishPos===1?'You <em>win!</em>':'Finished <em>P'+finishPos+'</em>';
+    finTitle=medalTitle;
     finText=finishPos===1
-      ?(raceMode==='night'?'Champion of '+curDef.name+' under the floodlights. Run it again and defend the crown.'
-        :'Champion of '+curDef.name+'. Run it again and defend the crown.')
-      :'The rivals take this one. Hit more boost pads, save nitro for the straights, and go again — or pick another track.';
+      ?(raceMode==='night'?'Gold at '+curDef.name+' under the floodlights — champion of the night. Run it again and defend the crown.'
+        :'Gold at '+curDef.name+' — champion of the circuit. Run it again and defend the crown.')
+      :finishPos===2?'Silver at '+curDef.name+' — so close. '+order[0].name+
+        ' takes gold this time; one cleaner lap and it is yours.'
+      :finishPos===3?'Bronze at '+curDef.name+' — on the podium, with '+order[0].name+
+        ' and '+order[1].name+' ahead. Chase them down next time.'
+      :'No medal at '+curDef.name+' — '+order[0].name+' wins and the podium slips away. '+
+        'Hit more boost pads, save nitro for the straights, and run it back.';
     if(playerLapImproved&&playerRank>0&&playerRank<=4)
       finText+=' Your best lap is P'+playerRank+' on the '+curDef.name+' fastest-lap board.';
-    primaryLabel='RACE AGAIN — '+modeLabel();
-    vrTitle=finishPos===1?'YOU WIN!':'P'+finishPos+' FINISH';
+    primaryLabel=(finishPos>3?'RUN IT BACK — ':'RACE AGAIN — ')+modeLabel();
+    vrTitle=medalVRTitle;
     vrLines=['Time '+fmtTime(raceTime)+(isFinite(bestLap)?' · Best lap '+fmtTime(bestLap):''),
       'Pull a trigger to race again'];
   }
-  $('finKicker').textContent=curDef.name+' · '+modeLabel()+
-    (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':' RACE COMPLETE');
+  /* a championship crown outranks the finale's own medal: gold
+     ceremony even if the last race itself finished off the podium */
+  finishPrize=finishChampion?'gold':racePrize;
+  var prize=PRIZES[finishPrize];
+  bigMsg(finishChampion?'CHAMPION!':finishPos<=3?prize.word+'!':'P'+finishPos+' — DEFEAT');
+  msgTimer=2.8;
+  $('scrFinish').dataset.prize=finishPrize;
+  $('finKicker').textContent=(finishPrize==='defeat'?'DEFEAT':'★ PRIZE CEREMONY ★')+
+    ' · '+curDef.name+' · '+modeLabel()+
+    (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
+  $('medalNum').textContent=finishChampion?'★':String(finishPos);
+  $('medalWord').textContent=finishChampion?'CHAMPION':prize.word;
+  $('medalWord').setAttribute('font-size',finishChampion?'12.5':'16');
+  $('medalCrack').style.display=finishPrize==='defeat'?'':'none';
+  $('prizeLabel').textContent=finishChampion
+    ?gpLabel(gp.set)+' CHAMPION · GOLD'
+    :ordinal(finishPos)+' PLACE · '+prize.label;
   $('finTitle').innerHTML=finTitle;
   $('finText').textContent=finText;
+  for(var pi=1;pi<=3;pi++){
+    var step=$('pod'+pi);
+    step.querySelector('.podName').textContent=order[pi-1]?order[pi-1].name:'—';
+    step.classList.toggle('you',!!order[pi-1]&&order[pi-1].name==='YOU');
+  }
+  $('finYouLine').textContent='YOU — P'+finishPos+' OF 6 · NO MEDAL'+
+    (gp.active?' · +'+GP_POINTS[finishPos-1]+' PTS':'');
   $('resPos').textContent='P'+finishPos+' / 6';
   $('resTime').textContent=fmtTime(raceTime);
   $('resBest').textContent=isFinite(bestLap)?fmtTime(bestLap):'—';
+  $('resPrizeLab').textContent=gp.active?'POINTS':'PRIZE';
+  $('resPrize').textContent=gp.active
+    ?'+'+GP_POINTS[finishPos-1]+' PTS'
+    :(finishPos<=3?prize.word:'NONE');
   $('btnFinishPrimary').textContent=primaryLabel;
   finishPrimaryLabel=primaryLabel;
   vrFinishTitle=vrTitle;
   vrFinishSub=vrLines[0]||'';
   vrMenuSel.finish=0;
+  buildPrizeConfetti();
+  /* restart the medal/title entrance animations for this result */
+  var scr=$('scrFinish');
+  scr.classList.remove('on');void scr.offsetWidth;scr.classList.add('on');
   drawVRForScreen();
   if(!renderer.xr.isPresenting)showScreen('finish');
   else setState('finished');
-  beep(523,0.22,'triangle',0.22);beep(659,0.22,'triangle',0.22,0.16);
-  beep(784,0.4,'triangle',0.24,0.32);beep(1046,0.55,'triangle',0.24,0.52);
-  var p=player.mesh.position.clone();p.y+=1.6;
-  var cols=[0x22d3ee,0xfacc15,0xef4444,0x4ade80,0xa78bfa];
-  for(var i=0;i<130;i++){
-    emit(p,new THREE.Vector3((Math.random()-0.5)*13,Math.random()*10+3,(Math.random()-0.5)*13),
-      1.4+Math.random(),cols[i%cols.length],0);
-  }
+  prizeFanfare();
+  prizeBurst();
+  finishFxBursts=prize.bursts;
+  finishFxT=0.85;
 }
 function togglePause(){
   if(state!=='racing'&&state!=='countdown')return;
@@ -7440,6 +7819,12 @@ function updateVisuals(dt){
     p.grp.rotation.y+=dt*2.2;
   });
   updateParticles(dt);
+  /* prize ceremony: repeat confetti bursts around the car while the
+     result screen is up (gold celebrates longest) */
+  if(state==='finished'&&finishFxBursts>0){
+    finishFxT-=dt;
+    if(finishFxT<=0){finishFxBursts--;finishFxT=0.85;prizeBurst();}
+  }
   if(shake>0)shake=Math.max(0,shake-dt*1.7);
   if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)bigMsg('');}
   if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0;}
@@ -7508,6 +7893,7 @@ function updateVisuals(dt){
     vignette.material.opacity=clamp(0.2+Math.abs(player.speed)/115,0.2,0.72);
     vrPanel.visible=paused||state==='countdown'||state==='finished'||isMenuState();
     if(state==='countdown'){vrPanel.position.set(0,2.35,-4.6);vrPanel.scale.setScalar(0.8);}
+    else if(state==='finished'){vrPanel.position.set(0,1.58,-3.7);vrPanel.scale.setScalar(1.14);}
     else{vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.setScalar(1);}
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
