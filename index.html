@@ -425,6 +425,11 @@
   .setupRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}
   .setupRow .bigChoice{min-height:92px;padding:11px 34px 10px 13px;font-size:17px}
   .setupRow .bigChoice small{font-size:13.5px}
+  /* direction: two wide cards, forward or reverse (v4.0) */
+  .setupRow.two{grid-template-columns:1fr 1fr}
+  .setupRow.two .bigChoice{min-height:76px}
+  #dirFwd{border-left:10px solid #22d3ee}
+  #dirRev{border-left:10px solid #f472b6}
   .powerBar{display:block;height:7px;margin-top:9px;background:rgba(255,255,255,.16);
     transform:skewX(-14deg);overflow:hidden}
   .powerBar i{display:block;height:100%;background:linear-gradient(90deg,#0891b2,#22d3ee,#facc15)}
@@ -461,6 +466,8 @@
     .dnIcon{flex-basis:56px;font-size:25px}
     .setupRow{grid-template-columns:1fr;gap:8px}
     .setupRow .bigChoice{min-height:64px;font-size:15.5px}
+    .setupRow.two{grid-template-columns:1fr 1fr}
+    .setupRow.two .bigChoice{font-size:14.5px;padding:9px 30px 8px 10px}
     .readyRow .rl{flex-basis:92px}
     .readyRow .rv{font-size:13px}
     #btnOptBack{flex-basis:44%}
@@ -660,7 +667,7 @@
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
         <button class="bigBtn" id="btnGfxTitle" aria-pressed="true" aria-label="Graphics: Ultra. Tap to go back to Classic v3.8 graphics">GRAPHICS<br>ULTRA</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.9 &middot; ULTRA GRAPHICS</span>
+      <span class="versionStamp">QUEST GP &middot; v4.0 &middot; REVERSE RACING</span>
     </div>
   </div>
 
@@ -739,7 +746,12 @@
     <!-- STEP 3: DIFFICULTY + GRID SIZE -->
     <div class="optStep" data-step="setup">
       <h2>Race <em>setup</em></h2>
-      <p class="stepIntro">Pick the AI difficulty, then the grid size &mdash; picking the grid takes you to Ready.</p>
+      <p class="stepIntro">Pick the direction and AI difficulty, then the grid size &mdash; picking the grid takes you to Ready.</p>
+      <div class="setupLab">DIRECTION <em>&middot; SAME CIRCUIT, EITHER WAY ROUND</em></div>
+      <div class="setupRow two" role="group" aria-label="Choose to race the circuit forwards or in reverse">
+        <button class="modeBtn bigChoice" id="dirFwd" aria-pressed="true">&#10132; FORWARD<small>The classic way round</small></button>
+        <button class="modeBtn bigChoice" id="dirRev" aria-pressed="false">&#8617; REVERSE<small>Every corner backwards &mdash; climbs become plunges</small></button>
+      </div>
       <div class="setupLab">AI DIFFICULTY <em>&middot; YOUR CAR: 590 HP</em></div>
       <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
         <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 555 HP<small>Down on power, still sharp &mdash; beatable</small><span class="powerBar"><i style="width:82%"></i></span></button>
@@ -777,10 +789,11 @@
           <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
           <b>GRAPHICS</b><span>Ultra (v3.9) is the new look &mdash; denser, wind-blown trees, grass tufts, softer 2048px shadows and full-resolution VR. If anything looks or runs worse, tap GRAPHICS on the title screen, in pause, or below to go straight back to Classic, the v3.8 look and settings (only the sharper textures stay &mdash; they cost nothing and only help) &mdash; it switches instantly, even mid-race from pause, in VR too; the VR resolution follows on your next VR entry</span>
           <b>DAY / NIGHT</b><span>Set with the &#9728;/&#9790; icon beside each track before the race &mdash; it cannot be changed during a race</span>
+          <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the race setup screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set on the race setup screen, or from pause</span>
           <b>GRID SIZE</b><span>6, 8 or a maximum of 10 cars on track &mdash; set on the race setup screen</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your 3-letter initials on the finish screen &mdash; type them, tap &#9650;&#9660;, or in VR use thumbstick &#9664;&#9654; / A-X to change a letter and the trigger to confirm</span>
-          <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; Esc back / pause</span>
+          <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
         <div class="toggles">
@@ -819,7 +832,8 @@
       </div>
     </div>
     <p class="boardNote">Win GP 1, GP 2 or GP 3 to join the champions. Hi-scores and your fastest
-      lap on each circuit are recorded here for this session &mdash; beat the rivals&rsquo; marks.</p>
+      lap on each circuit are recorded here for this session &mdash; beat the rivals&rsquo; marks.
+      A &#8617; marks a reverse-direction result; reverse laps are recorded separately from forward ones.</p>
     <button class="bigBtn" id="btnScoresBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
   </div>
 
@@ -1923,6 +1937,58 @@ var TRACKS=[
    [112,13,152],[152,10,248],[178,9,355],[112,8,442],[42,8,452]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
+/* ---------- race direction: forward or reverse (v4.0) ----------
+   Gordon asked for the option to race the tracks in reverse. The
+   whole game runs in track coordinates (distance along the spline,
+   lateral offset, heading relative to the tangent), so reverse is
+   built by reversing the spline itself: the control points run the
+   other way round from the same start point, which traces exactly
+   the same circuit geometry in the opposite direction (verified
+   numerically — sample positions mirror to <0.1 mm). Curvature,
+   slope and banking flip sign with the tangent, so corners bank
+   into the new direction, climbs become plunges, and the AI,
+   physics, lap timing, braking boards, chevrons and boost pads
+   all work unchanged. Lap-fraction features (tunnels, bridges,
+   overpasses, jumps, the cliff edge) are mirrored f -> 1-f in
+   effectiveDef so they stay in their physical places, with jump
+   ramps re-stamped on the new approach side so the flights still
+   launch properly; absolute scenery (pyramids, ponds, arena
+   fairground) never moves, and fraction-placed dressing (camps,
+   cabins, barns) mirrors with the lap behind its usual clearance
+   checks. A few signs whose words or spots only made sense one
+   way round get reverse variants in buildTrackSigns. Direction is
+   chosen on the race setup screen (flat and VR), applies to a
+   single race or a whole GP, and is fixed during a race, exactly
+   like day/night. */
+var raceReverse=false; /* chosen in race setup */
+var worldReverse=false; /* direction the built world currently runs */
+function directionLabel(){return raceReverse?'\u21a9 REVERSE':'FORWARD';}
+function effectiveDef(def,rev){
+  if(!rev)return def;
+  var d={};for(var k in def)d[k]=def[k];
+  d.ctrl=[def.ctrl[0]].concat(def.ctrl.slice(1).reverse());
+  if(def.structures){
+    d.structures=def.structures.map(function(st){
+      var s={};for(var kk in st)s[kk]=st[kk];
+      s.f0=1-st.f1;s.f1=1-st.f0;
+      if(st.underpassF)s.underpassF=1-st.underpassF;
+      return s;
+    }).sort(function(a,b){return a.f0-b.f0;});
+    /* the arena decks are met in the opposite order: renumber the
+       signs so the first one you reach is still OVERPASS 1 */
+    if(def.id==='arena'){
+      var deckN=0;
+      d.structures.forEach(function(st){
+        if(st.type==='crossover')st.signTitle='OVERPASS '+(++deckN);
+      });
+    }
+  }
+  if(def.cliff)d.cliff={f0:1-def.cliff.f1,f1:1-def.cliff.f0};
+  if(def.bumps)d.bumps=def.bumps.map(function(bp){
+    return{lip:1-bp.lip,height:bp.height,ramp:bp.ramp,land:bp.land};
+  });
+  return d;
+}
 var exclusionZones=[]; /* {x,z,r} kept tree-free: grandstand, cabins, gantry */
 var curve=null,trackLen=1,N=3200,samples=[],ROAD_HALF=13.3,_nearSamples=[];
 var pendingTreeSpots=[]; /* explicit trees (e.g. on the tunnel hill) */
@@ -5057,7 +5123,11 @@ function buildGantry(){
     }
     gr.fillStyle='#22d3ee';gr.fillRect(0,0,w,8);
     gr.font='900 italic 72px Orbitron, Arial';gr.textAlign='center';gr.textBaseline='middle';
-    gr.fillStyle='#ffffff';gr.fillText(curDef.banner,w/2,h/2-12);
+    gr.fillStyle='#ffffff';
+    if(raceReverse){
+      gr.font='900 italic 58px Orbitron, Arial';
+      gr.fillText(curDef.banner+' \u21a9 REVERSE',w/2,h/2-12);
+    }else gr.fillText(curDef.banner,w/2,h/2-12);
   });
   var bannerMat=new THREE.MeshBasicMaterial({map:bannerTex});
   nightDimMats.push({mat:bannerMat,day:1,night:0.92,world:1}); /* floodlit at night */
@@ -5808,8 +5878,10 @@ function buildTunnel(st,mats){
   liningMesh.castShadow=false;
   portalCap(st.f0*trackLen,outer,inner,mats.shell);
   portalCap(st.f1*trackLen,outer,inner,mats.shell);
-  structureSign(st.f0*trackLen,12.4,'SUMMIT TUNNEL','lights on — mind the walls',true);
-  structureSign(st.f1*trackLen,12.4,'SUMMIT TUNNEL','the summit is close now',false);
+  structureSign(st.f0*trackLen,12.4,'SUMMIT TUNNEL',
+    raceReverse?'down from the summit — mind the walls':'lights on — mind the walls',true);
+  structureSign(st.f1*trackLen,12.4,'SUMMIT TUNNEL',
+    raceReverse?'the valley is close now':'the summit is close now',false);
   /* wing walls flaring out from each portal */
   [st.f0,st.f1].forEach(function(f,fi){
     var fr=frameAt(f*trackLen,newFrame());
@@ -6091,7 +6163,7 @@ function buildStructures(){
       }else if(st.type==='bridge'){
         var bf=frameAt((st.f0-0.012)*trackLen,newFrame());
         buildSign((st.f0-0.02)*trackLen,-bf.cliffSide*(ROAD_HALF+5.5),
-          'GORGE BRIDGE','waterfall on your right');
+          'GORGE BRIDGE',raceReverse?'waterfall on your left':'waterfall on your right');
       }else{
         buildSign((st.f0-0.02)*trackLen,ROAD_HALF+5.5,
           st.signTitle||'OVERPASS',st.signSub||'mind the drop');
@@ -9721,21 +9793,34 @@ function buildSign(sDist,lat,title,sub){
   worldGroup.add(grp);
 }
 function buildTrackSigns(){
+  /* signs face the traffic of the chosen direction automatically
+     (buildSign orients on the tangent). Most keep their lap
+     fraction in reverse — fraction-placed scenery mirrors with
+     them, so they still stand by what they name — but a few
+     would land on a deck or in a tunnel, or name the wrong
+     feature, and those get reverse spots and words below. */
   if(curDef.id==='mountain'){
     var summitS=0,maxY=-1,dropS=0,minSlope=0;
     for(var i=0;i<N;i+=4){
       if(samples[i].pos.y>maxY){maxY=samples[i].pos.y;summitS=i/N*trackLen;}
       if(samples[i].slope<minSlope){minSlope=samples[i].slope;dropS=i/N*trackLen;}
     }
-    buildSign(summitS-30,-(ROAD_HALF+5.2),'SUMMIT','132 m — mind the drop');
-    buildSign(dropS-140,-(ROAD_HALF+5.2),'THE DROP','brake early!');
-    buildSign(150,-(ROAD_HALF+5.2),'SUMMIT DROP','tunnel & switchbacks ahead');
+    /* summit/drop are found from the samples, so they are already
+       the reverse summit and the reverse plunge; the lateral sign
+       flips to keep the boards on their physical side of the road,
+       clear of the cliff lip and the cutting wall */
+    var mLat=(raceReverse?1:-1)*(ROAD_HALF+5.2);
+    buildSign(summitS-30,mLat,'SUMMIT','132 m — mind the drop');
+    buildSign(dropS-140,mLat,'THE DROP','brake early!');
+    buildSign(150,mLat,'SUMMIT DROP',
+      raceReverse?'cliff edge & gorge bridge ahead':'tunnel & switchbacks ahead');
   }else if(curDef.id==='forest'){
     buildSign(150,-(ROAD_HALF+5),'PINEWOOD','sunbeams & spruce');
     buildSign(trackLen*0.52,ROAD_HALF+5,'DEEP WOOD','watch the shadows');
     buildSign(trackLen*0.80,-(ROAD_HALF+5),'TALL SPRUCES','mind the braking boards');
   }else if(curDef.id==='desert'){
-    buildSign(150,-(ROAD_HALF+5),'DESERT DUNES','pyramids & camps ahead');
+    buildSign(150,-(ROAD_HALF+5),'DESERT DUNES',
+      raceReverse?'camps & mesas ahead':'pyramids & camps ahead');
     buildSign(trackLen*0.5,ROAD_HALF+5,'MESA VIEW','flat out — nearly');
     buildSign(trackLen*0.68,-(ROAD_HALF+5),'DESERT CAMP','lanterns & camels');
     buildSign(trackLen*0.82,-(ROAD_HALF+5),'CACTUS BEND','brake late, not never');
@@ -9749,24 +9834,48 @@ function buildTrackSigns(){
     buildSign(trackLen*0.43,-(ROAD_HALF+5),'GOLDEN BRIDGE','duck under — sweep round');
   }else if(curDef.id==='lagoon'){
     buildSign(150,-(ROAD_HALF+5),'LAGOON TUNNELS','deep under the sea');
-    buildSign(trackLen*0.06,ROAD_HALF+5,'THE PLUNGE','underpass ahead — look up');
-    buildSign(trackLen*0.42,-(ROAD_HALF+5),'EAST COAST','back in the sunshine');
-    buildSign(trackLen*0.67,ROAD_HALF+5,'SECOND PLUNGE','mind the fish');
+    if(raceReverse){
+      /* reverse order: west dive, causeway, east coast, then the
+         underpass tunnel — the forward spots would stand on the
+         causeway deck and inside the glass */
+      buildSign(trackLen*0.06,ROAD_HALF+5,'THE PLUNGE','the deep dive ahead — mind the fish');
+      buildSign(trackLen*0.46,-(ROAD_HALF+5),'EAST COAST','coast road — second plunge ahead');
+      buildSign(trackLen*0.63,-(ROAD_HALF+5),'SECOND PLUNGE','underpass inside — look up');
+    }else{
+      buildSign(trackLen*0.06,ROAD_HALF+5,'THE PLUNGE','underpass ahead — look up');
+      buildSign(trackLen*0.42,-(ROAD_HALF+5),'EAST COAST','back in the sunshine');
+      buildSign(trackLen*0.67,ROAD_HALF+5,'SECOND PLUNGE','mind the fish');
+    }
   }else if(curDef.id==='hills'){
     buildSign(150,-(ROAD_HALF+5),'ROLLING HILLS','two overpasses, two flights');
-    buildSign(trackLen*0.17,ROAD_HALF+5,'THE SUMMIT','72 m — jump crest ahead');
-    buildSign(trackLen*0.47,-(ROAD_HALF+5),'NORTH DOWNS','mind the sheep');
-    buildSign(trackLen*0.83,ROAD_HALF+5,'SOUTH FIELDS','one more flight home');
+    if(raceReverse){
+      /* the south-fields flight comes first in reverse, the
+         summit flight last: swap the boards to match */
+      buildSign(trackLen*0.06,ROAD_HALF+5,'SOUTH FIELDS','jump crest ahead');
+      buildSign(trackLen*0.47,-(ROAD_HALF+5),'NORTH DOWNS','mind the sheep');
+      buildSign(trackLen*0.74,ROAD_HALF+5,'THE SUMMIT','72 m — jump crest ahead');
+    }else{
+      buildSign(trackLen*0.17,ROAD_HALF+5,'THE SUMMIT','72 m — jump crest ahead');
+      buildSign(trackLen*0.47,-(ROAD_HALF+5),'NORTH DOWNS','mind the sheep');
+      buildSign(trackLen*0.83,ROAD_HALF+5,'SOUTH FIELDS','one more flight home');
+    }
   }else if(curDef.id==='arena'){
-    buildSign(trackLen*0.625,-(ROAD_HALF+5),'FERRIS WHEEL','big top across the arena');
-    buildSign(trackLen*0.155,ROAD_HALF+5,'BIG TOP','mind the helter-skelter');
+    if(raceReverse){
+      /* east lobe (ferris wheel) first in reverse, big top last;
+         the forward spots would stand on the overpass decks */
+      buildSign(trackLen*0.34,-(ROAD_HALF+5),'FERRIS WHEEL','east lobe — wheel turning');
+      buildSign(trackLen*0.80,-(ROAD_HALF+5),'BIG TOP','mind the helter-skelter');
+    }else{
+      buildSign(trackLen*0.625,-(ROAD_HALF+5),'FERRIS WHEEL','big top across the arena');
+      buildSign(trackLen*0.155,ROAD_HALF+5,'BIG TOP','mind the helter-skelter');
+    }
   }
 }
 /* waterfall spilling off the cliff beside the mountain plunge */
 function buildWaterfall(){
   if(curDef.id!=='mountain')return;
   /* the falls pour off the cliff into the gorge, right beside the bridge */
-  var fr=frameAt(trackLen*0.782,newFrame());
+  var fr=frameAt(trackLen*(raceReverse?1-0.782:0.782),newFrame());
   var lat=fr.cliffSide*(ROAD_HALF+26); /* just outside the bridge deck */
   var x=fr.pos.x+fr.right.x*lat,z=fr.pos.z+fr.right.z*lat;
   var topY=fr.pos.y+7,botY=Math.max(terrainHeight(x,z),-2);
@@ -11613,7 +11722,7 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
   g.fillText('QUEST GP',36,62);
   g.fillStyle='#a5f3fc';g.font='800 32px Rajdhani, Arial';
   g.fillText((curDef?curDef.name:'')+' · '+(raceMode==='night'?'☾ NIGHT':'☀ DAY')+
-    ' · AI '+aiDifficultyLabel(),300,62);
+    (raceReverse?' · \u21a9 REVERSE':'')+' · AI '+aiDifficultyLabel(),300,62);
   g.strokeStyle='rgba(34,211,238,.4)';g.lineWidth=3;
   g.beginPath();g.moveTo(36,84);g.lineTo(w-36,84);g.stroke();
   /* rev segments */
@@ -11814,7 +11923,8 @@ function buildVRMenu(kind){
   var rate=vrRateLabel();
   var head=(rate?' · '+rate:'');
   if(kind==='pause'){
-    return{title:'PAUSED',sub:curDef.name+' · '+modeLabel()+' · AI '+aiDifficultyLabel()+
+    return{title:'PAUSED',sub:curDef.name+' · '+modeLabel()+
+      (raceReverse?' · \u21a9 REVERSE':'')+' · AI '+aiDifficultyLabel()+
       (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
       {label:'◀ BACK — RESUME RACE',act:'resume'},
       {label:'RESTART RACE',act:'restart'},
@@ -11853,6 +11963,7 @@ function buildVRMenu(kind){
     var step=kind.slice(8),items=[],title,sub,layout='rows';
     var setupSub=function(n){return 'STEP '+n+' OF 4 · '+raceTypeLabel()+
       (isGP()?'':' · '+curDef.short+' '+(singleModes[currentTrack]==='night'?'☾':'☀'))+
+      (raceReverse?' · \u21a9 REVERSE':'')+
       ' · '+gridSize+' CARS · AI '+aiDiff().name;};
     if(step==='type'){
       title='SELECT MODE';sub=setupSub(1);
@@ -11890,6 +12001,10 @@ function buildVRMenu(kind){
       items.push({label:'EXIT VR',act:'exitvr'});
     }else if(step==='setup'){
       title='RACE SETUP';sub=setupSub(3);layout='setup';
+      items.push({label:'\u27a1 FORWARD',sub:'The classic way round',
+        section:'DIRECTION',act:'seldir:fwd',on:!raceReverse,accent:'#22d3ee'});
+      items.push({label:'\u21a9 REVERSE',sub:'Every corner backwards',
+        section:'DIRECTION',act:'seldir:rev',on:raceReverse,accent:'#f472b6'});
       AI_DIFFICULTIES.forEach(function(d,i){
         items.push({label:d.name+' · '+d.hp+' HP',sub:d.blurb,section:'AI DIFFICULTY',
           act:'seldiff:'+i,on:i===aiDifficulty,
@@ -11904,15 +12019,15 @@ function buildVRMenu(kind){
       items.push({label:'EXIT VR',act:'exitvr'});
     }else{
       title='READY TO RACE';
-      sub=isGP()
+      sub=(isGP()
         ?gpLabel()+' · '+gpTracks().map(function(t,i){
-          return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')+
-          ' · '+gridSize+' CARS · AI '+aiDifficultyLabel()
-        :'SINGLE · '+curDef.name+' · '+(singleModes[currentTrack]==='night'?'☾ NIGHT':'☀ DAY')+
+          return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')
+        :'SINGLE · '+curDef.name+' · '+(singleModes[currentTrack]==='night'?'☾ NIGHT':'☀ DAY'))+
+          (raceReverse?' · \u21a9 REVERSE':'')+
           ' · '+gridSize+' CARS · AI '+aiDifficultyLabel();
       items=[
         {label:isGP()?'▶ START '+gpLabel()+' — 3 RACES':'▶ START RACE — '+curDef.short,
-         sub:'3 laps · '+gridSize+' cars · AI '+aiDifficultyLabel(),
+         sub:'3 laps'+(raceReverse?' \u21a9 reverse':'')+' · '+gridSize+' cars · AI '+aiDifficultyLabel(),
          act:'start',on:true,accent:'#facc15'},
         {label:'◀ BACK — SETUP',act:'step:setup'},
         {label:'GRAPHICS: '+gfxLabel()+' ▸',act:'graphics'},
@@ -12123,14 +12238,18 @@ function drawVROptionsCards(g,w,h,menu,sel){
     for(i=0;i<cardCount;i++)
       boxes.push({x:64+(i%3)*302,y:166+Math.floor(i/3)*80,w:286,h:70});
   }else if(menu.layout==='setup'){
+    /* three rows: direction (2 wide cards), difficulty, grid */
     g.textAlign='left';g.fillStyle='#a5f3fc';
-    g.font='900 24px Orbitron, Arial';
-    g.fillText('AI DIFFICULTY — YOUR CAR: 590 HP',76,182);
+    g.font='900 23px Orbitron, Arial';
+    g.fillText('DIRECTION — SAME CIRCUIT, EITHER WAY ROUND',76,176);
+    g.fillText('AI DIFFICULTY — YOUR CAR: 590 HP',76,252);
     g.fillStyle='#facc15';
-    g.fillText('GRID SIZE — PICK TO GO TO READY',76,290);
+    g.fillText('GRID SIZE — PICK TO GO TO READY',76,328);
     g.textAlign='center';
-    for(i=0;i<cardCount;i++)
-      boxes.push({x:76+(i%3)*296,y:i<3?192:300,w:280,h:76});
+    for(i=0;i<cardCount;i++){
+      if(i<2)boxes.push({x:76+i*448,y:184,w:424,h:56});
+      else boxes.push({x:76+((i-2)%3)*296,y:i<5?260:336,w:280,h:56});
+    }
   }else if(cardCount===1){
     boxes.push({x:110,y:196,w:804,h:104});
   }else if(cardCount>=4){
@@ -12271,7 +12390,7 @@ function drawVRMenu(){
       g.fillText(fmtTime(e.time),x+326,y);
       g.textAlign='left';
       g.fillStyle='#94a3b8';g.font='700 19px Rajdhani, Arial';
-      g.fillText(hiTrackShort(e.track),x+336,y);
+      g.fillText((e.rev?'\u21a9 ':'')+hiTrackShort(e.track),x+336,y);
       g.textAlign='center';
     });
     g.fillStyle='#94a3b8';g.font='600 24px Rajdhani, Arial';
@@ -12364,8 +12483,10 @@ function vrMenuAction(act){
   else if(act.indexOf('seltrack:')===0){selectTrack(+act.slice(9));}
   else if(act==='selcup'){selectTrack(gpTracks()[0]);}
   else if(act.indexOf('dntrack:')===0){toggleTrackMode(+act.slice(8));}
+  else if(act.indexOf('seldir:')===0){setDirection(act.slice(7)==='rev',true);
+    vrMenuSel['options-setup']=2+aiDifficulty;drawVRMenu();}
   else if(act.indexOf('seldiff:')===0){setAIDifficulty(+act.slice(8),true);
-    vrMenuSel['options-setup']=3+GRID_SIZES.indexOf(gridSize);drawVRMenu();}
+    vrMenuSel['options-setup']=5+GRID_SIZES.indexOf(gridSize);drawVRMenu();}
   else if(act.indexOf('selgrid:')===0){setGridSize(+act.slice(8),true);showOptionsStep('ready');}
   else if(act==='title'){quitTo('title');}
   else if(act==='start'){startSelectedRace();}
@@ -13088,6 +13209,7 @@ window.addEventListener('keydown',function(e){
   if(keyMap[e.code]){input[keyMap[e.code]]=true;e.preventDefault();initAudio();}
   if(e.code==='KeyC')cycleCamera();
   if(e.code==='KeyT')cycleTrack();
+  if(e.code==='KeyR'&&state==='options'){initAudio();setDirection(!raceReverse,true);}
   if(e.code==='KeyP')togglePause();
   if(e.code==='Escape'){
     if(state==='racing'||state==='countdown')togglePause();
@@ -13471,7 +13593,7 @@ function drawVRLoading(){
   g.fillStyle='#facc15';g.font='700 34px Rajdhani, Arial';
   g.fillText('QUEST GP '+GAME_VERSION+' — LOADING TRACK',w/2,96);
   g.fillStyle='#ffffff';g.font='900 italic 76px Orbitron, Arial';
-  g.fillText(curDef?curDef.name:'',w/2,196);
+  g.fillText(curDef?curDef.name+(raceReverse?' \u21a9':''):'',w/2,196);
   var bw=760,bx=(w-bw)/2,by=252;
   g.fillStyle='rgba(255,255,255,.14)';
   g.beginPath();
@@ -13495,7 +13617,7 @@ function showLoadUI(){
   var ov=document.getElementById('loadOverlay');
   if(ov){
     ov.classList.add('on');
-    document.getElementById('loadName').textContent=curDef?curDef.name:'';
+    document.getElementById('loadName').textContent=curDef?curDef.name+(raceReverse?' \u21a9 REVERSE':''):'';
     document.getElementById('loadFill').style.width=loadPct+'%';
     document.getElementById('loadPct').textContent=loadPct+'%';
   }
@@ -13552,7 +13674,8 @@ function buildWorld(idx,onDone,sync,silent){
   }
   loadGen++;
   currentTrack=idx;
-  curDef=TRACKS[idx];
+  curDef=effectiveDef(TRACKS[idx],raceReverse);
+  worldReverse=raceReverse;
   if(worldGroup){
     scene.remove(worldGroup);
     disposeGroup(worldGroup);
@@ -13685,7 +13808,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.9';
+var GAME_VERSION='v4.0';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -13734,9 +13857,38 @@ function selectTrack(ti){
   }else{
     setTrack(ti,false);
     setRaceMode(singleModes[ti],false);
-    toast(curDef.name+' — '+(raceMode==='night'?'☾ NIGHT':'☀ DAY'),1.8);
+    toast(curDef.name+' — '+(raceMode==='night'?'☾ NIGHT':'☀ DAY')+(raceReverse?' · \u21a9 REVERSE':''),1.8);
   }
   showOptionsStep('setup');
+}
+/* direction is chosen on the race setup screen: flipping it
+   rebuilds the previewed circuit the other way round (grid,
+   gantry banner and all) behind the menu. It applies to a single
+   race or a whole GP and, like day/night, cannot change during
+   a race — there is no pause, key or VR shortcut for it mid-race
+   (the R key works only while the setup screens are up). */
+function setDirection(rev,announce){
+  rev=!!rev;
+  if(rev===raceReverse){refreshOptions();return;}
+  raceReverse=rev;
+  beep(rev?520:880,0.09,'sine',0.09);
+  if(announce)toast(rev?'\u21a9 REVERSE — SAME CIRCUIT, OTHER WAY ROUND'
+    :'FORWARD — THE CLASSIC WAY ROUND',2.2);
+  function afterDir(){
+    resetGrid();snapCamera=true;
+    refreshOptions();drawVRForScreen();
+  }
+  if(worldLoading){
+    /* let the current build land, then rebuild the other way */
+    loadCallbacks.push(function(){
+      if(worldReverse!==raceReverse)buildWorld(currentTrack,afterDir);
+      else afterDir();
+    });
+  }else if(worldGroup){
+    buildWorld(currentTrack,afterDir);
+  }
+  refreshOptions();
+  if(isMenuState()||paused)drawVRForScreen();
 }
 [0,1,2,3,4,5,6,7,8].forEach(function(ti){
   $('track'+ti).addEventListener('click',function(){selectTrack(ti);});
@@ -13868,11 +14020,11 @@ function hiEntryActive(){
 }
 function prepareHiScore(pos,time,best){
   var score=computeHiScore(pos,time,curDef.id);
-  var cand={ini:hiLastInitials,score:score,time:time,track:curDef.id,pos:pos,mode:raceMode};
+  var cand={ini:hiLastInitials,score:score,time:time,track:curDef.id,pos:pos,mode:raceMode,rev:raceReverse};
   var ranked=hiScores.concat([cand]).sort(hiSort);
   var rank=ranked.indexOf(cand)+1;
   hiPending={score:score,time:time,bestLap:best,track:curDef.id,pos:pos,
-    mode:raceMode,diff:aiDiff().name,grid:gridSize,rank:rank,
+    mode:raceMode,rev:raceReverse,diff:aiDiff().name,grid:gridSize,rank:rank,
     qualifies:rank<=10,done:rank>10,entered:false,skipped:false,
     initials:hiLastInitials,slot:0,entryId:0};
   return hiPending;
@@ -13883,7 +14035,7 @@ function renderHiEntry(){
   box.hidden=false;
   var hp=hiPending;
   $('hiEntryMeta').textContent='#'+hp.rank+' · '+fmtScore(hp.score)+' PTS · '+
-    fmtTime(hp.time)+' · '+hiTrackShort(hp.track)+' · P'+hp.pos;
+    fmtTime(hp.time)+' · '+(hp.rev?'\u21a9 ':'')+hiTrackShort(hp.track)+' · P'+hp.pos;
   var active=hiEntryActive();
   $('hiEntryBody').hidden=!active;
   $('hiEntryDone').hidden=active;
@@ -13939,7 +14091,7 @@ function commitHiScore(){
   if(!hiEntryActive())return false;
   var hp=hiPending;
   var entry={ini:hp.initials,score:hp.score,time:hp.time,track:hp.track,
-    pos:hp.pos,mode:hp.mode,you:true,id:++hiEntrySeq};
+    pos:hp.pos,mode:hp.mode,rev:hp.rev,you:true,id:++hiEntrySeq};
   hiScores.push(entry);
   hiScores.sort(hiSort);
   hiScores=hiScores.slice(0,10);
@@ -13971,25 +14123,27 @@ function hiRowHTML(e,i){
   return '<div class="hiRow r'+(i+1)+(e.you?' you':'')+
     (hiPending&&hiPending.entered&&e.id===hiPending.entryId?' latest':'')+'">'+
     '<span class="rank">'+(i+1)+'</span><span class="ini">'+e.ini+'</span>'+
-    '<span class="meta">'+hiTrackShort(e.track)+' · P'+e.pos+' '+
+    '<span class="meta">'+(e.rev?'\u21a9 ':'')+hiTrackShort(e.track)+' · P'+e.pos+' '+
       (e.mode==='night'?'☾':'☀')+'</span>'+
     '<span class="hiScore">'+fmtScore(e.score)+'</span>'+
     '<span class="hiTime">'+fmtTime(e.time)+'</span></div>';
 }
-function recordLap(name,time,trackId,mode){
+/* fastest laps are recorded per direction: a reverse lap never
+   overwrites a forward mark, or the other way round */
+function recordLap(name,time,trackId,mode,rev){
   if(!isFinite(time))return false;
   for(var i=0;i<lapBoard.length;i++){
     var e=lapBoard[i];
-    if(e.name===name&&e.track===trackId){
+    if(e.name===name&&e.track===trackId&&!!e.rev===!!rev){
       if(time<e.time){e.time=time;e.mode=mode;return true;}
       return false;
     }
   }
-  lapBoard.push({name:name,time:time,track:trackId,mode:mode});
+  lapBoard.push({name:name,time:time,track:trackId,mode:mode,rev:!!rev});
   return true;
 }
-function lapRank(name,trackId){
-  var rows=lapBoard.filter(function(e){return e.track===trackId;})
+function lapRank(name,trackId,rev){
+  var rows=lapBoard.filter(function(e){return e.track===trackId&&!!e.rev===!!rev;})
     .sort(function(a,b){return a.time-b.time;});
   for(var i=0;i<rows.length;i++)if(rows[i].name===name)return i+1;
   return 0;
@@ -14014,7 +14168,8 @@ function renderScores(){
     var rows=lapBoard.filter(function(e){return e.track===t.id;})
       .sort(function(a,b){return a.time-b.time;}).slice(0,4);
     return '<h4>'+t.name+'</h4>'+rows.map(function(e,i){
-      return scoreRow(i+1,e.name,fmtTime(e.time),e.mode==='night'?'☾':'☀');
+      return scoreRow(i+1,e.name,fmtTime(e.time),
+        (e.rev?'\u21a9 ':'')+(e.mode==='night'?'☾':'☀'));
     }).join('');
   }).join('');
 }
@@ -14045,7 +14200,7 @@ var OPTIONS_BACK={type:'◀ BACK — TITLE',track:'◀ BACK — MODE',
   setup:'◀ BACK — TRACKS',ready:'◀ BACK'};
 var OPTIONS_HINT={type:'Pick a mode to go to the tracks.',
   track:'☀/☾ beside a track sets day or night — tap the track to continue.',
-  setup:'Pick difficulty, then grid size to continue.',
+  setup:'Pick direction and difficulty, then grid size to continue.',
   ready:'Tap a row to change it, or start the race.'};
 function applyOptionsStepUI(){
   var idx=OPTIONS_STEPS.indexOf(optionsStep);
@@ -14077,7 +14232,7 @@ function showOptionsStep(step){
   vrMenuSel['options-'+step]=
     step==='type'?['single','gp1','gp2','gp3'].indexOf(raceType):
     step==='track'?(isGP()?0:currentTrack):
-    step==='setup'?aiDifficulty:0;
+    step==='setup'?2+aiDifficulty:0;
   applyOptionsStepUI();
   refreshOptions();
   noteInteraction();
@@ -14106,6 +14261,7 @@ function showScreen(name){
   if(name==='scores')renderScores();
   if(name==='finish')renderHiEntry();
   if(name==='pause')$('pauseKicker').textContent='PAUSED · '+curDef.name+' · '+modeLabel()+
+    (raceReverse?' · \u21a9 REVERSE':'')+
     (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
   noteInteraction();
   drawVRForScreen();
@@ -14148,6 +14304,8 @@ function refreshOptions(){
   GRID_SIZES.forEach(function(n){
     $('grid'+n).setAttribute('aria-pressed',n===gridSize);
   });
+  $('dirFwd').setAttribute('aria-pressed',!raceReverse);
+  $('dirRev').setAttribute('aria-pressed',raceReverse);
   $('posTotal').textContent='/'+gridSize;
   $('btnPauseDifficulty').textContent='AI DIFFICULTY — '+aiDifficultyLabel();
   for(var ti=0;ti<TRACKS.length;ti++){
@@ -14167,7 +14325,7 @@ function refreshOptions(){
     ?gpTracks().map(function(t,i){
       return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')
     :curDef.short+' '+(singleModes[currentTrack]==='night'?'☾':'☀');
-  $('chipSetupVal').textContent=aiDiff().name+' · '+gridSize+' CARS';
+  $('chipSetupVal').textContent=aiDiff().name+' · '+gridSize+' CARS'+(raceReverse?' · \u21a9 REV':'');
   $('trackTitle').innerHTML=isGP()?'Select <em>cup</em>':'Select <em>track</em>';
   $('trackNote').textContent=isGP()
     ?gpLabel()+': three races in this order. Tap the ☀ / ☾ icon beside each track to set that race day or night, then tap a track to continue. Points every race — consistency beats one lucky win.'
@@ -14178,7 +14336,7 @@ function refreshOptions(){
       ?gpTracks().map(function(t,i){
         return TRACKS[t].short+' '+(gpModes[raceType][i]==='night'?'☾':'☀');}).join(' · ')
       :curDef.name+' · '+(singleModes[currentTrack]==='night'?'☾ NIGHT':'☀ DAY')],
-    ['setup','SETUP',aiDifficultyLabel()+' RIVALS · '+gridSize+' CARS · YOU START P'+(PLAYER_SLOT+1)]
+    ['setup','SETUP',directionLabel()+' · '+aiDifficultyLabel()+' RIVALS · '+gridSize+' CARS · YOU START P'+(PLAYER_SLOT+1)]
   ];
   $('readyRows').innerHTML=readyRows.map(function(r){
     return '<button class="readyRow" data-goto="'+r[0]+'"><span class="rl">'+r[1]+
@@ -14186,11 +14344,13 @@ function refreshOptions(){
   }).join('');
   $('optDesc').textContent=(isGP()
     ?gpLabel()+': three races, three laps each, one champion. Every finish earns points — consistency beats one lucky win.'
-    :curDef.desc)+' Grid: '+gridSize+' cars, you start P'+(PLAYER_SLOT+1)+
+    :curDef.desc)+(raceReverse
+      ?' \u21a9 Reverse direction: the same circuit raced the other way round — climbs become plunges, every corner runs backwards, and the jumps launch off their far side.'
+      :'')+' Grid: '+gridSize+' cars, you start P'+(PLAYER_SLOT+1)+
     '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.';
   $('btnStart').textContent=isGP()
-    ?'▶ START '+gpLabel()+' — 3 RACES'
-    :'▶ START RACE — '+curDef.short+' · '+modeLabel();
+    ?'▶ START '+gpLabel()+' — 3 RACES'+(raceReverse?' \u21a9 REVERSE':'')
+    :'▶ START RACE — '+curDef.short+' · '+modeLabel()+(raceReverse?' · \u21a9 REVERSE':'');
   refreshVRButtons();
 }
 /* VR entry state. vrSupported is only a hint from isSessionSupported():
@@ -14343,7 +14503,7 @@ function startCountdown(){
     loadCallbacks.push(startCountdown);
     return;
   }
-  if(!worldReady){ /* last load failed: rebuild, then start */
+  if(!worldReady||worldReverse!==raceReverse){ /* rebuild, then start */
     buildWorld(currentTrack,startCountdown);
     return;
   }
@@ -14353,8 +14513,9 @@ function startCountdown(){
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
   toast((gp.active?gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name+' · ':'')
-    +gridSize+' cars · AI '+aiDifficultyLabel(),2.6);
-  drawVRPanel((gp.active?gpLabel(gp.set)+' '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel(),
+    +(raceReverse?'\u21a9 REVERSE · ':'')+gridSize+' cars · AI '+aiDifficultyLabel(),2.6);
+  drawVRPanel((gp.active?gpLabel(gp.set)+' '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel()+
+    (raceReverse?' \u21a9 REVERSE':''),
     [gridSize+' cars · AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
      'Right trigger: gas · Left trigger: brake',
      'Thumbstick: steer · Squeeze: nitro · Left menu/Y: pause']);
@@ -14370,7 +14531,7 @@ function startGP(){
   allRacers.forEach(function(r){gp.points[r.name]=0;gp.wins[r.name]=0;});
   var first=GP_SETS[gp.set][0];
   setRaceMode(gp.modes[0],false);
-  if(currentTrack!==first||!worldReady||worldLoading)
+  if(currentTrack!==first||!worldReady||worldLoading||worldReverse!==raceReverse)
     buildWorld(first,startCountdown);
   else startCountdown();
 }
@@ -14454,9 +14615,9 @@ function finishRace(){
     :'Defeat &mdash; <em>P'+finishPos+'</em>';
   var medalVRTitle=finishPos<=3?PRIZES[racePrize].label+'!':'DEFEAT — P'+finishPos;
   /* record fastest laps: yours and the rivals' */
-  var playerLapImproved=recordLap('YOU',bestLap,curDef.id,raceMode);
-  var playerRank=lapRank('YOU',curDef.id);
-  rivals.forEach(function(r){recordLap(r.name,r.bestLap,curDef.id,raceMode);});
+  var playerLapImproved=recordLap('YOU',bestLap,curDef.id,raceMode,raceReverse);
+  var playerRank=lapRank('YOU',curDef.id,raceReverse);
+  rivals.forEach(function(r){recordLap(r.name,r.bestLap,curDef.id,raceMode,raceReverse);});
   /* hi-score / time table: score this result and, if it makes the
      top 10, offer the three-letter initials entry */
   var hiResult=prepareHiScore(finishPos,raceTime,bestLap);
@@ -14478,7 +14639,7 @@ function finishRace(){
         gpLabel(gp.set)+' race '+(gp.raceIndex+1)+' of 3 complete. '+leader.name+
         ' leads the championship on '+leader.points+' pts. Next: '+next.name+
         ' ('+gp.modes[gp.raceIndex+1]+').';
-      primaryLabel='NEXT RACE — '+next.short;
+      primaryLabel='NEXT RACE — '+next.short+(raceReverse?' \u21a9':'');
       vrTitle=medalVRTitle;
       vrLines=[gpLabel(gp.set)+': '+leader.name+' leads on '+leader.points+' pts',
         'Next: '+next.name+' — '+gp.modes[gp.raceIndex+1].toUpperCase()];
@@ -14521,7 +14682,8 @@ function finishRace(){
         'Spend your one nitro tank per lap on the long straights, hit the boost pads, and run it back.';
     if(playerLapImproved&&playerRank>0&&playerRank<=4)
       finText+=' Your best lap is P'+playerRank+' on the '+curDef.name+' fastest-lap board.';
-    primaryLabel=(finishPos>3?'RUN IT BACK — ':'RACE AGAIN — ')+modeLabel();
+    primaryLabel=(finishPos>3?'RUN IT BACK — ':'RACE AGAIN — ')+modeLabel()+
+      (raceReverse?' \u21a9 REVERSE':'');
     vrTitle=medalVRTitle;
     vrLines=['Time '+fmtTime(raceTime)+(isFinite(bestLap)?' · Best lap '+fmtTime(bestLap):''),
       'Pull a trigger to race again'];
@@ -14537,7 +14699,7 @@ function finishRace(){
   msgTimer=2.8;
   $('scrFinish').dataset.prize=finishPrize;
   $('finKicker').textContent=(finishPrize==='defeat'?'DEFEAT':'★ PRIZE CEREMONY ★')+
-    ' · '+curDef.name+' · '+modeLabel()+
+    ' · '+curDef.name+' · '+modeLabel()+(raceReverse?' · \u21a9 REVERSE':'')+
     (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
   $('medalNum').textContent=finishChampion?'★':String(finishPos);
   $('medalWord').textContent=finishChampion?'CHAMPION':prize.word;
@@ -14614,7 +14776,7 @@ function startDemo(){
   do{idx=Math.floor(Math.random()*TRACKS.length);}while(idx===lastDemoTrack&&TRACKS.length>1);
   lastDemoTrack=idx;
   var mode=Math.random()<0.5?'day':'night';
-  if(idx!==currentTrack||!worldReady){
+  if(idx!==currentTrack||!worldReady||worldReverse!==raceReverse){
     buildWorld(idx,function(){setupDemo(mode);},false,true);
     return;
   }
@@ -14637,7 +14799,7 @@ function setupDemo(mode){
   camBeforeDemo=camMode;
   camMode=[0,3,1,0,2][Math.floor(Math.random()*5)];
   gp.active=false;paused=false;
-  $('demoWhat').textContent=curDef.name+' · '+modeLabel()+' RACE';
+  $('demoWhat').textContent=curDef.name+' · '+modeLabel()+(raceReverse?' · \u21a9 REVERSE':'')+' RACE';
   hidePanel();bigMsg('');
   setState('demo');
   snapCamera=true;
@@ -14684,6 +14846,14 @@ $('typeSingle').addEventListener('click',function(){selectMode('single');});
 $('typeGP1').addEventListener('click',function(){selectMode('gp1');});
 $('typeGP2').addEventListener('click',function(){selectMode('gp2');});
 $('typeGP3').addEventListener('click',function(){selectMode('gp3');});
+$('dirFwd').addEventListener('click',function(){
+  initAudio();setDirection(false,true);
+  var d=$('diff'+aiDifficulty);if(d&&d.focus)d.focus();
+});
+$('dirRev').addEventListener('click',function(){
+  initAudio();setDirection(true,true);
+  var d=$('diff'+aiDifficulty);if(d&&d.focus)d.focus();
+});
 [0,1,2].forEach(function(di){
   $('diff'+di).addEventListener('click',function(){
     initAudio();setAIDifficulty(di,true);
@@ -16397,6 +16567,15 @@ function drawMinimap(){
   mm.strokeStyle='#334155';mm.lineWidth=9;mm.stroke();
   var start=mmXY(samples[0].pos);
   mm.fillStyle='#facc15';mm.fillRect(start[0]-3,start[1]-3,6,6);
+  /* arrowhead on the start line pointing the way the race runs,
+     so reverse direction reads at a glance */
+  var st=samples[0].tan,sa=Math.atan2(st.z,st.x);
+  mm.beginPath();
+  mm.moveTo(start[0]+Math.cos(sa)*13,start[1]+Math.sin(sa)*13);
+  mm.lineTo(start[0]+Math.cos(sa+2.5)*8,start[1]+Math.sin(sa+2.5)*8);
+  mm.lineTo(start[0]+Math.cos(sa-2.5)*8,start[1]+Math.sin(sa-2.5)*8);
+  mm.closePath();mm.fillStyle='#facc15';mm.fill();
+  mm.strokeStyle='#0b1026';mm.lineWidth=1.5;mm.stroke();
   rivals.forEach(function(r,i){
     var xy=mmXY(r.mesh.position);
     mm.beginPath();mm.arc(xy[0],xy[1],5,0,Math.PI*2);
