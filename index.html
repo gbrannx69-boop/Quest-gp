@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0a102c" />
+<link rel="manifest" href="/Quest-gp/manifest.webmanifest" />
 <link rel="icon" href="data:," />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -697,7 +699,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v4.8 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v4.9 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -13801,7 +13803,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v4.8';
+var GAME_VERSION='v4.9';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15195,28 +15197,31 @@ function requestVR(){
     onVRFailed(err);
   });
 }
-document.querySelectorAll('.btnVR').forEach(function(btn){
-  btn.addEventListener('click',function(){
-    noteInteraction();
-    if(vrStarting)return;
-    if(renderer.xr.isPresenting)return;
-    if(!navigator.xr||!navigator.xr.requestSession){
-      vrFailed=true;
-      setVRStatus('This browser has no WebXR, so full VR cannot start here. '+
-        'Open this page in the Quest 3 browser and tap VR MODE there.',true);
-      refreshVRButtons();
-      toast('NO WEBXR IN THIS BROWSER — SEE MENU MESSAGE',4);
-      return;
-    }
-    vrStarting=true;vrFailed=false;
-    setVRStatus('Starting VR… if the headset asks, allow the immersive session.');
+/* The one VR entry path, shared by the VR MODE buttons and by
+   auto-entry in the installed app (see autoEnterVR at the end) */
+function enterVR(){
+  noteInteraction();
+  if(vrStarting)return;
+  if(renderer.xr.isPresenting)return;
+  if(!navigator.xr||!navigator.xr.requestSession){
+    vrFailed=true;
+    setVRStatus('This browser has no WebXR, so full VR cannot start here. '+
+      'Open this page in the Quest 3 browser and tap VR MODE there.',true);
     refreshVRButtons();
-    /* requestSession first, synchronously in the tap, so the browser
-       still counts it as a user gesture; audio init after */
-    var started=requestVR();
-    initAudio();
-    return started;
-  });
+    toast('NO WEBXR IN THIS BROWSER — SEE MENU MESSAGE',4);
+    return;
+  }
+  vrStarting=true;vrFailed=false;
+  setVRStatus('Starting VR… if the headset asks, allow the immersive session.');
+  refreshVRButtons();
+  /* requestSession first, synchronously, so a tap still counts as
+     the user gesture; audio init after */
+  var started=requestVR();
+  initAudio();
+  return started;
+}
+document.querySelectorAll('.btnVR').forEach(function(btn){
+  btn.addEventListener('click',enterVR);
 });
 
 /* ---------- physics ----------
@@ -16917,6 +16922,25 @@ showScreen('title');
    compilation never blocks page load itself */
 if(document.readyState==='complete')renderer.setAnimationLoop(tick);
 else window.addEventListener('load',function(){renderer.setAnimationLoop(tick);});
+/* Installed app only (v4.9, Meta immersive PWA/APK packaging):
+   window.getDigitalGoodsService exists only inside the installed
+   app, never in a normal browser tab, so the browser flow is
+   completely unchanged. In the app, go straight into VR through
+   the same enterVR path as the VR MODE button once the game has
+   loaded; if that request is refused, onVRFailed has already shown
+   the error the usual way and we settle back on the title screen,
+   where TRY VR MODE can be tapped by hand. The title check keeps a
+   slow load from hijacking a player who has already moved on. */
+function autoEnterVR(){
+  if(!window.getDigitalGoodsService)return;
+  if(state!=='title')return;
+  var started=enterVR();
+  if(started&&started.then)started.then(function(){
+    if(vrFailed&&!renderer.xr.isPresenting)showScreen('title');
+  });
+}
+if(document.readyState==='complete')autoEnterVR();
+else window.addEventListener('load',autoEnterVR);
 })();
 </script>
 </body>
