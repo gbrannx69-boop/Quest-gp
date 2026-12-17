@@ -200,15 +200,17 @@
   @keyframes logoIn{from{opacity:0;transform:translateY(-26px) scale(.94)}
     to{opacity:1;transform:none}}
   .titleFoot{width:min(700px,94vw)}
-  .titleBtns{display:flex;gap:14px;pointer-events:auto}
+  .titleBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;pointer-events:auto}
   .titleBtns .bigBtn{margin:0;min-height:74px}
   .titleBtns .bigBtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
   #btnPressStart{flex:1.25;background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02;
     font-size:27px;letter-spacing:.1em;animation:pressPulse 1.6s ease-in-out infinite}
   #btnVR{flex:1;font-size:23px;letter-spacing:.08em}
-  #btnGfxTitle{flex:1;font-size:16px;letter-spacing:.05em;line-height:1.15;
+  #btnGfxTitle,#btnHzTitle{font-size:16px;letter-spacing:.05em;line-height:1.15;min-height:60px;
     background:rgba(8,12,30,.72);color:#a5f3fc;border:2px solid rgba(165,243,252,.55)}
   #btnGfxTitle[aria-pressed="false"]{color:#fde68a;border-color:rgba(250,204,21,.65)}
+  #btnHzTitle[data-rate="90"]{color:#fde68a;border-color:rgba(250,204,21,.65)}
+  #btnHzTitle[data-rate="120"]{color:#f9a8d4;border-color:rgba(244,114,182,.7)}
   /* VR status stays off the clean title screen unless VR actually
      failed or is blocked — then the explanation matters */
   #scrTitle .vrStatus{display:none!important;pointer-events:auto;text-align:center;
@@ -322,9 +324,10 @@
       padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .checker{margin:0 -16px 10px}.checker.bottom{margin:10px -16px 0}
     .titleBtns{gap:10px}
-    .titleBtns .bigBtn{min-height:64px}
+    .titleBtns .bigBtn{min-height:56px}
     #btnPressStart{font-size:21px}
     #btnVR{font-size:18px}
+    #btnGfxTitle,#btnHzTitle{font-size:14.5px;min-height:52px}
     .ghostBtn{font-size:13px;min-height:46px}
     #panel h2{font-size:26px}
     #panel[data-screen="options"],#panel[data-screen="finish"]{
@@ -666,8 +669,9 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
         <button class="bigBtn" id="btnGfxTitle" aria-pressed="true" aria-label="Graphics: Ultra. Tap to go back to Classic v3.8 graphics">GRAPHICS<br>ULTRA</button>
+        <button class="bigBtn" id="btnHzTitle" data-rate="72" aria-label="VR refresh rate: 72Hz. Tap for 90Hz">REFRESH<br>72Hz</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v4.0 &middot; REVERSE RACING</span>
+      <span class="versionStamp">QUEST GP &middot; v4.1 &middot; 72 / 90 / 120Hz</span>
     </div>
   </div>
 
@@ -786,7 +790,7 @@
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
           <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead)</span>
-          <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
+          <b>VR DISPLAY</b><span>REFRESH beside GRAPHICS cycles the headset rate &mdash; 72Hz (default, steadiest), 90Hz (smoother) or 120Hz (fastest, but the heaviest tracks may soften shadows, then step the rate down rather than judder). Change it on the title screen, below, or from pause &mdash; in VR it applies straight away, even mid-race; the rate actually running shows in the VR menu headings</span>
           <b>GRAPHICS</b><span>Ultra (v3.9) is the new look &mdash; denser, wind-blown trees, grass tufts, softer 2048px shadows and full-resolution VR. If anything looks or runs worse, tap GRAPHICS on the title screen, in pause, or below to go straight back to Classic, the v3.8 look and settings (only the sharper textures stay &mdash; they cost nothing and only help) &mdash; it switches instantly, even mid-race from pause, in VR too; the VR resolution follows on your next VR entry</span>
           <b>DAY / NIGHT</b><span>Set with the &#9728;/&#9790; icon beside each track before the race &mdash; it cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the race setup screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
@@ -798,6 +802,7 @@
         </div>
         <div class="toggles">
           <button class="tog" id="togGfx" aria-pressed="true">Graphics: Ultra (v3.9) &mdash; tap for Classic v3.8</button>
+          <button class="tog" id="togRate" aria-label="VR refresh rate: 72Hz. Tap for 90Hz">VR refresh: 72Hz &mdash; tap for 90Hz</button>
           <button class="tog" id="togComfort" aria-pressed="true">Comfort vignette: on</button>
           <button class="tog" id="togAutoGas" aria-pressed="false">Auto-gas: off</button>
         </div>
@@ -955,6 +960,7 @@
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9664; BACK &mdash; RESUME RACE</button>
     <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 615 HP</button>
     <button class="bigBtn ghostBtn" id="btnPauseGfx" aria-pressed="true">GRAPHICS &mdash; ULTRA (v3.9) &middot; TAP FOR CLASSIC v3.8</button>
+    <button class="bigBtn ghostBtn" id="btnPauseRate" aria-label="VR refresh rate: 72Hz. Tap for 90Hz">REFRESH RATE &mdash; 72Hz &middot; TAP FOR 90Hz</button>
     <div class="btnRow">
       <button class="bigBtn ghostBtn" id="btnPauseRestart">RESTART RACE</button>
       <button class="bigBtn ghostBtn" id="btnPauseOptions">QUIT &mdash; RACE SETUP</button>
@@ -1008,11 +1014,68 @@ var seed=1234567;function rnd(){seed=(seed*1103515245+12345)%2147483648;return s
    rebuild, no reload, no leaving VR. (The sharper v3.9 textures and
    16x anisotropy stay in both modes: they cost the same to sample
    and only ever look better.) ?gfx=classic in the address boots
-   straight into Classic, as a last-resort escape hatch. The 72Hz
-   lock and the auto quality ladder still guard the frame rate in
-   Ultra: if frames miss, shadow resolution steps down first. */
+   straight into Classic, as a last-resort escape hatch. The chosen
+   refresh rate (72Hz unless changed, below) and the auto quality
+   ladder still guard the frame rate in Ultra: if frames miss,
+   shadow resolution steps down first. */
 var GFX_ULTRA=true;
 try{if(/[?&]gfx=classic\b/i.test(window.location.search||''))GFX_ULTRA=false;}catch(e){}
+/* ---------- headset refresh rate choice: 72 / 90 / 120Hz (v4.1) ----------
+   Gordon asked what fps we can push for: the Quest 3 panel runs at
+   72, 90 or 120Hz and WebXR can ask for any of them, so REFRESH
+   beside every GRAPHICS button cycles the three, defaulting to the
+   steady 72 the game was tuned at. 90 feels noticeably smoother;
+   120 is the ceiling and the heaviest tracks may not hold it, so
+   the auto quality ladder (monitorVRFrameRate) softens shadows
+   first and only then steps the rate down rather than judder.
+   Changing it in the headset applies to the live session straight
+   away, pause included; on the flat screen it applies on the next
+   VR entry. ?hz=90 or ?hz=120 in the address boots at that rate. */
+var VR_RATE_CHOICES=[72,90,120];
+var vrRateChoice=72;
+try{
+  var hzMatch=/[?&]hz=(72|90|120)\b/i.exec(window.location.search||'');
+  if(hzMatch)vrRateChoice=+hzMatch[1];
+}catch(e){}
+function vrRateNext(){
+  return VR_RATE_CHOICES[(VR_RATE_CHOICES.indexOf(vrRateChoice)+1)%VR_RATE_CHOICES.length];
+}
+function refreshVRRateButtons(){
+  var next=vrRateNext();
+  var t=document.getElementById('btnHzTitle');
+  if(t){t.innerHTML='REFRESH<br>'+vrRateChoice+'Hz';
+    t.setAttribute('data-rate',vrRateChoice);
+    t.setAttribute('aria-label','VR refresh rate: '+vrRateChoice+'Hz. Tap for '+next+'Hz');}
+  var p=document.getElementById('btnPauseRate');
+  if(p){p.textContent='REFRESH RATE — '+vrRateChoice+'Hz · TAP FOR '+next+'Hz';
+    p.setAttribute('aria-label','VR refresh rate: '+vrRateChoice+'Hz. Tap for '+next+'Hz');}
+  var g=document.getElementById('togRate');
+  if(g){g.textContent='VR refresh: '+vrRateChoice+'Hz — tap for '+next+'Hz (72 / 90 / 120)';
+    g.setAttribute('aria-label','VR refresh rate: '+vrRateChoice+'Hz. Tap for '+next+'Hz');}
+}
+function setVRRateChoice(rate,announce){
+  if(VR_RATE_CHOICES.indexOf(rate)<0)return;
+  vrRateChoice=rate;
+  refreshVRRateButtons();
+  var actual=0,presenting=false;
+  try{presenting=!!renderer.xr.isPresenting;}catch(e){}
+  if(presenting){
+    var session=null;
+    try{session=renderer.xr.getSession();}catch(e){}
+    if(session)actual=setupVRFrameRate(session);
+  }
+  if(announce&&typeof toast==='function'){
+    if(presenting&&actual&&Math.round(actual)!==rate)
+      toast(rate+'Hz NOT OFFERED HERE — RUNNING '+Math.round(actual)+'Hz',3);
+    else if(presenting)
+      toast('VR REFRESH — '+rate+'Hz',2.4);
+    else
+      toast('VR REFRESH — '+rate+'Hz ON NEXT VR ENTRY',2.4);
+  }
+  if(typeof drawVRMenu==='function'&&typeof state!=='undefined'&&
+     (paused||state==='finished'||isMenuState()))drawVRMenu();
+}
+function cycleVRRate(){setVRRateChoice(vrRateNext(),true);}
 var WIND={uTime:{value:0},uAmp:{value:0}}; /* shared wind-sway uniforms */
 var CAR_PAINT_MATS=[]; /* every car's paint, for the Ultra sheen */
 function gfxLabel(){return GFX_ULTRA?'ULTRA':'CLASSIC';}
@@ -1166,6 +1229,7 @@ function refreshGraphicsButtons(){
       ?'Graphics: Ultra (v3.9) — tap for Classic v3.8'
       :'Graphics: Classic (v3.8) — tap for Ultra v3.9';
     g.setAttribute('aria-pressed',GFX_ULTRA);}
+  refreshVRRateButtons();
 }
 function toggleGraphics(){
   GFX_ULTRA=!GFX_ULTRA;
@@ -1188,10 +1252,10 @@ renderer.xr.enabled=true;
 try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
 /* Ultra renders at the headset's full recommended framebuffer
    (itself supersampled above panel resolution) for the sharpest
-   picture; Classic keeps v3.8's 0.92, which bought GPU headroom to
-   hold the locked 72Hz. If Ultra ever judders, the auto quality
-   ladder sheds shadow resolution before the rate can wobble, and
-   one tap on GRAPHICS in pause is back to Classic. */
+   picture; Classic keeps v3.8's 0.92, which buys GPU headroom at
+   whichever refresh rate is chosen. If Ultra ever judders, the
+   auto quality ladder sheds shadow resolution before the rate can
+   wobble, and one tap on GRAPHICS in pause is back to Classic. */
 try{renderer.xr.setFramebufferScaleFactor(GFX_ULTRA?1.0:0.92);}catch(e){}
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
@@ -11931,6 +11995,7 @@ function buildVRMenu(kind){
       {label:'CAMERA: '+['CHASE','FAR','COCKPIT','BONNET'][camMode],act:'camera'},
       {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty'},
       {label:'GRAPHICS: '+(GFX_ULTRA?'ULTRA v3.9':'CLASSIC v3.8')+'  ▸',act:'graphics'},
+      {label:'REFRESH RATE: '+vrRateChoice+'Hz  ▸',act:'refreshrate'},
       {label:'EXIT RACE — RACE SETUP',act:'options'},
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
@@ -12029,6 +12094,9 @@ function buildVRMenu(kind){
         {label:isGP()?'▶ START '+gpLabel()+' — 3 RACES':'▶ START RACE — '+curDef.short,
          sub:'3 laps'+(raceReverse?' \u21a9 reverse':'')+' · '+gridSize+' cars · AI '+aiDifficultyLabel(),
          act:'start',on:true,accent:'#facc15'},
+        {label:'REFRESH RATE: '+vrRateChoice+'Hz ▸',
+         sub:'Tap to cycle 72 → 90 → 120Hz · applies straight away',
+         act:'refreshrate',accent:'#f472b6'},
         {label:'◀ BACK — SETUP',act:'step:setup'},
         {label:'GRAPHICS: '+gfxLabel()+' ▸',act:'graphics'},
         {label:'★ SCORE BOARDS',act:'scores'},
@@ -12053,6 +12121,7 @@ function buildVRMenu(kind){
   return{title:'QUEST GP',sub:'',items:[
     {label:'▶ START',act:'optionsFromTitle'},
     {label:'GRAPHICS: '+gfxLabel()+' ▸',act:'graphics'},
+    {label:'REFRESH: '+vrRateChoice+'Hz ▸',act:'refreshrate'},
     {label:'EXIT VR',act:'exitvr'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -12203,7 +12272,7 @@ function drawVRTitle(g,w,h,menu,sel){
   g.shadowBlur=0;g.shadowColor='transparent';
   /* START / EXIT VR buttons */
   menu.items.forEach(function(item,i){
-    var bw=560,bh=68,bx=(w-bw)/2,by=236+i*84,on=i===sel;
+    var bw=560,bh=54,bx=(w-bw)/2,by=214+i*66,on=i===sel;
     vrHit(bx,by,bw,bh,i,false);
     var accent=i===0?'#facc15':'#22d3ee';
     g.save();
@@ -12218,8 +12287,8 @@ function drawVRTitle(g,w,h,menu,sel){
     g.restore();
     g.textAlign='center';
     g.fillStyle=on?'#2b1a02':'#ffffff';
-    g.font='900 38px Orbitron, Arial';
-    g.fillText(item.label,w/2,by+bh/2+14);
+    g.font='900 34px Orbitron, Arial';
+    g.fillText(item.label,w/2,by+bh/2+12);
   });
   g.textAlign='center';
   g.shadowColor='rgba(2,6,23,.9)';g.shadowBlur=8;
@@ -12494,6 +12563,7 @@ function vrMenuAction(act){
   else if(act==='racetype'){cycleRaceType();drawVRMenu();}
   else if(act==='difficulty'){cycleAIDifficulty();drawVRMenu();}
   else if(act==='graphics'){toggleGraphics();drawVRMenu();}
+  else if(act==='refreshrate'){cycleVRRate();drawVRMenu();}
   else if(act.indexOf('hiSlot:')===0){cycleHiLetter(+act.slice(7),1);}
   else if(act==='hiEnter'){commitHiScore();}
   else if(act==='hiSkip'){skipHiScore();}
@@ -13542,6 +13612,9 @@ $('btnSound').addEventListener('click',toggleSound);
 $('btnGfxTitle').addEventListener('click',function(){initAudio();toggleGraphics();});
 $('btnPauseGfx').addEventListener('click',function(){initAudio();toggleGraphics();});
 $('togGfx').addEventListener('click',function(){initAudio();toggleGraphics();});
+$('btnHzTitle').addEventListener('click',function(){initAudio();cycleVRRate();});
+$('btnPauseRate').addEventListener('click',function(){initAudio();cycleVRRate();});
+$('togRate').addEventListener('click',function(){initAudio();cycleVRRate();});
 $('togComfort').addEventListener('click',function(){
   comfort=!comfort;this.setAttribute('aria-pressed',comfort);
   this.textContent='Comfort vignette: '+(comfort?'on':'off');
@@ -13808,7 +13881,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v4.0';
+var GAME_VERSION='v4.1';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -14359,14 +14432,17 @@ function refreshOptions(){
    the button — a tap always attempts a real session, and any failure is
    printed in the .vrStatus line inside the panel, never silently. */
 var vrSupported=null,vrStarting=false,vrFailed=false,vrRefSpaceType='local-floor';
-/* ---------- headset refresh rate: locked to 72Hz ----------
-   The game asks the headset for 72Hz and stays there: a steady 72 with
-   headroom to spare feels smoother in the headset than chasing 90/120
-   and juddering in reprojection whenever a busy corner arrives. If
-   frames still miss the 72Hz deadline, quality steps down instead
-   (shadow resolution, then shadows off) — the rate never changes.
-   Physics steps at 120Hz (see tick) so motion is sampled fresh on
-   every frame. */
+/* ---------- headset refresh rate: the chosen 72 / 90 / 120Hz ----------
+   The game asks the headset for vrRateChoice (72Hz by default — a
+   steady 72 with headroom feels smoother than chasing 120 and
+   juddering in reprojection whenever a busy corner arrives, but
+   the choice is Gordon's, beside every GRAPHICS button). If frames
+   keep missing the chosen rate's deadline, quality steps down
+   first (shadow resolution), then the rate itself steps down the
+   ladder (120 → 90 → 72) rather than judder, and shadows off is
+   the last resort. The menu headings always show the rate
+   actually running. Physics steps at 120Hz (see tick) so motion
+   is sampled fresh on every frame at any of the three rates. */
 var vrRateLadder=[],vrRateIdx=0,vrDisplayRate=0,vrQualityStep=0;
 var vrFrameEma=0,vrRateWarmup=0,vrMissT=0;
 function vrRateLabel(){
@@ -14385,32 +14461,61 @@ function applyVRFrameRate(session){
         try{if(session.frameRate)vrDisplayRate=session.frameRate;}catch(e){}
         vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
         if(paused||isMenuState())drawVRForScreen();
-      },function(){});
+      },function(){
+        /* the headset refused that rate: step down the ladder */
+        if(vrRateIdx<vrRateLadder.length-1){
+          vrRateIdx++;
+          applyVRFrameRate(session);
+        }else{
+          try{vrDisplayRate=session.frameRate||0;}catch(e){vrDisplayRate=0;}
+        }
+        if(paused||isMenuState())drawVRForScreen();
+      });
     }
   }catch(e){}
 }
 function setupVRFrameRate(session){
-  vrRateLadder=[];vrRateIdx=0;vrQualityStep=0;vrDisplayRate=0;
+  /* (re)apply the chosen rate to a live session: on VR entry and
+     whenever REFRESH is tapped in the headset. Quality resets too,
+     so a rate change starts from full detail and the ladder only
+     sheds again if frames really miss. Returns the rate asked for
+     (the closest the headset offers at or under the choice), or 0
+     when the browser exposes no rate control at all. */
+  vrRateLadder=[];vrRateIdx=0;vrDisplayRate=0;
   vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
+  resetVRQuality();
   try{
     var rates=session&&session.supportedFrameRates;
     if(rates&&rates.length){
-      /* pick the offered rate closest to 72Hz (72 exactly on Quest 3)
-         and lock to it — the ladder holds that one rate only */
-      var best=null;
+      /* every offered rate at or under the choice, fastest first:
+         the head of the ladder is the chosen rate itself when the
+         headset offers it (72/90/120 all do on Quest 3), and the
+         rest are the step-downs if it cannot be held. If nothing
+         offered is slow enough, the slowest offered rate is used. */
+      var offered=[];
       for(var i=0;i<rates.length;i++){
         var r=rates[i];
-        if(r>=50&&r<=130&&(best===null||Math.abs(r-72)<Math.abs(best-72)
-           ||(Math.abs(r-72)===Math.abs(best-72)&&r<best)))best=r;
+        if(r>=50&&r<=130&&offered.indexOf(r)<0)offered.push(r);
       }
-      if(best!==null)vrRateLadder=[best];
+      offered.sort(function(a,b){return b-a;});
+      vrRateLadder=offered.filter(function(r){return r<=vrRateChoice+0.5;});
+      if(!vrRateLadder.length&&offered.length)
+        vrRateLadder=[offered[offered.length-1]];
     }
   }catch(e){}
+  if(!vrRateLadder.length&&session&&
+     typeof session.updateTargetFrameRate==='function'){
+    /* no supported-rate list to pick from: ask for the choice
+       directly, with the slower choices as fallbacks if refused */
+    vrRateLadder=VR_RATE_CHOICES.filter(function(r){
+      return r<=vrRateChoice;}).sort(function(a,b){return b-a;});
+  }
   if(vrRateLadder.length){
     applyVRFrameRate(session);
-  }else{
-    try{vrDisplayRate=(session&&session.frameRate)||0;}catch(e){vrDisplayRate=0;}
+    return vrRateLadder[0];
   }
+  try{vrDisplayRate=(session&&session.frameRate)||0;}catch(e){vrDisplayRate=0;}
+  return 0;
 }
 /* called every frame while presenting; rawDt is the true frame interval */
 function monitorVRFrameRate(rawDt){
@@ -14447,14 +14552,18 @@ function monitorVRFrameRate(rawDt){
     vrMissT=Math.max(0,vrMissT-rawDt*2);
   }
 }
-function restoreVRQuality(){
-  vrQualityStep=0;vrDisplayRate=0;vrRateLadder=[];vrRateIdx=0;
+function resetVRQuality(){
+  vrQualityStep=0;
   if(!sun.castShadow)sun.castShadow=true;
   var sm=GFX_ULTRA?2048:1536;
   if(sun.shadow.mapSize.x!==sm){
     sun.shadow.mapSize.set(sm,sm);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   }
+}
+function restoreVRQuality(){
+  vrDisplayRate=0;vrRateLadder=[];vrRateIdx=0;
+  resetVRQuality();
 }
 function setVRStatus(msg,isError){
   document.querySelectorAll('.vrStatus').forEach(function(el){
@@ -14971,7 +15080,7 @@ function vrErrorText(err){
 function onVRSessionStarted(session){
   vrStarting=false;vrFailed=false;
   try{renderer.xr.setFoveation(1);}catch(e){}
-  setupVRFrameRate(session); /* lock the headset to 72Hz */
+  var actualRate=setupVRFrameRate(session); /* the chosen 72/90/120Hz */
   setVRStatus('');
   refreshVRButtons();
   /* VR starts seated in the cockpit, unless the bonnet cam was chosen */
@@ -14993,7 +15102,9 @@ function onVRSessionStarted(session){
   else if(state==='finished')finishPrimary();
   else if(state==='demo'){endDemo();openOptions();}
   else openOptions(); /* title/scores: work through setup in the headset */
-  toast('FULL VR — GOOD LUCK!',2.5);
+  toast(actualRate&&Math.round(actualRate)!==vrRateChoice
+    ?'FULL VR — '+Math.round(actualRate)+'Hz ('+vrRateChoice+'Hz NOT OFFERED)'
+    :'FULL VR — '+vrRateChoice+'Hz — GOOD LUCK!',2.5);
 }
 function onVRFailed(err){
   vrStarting=false;vrFailed=true;
