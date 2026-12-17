@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.4</span>
+      <span class="versionStamp">QUEST GP &middot; v3.5</span>
     </div>
   </div>
 
@@ -3603,10 +3603,11 @@ function buildOverhangBranches(spots){
   worldGroup.add(leaves);
   worldGroup.add(leafCards);
 }
-/* ---- Pinewood canopy gates (v3.2, reworked v3.3, lowered v3.4) ----
+/* ---- Pinewood canopy gates (v3.2, reworked v3.3, lowered v3.4,
+   lower and longer v3.5) ----
    At two points on the lap (35% and 65%, both gentle straights
    clear of the signs, cabins and billboards) big broadleafs stand
-   either side of the road in staggered fours, so the canopy
+   either side of the road in staggered rows, so the canopy
    covers a long stretch of tarmac instead of a single gate. The
    v3.3 rework answered headset feedback that the v3.2 trees were
    a little too tall and their branches too short to cover the
@@ -3616,18 +3617,26 @@ function buildOverhangBranches(spots){
    stretched along the road, and two smaller companion trees
    (10-16 m) stand beside every big trunk to fill the bare ground
    its exclusion zone used to leave. In v3.4 the canopy itself
-   came down again at Gordon's request: tree heights are now
-   26-33.5 m and the arch and secondary limbs sit a further
-   0.05H lower, so the branches meet ~15-19 m over the road
-   (was ~19-24 m) and the secondary layer hangs at ~11-15 m,
-   for more of a green-tunnel feel. Clearance: big trunks sit
-   16.9-18.3 m from the centreline and companions a little
-   further out (flare edges beyond 14.5 m, clear of rail,
-   floodlights and braking boards, companion crowns ending
-   beyond the road edge), vine tips stay ~7.7 m+ above the
-   surface and the foliage cores over the corridor ~8.5 m+,
-   so the lowered canopy still clears every camera (the far
-   chase cam rides 6.2 m up) without clipping into the view.
+   came down again at Gordon's request: tree heights 26-33.5 m
+   and the arch and secondary limbs a further 0.05H lower, so
+   the branches met ~15-19 m over the road. In v3.5 he asked
+   for a little lower still and a longer stretch: a third pair
+   of big trees (with their companions) now stands at each end
+   of both rows, stretching the covered run from ~67 m to
+   ~103 m, heights are 25.2-32.3 m and the arch layer sits a
+   further ~0.025H down, so the branches meet ~13-18 m over
+   the road and the secondary layer hangs at ~10-16 m, for
+   more of a green-tunnel feel. The end pairs keep the old
+   trees' seeds (seed index ai-1), so the existing eight per
+   gate are unchanged apart from the lowering. Clearance: big
+   trunks sit 16.9-18.3 m from the centreline and companions a
+   little further out (flare edges beyond 14.5 m, clear of
+   rail, floodlights and braking boards, companion crowns
+   ending beyond the road edge), vine tips stay ~7.6 m+ above
+   the surface, the foliage cores over the corridor ~8.5 m+
+   and the lowest leaf card ~7.2 m+, so the lowered canopy still
+   clears every camera (the far chase cam rides 6.2 m up)
+   without clipping into the view.
    Specs and layout are pure hash2 maths (no rnd), so the rest of the
    forest's deterministic scenery is unchanged;
    reserveCanopyGates() runs before buildTrees() and registers
@@ -3638,13 +3647,15 @@ function buildOverhangBranches(spots){
 function canopyGateSpecs(){
   return [0.35,0.65].map(function(f,gi){
     var trees=[],companions=[];
-    [-27,-9,9,27].forEach(function(along,ai){
+    [-45,-27,-9,9,27,45].forEach(function(along,ai){
       [-1,1].forEach(function(side){
-        var sd=gi*37.7+ai*11.3+(side>0?5.1:0);
+        /* seed index ai-1: the original four pairs keep their
+           v3.4 seeds, the new end pairs take -1 and 4 */
+        var sd=gi*37.7+(ai-1)*11.3+(side>0?5.1:0);
         var treeAlong=along+(hash2(sd,1)-0.5)*4;
         var treeLat=16.9+hash2(sd,2)*1.4;
         trees.push({along:treeAlong,side:side,lat:treeLat,
-          H:26+hash2(sd,3)*5.5+((ai===1||ai===2)?2:0),seed:sd});
+          H:25.2+hash2(sd,3)*5.2+((ai===2||ai===3)?1.9:0),seed:sd});
         /* smaller trees beside the big trunk, one each way along
            the road and a step further out, filling the bare ring
            the exclusion zone leaves around it */
@@ -3671,8 +3682,8 @@ function canopyTreeLayout(spec){
     /* main arch limb: up and in, tip well past the centreline so
        it overlaps the opposite tree's limb overhead and the
        foliage closes right over the middle of the road */
-    {r:0.55,pts:[[1.2,H*0.45,0],[7,H*0.515,0.6+j(4,0.7)],
-      [13,H*0.56,-0.5+j(5,0.7)],[L+6.8,H*0.595,0.3+j(6,0.6)]]},
+    {r:0.55,pts:[[1.2,H*0.435,0],[7,H*0.495,0.6+j(4,0.7)],
+      [13,H*0.535,-0.5+j(5,0.7)],[L+6.8,H*0.57,0.3+j(6,0.6)]]},
     /* lower secondary limbs, layered beneath the arch and
        reaching almost to the centreline themselves */
     {r:0.42,pts:[[0.9,H*0.35,1.2],[6.5,H*0.405,2.8+j(7,0.6)],
@@ -3687,11 +3698,11 @@ function canopyTreeLayout(spec){
     /* along the arch, biggest where the limbs meet and stretched
        along the road (zs) so neighbouring trees' foliage joins
        into one long covered stretch */
-    {x:5.5,y:H*0.505,z:0.4,r:3.6,flat:0.62,zs:1.4},
-    {x:10,y:H*0.545,z:-0.2,r:4.2,flat:0.62,zs:1.45},
-    {x:14.5,y:H*0.575,z:0.2,r:4.6,flat:0.62,zs:1.45},
-    {x:L+2.5,y:H*0.60,z:0.3,r:4.4,flat:0.62,zs:1.45},
-    {x:L+6.2,y:H*0.605,z:-0.3,r:3.8,flat:0.62,zs:1.35},
+    {x:5.5,y:H*0.487,z:0.4,r:3.6,flat:0.62,zs:1.4},
+    {x:10,y:H*0.522,z:-0.2,r:4.2,flat:0.62,zs:1.45},
+    {x:14.5,y:H*0.55,z:0.2,r:4.6,flat:0.62,zs:1.45},
+    {x:L+2.5,y:H*0.572,z:0.3,r:4.4,flat:0.62,zs:1.45},
+    {x:L+6.2,y:H*0.578,z:-0.3,r:3.8,flat:0.62,zs:1.35},
     /* secondary limb foliage, carried further in over the road */
     {x:8.5,y:H*0.43,z:3.2,r:3.0,flat:0.62,zs:1.35},
     {x:12.5,y:H*0.455,z:4.0,r:3.3,flat:0.62,zs:1.35},
@@ -3700,21 +3711,21 @@ function canopyTreeLayout(spec){
     {x:13.5,y:H*0.505,z:-4.8,r:3.2,flat:0.62,zs:1.35},
     {x:L-1.4,y:H*0.525,z:-5.2,r:3.0,flat:0.62,zs:1.3},
     /* the crown proper */
-    {x:2,y:H*0.70,z:0,r:5.2,flat:0.75},
-    {x:5,y:H*0.80,z:2,r:4.6,flat:0.75},
-    {x:0,y:H*0.84,z:-3,r:4.8,flat:0.75},
-    {x:-3,y:H*0.74,z:3.5,r:4.2,flat:0.75},
-    {x:3.5,y:H*0.90,z:-0.5,r:3.9,flat:0.75},
-    {x:-1.5,y:H*0.64,z:-5,r:3.8,flat:0.75},
-    {x:6.5,y:H*0.68,z:-3.5,r:3.6,flat:0.75}];
+    {x:2,y:H*0.692,z:0,r:5.2,flat:0.75},
+    {x:5,y:H*0.792,z:2,r:4.6,flat:0.75},
+    {x:0,y:H*0.832,z:-3,r:4.8,flat:0.75},
+    {x:-3,y:H*0.732,z:3.5,r:4.2,flat:0.75},
+    {x:3.5,y:H*0.892,z:-0.5,r:3.9,flat:0.75},
+    {x:-1.5,y:H*0.632,z:-5,r:3.8,flat:0.75},
+    {x:6.5,y:H*0.672,z:-3.5,r:3.6,flat:0.75}];
   clusters.forEach(function(cl,ci){
     cl.x+=j(20+ci,0.6);cl.y+=j(40+ci,0.5);cl.z+=j(60+ci,0.6);
     cl.r*=0.92+hash2(sd,80+ci)*0.18;
   });
   var vines=[
-    {x:12.5,y:H*0.445,z:3.9,len:3.0},
-    {x:9.5,y:H*0.47,z:-4.0,len:2.7},
-    {x:14.5,y:H*0.555,z:0,len:3.5}];
+    {x:12.5,y:H*0.445,z:3.9,len:2.85},
+    {x:9.5,y:H*0.47,z:-4.0,len:2.6},
+    {x:14.5,y:H*0.53,z:0,len:3.35}];
   return{trunkH:H*0.60,trunkR:1.05,bend:1.7,limbs:limbs,
     clusters:clusters,vines:vines,cardCount:6};
 }
@@ -3848,8 +3859,8 @@ function buildCanopyGates(){
        forest-wide materials so they fade with the day */
     if(dappleMat){
       var fr=newFrame(),poolPos=[],poolUv=[],poolIdx=[],pvi=0;
-      for(var pp=0;pp<42;pp++){
-        var along=(hash2(gate.f*100,pp)-0.5)*86;
+      for(var pp=0;pp<56;pp++){
+        var along=(hash2(gate.f*100,pp)-0.5)*118;
         var plat=(hash2(gate.f*100,pp+50)-0.5)*ROAD_HALF*1.7;
         frameAt(gate.s+along,fr);
         var pw=2.4+hash2(gate.f*100,pp+100)*3.6;
@@ -3874,8 +3885,8 @@ function buildCanopyGates(){
     }
     if(shaftMat){
       var fr2=newFrame(),shPos=[],shUv=[],shPhase=[],shIdx=[],svi=0;
-      for(var sh=0;sh<6;sh++){
-        var sAlong=(hash2(gate.f*200,sh)-0.5)*72;
+      for(var sh=0;sh<8;sh++){
+        var sAlong=(hash2(gate.f*200,sh)-0.5)*98;
         var sLat=(hash2(gate.f*200,sh+20)-0.5)*13;
         frameAt(gate.s+sAlong,fr2);
         var bx=fr2.pos.x+fr2.right.x*sLat,bz=fr2.pos.z+fr2.right.z*sLat;
@@ -12416,7 +12427,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.4';
+var GAME_VERSION='v3.5';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
