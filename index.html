@@ -185,10 +185,12 @@
   .checker{height:13px;margin:0 -28px 14px;opacity:.92;
     background:repeating-conic-gradient(#f8fafc 0 25%,#0b1026 0 50%) 0 0/22px 22px}
   .checker.bottom{margin:14px -28px 0}
-  /* 3D logo with gold edges (v4.7): a solid gold-edged copy of the
-     wordmark sits behind the face, extruded down-right in stepped
-     gold/brown layers, so the letters read as raised metal type.
-     The face itself stays white with the cyan-to-gold GP. */
+  /* 3D logo (v4.7, deepened v4.8): three stacked copies of the
+     wordmark — a wide gold-edged copy extruded far down-right in
+     stepped gold/brown layers forms the deep metal body, a black
+     copy stroked narrower sits on top of it so every letter is
+     outlined in black before the gold edging shows, and the face
+     itself stays white with the cyan-to-gold GP. */
   #logo{position:relative;z-index:1;
     font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;
     font-size:clamp(66px,13.5vw,150px);line-height:.95;margin:0;text-transform:uppercase;
@@ -197,10 +199,17 @@
       drop-shadow(0 16px 36px rgba(2,6,23,.65))}
   #logo::before{content:attr(data-text);position:absolute;left:0;right:0;top:0;
     z-index:0;text-align:center;color:#b45309;
-    -webkit-text-stroke:clamp(3px,.5vw,7px) #f59e0b;
-    text-shadow:1px 1px 0 #d97706,2px 2px 0 #b45309,3px 3px 0 #92400e,
-      4px 4px 0 #78350f,5px 5px 0 #451a03,6px 6px 0 rgba(69,26,3,.92),
-      8px 9px 0 rgba(2,6,23,.85),12px 16px 30px rgba(0,0,0,.6)}
+    -webkit-text-stroke:clamp(9px,1.25vw,18px) #f59e0b;
+    text-shadow:2px 2px 0 #f59e0b,4px 4px 0 #d97706,6px 6px 0 #b45309,
+      8px 8px 0 #92400e,10px 10px 0 #78350f,12px 12px 0 #5b2c0c,
+      14px 14px 0 #451a03,16px 16px 0 rgba(69,26,3,.95),
+      22px 30px 42px rgba(0,0,0,.65)}
+  /* the black outline: stroked narrower than the gold copy behind
+     it, so a black ring rims every letter inside the gold edge;
+     its black fill hides behind the face, only the ring shows */
+  #logo::after{content:attr(data-text);position:absolute;left:0;right:0;top:0;
+    z-index:0;text-align:center;color:#000;
+    -webkit-text-stroke:clamp(5px,.7vw,10px) #000}
   #logo .logoFace{position:relative;z-index:1}
   #logo em{font-style:italic;background:linear-gradient(92deg,#22d3ee,#facc15);
     -webkit-background-clip:text;background-clip:text;color:transparent}
@@ -221,9 +230,6 @@
   #btnPressStart{flex:1.25;background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02;
     font-size:27px;letter-spacing:.1em;animation:pressPulse 1.6s ease-in-out infinite}
   #btnVR{flex:1;font-size:23px;letter-spacing:.08em}
-  #btnGfxTitle{grid-column:1/-1;font-size:16px;letter-spacing:.05em;line-height:1.15;min-height:60px;
-    background:rgba(8,12,30,.72);color:#a5f3fc;border:2px solid rgba(165,243,252,.55)}
-  #btnGfxTitle[aria-pressed="false"]{color:#fde68a;border-color:rgba(250,204,21,.65)}
   /* VR status stays off the clean title screen unless VR actually
      failed or is blocked — then the explanation matters */
   #scrTitle .vrStatus{display:none!important;pointer-events:auto;text-align:center;
@@ -356,7 +362,6 @@
     .titleBtns .bigBtn{min-height:56px}
     #btnPressStart{font-size:21px}
     #btnVR{font-size:18px}
-    #btnGfxTitle{font-size:14.5px;min-height:52px}
     .ghostBtn{font-size:13px;min-height:46px}
     #panel h2{font-size:26px}
     #panel[data-screen="options"],#panel[data-screen="finish"]{
@@ -691,9 +696,8 @@
       <div class="titleBtns">
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
-        <button class="bigBtn" id="btnGfxTitle" aria-pressed="true" aria-label="Graphics: Ultra. Tap to go back to Classic v3.8 graphics">GRAPHICS<br>ULTRA</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v4.7 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v4.8 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -823,7 +827,7 @@
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
           <b>VR PAUSE</b><span>The Y button (left controller) pauses and resumes &mdash; not the left controller menu button, which the headset keeps for itself</span>
-          <b>GRAPHICS</b><span>Ultra (v3.9) is the new look &mdash; denser, wind-blown trees, grass tufts, softer 2048px shadows and full-resolution VR. If anything looks or runs worse, tap GRAPHICS on the title screen, in pause, or below to go straight back to Classic, the v3.8 look and settings (only the sharper textures stay &mdash; they cost nothing and only help) &mdash; it switches instantly, even mid-race from pause, in VR too; the VR resolution follows on your next VR entry</span>
+          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer 2048px shadows and full-resolution VR, all at the steady 72Hz the game is tuned for</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set on the race setup screen, or from pause</span>
@@ -833,7 +837,6 @@
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
         <div class="toggles">
-          <button class="tog" id="togGfx" aria-pressed="true">Graphics: Ultra (v3.9) &mdash; tap for Classic v3.8</button>
           <button class="tog" id="togComfort" aria-pressed="true">Comfort vignette: on</button>
           <button class="tog" id="togAutoGas" aria-pressed="false">Auto-gas: off</button>
         </div>
@@ -979,7 +982,6 @@
       Day or night is set before the race and stays fixed until the finish.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9654; RESUME RACE &mdash; Y BUTTON</button>
     <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 615 HP</button>
-    <button class="bigBtn ghostBtn" id="btnPauseGfx" aria-pressed="true">GRAPHICS &mdash; ULTRA (v3.9) &middot; TAP FOR CLASSIC v3.8</button>
     <div class="btnRow">
       <button class="bigBtn ghostBtn" id="btnPauseRestart">RESTART RACE</button>
       <button class="bigBtn ghostBtn" id="btnPauseOptions">QUIT &mdash; RACE SETUP</button>
@@ -1018,27 +1020,20 @@ function lerp(a,b,t){return a+(b-a)*t;}
 function fmtTime(t){if(!isFinite(t))return'—';var m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);}
 var seed=1234567;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
 
-/* ---------- graphics mode: Ultra (v3.9) vs Classic (v3.8) ----------
+/* ---------- graphics: Ultra, always (v3.9; locked in v4.8) ----------
    Gordon asked for the trees as realistic as possible and every
-   graphic upgraded to the best we can manage — but with a way back
-   if something goes wrong. So Ultra is built as a layer ON TOP of
-   the untouched v3.8 base: every classic mesh, texture placement
-   and setting is still there underneath, and Ultra adds a finer
-   foliage shell on every tree/bush/canopy, wind sway, backlit-leaf
-   glow, grass tufts and contact shadows at the verges, 2048px
-   shadows, full-resolution VR framebuffer and richer material
-   response. Switching to Classic hides the Ultra layer and restores
-   the v3.8 renderer settings instantly — from the title screen,
-   race setup or pause, flat or in the headset, even mid-race — no
-   rebuild, no reload, no leaving VR. (The sharper v3.9 textures and
-   16x anisotropy stay in both modes: they cost the same to sample
-   and only ever look better.) ?gfx=classic in the address boots
-   straight into Classic, as a last-resort escape hatch. The chosen
+   graphic upgraded to the best we can manage: a finer foliage
+   shell on every tree/bush/canopy, wind sway, backlit-leaf glow,
+   grass tufts and contact shadows at the verges, 2048px shadows,
+   full-resolution VR framebuffer and richer material response.
+   It shipped with a Classic (v3.8) fallback in case something went
+   wrong; it looked good in the headset, so in v4.8 Gordon had the
+   GRAPHICS option removed from every menu and Ultra is simply
+   always on — no button, no menu item, no ?gfx= override. The
    fixed 72Hz headset rate (below) and the auto quality ladder
-   still guard the frame rate in Ultra: if frames miss, shadow
-   resolution steps down first. */
+   still guard the frame rate: if frames miss, shadow resolution
+   steps down first. */
 var GFX_ULTRA=true;
-try{if(/[?&]gfx=classic\b/i.test(window.location.search||''))GFX_ULTRA=false;}catch(e){}
 /* ---------- headset refresh rate: fixed at 72Hz (v4.2) ----------
    v4.1 offered a 72 / 90 / 120Hz REFRESH choice; Gordon tried
    90Hz in the headset, found it affected the game, and asked for
@@ -1050,14 +1045,13 @@ try{if(/[?&]gfx=classic\b/i.test(window.location.search||''))GFX_ULTRA=false;}ca
 var VR_TARGET_RATE=72;
 var WIND={uTime:{value:0},uAmp:{value:0}}; /* shared wind-sway uniforms */
 var CAR_PAINT_MATS=[]; /* every car's paint, for the Ultra sheen */
-function gfxLabel(){return GFX_ULTRA?'ULTRA':'CLASSIC';}
 function markUltra(obj){obj.userData.ultraOnly=1;
   obj.visible=GFX_ULTRA&&!SOFTWARE_GL;return obj;}
 /* gentle wind sway injected into a foliage material's vertex shader.
    Phase comes from the instance position (or world position for the
    merged canopy), amplitude grows with height (or with uv.y for
-   grass/ferns, whose roots must stay planted). uAmp is 0 in Classic
-   and under prefers-reduced-motion, so Classic is pixel-still. */
+   grass/ferns, whose roots must stay planted). uAmp is 0 under
+   prefers-reduced-motion, so the foliage is pixel-still then. */
 function addWind(mat,amp,mode){
   if(typeof SOFTWARE_GL!=='undefined'&&SOFTWARE_GL)return mat;
   mat.onBeforeCompile=function(sh){
@@ -1084,10 +1078,10 @@ function addWind(mat,amp,mode){
   mat.customProgramCacheKey=function(){return 'wind'+amp+mode;};
   return mat;
 }
-/* apply the current graphics mode everywhere, instantly. Defined
-   early but only called once the scene exists (and on every toggle);
-   everything it touches is looked up at call time. */
-function applyGraphics(announce){
+/* apply the Ultra graphics settings everywhere. Defined early but
+   only called once the scene exists; everything it touches is
+   looked up at call time. */
+function applyGraphics(){
   WIND.uAmp.value=(GFX_ULTRA&&!reduced)?1:0;
   if(typeof skyU!=='undefined')skyU.uUltra.value=GFX_ULTRA?1:0;
   if(typeof cloudU!=='undefined'&&cloudU.uUltra)cloudU.uUltra.value=GFX_ULTRA?1:0;
@@ -1178,35 +1172,9 @@ function applyGraphics(announce){
   }
   if(typeof applyEnvBlend==='function'&&typeof envBlend!=='undefined')
     applyEnvBlend(envBlend); /* exposure + backlit-leaf glow settle */
-  refreshGraphicsButtons();
-  if(announce&&typeof toast==='function')
-    toast(GFX_ULTRA?'GRAPHICS — ULTRA (v3.9)'
-      :'GRAPHICS — CLASSIC (v3.8) — BACK TO THE OLD LOOK',2.6);
   if(typeof drawVRMenu==='function'&&typeof state!=='undefined'&&
      (paused||state==='finished'||isMenuState()))drawVRMenu();
 }
-function refreshGraphicsButtons(){
-  var t=document.getElementById('btnGfxTitle');
-  if(t){t.innerHTML='GRAPHICS<br>'+gfxLabel();
-    t.setAttribute('aria-pressed',GFX_ULTRA);
-    t.setAttribute('aria-label','Graphics: '+(GFX_ULTRA?'Ultra':'Classic v3.8')+
-      '. Tap to switch to '+(GFX_ULTRA?'Classic v3.8':'Ultra'));}
-  var p=document.getElementById('btnPauseGfx');
-  if(p){p.textContent=GFX_ULTRA
-      ?'GRAPHICS — ULTRA (v3.9) · TAP FOR CLASSIC v3.8'
-      :'GRAPHICS — CLASSIC (v3.8) · TAP FOR ULTRA v3.9';
-    p.setAttribute('aria-pressed',GFX_ULTRA);}
-  var g=document.getElementById('togGfx');
-  if(g){g.textContent=GFX_ULTRA
-      ?'Graphics: Ultra (v3.9) — tap for Classic v3.8'
-      :'Graphics: Classic (v3.8) — tap for Ultra v3.9';
-    g.setAttribute('aria-pressed',GFX_ULTRA);}
-}
-function toggleGraphics(){
-  GFX_ULTRA=!GFX_ULTRA;
-  applyGraphics(true);
-}
-
 /* ---------- renderer / scene ---------- */
 var stage=document.getElementById('stage');
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -1223,10 +1191,8 @@ renderer.xr.enabled=true;
 try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
 /* Ultra renders at the headset's full recommended framebuffer
    (itself supersampled above panel resolution) for the sharpest
-   picture; Classic keeps v3.8's 0.92, which buys GPU headroom at
-   the fixed 72Hz rate. If Ultra ever judders, the auto quality
-   ladder sheds shadow resolution before the rate can wobble, and
-   one tap on GRAPHICS in pause is back to Classic. */
+   picture. If it ever judders, the auto quality ladder sheds
+   shadow resolution before the fixed 72Hz rate can wobble. */
 try{renderer.xr.setFramebufferScaleFactor(GFX_ULTRA?1.0:0.92);}catch(e){}
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
@@ -1252,9 +1218,9 @@ var hemi=new THREE.HemisphereLight(0xbfd9ff,0x8a5a3a,0.85);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffd9a0,2.6);
 sun.castShadow=true;
 /* Ultra: 2048px shadow map with a wider PCF radius — crisper,
-   softer-edged tree shadows across the tarmac. Classic: v3.8's
-   1536px. Either way the auto ladder can drop it further if frames
-   are missed, so the locked 72Hz never has to give. */
+   softer-edged tree shadows across the tarmac. The auto ladder can
+   drop it further if frames are missed, so the locked 72Hz never
+   has to give. */
 sun.shadow.mapSize.set(GFX_ULTRA?2048:1536,GFX_ULTRA?2048:1536);
 sun.shadow.camera.left=-64;sun.shadow.camera.right=64;sun.shadow.camera.top=64;sun.shadow.camera.bottom=-64;
 sun.shadow.radius=GFX_ULTRA?4:2;sun.shadow.normalBias=0.03;
@@ -11855,7 +11821,6 @@ function buildVRMenu(kind){
       {label:'RESTART RACE',act:'restart'},
       {label:'CAMERA: '+['CHASE','FAR','COCKPIT','BONNET'][camMode],act:'camera'},
       {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty'},
-      {label:'GRAPHICS: '+(GFX_ULTRA?'ULTRA v3.9':'CLASSIC v3.8')+'  ▸',act:'graphics'},
       {label:'EXIT RACE — RACE SETUP',act:'options'},
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
@@ -11978,13 +11943,11 @@ function buildVRMenu(kind){
           (raceReverse?' · \u21a9 REVERSE':'')+
           ' · '+gridSize+' CARS · AI '+aiDifficultyLabel();
       items=[
-        {label:'GRAPHICS: '+gfxLabel()+' ▸',sub:'Ultra look, or back to Classic v3.8',
-         act:'graphics',accent:'#22d3ee'},
         {label:'★ SCORE BOARDS',sub:'Hi-scores, champions, fastest laps',
          act:'scores',accent:'#facc15'},
         {label:'MAIN MENU',sub:'Back to the title screen',
          act:'title',accent:'#94a3b8'}];
-      cardCount=3;
+      cardCount=2;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:isGP()?'▶ START '+gpLabel():'▶ START RACE',act:'start'});
       items.push({label:'EXIT VR',act:'exitvr'});
@@ -12006,7 +11969,6 @@ function buildVRMenu(kind){
      starting grid visible around and through the panel */
   return{title:'QUEST GP',sub:'',items:[
     {label:'▶ START',act:'optionsFromTitle'},
-    {label:'GRAPHICS: '+gfxLabel()+' ▸',act:'graphics'},
     {label:'EXIT VR',act:'exitvr'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -12138,10 +12100,12 @@ function drawTitleFlag(){
 }
 /* in-headset title: no opaque panel — the Quest GP logo over a
    waving chequered flag, and the two buttons, float over the
-   starting grid, mirroring the flat screen. The logo is 3D text
-   with gold edges (v4.7): stepped gold/brown copies extrude
-   down-right behind the face, a gold stroke rims every letter,
-   then the white QUEST and cyan-to-gold GP face goes on top. */
+   starting grid, mirroring the flat screen. The logo is deep 3D
+   text (v4.7, deepened v4.8): stepped gold/brown copies extrude
+   far down-right behind the face, a wide gold stroke rims every
+   letter, a narrower black stroke inside it outlines the
+   lettering in black before the gold edging, then the white
+   QUEST and cyan-to-gold GP face goes on top. */
 function drawVRTitle(g,w,h,menu,sel){
   g.clearRect(0,0,w,h);
   drawWavingFlag(g,88,38,852,172,
@@ -12150,13 +12114,25 @@ function drawVRTitle(g,w,h,menu,sel){
   g.font='900 italic 148px Orbitron, Arial';
   var questW=g.measureText('QUEST ').width,gpW=g.measureText('GP').width;
   var x0=(w-questW-gpW)/2;
-  var depthCols=['#451a03','#78350f','#92400e','#b45309','#d97706','#f59e0b'];
+  var depthCols=['#2a1503','#3b1d04','#451a03','#5b2c0c','#6b3410',
+    '#78350f','#8a430e','#92400e','#a34d0a','#b45309','#c2610a',
+    '#d97706','#e8890c','#f59e0b'];
+  g.lineJoin='round';
   for(var d=depthCols.length;d>=1;d--){
     g.fillStyle=depthCols[depthCols.length-d];
-    g.fillText('QUEST ',x0+d*1.6,158+d*1.6);
-    g.fillText('GP',x0+questW+d*1.6,158+d*1.6);
+    g.strokeStyle=depthCols[depthCols.length-d];g.lineWidth=18;
+    g.strokeText('QUEST ',x0+d*1.7,158+d*1.7);
+    g.strokeText('GP',x0+questW+d*1.7,158+d*1.7);
+    g.fillText('QUEST ',x0+d*1.7,158+d*1.7);
+    g.fillText('GP',x0+questW+d*1.7,158+d*1.7);
   }
-  g.lineJoin='round';g.strokeStyle='#f59e0b';g.lineWidth=7;
+  /* gold edging first, then the black outline inside it — each
+     stroke is centred on the glyph edge and the face fill covers
+     the inner half, leaving black ring, then gold ring */
+  g.strokeStyle='#f59e0b';g.lineWidth=20;
+  g.strokeText('QUEST ',x0,158);
+  g.strokeText('GP',x0+questW,158);
+  g.strokeStyle='#000000';g.lineWidth=11;
   g.strokeText('QUEST ',x0,158);
   g.strokeText('GP',x0+questW,158);
   g.shadowColor='rgba(250,204,21,.45)';g.shadowOffsetY=0;g.shadowBlur=24;
@@ -12167,7 +12143,7 @@ function drawVRTitle(g,w,h,menu,sel){
   g.shadowBlur=0;g.shadowColor='transparent';
   /* START / EXIT VR buttons */
   menu.items.forEach(function(item,i){
-    var bw=560,bh=54,bx=(w-bw)/2,by=214+i*66,on=i===sel;
+    var bw=560,bh=58,bx=(w-bw)/2,by=232+i*74,on=i===sel;
     vrHit(bx,by,bw,bh,i,false);
     var accent=i===0?'#facc15':'#22d3ee';
     g.save();
@@ -12496,7 +12472,6 @@ function vrMenuAction(act){
   else if(act==='track'){cycleTrack();drawVRMenu();}
   else if(act==='racetype'){cycleRaceType();drawVRMenu();}
   else if(act==='difficulty'){cycleAIDifficulty();drawVRMenu();}
-  else if(act==='graphics'){toggleGraphics();drawVRMenu();}
   else if(act.indexOf('hiKey:')===0){hiKeyPress(act.slice(6));drawVRMenu();}
   else if(act==='hiEnter'){commitHiScore();}
   else if(act==='hiSkip'){skipHiScore();}
@@ -13550,9 +13525,6 @@ function toggleSound(){
   $('btnSound').textContent=soundOn?'SOUND':'MUTED';
 }
 $('btnSound').addEventListener('click',toggleSound);
-$('btnGfxTitle').addEventListener('click',function(){initAudio();toggleGraphics();});
-$('btnPauseGfx').addEventListener('click',function(){initAudio();toggleGraphics();});
-$('togGfx').addEventListener('click',function(){initAudio();toggleGraphics();});
 $('togComfort').addEventListener('click',function(){
   comfort=!comfort;this.setAttribute('aria-pressed',comfort);
   this.textContent='Comfort vignette: '+(comfort?'on':'off');
@@ -13829,7 +13801,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v4.7';
+var GAME_VERSION='v4.8';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16938,7 +16910,7 @@ window.addEventListener('resize',function(){
 buildWorld(0,null,true);
 resetGrid();
 applyEnvBlend(0); /* start in daylight; every registered material settles */
-applyGraphics(false); /* Ultra by default; ?gfx=classic boots Classic */
+applyGraphics(); /* Ultra graphics, always on (v4.8) */
 drawDash(0,6,1,0.45,'','1',0.18);
 showScreen('title');
 /* start rendering once the page has loaded, so first-frame shader
