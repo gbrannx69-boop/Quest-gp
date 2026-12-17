@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.5</span>
+      <span class="versionStamp">QUEST GP &middot; v3.6</span>
     </div>
   </div>
 
@@ -698,7 +698,7 @@
           <button class="dnIcon" id="dn0" aria-label="Island Gp: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard1">
-          <button class="modeBtn trackBtn" id="track1" aria-pressed="false">PINEWOOD<span class="raceBadge">RACE 2</span><small>3.5 km &middot; dense forest sunbeams</small></button>
+          <button class="modeBtn trackBtn" id="track1" aria-pressed="false">PINEWOOD<span class="raceBadge">RACE 2</span><small>3.5 km &middot; 200 m tree canopies</small></button>
           <button class="dnIcon" id="dn1" aria-label="Pinewood: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard2">
@@ -706,7 +706,7 @@
           <button class="dnIcon" id="dn2" aria-label="Summit Drop: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard3">
-          <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; pyramids, mesas &amp; camps</small></button>
+          <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; pyramids, camps &amp; blowing sand</small></button>
           <button class="dnIcon" id="dn3" aria-label="Desert Dunes: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard4">
@@ -1547,7 +1547,7 @@ var TRACKS=[
    [-242,12,-174],[-329,14,-221],[-415,14,-180],[-521,13,-118],[-570,10,-6],
    [-533,7,112],[-477,4,217],[-415,2,285]]},
  {id:'forest',name:'PINEWOOD FOREST',short:'PINEWOOD',banner:'PINEWOOD',tagline:'sunbeams through the pines',
-  desc:'Three laps threading 3.5 km of dense pine forest, where giant spruces and broadleafs lean in from both verges and their branches overhang the tarmac, low sun piercing the canopy in shafts of light. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — and twice a lap the giants close right overhead for a long stretch, branches meeting in a canopy the road dives under through dappled light. Watch the shadows, they hide the braking boards.',
+  desc:'Three laps threading 3.5 km of dense pine forest, where giant spruces and broadleafs lean in from both verges and their branches overhang the tarmac, low sun piercing the canopy in shafts of light. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — and twice a lap the giants close right overhead for a full 200 metres, branches meeting in a canopy the road dives under through dappled light while leaves drop from the branches and blow across the tarmac. Watch the shadows, they hide the braking boards.',
   roadHalf:10.8,seed:987654,bankK:7.5,bankMax:0.16,ocean:false,buildings:false,ferris:false,shafts:true,
   sunDir:new THREE.Vector3(-0.66,0.52,-0.54).normalize(),sunMul:1.18,hemiMul:0.82,
   sunCol:new THREE.Color(0xffe3ae),hemiGround:new THREE.Color(0x3d5a34),
@@ -1579,7 +1579,7 @@ var TRACKS=[
    [-424,88,-172],[-504,66,-69],[-473,48,54],[-348,34,161],[-433,22,260],
    [-369,13,389],[-291,8,468]]},
  {id:'desert',name:'DESERT DUNES',short:'DESERT',banner:'DESERT DUNES',tagline:'flat out through the dunes',
-  desc:'Three laps of a 3.5 km desert circuit: wide, fast sweepers between rolling dunes and red mesas, saguaro cacti whipping past the rails and a tight S-bend at the far end where the sand drifts across the kerbs. Ancient pyramids and a sphinx watch over the start straight, and Bedouin camps with lanterns and camels dot the verges. Golden light by day, a huge starfield by night.',
+  desc:'Three laps of a 3.5 km desert circuit: wide, fast sweepers between rolling dunes and red mesas, saguaro cacti whipping past the rails and a tight S-bend at the far end where the sand drifts across the kerbs. Ancient pyramids and a sphinx watch over the start straight, Bedouin camps and tent clusters of every size dot the verges, and gusts of sand blow across the tarmac. Golden light by day, a huge starfield by night.',
   roadHalf:12.6,seed:246810,bankK:8.5,bankMax:0.18,ocean:false,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(-0.62,0.62,-0.45).normalize(),sunMul:1.22,hemiMul:0.9,
   sunCol:new THREE.Color(0xffdfae),hemiGround:new THREE.Color(0xc79a5e),
@@ -3604,7 +3604,7 @@ function buildOverhangBranches(spots){
   worldGroup.add(leafCards);
 }
 /* ---- Pinewood canopy gates (v3.2, reworked v3.3, lowered v3.4,
-   lower and longer v3.5) ----
+   lower and longer v3.5, 200 m with falling leaves v3.6) ----
    At two points on the lap (35% and 65%, both gentle straights
    clear of the signs, cabins and billboards) big broadleafs stand
    either side of the road in staggered rows, so the canopy
@@ -3626,9 +3626,19 @@ function buildOverhangBranches(spots){
    ~103 m, heights are 25.2-32.3 m and the arch layer sits a
    further ~0.025H down, so the branches meet ~13-18 m over
    the road and the secondary layer hangs at ~10-16 m, for
-   more of a green-tunnel feel. The end pairs keep the old
-   trees' seeds (seed index ai-1), so the existing eight per
-   gate are unchanged apart from the lowering. Clearance: big
+   more of a green-tunnel feel. In v3.6 Gordon asked for the
+   canopies to stretch for 200 m: eleven pairs now stand at
+   18.8 m spacing (trunks from -94 m to +94 m, foliage closing
+   over roughly 200 m of road), the arch clusters are stretched
+   a little further along the road (zs 1.6) so the cover stays
+   continuous where the first stretch runs into its bend, and
+   leaves drop from the branches and blow across the track
+   (buildFallingLeaves below). Billboards inside either stretch
+   are suppressed in buildRoadside — at 200 m the rows reach
+   four board sites. Verified against the spline: big trunks
+   stay 16.9 m+ from every centreline, companions 19 m+, the
+   nearest cabin is 16 m from a companion trunk and the signs
+   are 285 m+ away. Clearance: big
    trunks sit 16.9-18.3 m from the centreline and companions a
    little further out (flare edges beyond 14.5 m, clear of
    rail, floodlights and braking boards, companion crowns
@@ -3647,15 +3657,16 @@ function buildOverhangBranches(spots){
 function canopyGateSpecs(){
   return [0.35,0.65].map(function(f,gi){
     var trees=[],companions=[];
-    [-45,-27,-9,9,27,45].forEach(function(along,ai){
+    /* eleven pairs at 18.8 m spacing: trunks span -94..+94 m and
+       the stretched foliage closes over ~200 m of road (v3.6) */
+    for(var ai=0;ai<11;ai++){
+      var along=-94+ai*18.8;
       [-1,1].forEach(function(side){
-        /* seed index ai-1: the original four pairs keep their
-           v3.4 seeds, the new end pairs take -1 and 4 */
-        var sd=gi*37.7+(ai-1)*11.3+(side>0?5.1:0);
+        var sd=gi*37.7+(ai-5)*11.3+(side>0?5.1:0);
         var treeAlong=along+(hash2(sd,1)-0.5)*4;
         var treeLat=16.9+hash2(sd,2)*1.4;
         trees.push({along:treeAlong,side:side,lat:treeLat,
-          H:25.2+hash2(sd,3)*5.2+((ai===2||ai===3)?1.9:0),seed:sd});
+          H:25.2+hash2(sd,3)*5.2+((ai>=4&&ai<=6)?1.9:0),seed:sd});
         /* smaller trees beside the big trunk, one each way along
            the road and a step further out, filling the bare ring
            the exclusion zone leaves around it */
@@ -3667,7 +3678,7 @@ function canopyGateSpecs(){
             H:10.5+hash2(csd,3)*5.5,seed:csd});
         });
       });
-    });
+    }
     return{f:f,s:f*trackLen,trees:trees,companions:companions};
   });
 }
@@ -3698,18 +3709,18 @@ function canopyTreeLayout(spec){
     /* along the arch, biggest where the limbs meet and stretched
        along the road (zs) so neighbouring trees' foliage joins
        into one long covered stretch */
-    {x:5.5,y:H*0.487,z:0.4,r:3.6,flat:0.62,zs:1.4},
-    {x:10,y:H*0.522,z:-0.2,r:4.2,flat:0.62,zs:1.45},
-    {x:14.5,y:H*0.55,z:0.2,r:4.6,flat:0.62,zs:1.45},
-    {x:L+2.5,y:H*0.572,z:0.3,r:4.4,flat:0.62,zs:1.45},
-    {x:L+6.2,y:H*0.578,z:-0.3,r:3.8,flat:0.62,zs:1.35},
+    {x:5.5,y:H*0.487,z:0.4,r:3.6,flat:0.62,zs:1.55},
+    {x:10,y:H*0.522,z:-0.2,r:4.2,flat:0.62,zs:1.6},
+    {x:14.5,y:H*0.55,z:0.2,r:4.6,flat:0.62,zs:1.6},
+    {x:L+2.5,y:H*0.572,z:0.3,r:4.4,flat:0.62,zs:1.6},
+    {x:L+6.2,y:H*0.578,z:-0.3,r:3.8,flat:0.62,zs:1.5},
     /* secondary limb foliage, carried further in over the road */
-    {x:8.5,y:H*0.43,z:3.2,r:3.0,flat:0.62,zs:1.35},
-    {x:12.5,y:H*0.455,z:4.0,r:3.3,flat:0.62,zs:1.35},
-    {x:L-2.2,y:H*0.475,z:4.5,r:3.1,flat:0.62,zs:1.3},
-    {x:9.5,y:H*0.48,z:-4.0,r:2.9,flat:0.62,zs:1.35},
-    {x:13.5,y:H*0.505,z:-4.8,r:3.2,flat:0.62,zs:1.35},
-    {x:L-1.4,y:H*0.525,z:-5.2,r:3.0,flat:0.62,zs:1.3},
+    {x:8.5,y:H*0.43,z:3.2,r:3.0,flat:0.62,zs:1.5},
+    {x:12.5,y:H*0.455,z:4.0,r:3.3,flat:0.62,zs:1.5},
+    {x:L-2.2,y:H*0.475,z:4.5,r:3.1,flat:0.62,zs:1.45},
+    {x:9.5,y:H*0.48,z:-4.0,r:2.9,flat:0.62,zs:1.5},
+    {x:13.5,y:H*0.505,z:-4.8,r:3.2,flat:0.62,zs:1.5},
+    {x:L-1.4,y:H*0.525,z:-5.2,r:3.0,flat:0.62,zs:1.45},
     /* the crown proper */
     {x:2,y:H*0.692,z:0,r:5.2,flat:0.75},
     {x:5,y:H*0.792,z:2,r:4.6,flat:0.75},
@@ -3859,8 +3870,8 @@ function buildCanopyGates(){
        forest-wide materials so they fade with the day */
     if(dappleMat){
       var fr=newFrame(),poolPos=[],poolUv=[],poolIdx=[],pvi=0;
-      for(var pp=0;pp<56;pp++){
-        var along=(hash2(gate.f*100,pp)-0.5)*118;
+      for(var pp=0;pp<96;pp++){
+        var along=(hash2(gate.f*100,pp)-0.5)*204;
         var plat=(hash2(gate.f*100,pp+50)-0.5)*ROAD_HALF*1.7;
         frameAt(gate.s+along,fr);
         var pw=2.4+hash2(gate.f*100,pp+100)*3.6;
@@ -3885,8 +3896,8 @@ function buildCanopyGates(){
     }
     if(shaftMat){
       var fr2=newFrame(),shPos=[],shUv=[],shPhase=[],shIdx=[],svi=0;
-      for(var sh=0;sh<8;sh++){
-        var sAlong=(hash2(gate.f*200,sh)-0.5)*98;
+      for(var sh=0;sh<14;sh++){
+        var sAlong=(hash2(gate.f*200,sh)-0.5)*186;
         var sLat=(hash2(gate.f*200,sh+20)-0.5)*13;
         frameAt(gate.s+sAlong,fr2);
         var bx=fr2.pos.x+fr2.right.x*sLat,bz=fr2.pos.z+fr2.right.z*sLat;
@@ -3921,6 +3932,57 @@ function buildCanopyGates(){
       worldGroup.add(shafts);
     }
   });
+  buildFallingLeaves();
+}
+/* leaves dropping from the canopy branches and blowing across
+   the track (v3.6): one instanced draw for both 200 m stretches.
+   Each leaf starts high at one verge, flutters down while the
+   wind carries it across the tarmac to the other side, settles,
+   then rests invisible for a while so only a few are ever in
+   the air at once. Updated in updateVisuals via animForest. */
+function buildFallingLeaves(){
+  if(!canopyGates)return;
+  var leafFallTex=canvasTex(128,128,function(g,w,h){
+    g.clearRect(0,0,w,h);
+    drawLeafShape(g,w/2,h/2,104,-Math.PI/2,'#ffffff');
+    g.strokeStyle='rgba(60,80,30,.55)';g.lineWidth=3;
+    g.beginPath();g.moveTo(w/2,h-8);g.lineTo(w/2,10);g.stroke();
+  });
+  var count=SOFTWARE_GL?36:72;
+  var geo=new THREE.PlaneGeometry(0.36,0.64);
+  var mat=new THREE.MeshStandardMaterial({map:leafFallTex,
+    alphaTest:0.32,side:THREE.DoubleSide,roughness:1,
+    emissive:0x223311,emissiveIntensity:0.35});
+  var mesh=new THREE.InstancedMesh(geo,mat,count);
+  mesh.frustumCulled=false;mesh.renderOrder=5;
+  var data=[],icol=new THREE.Color(),fr=newFrame();
+  for(var i=0;i<count;i++){
+    var gate=canopyGates[i%canopyGates.length];
+    var sd=i*7.31+gate.f*100;
+    var s0=gate.s+(hash2(sd,1)-0.5)*190;
+    frameAt(s0,fr);
+    var startSide=hash2(sd,2)<0.5?-1:1;
+    data.push({
+      px:fr.pos.x,pz:fr.pos.z,py:fr.pos.y,bank:fr.bank,
+      rx:fr.right.x,rz:fr.right.z,tx:fr.tan.x,tz:fr.tan.z,
+      lat0:startSide*(12.5+hash2(sd,3)*5.5),
+      lat1:-startSide*(11.5+hash2(sd,4)*6),
+      h0:10.5+hash2(sd,5)*6.5,
+      alongDrift:(hash2(sd,6)-0.5)*16,
+      dur:12+hash2(sd,7)*9,phase:hash2(sd,8),
+      sway:hash2(sd,9)*Math.PI*2,
+      spinX:1.6+hash2(sd,10)*2.6,spinY:1.2+hash2(sd,11)*2.2,
+      scale:0.85+hash2(sd,12)*0.75});
+    /* mostly greens, the odd gold or russet leaf among them */
+    var pick=hash2(sd,13);
+    if(pick<0.68)icol.setHSL(0.26+hash2(sd,14)*0.06,0.55,0.34+hash2(sd,15)*0.2);
+    else if(pick<0.88)icol.setHSL(0.13,0.72,0.46+hash2(sd,15)*0.14);
+    else icol.setHSL(0.06,0.68,0.4+hash2(sd,15)*0.12);
+    mesh.setColorAt(i,icol);
+  }
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  worldGroup.add(mesh);
+  animForest={leaves:mesh,leafData:data};
 }
 function buildTrees(){
   var def=curDef;
@@ -4738,6 +4800,10 @@ function buildRoadside(){
     /* the 13.5 m board reaches 6.75 m either side of its centre, so
        the centre must clear every stretch of road by that much more */
     if(!clearOfTrack(bx,bz,ROAD_HALF+10.5))continue;
+    /* the Pinewood canopy stretches own their 200 m: no board
+       stands among the mega trunks and companions (v3.6) */
+    if(curDef.id==='forest'&&[0.35,0.65].some(function(cf){
+      return Math.abs(bs-cf*trackLen)<118;})){adIdx++;continue;}
     var by=terrainHeight(bx,bz);
     var board=new THREE.Group();
     var face=new THREE.Mesh(new THREE.BoxGeometry(13.5,3.9,0.3),
@@ -5454,7 +5520,7 @@ function buildStructures(){
 }
 
 /* ---------- GP3 scenery: lagoon tunnels, rolling hills, indoor arena ---------- */
-var animLagoon=null,animArena=null,animDesert=null,aquaBlend=0;
+var animLagoon=null,animArena=null,animDesert=null,animForest=null,aquaBlend=0;
 /* ---- the water itself (v2.8) ----
    The glass alone never read as underwater: the sea sheet was
    invisible from below (bright sky overhead), the fog was too far
@@ -6603,7 +6669,7 @@ function buildHillsScenery(){
   worldGroup.add(sunHeads);worldGroup.add(sunStems);
 }
 /* ---- Desert Dunes: ancient pyramids & desert camps (v3.3,
-   pyramids doubled v3.4) ----
+   pyramids doubled v3.4, more tents + blowing sand v3.6) ----
    A Giza-style cluster on the infield plateau inside the south
    straight — three weathered pyramids stepping down to the
    south-west, three little queens' pyramids in a row south of
@@ -6623,7 +6689,16 @@ function buildHillsScenery(){
    handful of draws, smoke is one shader Points cloud for all
    six fires, and camp edges sit beyond ROAD_HALF+7. Specs are
    pure data (no rnd) so the rest of the desert's
-   deterministic scenery is unchanged; the builder runs
+   deterministic scenery is unchanged. In v3.6 Gordon asked for
+   more tents of various sizes around the desert and sand
+   blowing across the track: every camp gains four more tents
+   (0.58-1.38 scale, seven per camp), four tent-only clusters
+   (five tents each, 0.55-1.45 scale) fill the gaps between
+   camps, and instanced sand streaks gust across the tarmac
+   the whole way round. Cluster centres sit 35.6 m from the
+   centreline with their nearest tent edge 20 m+ from it, and
+   the placement search keeps them clear of billboards, camps
+   and the pyramid exclusions. Specs are
    after buildRoadside() so it can honour billboard/grandstand
    exclusion zones, clears scattered rocks/bushes out of its
    footprints, and registers its own exclusions + palm spots
@@ -6646,7 +6721,12 @@ function desertScenerySpecs(){
       {f:0.36,side:1,off:22,seed:12.3},
       {f:0.52,side:-1,off:21,seed:17.9},
       {f:0.70,side:-1,off:21,seed:23.5},
-      {f:0.88,side:1,off:21,seed:29.1}]};
+      {f:0.88,side:1,off:21,seed:29.1},
+      /* tent-only clusters filling the gaps between camps (v3.6) */
+      {f:0.44,side:-1,off:23,seed:34.7,tentsOnly:true},
+      {f:0.61,side:1,off:23,seed:40.3,tentsOnly:true},
+      {f:0.79,side:-1,off:23,seed:45.9,tentsOnly:true},
+      {f:0.97,side:1,off:23,seed:51.5,tentsOnly:true}]};
 }
 /* desert-scenery:end */
 function buildDesertScenery(){
@@ -6894,13 +6974,16 @@ function buildDesertScenery(){
       var lat=cs.side*(ROAD_HALF+cs.off);
       var cx=fr.pos.x+fr.right.x*lat,cz=fr.pos.z+fr.right.z*lat;
       if(!clearOfTrack(cx,cz,ROAD_HALF+20))return;
+      /* tent clusters are wider than camps, so they keep a
+         bigger margin from billboards and everything else */
+      var margin=cs.tentsOnly?16:11;
       for(var ei=0;ei<exclusionZones.length;ei++){
         var ez=exclusionZones[ei];
-        if(Math.hypot(cx-ez.x,cz-ez.z)<ez.r+11)return;
+        if(Math.hypot(cx-ez.x,cz-ez.z)<ez.r+margin)return;
       }
       for(var fi2=0;fi2<footprints.length;fi2++){
         var fp=footprints[fi2];
-        if(Math.hypot(cx-fp.x,cz-fp.z)<fp.r+13.5)return;
+        if(Math.hypot(cx-fp.x,cz-fp.z)<fp.r+margin+2.5)return;
       }
       placed={fr:fr,cx:cx,cz:cz};
     });
@@ -7008,9 +7091,52 @@ function buildDesertScenery(){
       kput('dark',new THREE.ConeGeometry(0.11,0.4,6),0,1.02,-1.72,0,1,1,1,Math.PI,0);
     }
     var jx=(hash2(cs.seed,1)-0.5)*1.6,jz=(hash2(cs.seed,2)-0.5)*1.6;
+    if(cs.tentsOnly){
+      /* a cluster of five tents of very different sizes (v3.6),
+         with a rug, crates, barrels and a lantern, but no fire */
+      tent(-7.5+jx,-5.5,0.4,1.45,tentTints[ci%6]);
+      tent(6.8-jx,-7.0,-0.35,1.05,tentTints[(ci+2)%6]);
+      tent(-1.5,-11.5+jz,0.08,0.68,tentTints[(ci+4)%6]);
+      tent(12.2,-0.8,-0.7,0.55,tentTints[(ci+1)%6]);
+      tent(-13.2,1.8,0.75,0.82,tentTints[(ci+3)%6]);
+      cput('rug',new THREE.PlaneGeometry(6.2,4.2),0,0.07,0.6,
+        (hash2(cs.seed,3)-0.5)*0.3,1,1,1,-Math.PI/2,0);
+      cbox('wood',1.2,1.2,1.2,3.4,0.6,1.6,0.3);
+      cbox('wood',0.95,0.95,0.95,3.2,1.68,1.5,-0.2);
+      [[-4.2,2.2],[-3.1,1.7]].forEach(function(bp){
+        cput('wood',new THREE.CylinderGeometry(0.5,0.5,1.2,12),
+          bp[0],0.6,bp[1],0,1,1,1,0,0);
+        cput('dark',new THREE.CylinderGeometry(0.525,0.525,0.09,12),
+          bp[0],0.95,bp[1],0,1,1,1,0,0);
+      });
+      beam('wood',0.4,0,3.4,0.4,3.2,3.4,0.06);
+      beam('wood',0.4,3.15,3.4,1.25,3.15,3.4,0.045);
+      cbox('dark',0.34,0.1,0.34,1.25,2.96,3.4,0);
+      cput('glow',new THREE.CylinderGeometry(0.15,0.17,0.42,8),
+        1.25,2.7,3.4,0,1,1,1,0,0);
+      cbox('dark',0.3,0.08,0.3,1.25,2.46,3.4,0);
+      var lwp=localWorld(1.25,3.4);
+      lanternPts.push([lwp[0],terrainHeight(lwp[0],lwp[1])+2.7,lwp[1]]);
+      [[-14.5,-9.5],[14.8,-9.0]].forEach(function(po,poi){
+        var wp2=localWorld(po[0],po[1]);
+        pendingTreeSpots.push({x:wp2[0],z:wp2[1],
+          y:terrainHeight(wp2[0],wp2[1]),
+          s:1.2+hash2(cs.seed+poi*3.3,poi)*0.4,ys:1.12,
+          r:hash2(poi,cs.seed)*6.28,type:'palm'});
+      });
+      footprints.push({x:cx,z:cz,r:16.5});
+      exclusionZones.push({x:cx,z:cz,r:18.5});
+      return;
+    }
     tent(-5.5+jx,-4.5+jz,0.35,1.15,tentTints[ci%6]);
     tent(4.8-jx,-6.2, -0.3,0.95,tentTints[(ci+2)%6]);
     tent(-0.6,-9.2+jz,0.05,0.8,tentTints[(ci+4)%6]);
+    /* four more tents round the back and sides of every camp,
+       from a little two-man tent to a big family one (v3.6) */
+    tent(-13+jx*0.5,-11.5+jz*0.5,0.55,1.38,tentTints[(ci+1)%6]);
+    tent(12.2,-10.2,-0.45,0.58,tentTints[(ci+3)%6]);
+    tent(0.8,-14.6,0.1,0.74,tentTints[(ci+5)%6]);
+    tent(13.8,-3.4,-0.85,0.9,tentTints[(ci+2)%6]);
     camel(8.0,-0.6,-1.15,1.12,false,ci%2?0x9c3324:0x2c4a7e);
     camel(9.4,-5.0,-0.55,1.02,true,ci%2?0x2c4a7e:0x9c3324);
     /* hitching rail the camels stand by */
@@ -7091,8 +7217,8 @@ function buildDesertScenery(){
         s:1.2+hash2(cs.seed+poi*3.3,poi)*0.4,ys:1.12,
         r:hash2(poi,cs.seed)*6.28,type:'palm'});
     });
-    footprints.push({x:cx,z:cz,r:13.5});
-    exclusionZones.push({x:cx,z:cz,r:15});
+    footprints.push({x:cx,z:cz,r:22});
+    exclusionZones.push({x:cx,z:cz,r:23});
   });
   /* clear scattered rocks and scrub out of every footprint */
   ['scatterRocks','scatterBushes','scatterBushCards'].forEach(function(nm){
@@ -7209,7 +7335,56 @@ function buildDesertScenery(){
   var smoke=new THREE.Points(smGeo,smokeMat);
   smoke.frustumCulled=false;smoke.renderOrder=8;
   worldGroup.add(smoke);
-  animDesert={flames:flameGroups,smokeMat:smokeMat};
+  /* sand blowing across the track (v3.6): instanced soft streaks
+     gusting from one verge to the other the whole way round the
+     lap, low over the tarmac. Each streak crosses in a few
+     seconds, then rests, so the wind comes in gusts rather than
+     a constant sheet. Updated in updateVisuals via animDesert. */
+  var sandTex2=canvasTex(256,64,function(g,w,h){
+    g.clearRect(0,0,w,h);
+    for(var k=0;k<46;k++){
+      var y=h*0.5+(hash2(k*3.7,1)-0.5)*h*0.72;
+      var len=w*(0.35+hash2(k*5.1,2)*0.6);
+      var x=(w-len)/2+(hash2(k*7.3,3)-0.5)*w*0.16;
+      var grad=g.createLinearGradient(x,0,x+len,0);
+      var a=0.10+hash2(k*9.7,4)*0.30;
+      grad.addColorStop(0,'rgba(255,244,214,0)');
+      grad.addColorStop(0.5,'rgba(255,244,214,'+a+')');
+      grad.addColorStop(1,'rgba(255,244,214,0)');
+      g.strokeStyle=grad;
+      g.lineWidth=1.4+hash2(k*11.3,5)*3.6;
+      g.lineCap='round';
+      g.beginPath();g.moveTo(x,y);
+      g.quadraticCurveTo(x+len/2,y+(hash2(k*13.9,6)-0.5)*7,x+len,y);
+      g.stroke();
+    }
+  });
+  var sandCount=SOFTWARE_GL?70:150;
+  var sandMat=new THREE.MeshBasicMaterial({map:sandTex2,
+    color:0xe9d09c,transparent:true,opacity:0.55,
+    depthWrite:false,side:THREE.DoubleSide});
+  nightOpacityMats.push({mat:sandMat,day:0.55,night:0.2,world:1});
+  var sandMesh=new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(4.2,0.62),sandMat,sandCount);
+  sandMesh.frustumCulled=false;sandMesh.renderOrder=6;
+  var sandData=[],scol=new THREE.Color();
+  for(var si3=0;si3<sandCount;si3++){
+    var ssd=si3*9.17+3.3;
+    sandData.push({
+      s0:hash2(ssd,1)*trackLen,
+      dur:4.2+hash2(ssd,2)*3.6,phase:hash2(ssd,3),
+      h:0.25+hash2(ssd,4)*1.5,
+      alongDrift:5+hash2(ssd,5)*10,
+      lenScale:0.7+hash2(ssd,6)*1.15,
+      hScale:0.7+hash2(ssd,7)*1.1,
+      bob:hash2(ssd,8)*Math.PI*2});
+    scol.setHSL(0.11+hash2(ssd,9)*0.02,0.5,0.72+hash2(ssd,10)*0.2);
+    sandMesh.setColorAt(si3,scol);
+  }
+  if(sandMesh.instanceColor)sandMesh.instanceColor.needsUpdate=true;
+  worldGroup.add(sandMesh);
+  animDesert={flames:flameGroups,smokeMat:smokeMat,
+    sand:{mesh:sandMesh,data:sandData}};
 }
 /* one table-top jump: painted ramp face, side walls, landing
    chevrons, edge lights and a JUMP sign on posts */
@@ -12314,7 +12489,7 @@ function buildWorld(idx,onDone,sync,silent){
   nightColorMats=nightColorMats.filter(notWorld);
   nightOpacityMats=nightOpacityMats.filter(notWorld);
   animRotors=[];animBalloons=[];animFlags=[];animBeam=null;
-  animLagoon=null;animArena=null;animDesert=null;aquaBlend=0;
+  animLagoon=null;animArena=null;animDesert=null;animForest=null;aquaBlend=0;
   gantryLights=[];pads=[];finishFlags=[];ferris=null;
   shaftMat=null;dappleMat=null;dustMat=null;waterfallTex=null;
   exclusionZones=[];pendingTreeSpots=[];canopyGates=null;
@@ -12427,7 +12602,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.5';
+var GAME_VERSION='v3.6';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -14719,6 +14894,39 @@ function updateVisuals(dt){
     }
   }
   if(shaftMat)shaftMat.uniforms.uTime.value=elapsed;
+  if(animForest&&animForest.leaves){
+    /* leaves flutter down from the canopy and blow across the
+       track, then rest out of sight before the next drop */
+    var lDummy=updateVisuals._leafDummy
+      ||(updateVisuals._leafDummy=new THREE.Object3D());
+    animForest.leafData.forEach(function(lf,li){
+      var u=(elapsed/lf.dur+lf.phase)%1;
+      if(u>0.62){lDummy.scale.set(0,0,0);lDummy.position.set(0,-60,0);}
+      else{
+        var t=u/0.62;
+        var ease=t*t*(3-2*t);
+        var lat=lf.lat0+(lf.lat1-lf.lat0)*ease
+          +Math.sin(elapsed*1.7+lf.sway)*1.1*(1-t*0.5);
+        var along=lf.alongDrift*t
+          +Math.sin(elapsed*1.15+lf.sway*1.7)*1.6;
+        var h=lf.h0*Math.pow(1-t,1.25)+0.22
+          +Math.sin(elapsed*2.3+lf.sway)*0.42*(1-t);
+        lDummy.position.set(
+          lf.px+lf.rx*lat+lf.tx*along,
+          lf.py-lat*Math.sin(lf.bank)+h,
+          lf.pz+lf.rz*lat+lf.tz*along);
+        lDummy.rotation.set(elapsed*lf.spinX+lf.sway,
+          elapsed*lf.spinY+lf.sway*2.1,
+          Math.sin(elapsed*2.9+lf.sway)*0.9);
+        var env=Math.min(1,Math.min(t,1-t)*7);
+        var sc=lf.scale*(0.35+0.65*env);
+        lDummy.scale.set(sc,sc,sc);
+      }
+      lDummy.updateMatrix();
+      animForest.leaves.setMatrixAt(li,lDummy.matrix);
+    });
+    animForest.leaves.instanceMatrix.needsUpdate=true;
+  }
   if(animDesert){
     animDesert.smokeMat.uniforms.uTime.value=elapsed;
     animDesert.smokeMat.uniforms.uNight.value=envBlend;
@@ -14728,6 +14936,41 @@ function updateVisuals(dt){
       fl.grp.scale.set(2-flick,flick,2-flick);
       fl.grp.rotation.y=elapsed*1.6+fl.phase;
     });
+    if(animDesert.sand){
+      /* gusts of sand streaking across the tarmac, verge to
+         verge, drifting a little way along the road as they go */
+      var sDummy=updateVisuals._sandDummy
+        ||(updateVisuals._sandDummy=new THREE.Object3D());
+      var sFr=updateVisuals._sandFrame
+        ||(updateVisuals._sandFrame=newFrame());
+      animDesert.sand.data.forEach(function(sd2,si4){
+        var u=(elapsed/sd2.dur+sd2.phase)%1;
+        if(u>0.78){sDummy.scale.set(0,0,0);sDummy.position.set(0,-60,0);}
+        else{
+          var t=u/0.78;
+          var lat=-24+48*t;
+          frameAt(sd2.s0+sd2.alongDrift*t,sFr);
+          var lift=Math.max(0,Math.abs(lat)-ROAD_HALF)*0.07;
+          sDummy.position.set(
+            sFr.pos.x+sFr.right.x*lat,
+            roadY(sFr,lat)+sd2.h+lift
+              +Math.sin(elapsed*3.1+sd2.bob)*0.16,
+            sFr.pos.z+sFr.right.z*lat);
+          /* local +x along the wind: across the road and a
+             little way along it */
+          var wx=sFr.right.x+sFr.tan.x*0.22,
+              wz=sFr.right.z+sFr.tan.z*0.22;
+          sDummy.rotation.set(0,Math.atan2(-wz,wx),
+            Math.sin(elapsed*2.2+sd2.bob)*0.08);
+          var env=Math.sin(Math.PI*Math.min(1,Math.max(0,t)));
+          sDummy.scale.set(sd2.lenScale*(0.4+0.6*env),
+            sd2.hScale*(0.4+0.6*env),1);
+        }
+        sDummy.updateMatrix();
+        animDesert.sand.mesh.setMatrixAt(si4,sDummy.matrix);
+      });
+      animDesert.sand.mesh.instanceMatrix.needsUpdate=true;
+    }
   }
   if(waterfallTex)waterfallTex.offset.y-=dt*0.85;
   var motes=worldGroup?worldGroup.getObjectByName('dustMotes'):null;
