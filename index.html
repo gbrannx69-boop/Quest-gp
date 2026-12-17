@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.1</span>
+      <span class="versionStamp">QUEST GP &middot; v3.2</span>
     </div>
   </div>
 
@@ -1547,7 +1547,7 @@ var TRACKS=[
    [-242,12,-174],[-329,14,-221],[-415,14,-180],[-521,13,-118],[-570,10,-6],
    [-533,7,112],[-477,4,217],[-415,2,285]]},
  {id:'forest',name:'PINEWOOD FOREST',short:'PINEWOOD',banner:'PINEWOOD',tagline:'sunbeams through the pines',
-  desc:'Three laps threading 3.5 km of dense pine forest, where giant spruces and broadleafs lean in from both verges and their branches overhang the tarmac, low sun piercing the canopy in shafts of light. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — watch the shadows, they hide the braking boards.',
+  desc:'Three laps threading 3.5 km of dense pine forest, where giant spruces and broadleafs lean in from both verges and their branches overhang the tarmac, low sun piercing the canopy in shafts of light. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — and twice a lap the giants close right overhead, branches meeting in a canopy the road dives under through dappled light. Watch the shadows, they hide the braking boards.',
   roadHalf:10.8,seed:987654,bankK:7.5,bankMax:0.16,ocean:false,buildings:false,ferris:false,shafts:true,
   sunDir:new THREE.Vector3(-0.66,0.52,-0.54).normalize(),sunMul:1.18,hemiMul:0.82,
   sunCol:new THREE.Color(0xffe3ae),hemiGround:new THREE.Color(0x3d5a34),
@@ -1633,7 +1633,7 @@ var TRACKS=[
    [-462,19,-27],[-518,16,55],[-500,12,155],[-452,8,240],[-382,4,305],
    [-270,3,375],[-140,3,408],[-20,3,412]]},
  {id:'lagoon',name:'LAGOON TUNNELS',short:'LAGOON',banner:'LAGOON TUNNELS',tagline:'deep under the sea, under the causeway',
-  desc:'Three laps of a 4.0 km lagoon figure-eight that plunges 27 metres under the sea: the first glass tunnel dives beneath the surface causeway itself — look up and the road you will cross later passes overhead — then climbs back to the east-coast sweep, crosses high over the tunnel on that same causeway, and dives again down the west side. Seaweed forests stream past the glass among rocks and coral gardens, fish schools circle the tunnels, and marine snow, god-rays and caustic light play the whole way down.',
+  desc:'Three laps of a 4.0 km lagoon figure-eight that plunges 27 metres under the sea: the first glass tunnel dives beneath the surface causeway itself — look up and the road you will cross later passes overhead — then climbs back to the east-coast sweep, crosses high over the tunnel on that same causeway, and dives again down the west side. Seaweed forests stream past the glass among rocks and coral gardens, fish schools patrol outside the glass, and marine snow, god-rays and caustic light play the whole way down.',
   roadHalf:11.8,seed:777001,bankK:8,bankMax:0.17,ocean:true,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
   sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x4e7d6a),
@@ -3603,6 +3603,248 @@ function buildOverhangBranches(spots){
   worldGroup.add(leaves);
   worldGroup.add(leafCards);
 }
+/* ---- Pinewood canopy gates (v3.2) ----
+   At two points on the lap (35% and 65%, both gentle straights
+   clear of the signs and cabins) really big broadleafs — 38-49 m,
+   against the 22-28 m avenue giants — stand either side of the
+   road in staggered threes, their main limbs reaching in and
+   meeting over the centreline ~26 m up, with lower secondary
+   limbs and hanging vines layered beneath and concentrated
+   dappled light and sun shafts on the tarmac below. Clearance:
+   trunks sit 16.9-18.3 m from the centreline (flare edge beyond
+   14.5 m, clear of rail, floodlights and braking boards), and
+   everything over the road corridor is at least ~14 m above the
+   surface, so the canopy frames the view without ever clipping
+   into it. Specs and layout are pure hash2 maths (no rnd), so
+   the rest of the forest's deterministic scenery is unchanged;
+   reserveCanopyGates() runs before buildTrees() and registers
+   exclusion zones so no ordinary tree grows through a mega
+   trunk, and buildCanopyGates() runs after buildSunShafts() so
+   the light dressing can share its day/night-fading materials. */
+/* canopy-gates:start */
+function canopyGateSpecs(){
+  return [0.35,0.65].map(function(f,gi){
+    var trees=[];
+    [-17,0,17].forEach(function(along,ai){
+      [-1,1].forEach(function(side){
+        var sd=gi*37.7+ai*11.3+(side>0?5.1:0);
+        trees.push({along:along+(hash2(sd,1)-0.5)*4,side:side,
+          lat:16.9+hash2(sd,2)*1.4,
+          H:38+hash2(sd,3)*7+(ai===1?4:0),seed:sd});
+      });
+    });
+    return{f:f,s:f*trackLen,trees:trees};
+  });
+}
+/* one mega tree in local space: +x toward the road centre (the
+   centreline is at x=spec.lat), +z along the track, origin at
+   the trunk base. Limbs are point chains, clusters are foliage
+   balls, vines hang from the lower limbs. */
+function canopyTreeLayout(spec){
+  var H=spec.H,L=spec.lat,sd=spec.seed;
+  function j(n,amt){return (hash2(sd,n)-0.5)*2*amt;}
+  var limbs=[
+    /* main arch limb: up and in, tip past the centreline so it
+       meets the opposite tree's limb overhead */
+    {r:0.55,pts:[[1.2,H*0.50,0],[6.5,H*0.575,0.6+j(4,0.7)],
+      [12,H*0.625,-0.5+j(5,0.7)],[L+2.6,H*0.66,0.3+j(6,0.6)]]},
+    /* lower secondary limbs, layered beneath the arch */
+    {r:0.42,pts:[[0.9,H*0.40,1.2],[6,H*0.46,2.6+j(7,0.6)],
+      [11.5,H*0.505,3.4+j(8,0.6)]]},
+    {r:0.40,pts:[[1.0,H*0.45,-1.4],[6.5,H*0.51,-3.2+j(9,0.6)],
+      [12.5,H*0.55,-4.2+j(10,0.6)]]},
+    /* leader into the crown, and outer limbs away from the road */
+    {r:0.50,pts:[[1.7,H*0.58,0],[4.5,H*0.74,1.5],[6,H*0.88,-1]]},
+    {r:0.40,pts:[[0.8,H*0.52,0],[-5,H*0.62,3],[-8,H*0.70,5]]},
+    {r:0.38,pts:[[0.8,H*0.48,0],[-4,H*0.58,-4.5],[-7,H*0.66,-6.5]]}];
+  var clusters=[
+    /* along the arch, biggest where the limbs meet */
+    {x:5.2,y:H*0.56,z:0.4,r:3.3,flat:0.62},
+    {x:9.5,y:H*0.605,z:-0.2,r:3.9,flat:0.62},
+    {x:13.5,y:H*0.64,z:0.2,r:4.3,flat:0.62},
+    {x:L+2.2,y:H*0.665,z:0.3,r:4.0,flat:0.62},
+    /* secondary limb foliage */
+    {x:8.5,y:H*0.485,z:3.0,r:2.8,flat:0.62},
+    {x:11.8,y:H*0.515,z:3.5,r:3.1,flat:0.62},
+    {x:9.5,y:H*0.535,z:-3.8,r:2.7,flat:0.62},
+    {x:12.8,y:H*0.56,z:-4.3,r:3.0,flat:0.62},
+    /* the crown proper */
+    {x:2,y:H*0.70,z:0,r:5.2,flat:0.75},
+    {x:5,y:H*0.80,z:2,r:4.6,flat:0.75},
+    {x:0,y:H*0.84,z:-3,r:4.8,flat:0.75},
+    {x:-3,y:H*0.74,z:3.5,r:4.2,flat:0.75},
+    {x:3.5,y:H*0.93,z:-0.5,r:3.9,flat:0.75},
+    {x:-1.5,y:H*0.64,z:-5,r:3.8,flat:0.75},
+    {x:6.5,y:H*0.68,z:-3.5,r:3.6,flat:0.75}];
+  clusters.forEach(function(cl,ci){
+    cl.x+=j(20+ci,0.6);cl.y+=j(40+ci,0.5);cl.z+=j(60+ci,0.6);
+    cl.r*=0.92+hash2(sd,80+ci)*0.18;
+  });
+  var vines=[
+    {x:11,y:H*0.50,z:3.2,len:4.0},
+    {x:8.5,y:H*0.53,z:-3.8,len:3.4},
+    {x:13.5,y:H*0.615,z:0,len:4.6}];
+  return{trunkH:H*0.60,bend:1.7,limbs:limbs,clusters:clusters,
+    vines:vines};
+}
+/* canopy-gates:end */
+var canopyGates=null;
+function reserveCanopyGates(){
+  canopyGates=null;
+  if(curDef.id!=='forest')return;
+  canopyGates=canopyGateSpecs();
+  var fr=newFrame();
+  canopyGates.forEach(function(gate){
+    gate.trees.forEach(function(tree){
+      frameAt(gate.s+tree.along,fr);
+      tree.x=fr.pos.x+fr.right.x*tree.side*tree.lat;
+      tree.z=fr.pos.z+fr.right.z*tree.side*tree.lat;
+      tree.baseY=terrainHeight(tree.x,tree.z);
+      tree.rightX=fr.right.x;tree.rightZ=fr.right.z;
+      tree.tanX=fr.tan.x;tree.tanZ=fr.tan.z;
+      exclusionZones.push({x:tree.x,z:tree.z,r:9.5});
+    });
+  });
+}
+function buildCanopyGates(){
+  if(!canopyGates)return;
+  var cardK=SOFTWARE_GL?0.55:1;
+  canopyGates.forEach(function(gate){
+    var woodParts=[],coreParts=[],cardParts=[];
+    gate.trees.forEach(function(tree){
+      var lay=canopyTreeLayout(tree);
+      var wood=[],core=[],cards=[];
+      trunkBase(wood,lay.trunkH,1.12,0.4,lay.bend,tree.seed);
+      lay.limbs.forEach(function(limbDef,li){
+        for(var pi=0;pi<limbDef.pts.length-1;pi++){
+          var a=limbDef.pts[pi],b=limbDef.pts[pi+1];
+          var dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+          var len=Math.hypot(dx,dy,dz);
+          var r0=limbDef.r*(1-pi/limbDef.pts.length*0.55);
+          branchSeg(wood,a[0],a[1],a[2],Math.atan2(-dz,dx),
+            Math.acos(clamp(dy/len,-1,1)),len,r0,r0*0.62);
+          /* forking twigs at the joints, reaching up into the light */
+          if(pi>0)limb(wood,a[0],a[1],a[2],
+            Math.atan2(-dz,dx)+(hash2(tree.seed,li*7+pi)-0.5)*1.4,
+            0.85+hash2(tree.seed,li*7+pi+30)*0.4,
+            3.2+hash2(tree.seed,li*7+pi+60)*1.4,0.13,
+            tree.seed+li*3+pi,1,0.22);
+        }
+      });
+      lay.clusters.forEach(function(cl,ci){
+        var sg=new THREE.IcosahedronGeometry(cl.r*0.85,0);
+        /* jitter while centred on the origin: jitterGeo scales
+           x/z radially, so on whole-tree geometry it would drag
+           the arch clusters metres out of place */
+        jitterGeo(sg,0.15,0.85,tree.seed+ci*3.1);
+        sg.scale(1,cl.flat,1);
+        sg.translate(cl.x,cl.y,cl.z);
+        core.push(sg);
+        clusterCards(cards,cl.x,cl.y,cl.z,cl.r,cl.flat,
+          Math.max(3,Math.round(6*cardK)),tree.seed+ci*13.7,1.3);
+      });
+      lay.vines.forEach(function(vn,vi){
+        for(var vc=0;vc<3;vc++){
+          var pg=new THREE.PlaneGeometry(0.95,vn.len);
+          pg.translate(0,-vn.len/2,0);
+          pg.rotateY(vc*Math.PI/3+vi*0.7);
+          pg.translate(vn.x,vn.y,vn.z);
+          cards.push(pg);
+        }
+      });
+      var woodGeo=mergedGeo(wood,wood[0]);
+      var coreGeo=mergedGeo(core,core[0]);
+      paintGeo(coreGeo,canopyPaint(tree.H,tree.seed+1,0.6));
+      var cardGeo=mergedGeo(cards,cards[0]);
+      paintGeo(cardGeo,canopyPaint(tree.H,tree.seed+2.4));
+      /* local +x toward the road, +z along it (mirrored per side
+         so the basis stays right-handed), +y up */
+      var tl=Math.hypot(tree.tanX,tree.tanZ)||1;
+      var m=new THREE.Matrix4().makeBasis(
+        new THREE.Vector3(-tree.side*tree.rightX,0,-tree.side*tree.rightZ),
+        new THREE.Vector3(0,1,0),
+        new THREE.Vector3(tree.side*tree.tanX/tl,0,tree.side*tree.tanZ/tl));
+      m.setPosition(tree.x,tree.baseY-0.25,tree.z);
+      woodGeo.applyMatrix4(m);coreGeo.applyMatrix4(m);
+      cardGeo.applyMatrix4(m);
+      woodParts.push(woodGeo);coreParts.push(coreGeo);
+      cardParts.push(cardGeo);
+    });
+    var woodMesh=new THREE.Mesh(mergedGeo(woodParts,woodParts[0]),barkMat);
+    woodMesh.castShadow=true;worldGroup.add(woodMesh);
+    var coreMesh=new THREE.Mesh(mergedGeo(coreParts,coreParts[0]),leafMat);
+    coreMesh.castShadow=true;worldGroup.add(coreMesh);
+    var cardMesh=new THREE.Mesh(mergedGeo(cardParts,cardParts[0]),
+      leafCardMat);
+    worldGroup.add(cardMesh);
+    /* dappled light under the canopy: concentrated pools on the
+       tarmac and shafts dropping through the gaps, sharing the
+       forest-wide materials so they fade with the day */
+    if(dappleMat){
+      var fr=newFrame(),poolPos=[],poolUv=[],poolIdx=[],pvi=0;
+      for(var pp=0;pp<30;pp++){
+        var along=(hash2(gate.f*100,pp)-0.5)*56;
+        var plat=(hash2(gate.f*100,pp+50)-0.5)*ROAD_HALF*1.7;
+        frameAt(gate.s+along,fr);
+        var pw=2.4+hash2(gate.f*100,pp+100)*3.6;
+        var pl=3.6+hash2(gate.f*100,pp+150)*4.2;
+        var cx=fr.pos.x+fr.right.x*plat,cz=fr.pos.z+fr.right.z*plat;
+        var cy=roadY(fr,plat)+0.1;
+        [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(cn){
+          poolPos.push(cx+fr.right.x*cn[0]*pw/2+fr.tan.x*cn[1]*pl/2,cy,
+            cz+fr.right.z*cn[0]*pw/2+fr.tan.z*cn[1]*pl/2);
+          poolUv.push(cn[0]*0.5+0.5,cn[1]*0.5+0.5);
+        });
+        poolIdx.push(pvi,pvi+1,pvi+2,pvi,pvi+2,pvi+3);
+        pvi+=4;
+      }
+      var pg2=new THREE.BufferGeometry();
+      pg2.setAttribute('position',new THREE.Float32BufferAttribute(poolPos,3));
+      pg2.setAttribute('uv',new THREE.Float32BufferAttribute(poolUv,2));
+      pg2.setIndex(poolIdx);
+      var pools=new THREE.Mesh(pg2,dappleMat);
+      pools.frustumCulled=false;pools.renderOrder=4;
+      worldGroup.add(pools);
+    }
+    if(shaftMat){
+      var fr2=newFrame(),shPos=[],shUv=[],shPhase=[],shIdx=[],svi=0;
+      for(var sh=0;sh<5;sh++){
+        var sAlong=(hash2(gate.f*200,sh)-0.5)*44;
+        var sLat=(hash2(gate.f*200,sh+20)-0.5)*13;
+        frameAt(gate.s+sAlong,fr2);
+        var bx=fr2.pos.x+fr2.right.x*sLat,bz=fr2.pos.z+fr2.right.z*sLat;
+        var by=roadY(fr2,sLat);
+        var sLen=34+hash2(gate.f*200,sh+40)*10;
+        var sWid=3.2+hash2(gate.f*200,sh+60)*2.2;
+        var top=new THREE.Vector3(bx,by,bz).addScaledVector(DAY_SUN_DIR,sLen);
+        var bot=new THREE.Vector3(bx,by-0.4,bz);
+        var phase=hash2(gate.f*200,sh+80)*Math.PI*2;
+        [0,1].forEach(function(cross){
+          var perp=cross?fr2.tan.clone():fr2.right.clone();
+          var hw=sWid*(cross?0.55:0.5);
+          [bot.clone().addScaledVector(perp,-hw),
+           bot.clone().addScaledVector(perp,hw),
+           top.clone().addScaledVector(perp,hw*1.5),
+           top.clone().addScaledVector(perp,-hw*1.5)].forEach(function(cn,ci){
+            shPos.push(cn.x,cn.y,cn.z);
+            shUv.push(ci===0||ci===3?0:1,ci<2?0:1);
+            shPhase.push(phase);
+          });
+          shIdx.push(svi,svi+1,svi+2,svi,svi+2,svi+3);
+          svi+=4;
+        });
+      }
+      var sg2=new THREE.BufferGeometry();
+      sg2.setAttribute('position',new THREE.Float32BufferAttribute(shPos,3));
+      sg2.setAttribute('uv',new THREE.Float32BufferAttribute(shUv,2));
+      sg2.setAttribute('aPhase',new THREE.Float32BufferAttribute(shPhase,1));
+      sg2.setIndex(shIdx);
+      var shafts=new THREE.Mesh(sg2,shaftMat);
+      shafts.frustumCulled=false;shafts.renderOrder=6;
+      worldGroup.add(shafts);
+    }
+  });
+}
 function buildTrees(){
   var def=curDef;
   var target=Math.round(def.trees*(SOFTWARE_GL?0.36:1));
@@ -5541,6 +5783,123 @@ function buildLagoonScenery(){
     }
     return null;
   }
+  /* ---- marine-life keep-out (v3.2) ----
+     Gordon saw a big fish swim straight across the track. The old
+     paths were circles centred 25-47 m beside a tunnel with radii
+     up to 21 m (schools/loners) and 52-79 m (sharks), so every
+     orbit crossed the centreline sooner or later. Now every
+     creature patrols an ellipse stretched ALONG the tunnel (long
+     axis parallel to the road, short axis toward it), and each
+     candidate path is validated before it is accepted: sampled
+     all the way round, every point must stay at least `req`
+     metres in plan from EVERY segment of the track spline — both
+     tunnels, the causeway overhead and the surface road alike,
+     so a path can never cross the bore, the road corridor or
+     another lobe of the figure-eight. `req` is the body-edge
+     keep-out (22.5 m from the centreline: the 16.5 m glass bore
+     plus a 6 m margin, which also clears the 21.5 m portal
+     collars) plus the creature's own radius/formation extent
+     plus 0.6 m for the gaps between validation samples. Plan
+     distance is a lower bound on 3D distance, so the guarantee
+     holds whatever height the creature is at. Candidates that
+     fail are retried with a new anchor/side, then with a smaller
+     ellipse pushed farther out, then a deterministic sweep. */
+  /* marine-keepout:start */
+  var marinePaths={
+    school:{off:[40,54],A:[16,27],B:[7,11],req:30.7},
+    loner:{off:[34,50],A:[12,23],B:[5,9],req:25.4},
+    ray:{off:[36,50],A:[16,26],B:[4,7],req:25.4},
+    shark:{off:[40,47],A:[22,30],B:[5.5,7.5],req:31.4},
+    jelly:{off:[36,60],req:30.5},
+    eyes:{off:[34,72],req:24.1}};
+  var MARINE_CELL=32,marineGrid={};
+  for(var msi=0;msi<N;msi+=2){
+    var mp=samples[msi].pos,mq=samples[(msi+2)%N].pos;
+    var mkey=(Math.floor((mp.x+mq.x)/2/MARINE_CELL)+128)*256
+      +(Math.floor((mp.z+mq.z)/2/MARINE_CELL)+128);
+    (marineGrid[mkey]||(marineGrid[mkey]=[]))
+      .push({x1:mp.x,z1:mp.z,x2:mq.x,z2:mq.z});
+  }
+  function marineClear(x,z,req){
+    var rad=Math.ceil((req+2)/MARINE_CELL);
+    var cx=Math.floor(x/MARINE_CELL),cz=Math.floor(z/MARINE_CELL);
+    var req2=req*req;
+    for(var gx=cx-rad;gx<=cx+rad;gx++)
+      for(var gz=cz-rad;gz<=cz+rad;gz++){
+        var cell=marineGrid[(gx+128)*256+(gz+128)];
+        if(!cell)continue;
+        for(var mci=0;mci<cell.length;mci++){
+          var sg=cell[mci],dx=sg.x2-sg.x1,dz=sg.z2-sg.z1;
+          var len2=dx*dx+dz*dz;
+          var t=len2?((x-sg.x1)*dx+(z-sg.z1)*dz)/len2:0;
+          t=t<0?0:(t>1?1:t);
+          var px=sg.x1+dx*t-x,pz=sg.z1+dz*t-z;
+          if(px*px+pz*pz<req2)return false;
+        }
+      }
+    return true;
+  }
+  function marineOrbitClear(o,req){
+    for(var mk=0;mk<96;mk++){
+      var ma=mk/96*Math.PI*2,mca=Math.cos(ma),msa=Math.sin(ma);
+      if(!marineClear(o.cx+o.ax*o.A*mca+o.lx*o.B*msa,
+                      o.cz+o.az*o.A*mca+o.lz*o.B*msa,req))return false;
+    }
+    return true;
+  }
+  function marineOrbitAt(smp,side,off,A,B){
+    var tl=Math.hypot(smp.tan.x,smp.tan.z)||1;
+    return{anchor:smp,
+      cx:smp.pos.x+smp.right.x*side*off,
+      cz:smp.pos.z+smp.right.z*side*off,
+      ax:smp.tan.x/tl,az:smp.tan.z/tl,
+      lx:smp.right.x*side,lz:smp.right.z*side,A:A,B:B};
+  }
+  function marineOrbit(spec,anchorFrac){
+    for(var tries=0;tries<56;tries++){
+      var shrink=tries<20?1:(tries<38?0.8:0.62);
+      var boost=tries<20?0:(tries<38?7:14);
+      var smp;
+      if(anchorFrac!=null){
+        var ai=Math.floor((((anchorFrac+(rnd()-0.5)*0.05)%1)+1)%1
+          *aquaSamples.length);
+        smp=aquaSamples[ai];
+      }else smp=aquaSamples[(rnd()*aquaSamples.length)|0];
+      var o=marineOrbitAt(smp,rnd()<0.5?-1:1,
+        spec.off[0]+rnd()*(spec.off[1]-spec.off[0])+boost,
+        (spec.A[0]+rnd()*(spec.A[1]-spec.A[0]))*shrink,
+        (spec.B[0]+rnd()*(spec.B[1]-spec.B[0]))*shrink);
+      if(marineOrbitClear(o,spec.req))return o;
+    }
+    var fo=null;
+    for(var fi2=0;fi2<aquaSamples.length;fi2+=5)
+      for(var fs=-1;fs<=1;fs+=2){
+        fo=marineOrbitAt(aquaSamples[fi2],fs,64,10,3);
+        if(marineOrbitClear(fo,spec.req))return fo;
+      }
+    return fo; /* far out with a tiny ellipse; sweep above finds one */
+  }
+  function marinePoint(spec){
+    for(var tries=0;tries<48;tries++){
+      var boost=tries<20?0:(tries<36?8:16);
+      var smp=aquaSamples[(rnd()*aquaSamples.length)|0];
+      var side=rnd()<0.5?-1:1;
+      var off=spec.off[0]+rnd()*(spec.off[1]-spec.off[0])+boost;
+      var x=smp.pos.x+smp.right.x*side*off;
+      var z=smp.pos.z+smp.right.z*side*off;
+      if(marineClear(x,z,spec.req))return{x:x,z:z,anchor:smp};
+    }
+    var fp=null;
+    for(var fi3=0;fi3<aquaSamples.length;fi3+=5)
+      for(var fs2=-1;fs2<=1;fs2+=2){
+        var fsmp=aquaSamples[fi3];
+        fp={x:fsmp.pos.x+fsmp.right.x*fs2*70,
+            z:fsmp.pos.z+fsmp.right.z*fs2*70,anchor:fsmp};
+        if(marineClear(fp.x,fp.z,spec.req))return fp;
+      }
+    return fp;
+  }
+  /* marine-keepout:end */
   /* coral gardens: heads clustered in beds along the tunnels —
      muted deep-water colours with a faint sick glow, bigger and
      denser than before so they read through the murk */
@@ -5669,7 +6028,7 @@ function buildLagoonScenery(){
   }
   seaweed.count=wi;worldGroup.add(seaweed);
   /* fish: proper schools now — most fish belong to a school that
-     circles the tunnels as one body, each fish holding its place
+     patrols alongside the tunnels as one body, each fish holding its place
      in the shoal with its own tail-wiggle; a few loners and the
      wide flat rays keep their own orbits near the seabed */
   var fishGeo=null;
@@ -5693,14 +6052,16 @@ function buildLagoonScenery(){
   animLagoon.schools=[];
   var schoolCount=SOFTWARE_GL?8:15;
   for(var sci=0;sci<schoolCount;sci++){
-    var ssmp2=aquaSamples[(rnd()*aquaSamples.length)|0];
-    var sside=rnd()<0.5?-1:1,soff=27+rnd()*20;
+    /* validated ellipse alongside the tunnel (marinePaths.school):
+       the shoal streams past the glass one way on the near leg and
+       returns on the far leg, never crossing the bore */
+    var sorb=marineOrbit(marinePaths.school);
     animLagoon.schools.push({
-      cx:ssmp2.pos.x+ssmp2.right.x*sside*soff,
-      cy:clamp(ssmp2.pos.y+4.5+rnd()*6.5,-23,-4.2),
-      cz:ssmp2.pos.z+ssmp2.right.z*sside*soff,
-      r:8+rnd()*13,phase:rnd()*Math.PI*2,
-      speed:(0.16+rnd()*0.24)*(rnd()<0.5?-1:1),
+      cx:sorb.cx,cz:sorb.cz,ax:sorb.ax,az:sorb.az,
+      lx:sorb.lx,lz:sorb.lz,A:sorb.A,B:sorb.B,
+      cy:clamp(sorb.anchor.pos.y+4.5+rnd()*6.5,-23,-6.2),
+      phase:rnd()*Math.PI*2,
+      speed:(2.8+rnd()*2.4)/sorb.A*(rnd()<0.5?-1:1),
       hue:[0.55,0.08,0.13,0.5,0.36][sci%5]});
   }
   for(var fi=0;fi<fishCount;fi++){
@@ -5709,20 +6070,20 @@ function buildLagoonScenery(){
     if(inSchool){
       var sch=animLagoon.schools[fi%schoolCount];
       animLagoon.fishData.push({school:sch,
-        ox:(rnd()-0.5)*7,oy:(rnd()-0.5)*2.6,oz:(rnd()-0.5)*9,
+        ox:(rnd()-0.5)*6.4,oy:(rnd()-0.5)*2.6,oz:(rnd()-0.5)*8.4,
         phase:rnd()*Math.PI*2,scale:0.7+rnd()*0.75,sx:1,sy:1});
       fish.setColorAt(fi,col.setHSL(sch.hue+rnd()*0.03,0.6,
         0.34+rnd()*0.2));
     }else{
-      var smp2=aquaSamples[(rnd()*aquaSamples.length)|0];
-      var side2=rnd()<0.5?-1:1,off2=25+rnd()*26;
+      var forb=marineOrbit(isRay?marinePaths.ray:marinePaths.loner);
       animLagoon.fishData.push({school:null,
-        cx:smp2.pos.x+smp2.right.x*side2*off2,
-        cy:isRay?clamp(smp2.pos.y+1.1+rnd()*2,-30,-6)
-          :clamp(smp2.pos.y+3.5+rnd()*7.5,-24,-3.6),
-        cz:smp2.pos.z+smp2.right.z*side2*off2,
-        r:5+rnd()*13,phase:rnd()*Math.PI*2,
-        speed:(0.2+rnd()*0.42)*(rnd()<0.5?-1:1),
+        cx:forb.cx,cz:forb.cz,ax:forb.ax,az:forb.az,
+        lx:forb.lx,lz:forb.lz,A:forb.A,B:forb.B,
+        cy:isRay?clamp(forb.anchor.pos.y+1.1+rnd()*2,-30,-6)
+          :clamp(forb.anchor.pos.y+3.5+rnd()*7.5,-24,-5.4),
+        phase:rnd()*Math.PI*2,
+        speed:(isRay?1.6+rnd()*1.0:2.2+rnd()*2.4)/forb.A
+          *(rnd()<0.5?-1:1),
         scale:isRay?1.8:0.8+rnd()*1.0,
         sx:isRay?3.2:1,sy:isRay?0.3:1});
       fish.setColorAt(fi,col.setHSL(
@@ -5782,7 +6143,7 @@ function buildLagoonScenery(){
      remains down here: big algae-dark boulders and rock stacks
      for the fronds and coral to grow over, branching staghorn
      and plate coral, pulsing jellyfish, pairs of glowing eyes
-     watching from the dark, and big shark silhouettes circling
+     watching from the dark, and big shark silhouettes patrolling
      the glass ---- */
   var bedRockGeo=new THREE.DodecahedronGeometry(1,0);
   (function(){
@@ -5895,12 +6256,12 @@ function buildLagoonScenery(){
   jellies.frustumCulled=false;jellies.renderOrder=5;
   animLagoon.jellies=jellies;animLagoon.jellyData=[];
   for(var ji=0;ji<jellyCount;ji++){
-    var jsmp=aquaSamples[(rnd()*aquaSamples.length)|0];
-    var jside=rnd()<0.5?-1:1,joff=26+rnd()*30;
+    /* centre validated with room for the full drift disc + bell */
+    var jpt=marinePoint(marinePaths.jelly);
     animLagoon.jellyData.push({
-      x:jsmp.pos.x+jsmp.right.x*jside*joff,
-      y:clamp(jsmp.pos.y+4+rnd()*9,-24,-5),
-      z:jsmp.pos.z+jsmp.right.z*jside*joff,
+      x:jpt.x,
+      y:clamp(jpt.anchor.pos.y+4+rnd()*9,-24,-7),
+      z:jpt.z,
       phase:rnd()*Math.PI*2,scale:1.1+rnd()*1.7});
     jellies.setColorAt(ji,col.setHSL([0.52,0.78,0.42,0.62][ji%4],0.85,0.62));
   }
@@ -5909,11 +6270,10 @@ function buildLagoonScenery(){
   var eyePairs=SOFTWARE_GL?36:72;
   var eyePos=new Float32Array(eyePairs*2*3);
   for(var ei2=0;ei2<eyePairs;ei2++){
-    var esmp=aquaSamples[(rnd()*aquaSamples.length)|0];
-    var eside=rnd()<0.5?-1:1,eoff=30+rnd()*42;
-    var ex=esmp.pos.x+esmp.right.x*eside*eoff;
-    var ez=esmp.pos.z+esmp.right.z*eside*eoff;
-    var ey=clamp(esmp.pos.y+1.5+rnd()*6,-27,-4);
+    var ept=marinePoint(marinePaths.eyes);
+    var ex=ept.x;
+    var ez=ept.z;
+    var ey=clamp(ept.anchor.pos.y+1.5+rnd()*6,-27,-4);
     var gap=0.55+rnd()*0.7;
     eyePos.set([ex-gap,ey,ez,ex+gap,ey,ez],ei2*6);
   }
@@ -5926,7 +6286,7 @@ function buildLagoonScenery(){
   eyes.frustumCulled=false;eyes.renderOrder=5;
   animLagoon.eyeMat=eyeMat;
   worldGroup.add(eyes);
-  /* big sharks circling outside the glass — silhouettes, not pets */
+  /* big sharks patrolling outside the glass — silhouettes, not pets */
   animLagoon.sharks=[];
   var sharkMat=new THREE.MeshStandardMaterial({color:0x0d1e2a,roughness:0.55,
     metalness:0.1,emissive:0x03121e,emissiveIntensity:0.7});
@@ -5949,13 +6309,18 @@ function buildLagoonScenery(){
       pec.rotation.z=ps*1.95;pec.scale.z=0.16;
       shark.add(pec);
     });
-    var csmp=aquaSamples[Math.floor(sf*aquaSamples.length)%aquaSamples.length];
-    var cside=shi2%2?1:-1;
+    /* the big one Gordon saw crossing the road: it used to circle
+       with a 52-79 m radius from a centre 30 m off the tunnel, so
+       it swam through the glass, the road and out the other side.
+       Now it patrols a validated ellipse alongside the tunnel,
+       near leg past the glass, far leg out in the murk */
+    var shorb=marineOrbit(marinePaths.shark,sf);
     animLagoon.sharks.push({mesh:shark,
-      cx:csmp.pos.x+csmp.right.x*cside*30,
-      cy:clamp(csmp.pos.y+9,-17,-8),
-      cz:csmp.pos.z+csmp.right.z*cside*30,
-      r:52+shi2*9,phase:shi2*1.7,speed:(0.05+shi2*0.008)*(shi2%2?-1:1)});
+      cx:shorb.cx,cz:shorb.cz,ax:shorb.ax,az:shorb.az,
+      lx:shorb.lx,lz:shorb.lz,A:shorb.A,B:shorb.B,
+      cy:clamp(shorb.anchor.pos.y+9,-17,-9),
+      phase:shi2*1.7,
+      speed:(2.4+shi2*0.3)/shorb.A*(shi2%2?-1:1)});
     worldGroup.add(shark);
   });
 }
@@ -11264,7 +11629,7 @@ function buildWorld(idx,onDone,sync,silent){
   animLagoon=null;animArena=null;aquaBlend=0;
   gantryLights=[];pads=[];finishFlags=[];ferris=null;
   shaftMat=null;dappleMat=null;dustMat=null;waterfallTex=null;
-  exclusionZones=[];pendingTreeSpots=[];
+  exclusionZones=[];pendingTreeSpots=[];canopyGates=null;
   ROAD_HALF=curDef.roadHalf;
   DAY_SUN_DIR=curDef.sunDir.clone();
   skyU.uSunDir.value=DAY_SUN_DIR;
@@ -11310,8 +11675,10 @@ function buildWorld(idx,onDone,sync,silent){
      &&curDef.id!=='arena')steps.push(function(){buildCabins();});
   steps.push(function(){buildTrackSigns();});
   steps.push(function(){buildWaterfall();});
+  steps.push(function(){reserveCanopyGates();});
   steps.push(function(){buildTrees();});
   steps.push(function(){buildSunShafts();});
+  steps.push(function(){buildCanopyGates();});
   steps.push(function(){buildBoostPads();});
   steps.push(function(){buildMinimap();});
   steps.push(function(){
@@ -11371,7 +11738,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.1';
+var GAME_VERSION='v3.2';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -13354,7 +13721,7 @@ function updateVisuals(dt){
   skyU.uTime.value=elapsed;
   cloudU.uTime.value=elapsed;
   oceanTex.offset.x+=dt*0.0035;oceanTex.offset.y+=dt*0.0016;
-  /* lagoon life: fish circling the tunnels, bubbles rising, light
+  /* lagoon life: fish patrolling the tunnels, bubbles rising, light
      caustics crawling over the tunnel road, and the blue underwater
      fog that fades in while you are inside a glass tunnel */
   if(animLagoon){
@@ -13376,16 +13743,20 @@ function updateVisuals(dt){
     var v4=updateVisuals._lagV||(updateVisuals._lagV=new THREE.Vector3());
     var s4=updateVisuals._lagS||(updateVisuals._lagS=new THREE.Vector3(1,1,1));
     if(animLagoon.fish){
-      /* school centres first: each shoal circles as one body,
+      /* school centres first: each shoal patrols as one body,
          gently rising and falling; its fish hold formation
          offsets (rotated to the school's heading) with their own
          tail-wiggle and a little individual wander */
       (animLagoon.schools||[]).forEach(function(sch){
+        /* ellipse alongside the tunnel; heading from the velocity */
         var sa2=sch.phase+elapsed*sch.speed;
-        sch._x=sch.cx+Math.cos(sa2)*sch.r;
-        sch._z=sch.cz+Math.sin(sa2)*sch.r;
+        var scos=Math.cos(sa2),ssin=Math.sin(sa2);
+        sch._x=sch.cx+sch.ax*sch.A*scos+sch.lx*sch.B*ssin;
+        sch._z=sch.cz+sch.az*sch.A*scos+sch.lz*sch.B*ssin;
         sch._y=sch.cy+Math.sin(elapsed*0.32+sch.phase*3)*1.6;
-        sch._yaw=-sa2+(sch.speed>0?0:Math.PI);
+        sch._yaw=Math.atan2(
+          (-sch.ax*sch.A*ssin+sch.lx*sch.B*scos)*sch.speed,
+          (-sch.az*sch.A*ssin+sch.lz*sch.B*scos)*sch.speed);
         sch._cos=Math.cos(sch._yaw);sch._sin=Math.sin(sch._yaw);
       });
       animLagoon.fishData.forEach(function(fd,i){
@@ -13401,10 +13772,13 @@ function updateVisuals(dt){
             Math.sin(elapsed*9+fd.phase*6)*0.08);
         }else{
           var a=fd.phase+elapsed*fd.speed;
-          v4.set(fd.cx+Math.cos(a)*fd.r,
+          var fcos=Math.cos(a),fsin=Math.sin(a);
+          v4.set(fd.cx+fd.ax*fd.A*fcos+fd.lx*fd.B*fsin,
             fd.cy+Math.sin(elapsed*0.9+fd.phase*3)*0.7,
-            fd.cz+Math.sin(a)*fd.r);
-          e4.set(0,-a+(fd.speed>0?0:Math.PI)
+            fd.cz+fd.az*fd.A*fcos+fd.lz*fd.B*fsin);
+          e4.set(0,Math.atan2(
+            (-fd.ax*fd.A*fsin+fd.lx*fd.B*fcos)*fd.speed,
+            (-fd.az*fd.A*fsin+fd.lz*fd.B*fcos)*fd.speed)
             +Math.sin(elapsed*8+fd.phase*5)*0.15,0);
         }
         q4.setFromEuler(e4);
@@ -13436,7 +13810,7 @@ function updateVisuals(dt){
       attr.needsUpdate=true;
     });
     /* jellyfish pulse and drift; the watching eyes fade in and out;
-       the big sharks circle the glass, slow and patient */
+       the big sharks patrol the glass, slow and patient */
     if(animLagoon.jellies){
       animLagoon.jellyData.forEach(function(jd,ji2){
         var pulse=1+Math.sin(elapsed*1.6+jd.phase)*0.16;
@@ -13455,10 +13829,14 @@ function updateVisuals(dt){
       animLagoon.eyeMat.opacity=0.55+0.35*Math.sin(elapsed*0.9);
     (animLagoon.sharks||[]).forEach(function(sh2){
       var sa=sh2.phase+elapsed*sh2.speed;
-      sh2.mesh.position.set(sh2.cx+Math.cos(sa)*sh2.r,
+      var shcos=Math.cos(sa),shsin=Math.sin(sa);
+      sh2.mesh.position.set(
+        sh2.cx+sh2.ax*sh2.A*shcos+sh2.lx*sh2.B*shsin,
         sh2.cy+Math.sin(elapsed*0.21+sh2.phase*3)*1.6,
-        sh2.cz+Math.sin(sa)*sh2.r);
-      sh2.mesh.rotation.y=-sa+(sh2.speed>0?0:Math.PI)
+        sh2.cz+sh2.az*sh2.A*shcos+sh2.lz*sh2.B*shsin);
+      sh2.mesh.rotation.y=Math.atan2(
+        (-sh2.ax*sh2.A*shsin+sh2.lx*sh2.B*shcos)*sh2.speed,
+        (-sh2.az*sh2.A*shsin+sh2.lz*sh2.B*shcos)*sh2.speed)
         +Math.sin(elapsed*1.15+sh2.phase*5)*0.09;
       sh2.mesh.rotation.z=Math.sin(elapsed*1.15+sh2.phase*5)*0.06;
     });
