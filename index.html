@@ -206,6 +206,9 @@
   #btnPressStart{flex:1.25;background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02;
     font-size:27px;letter-spacing:.1em;animation:pressPulse 1.6s ease-in-out infinite}
   #btnVR{flex:1;font-size:23px;letter-spacing:.08em}
+  #btnGfxTitle{flex:1;font-size:16px;letter-spacing:.05em;line-height:1.15;
+    background:rgba(8,12,30,.72);color:#a5f3fc;border:2px solid rgba(165,243,252,.55)}
+  #btnGfxTitle[aria-pressed="false"]{color:#fde68a;border-color:rgba(250,204,21,.65)}
   /* VR status stays off the clean title screen unless VR actually
      failed or is blocked — then the explanation matters */
   #scrTitle .vrStatus{display:none!important;pointer-events:auto;text-align:center;
@@ -655,8 +658,9 @@
       <div class="titleBtns">
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
+        <button class="bigBtn" id="btnGfxTitle" aria-pressed="true" aria-label="Graphics: Ultra. Tap to go back to Classic v3.8 graphics">GRAPHICS<br>ULTRA</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.8</span>
+      <span class="versionStamp">QUEST GP &middot; v3.9 &middot; ULTRA GRAPHICS</span>
     </div>
   </div>
 
@@ -771,6 +775,7 @@
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
           <b>VR PAUSE</b><span>Left controller menu button pauses (the headset may keep that button for itself &mdash; if so, the left Y button pauses instead)</span>
           <b>VR DISPLAY</b><span>Runs at a steady 72Hz in the headset for smooth, stable frames</span>
+          <b>GRAPHICS</b><span>Ultra (v3.9) is the new look &mdash; denser, wind-blown trees, grass tufts, softer 2048px shadows and full-resolution VR. If anything looks or runs worse, tap GRAPHICS on the title screen, in pause, or below to go straight back to Classic, the v3.8 look and settings (only the sharper textures stay &mdash; they cost nothing and only help) &mdash; it switches instantly, even mid-race from pause, in VR too; the VR resolution follows on your next VR entry</span>
           <b>DAY / NIGHT</b><span>Set with the &#9728;/&#9790; icon beside each track before the race &mdash; it cannot be changed during a race</span>
           <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set on the race setup screen, or from pause</span>
           <b>GRID SIZE</b><span>6, 8 or a maximum of 10 cars on track &mdash; set on the race setup screen</span>
@@ -779,6 +784,7 @@
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
         <div class="toggles">
+          <button class="tog" id="togGfx" aria-pressed="true">Graphics: Ultra (v3.9) &mdash; tap for Classic v3.8</button>
           <button class="tog" id="togComfort" aria-pressed="true">Comfort vignette: on</button>
           <button class="tog" id="togAutoGas" aria-pressed="false">Auto-gas: off</button>
         </div>
@@ -934,6 +940,7 @@
       Day or night is set before the race and stays fixed until the finish.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9664; BACK &mdash; RESUME RACE</button>
     <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 615 HP</button>
+    <button class="bigBtn ghostBtn" id="btnPauseGfx" aria-pressed="true">GRAPHICS &mdash; ULTRA (v3.9) &middot; TAP FOR CLASSIC v3.8</button>
     <div class="btnRow">
       <button class="bigBtn ghostBtn" id="btnPauseRestart">RESTART RACE</button>
       <button class="bigBtn ghostBtn" id="btnPauseOptions">QUIT &mdash; RACE SETUP</button>
@@ -972,11 +979,190 @@ function lerp(a,b,t){return a+(b-a)*t;}
 function fmtTime(t){if(!isFinite(t))return'—';var m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);}
 var seed=1234567;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
 
+/* ---------- graphics mode: Ultra (v3.9) vs Classic (v3.8) ----------
+   Gordon asked for the trees as realistic as possible and every
+   graphic upgraded to the best we can manage — but with a way back
+   if something goes wrong. So Ultra is built as a layer ON TOP of
+   the untouched v3.8 base: every classic mesh, texture placement
+   and setting is still there underneath, and Ultra adds a finer
+   foliage shell on every tree/bush/canopy, wind sway, backlit-leaf
+   glow, grass tufts and contact shadows at the verges, 2048px
+   shadows, full-resolution VR framebuffer and richer material
+   response. Switching to Classic hides the Ultra layer and restores
+   the v3.8 renderer settings instantly — from the title screen,
+   race setup or pause, flat or in the headset, even mid-race — no
+   rebuild, no reload, no leaving VR. (The sharper v3.9 textures and
+   16x anisotropy stay in both modes: they cost the same to sample
+   and only ever look better.) ?gfx=classic in the address boots
+   straight into Classic, as a last-resort escape hatch. The 72Hz
+   lock and the auto quality ladder still guard the frame rate in
+   Ultra: if frames miss, shadow resolution steps down first. */
+var GFX_ULTRA=true;
+try{if(/[?&]gfx=classic\b/i.test(window.location.search||''))GFX_ULTRA=false;}catch(e){}
+var WIND={uTime:{value:0},uAmp:{value:0}}; /* shared wind-sway uniforms */
+var CAR_PAINT_MATS=[]; /* every car's paint, for the Ultra sheen */
+function gfxLabel(){return GFX_ULTRA?'ULTRA':'CLASSIC';}
+function markUltra(obj){obj.userData.ultraOnly=1;
+  obj.visible=GFX_ULTRA&&!SOFTWARE_GL;return obj;}
+/* gentle wind sway injected into a foliage material's vertex shader.
+   Phase comes from the instance position (or world position for the
+   merged canopy), amplitude grows with height (or with uv.y for
+   grass/ferns, whose roots must stay planted). uAmp is 0 in Classic
+   and under prefers-reduced-motion, so Classic is pixel-still. */
+function addWind(mat,amp,mode){
+  if(typeof SOFTWARE_GL!=='undefined'&&SOFTWARE_GL)return mat;
+  mat.onBeforeCompile=function(sh){
+    sh.uniforms.uWindTime=WIND.uTime;
+    sh.uniforms.uWindAmp=WIND.uAmp;
+    sh.vertexShader='uniform float uWindTime;uniform float uWindAmp;\n'+
+      sh.vertexShader.replace('#include <begin_vertex>',[
+        '#include <begin_vertex>',
+        '#ifdef USE_INSTANCING',
+        ' vec3 wIpos=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]);',
+        '#else',
+        ' vec3 wIpos=vec3(0.0);',
+        '#endif',
+        ' float wPhase=(wIpos.x+position.x)*0.14+(wIpos.z+position.z)*0.18;',
+        mode==='uv'
+          ?' float wH=uv.y*uv.y;'
+          :' float wH=clamp(0.3+(position.y-1.5)/7.0,0.25,1.0);',
+        ' float wSway=sin(uWindTime*1.25+wPhase)+0.55*sin(uWindTime*2.3+wPhase*1.7);',
+        ' transformed.x+=wSway*'+amp+'*wH*uWindAmp;',
+        ' transformed.z+=cos(uWindTime*0.95+wPhase*1.3)*'+amp+'*0.7*wH*uWindAmp;',
+        ' transformed.y+=sin(uWindTime*1.7+wPhase*2.1)*'+amp+'*0.35*wH*uWindAmp;'
+      ].join('\n'));
+  };
+  mat.customProgramCacheKey=function(){return 'wind'+amp+mode;};
+  return mat;
+}
+/* apply the current graphics mode everywhere, instantly. Defined
+   early but only called once the scene exists (and on every toggle);
+   everything it touches is looked up at call time. */
+function applyGraphics(announce){
+  WIND.uAmp.value=(GFX_ULTRA&&!reduced)?1:0;
+  if(typeof skyU!=='undefined')skyU.uUltra.value=GFX_ULTRA?1:0;
+  if(typeof cloudU!=='undefined'&&cloudU.uUltra)cloudU.uUltra.value=GFX_ULTRA?1:0;
+  /* renderer: resolution + shadow size are the v3.8/Ultra pair.
+     Shadow TYPE stays PCF in both modes on purpose — swapping type
+     would recompile every material mid-headset-session, while a
+     bigger map with a wider radius is instant and just as soft. */
+  if(!SOFTWARE_GL){
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
+    renderer.setSize(window.innerWidth,window.innerHeight);
+    renderer.shadowMap.enabled=true;
+    if(typeof sun!=='undefined'){
+      sun.castShadow=true;
+      var sm=GFX_ULTRA?2048:1536;
+      if(sun.shadow.mapSize.x!==sm){
+        sun.shadow.mapSize.set(sm,sm);
+        if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }
+      sun.shadow.radius=GFX_ULTRA?4:2;
+    }
+    /* full headset resolution in Ultra; takes effect on the next
+       VR entry (the framebuffer is fixed while presenting), while
+       everything else here applies the moment you tap */
+    try{renderer.xr.setFramebufferScaleFactor(GFX_ULTRA?1.0:0.92);}catch(e){}
+    if(typeof vrQualityStep!=='undefined')vrQualityStep=0;
+  }
+  /* the Ultra layer itself: extra foliage shells, grass, contact
+     shadows — built with every world, shown or hidden as one */
+  if(typeof scene!=='undefined')scene.traverse(function(obj){
+    if(obj.userData&&obj.userData.ultraOnly)
+      obj.visible=GFX_ULTRA&&!SOFTWARE_GL;
+  });
+  /* material response: richer reflections and deeper bump in Ultra,
+     exact v3.8 values in Classic */
+  function tune(mat,classic,ultra){
+    if(!mat)return;
+    var v=GFX_ULTRA?ultra:classic;
+    for(var k in v)mat[k]=v[k];
+  }
+  if(typeof asphaltMat!=='undefined'){
+    tune(asphaltMat,{roughness:0.94,envMapIntensity:0.35,bumpScale:0.85},
+                    {roughness:0.88,envMapIntensity:0.55,bumpScale:1.15});
+    tune(kerbMat,{roughness:0.84,envMapIntensity:0.4,bumpScale:0.35},
+                 {roughness:0.78,envMapIntensity:0.55,bumpScale:0.5});
+    tune(grassMat,{envMapIntensity:0.25,bumpScale:0.5},
+                  {envMapIntensity:0.38,bumpScale:0.72});
+    tune(forestFloorMat,{envMapIntensity:0.18,bumpScale:0.55},
+                        {envMapIntensity:0.3,bumpScale:0.8});
+    tune(alpineMat,{envMapIntensity:0.22,bumpScale:0.5},
+                   {envMapIntensity:0.34,bumpScale:0.72});
+    tune(sandMat,{envMapIntensity:0.2,bumpScale:0.4},
+                 {envMapIntensity:0.34,bumpScale:0.6});
+    tune(moorMat,{envMapIntensity:0.2,bumpScale:0.5},
+                 {envMapIntensity:0.32,bumpScale:0.72});
+    tune(arenaFloorMat,{roughness:0.62,envMapIntensity:0.7,bumpScale:0.3},
+                       {roughness:0.5,envMapIntensity:0.95,bumpScale:0.45});
+    tune(runoffMat,{roughness:0.8,envMapIntensity:0.4},
+                   {roughness:0.72,envMapIntensity:0.55});
+    tune(railMat,{roughness:0.36,envMapIntensity:0.9,bumpScale:0.5},
+                 {roughness:0.27,envMapIntensity:1.2,bumpScale:0.65});
+    tune(barkMat,{bumpScale:1.1},{bumpScale:1.5});
+    tune(birchMat,{bumpScale:0.35},{bumpScale:0.55});
+    tune(palmBarkMat,{bumpScale:0.7},{bumpScale:1.0});
+    tune(needleMat,{envMapIntensity:0.28,bumpScale:0.55},
+                   {envMapIntensity:0.42,bumpScale:0.8});
+    tune(leafMat,{envMapIntensity:0.3,bumpScale:0.5},
+                 {envMapIntensity:0.44,bumpScale:0.75});
+    tune(leafCardMat,{alphaTest:0.36,envMapIntensity:0.3},
+                     {alphaTest:0.27,envMapIntensity:0.44});
+    tune(needleCardMat,{alphaTest:0.36,envMapIntensity:0.28},
+                       {alphaTest:0.27,envMapIntensity:0.42});
+    tune(frondMat,{alphaTest:0.42,envMapIntensity:0.3},
+                  {alphaTest:0.32,envMapIntensity:0.45});
+    tune(fernMat,{alphaTest:0.4,envMapIntensity:0.2},
+                 {alphaTest:0.3,envMapIntensity:0.34});
+    tune(ocean.material,{roughness:0.16,envMapIntensity:1.15,bumpScale:0.7},
+                        {roughness:0.08,envMapIntensity:1.55,bumpScale:0.95});
+    tune(glassMat,{envMapIntensity:1.7,clearcoatRoughness:0.05},
+                  {envMapIntensity:2.0,clearcoatRoughness:0.03});
+    tune(carbonMat,{envMapIntensity:1.1,clearcoatRoughness:0.25},
+                   {envMapIntensity:1.35,clearcoatRoughness:0.18});
+    tune(hubMat,{envMapIntensity:1,roughness:0.32},
+                {envMapIntensity:1.35,roughness:0.24});
+    CAR_PAINT_MATS.forEach(function(paint){
+      tune(paint,{roughness:0.21,clearcoatRoughness:0.07,envMapIntensity:1.5},
+                 {roughness:0.16,clearcoatRoughness:0.04,envMapIntensity:1.9});
+    });
+  }
+  if(typeof applyEnvBlend==='function'&&typeof envBlend!=='undefined')
+    applyEnvBlend(envBlend); /* exposure + backlit-leaf glow settle */
+  refreshGraphicsButtons();
+  if(announce&&typeof toast==='function')
+    toast(GFX_ULTRA?'GRAPHICS — ULTRA (v3.9)'
+      :'GRAPHICS — CLASSIC (v3.8) — BACK TO THE OLD LOOK',2.6);
+  if(typeof drawVRMenu==='function'&&typeof state!=='undefined'&&
+     (paused||state==='finished'||isMenuState()))drawVRMenu();
+}
+function refreshGraphicsButtons(){
+  var t=document.getElementById('btnGfxTitle');
+  if(t){t.innerHTML='GRAPHICS<br>'+gfxLabel();
+    t.setAttribute('aria-pressed',GFX_ULTRA);
+    t.setAttribute('aria-label','Graphics: '+(GFX_ULTRA?'Ultra':'Classic v3.8')+
+      '. Tap to switch to '+(GFX_ULTRA?'Classic v3.8':'Ultra'));}
+  var p=document.getElementById('btnPauseGfx');
+  if(p){p.textContent=GFX_ULTRA
+      ?'GRAPHICS — ULTRA (v3.9) · TAP FOR CLASSIC v3.8'
+      :'GRAPHICS — CLASSIC (v3.8) · TAP FOR ULTRA v3.9';
+    p.setAttribute('aria-pressed',GFX_ULTRA);}
+  var g=document.getElementById('togGfx');
+  if(g){g.textContent=GFX_ULTRA
+      ?'Graphics: Ultra (v3.9) — tap for Classic v3.8'
+      :'Graphics: Classic (v3.8) — tap for Ultra v3.9';
+    g.setAttribute('aria-pressed',GFX_ULTRA);}
+}
+function toggleGraphics(){
+  GFX_ULTRA=!GFX_ULTRA;
+  applyGraphics(true);
+}
+
 /* ---------- renderer / scene ---------- */
 var stage=document.getElementById('stage');
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
-var MAX_ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
+var MAX_ANISO=Math.min(16,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);
 var SOFTWARE_GL=false;
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true;
@@ -986,10 +1172,13 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 renderer.xr.enabled=true;
 try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
-/* 0.92 of the headset's recommended framebuffer (itself supersampled
-   above panel resolution) plus maximum fixed foveation buys the GPU
-   headroom to hold the locked 72Hz refresh without reprojecting */
-try{renderer.xr.setFramebufferScaleFactor(0.92);}catch(e){}
+/* Ultra renders at the headset's full recommended framebuffer
+   (itself supersampled above panel resolution) for the sharpest
+   picture; Classic keeps v3.8's 0.92, which bought GPU headroom to
+   hold the locked 72Hz. If Ultra ever judders, the auto quality
+   ladder sheds shadow resolution before the rate can wobble, and
+   one tap on GRAPHICS in pause is back to Classic. */
+try{renderer.xr.setFramebufferScaleFactor(GFX_ULTRA?1.0:0.92);}catch(e){}
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
    resolution and no shadow pass, so the game stays playable everywhere */
@@ -1013,12 +1202,13 @@ camera.position.set(0,1.25,0);
 var hemi=new THREE.HemisphereLight(0xbfd9ff,0x8a5a3a,0.85);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffd9a0,2.6);
 sun.castShadow=true;
-/* 1536px shadow map: with PCF softening the difference from 2048 is
-   barely visible in the headset, and the saved fill rate goes toward
-   holding a steady 72Hz (it can drop further if frames are missed) */
-sun.shadow.mapSize.set(1536,1536);
+/* Ultra: 2048px shadow map with a wider PCF radius — crisper,
+   softer-edged tree shadows across the tarmac. Classic: v3.8's
+   1536px. Either way the auto ladder can drop it further if frames
+   are missed, so the locked 72Hz never has to give. */
+sun.shadow.mapSize.set(GFX_ULTRA?2048:1536,GFX_ULTRA?2048:1536);
 sun.shadow.camera.left=-64;sun.shadow.camera.right=64;sun.shadow.camera.top=64;sun.shadow.camera.bottom=-64;
-sun.shadow.radius=2;sun.shadow.normalBias=0.03;
+sun.shadow.radius=GFX_ULTRA?4:2;sun.shadow.normalBias=0.03;
 sun.shadow.camera.near=5;sun.shadow.camera.far=320;sun.shadow.bias=-0.0006;
 scene.add(sun);scene.add(sun.target);
 var fill=new THREE.DirectionalLight(0x7dd3fc,0.5);fill.position.set(-60,80,-40);scene.add(fill);
@@ -1026,7 +1216,14 @@ var fill=new THREE.DirectionalLight(0x7dd3fc,0.5);fill.position.set(-60,80,-40);
 /* sky dome + sun glow */
 var sharedTexArr=[]; /* textures that survive a track rebuild */
 function canvasTex(w,h,draw,rx,ry,shared){
-  var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  var c=document.createElement('canvas');
+  /* software rasterisers paint every texture at half size (same
+     composition, quarter of the fill cost) so first load stays
+     snappy on a GPU-less device; real hardware gets full size */
+  var ts=(SOFTWARE_GL&&w>=256&&h>=256)?0.5:1;
+  c.width=Math.round(w*ts);c.height=Math.round(h*ts);
+  var ctx=c.getContext('2d');if(ts!==1)ctx.scale(ts,ts);
+  draw(ctx,w,h);
   var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry||1);}
   t.anisotropy=MAX_ANISO;
@@ -1034,6 +1231,7 @@ function canvasTex(w,h,draw,rx,ry,shared){
   return t;
 }
 function sharedMat(m){m.userData.shared=1;return m;}
+var PAINT_K=SOFTWARE_GL?0.4:1; /* texture detail strokes, software GL */
 /* ---------- sky, rolling clouds, day & night ----------
    One shader dome paints both skies: a blue day with a high sun, warm
    horizon haze and drifting cirrus, and a night with a crescent moon,
@@ -1055,7 +1253,7 @@ var playerSpots=[];    /* the player's real headlight spotlights */
 var shaftMat=null,dappleMat=null,dustMat=null,waterfallTex=null; /* per-track atmosphere */
 
 var skyU={
-  uTime:{value:0},uNight:{value:0},
+  uTime:{value:0},uNight:{value:0},uUltra:{value:GFX_ULTRA?1:0},
   uSunDir:{value:DAY_SUN_DIR},uMoonDir:{value:NIGHT_MOON_DIR}
 };
 var sky=new THREE.Mesh(new THREE.SphereGeometry(3400,48,28),new THREE.ShaderMaterial({
@@ -1067,7 +1265,7 @@ var sky=new THREE.Mesh(new THREE.SphereGeometry(3400,48,28),new THREE.ShaderMate
     ' gl_Position=projectionMatrix*mv;}'
   ].join('\n'),
   fragmentShader:[
-    'uniform float uTime;uniform float uNight;',
+    'uniform float uTime;uniform float uNight;uniform float uUltra;',
     'uniform vec3 uSunDir;uniform vec3 uMoonDir;',
     'varying vec3 vDir;',
     'float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);',
@@ -1121,19 +1319,21 @@ var sky=new THREE.Mesh(new THREE.SphereGeometry(3400,48,28),new THREE.ShaderMate
     '           *(1.0-smoothstep(0.38,0.85,h));',
     '   vec3 cirCol=mix(vec3(1.0,0.99,0.97),vec3(0.35,0.42,0.58),uNight);',
     '   cirCol+=vec3(0.13,0.06,0.0)*sunSide*(1.0-uNight);',
-    '   col=mix(col,cirCol,ca*mix(0.38,0.2,uNight));',
+    '   col=mix(col,cirCol,ca*mix(0.38+0.1*uUltra,0.2,uNight));',
     ' }',
     /* the sun: bright disc plus layered glow (day only) */
     ' float cosSun=dot(d,uSunDir);',
     ' float sunDisc=smoothstep(0.99935,0.99975,cosSun);',
-    ' float sunGlow=pow(max(cosSun,0.0),420.0)*0.75+pow(max(cosSun,0.0),24.0)*0.16;',
+    ' float sunGlow=pow(max(cosSun,0.0),420.0)*0.75+pow(max(cosSun,0.0),24.0)*0.16',
+    '   +uUltra*(pow(max(cosSun,0.0),6.0)*0.055+pow(max(cosSun,0.0),90.0)*0.22);',
     ' col+=(vec3(1.0,0.94,0.80)*sunDisc*1.6+vec3(1.0,0.82,0.52)*sunGlow)*(1.0-uNight);',
     /* the moon: crescent with a cool halo (night only) */
     ' float cosMoon=dot(d,uMoonDir);',
     ' vec3 biteDir=normalize(uMoonDir+vec3(0.014,0.005,0.0));',
     ' float moonDisc=smoothstep(0.99958,0.99986,cosMoon)',
     '   *(1.0-smoothstep(0.99958,0.99986,dot(d,biteDir))*0.92);',
-    ' float moonGlow=pow(max(cosMoon,0.0),600.0)*0.55+pow(max(cosMoon,0.0),28.0)*0.10;',
+    ' float moonGlow=pow(max(cosMoon,0.0),600.0)*0.55+pow(max(cosMoon,0.0),28.0)*0.10',
+    '   +uUltra*pow(max(cosMoon,0.0),10.0)*0.04;',
     ' col+=(vec3(0.92,0.96,1.05)*moonDisc*1.25+vec3(0.55,0.68,0.95)*moonGlow)*uNight;',
     /* below the horizon, settle into the haze colour */
     ' col=mix(col,mix(vec3(0.78,0.86,0.92),vec3(0.05,0.08,0.15),uNight),smoothstep(0.0,-0.12,h));',
@@ -1146,7 +1346,7 @@ sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 /* reflection environment: a small painted equirect sky per mode, so paint,
    glass and chrome reflect blue sky by day and deep blue by night */
 function makeEnvTex(stops){
-  var t=canvasTex(512,256,function(g,w,h){
+  var t=canvasTex(1024,512,function(g,w,h){
     var gr=g.createLinearGradient(0,0,0,h);
     stops.forEach(function(s){gr.addColorStop(s[0],s[1]);});
     g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -1183,19 +1383,19 @@ var glowTex=canvasTex(256,256,function(g){
    silver lining on the sun side, and distant clouds melt into the
    horizon haze (aerial perspective). One draw call, no textures
    beyond the atlas — holds 72 Hz. */
-var cloudTex=canvasTex(1024,512,function(g,w,h){
+var cloudTex=canvasTex(2048,1024,function(g,w,h){
   g.clearRect(0,0,w,h);
   /* deterministic painter so every variant is distinct but stable */
   function painter(seed){
     var s=seed;
     return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};
   }
-  /* one cloud in a 512x256 cell. shape: tower / deck / broken / flat.
+  /* one cloud in a 1024x512 cell. shape: tower / deck / broken / flat.
      Light comes from the upper left: crowns are painted bright and
      offset up-left, bellies flat and shaded, edges torn wispy.
      RGB carries the shading, alpha the density. */
   function paintCloud(ox,oy,shape,seed){
-    var R=painter(seed),cw=512,ch=256;
+    var R=painter(seed),cw=1024,ch=512;
     function puff(x,y,r,shade,alpha){
       var gr=g.createRadialGradient(ox+x-r*0.22,oy+y-r*0.38,r*0.06,
         ox+x,oy+y,r);
@@ -1226,49 +1426,49 @@ var cloudTex=canvasTex(1024,512,function(g,w,h){
     }
     /* main mass: hundreds of puffs filling under the crown line,
        denser low down, so the base reads solid and flat-ish */
-    for(i=0;i<430;i++){
+    for(i=0;i<680*PAINT_K;i++){
       t=(R()+R())/2;
       var top=crownAt(t);
       if(top<0.03)continue;
       var baseY=shape==='deck'?0.66:0.7;
       var yTop=baseY-top;
       y=ch*(yTop+Math.pow(R(),0.62)*(baseY-yTop+0.06));
-      x=cw*(0.05+t*0.9)+(R()-0.5)*22;
-      r=15+Math.pow(R(),1.6)*52;
+      x=cw*(0.05+t*0.9)+(R()-0.5)*44;
+      r=30+Math.pow(R(),1.6)*104;
       var lit=1-(y/ch-yTop)/Math.max(0.12,baseY-yTop);
       puff(x,y,r,168+((lit*66)|0),0.055+R()*0.085);
     }
     /* cauliflower crowns: small bright puffs along the top line */
-    for(i=0;i<230;i++){
+    for(i=0;i<360*PAINT_K;i++){
       t=(R()+R())/2;
       var tp=crownAt(t);if(tp<0.05)continue;
       var baseY2=shape==='deck'?0.66:0.7;
-      x=cw*(0.06+t*0.88)+(R()-0.5)*18;
+      x=cw*(0.06+t*0.88)+(R()-0.5)*36;
       y=ch*(baseY2-tp)+(R()-0.5)*ch*0.1;
-      r=8+Math.pow(R(),1.4)*30;
+      r=16+Math.pow(R(),1.4)*60;
       puff(x,y,r,232+((R()*20)|0),0.09+R()*0.13);
     }
     /* shaded flat belly */
-    for(i=0;i<170;i++){
+    for(i=0;i<270*PAINT_K;i++){
       t=(R()+R())/2;
       if(crownAt(t)<0.04)continue;
-      x=cw*(0.1+t*0.8)+(R()-0.5)*16;
+      x=cw*(0.1+t*0.8)+(R()-0.5)*32;
       y=ch*((shape==='deck'?0.64:0.68)+(R()-0.5)*0.07);
-      r=16+R()*38;
+      r=32+R()*76;
       puff(x,y,r,138+((R()*22)|0),0.07+R()*0.09);
     }
     /* wisps tearing off the edges and trailing underneath */
-    for(i=0;i<110;i++){
+    for(i=0;i<170*PAINT_K;i++){
       var side=R();
       x=cw*(side<0.4?R()*0.16:side<0.8?0.84+R()*0.16:0.15+R()*0.7);
       y=ch*(0.34+R()*0.44);
-      r=7+R()*26;
+      r=14+R()*52;
       puff(x,y,r,205,0.03+R()*0.055);
     }
     if(shape==='broken'){ /* gaps punched through the mass */
       g.globalCompositeOperation='destination-out';
-      for(i=0;i<26;i++){
-        x=cw*(0.12+R()*0.76);y=ch*(0.3+R()*0.36);r=12+R()*34;
+      for(i=0;i<34;i++){
+        x=cw*(0.12+R()*0.76);y=ch*(0.3+R()*0.36);r=24+R()*68;
         var gr2=g.createRadialGradient(ox+x,oy+y,1,ox+x,oy+y,r);
         gr2.addColorStop(0,'rgba(0,0,0,'+(0.35+R()*0.4)+')');
         gr2.addColorStop(1,'rgba(0,0,0,0)');
@@ -1280,9 +1480,9 @@ var cloudTex=canvasTex(1024,512,function(g,w,h){
     }
   }
   paintCloud(0,0,'tower',987654321);
-  paintCloud(512,0,'deck',123456789);
-  paintCloud(0,256,'broken',555777999);
-  paintCloud(512,256,'flat',246813579);
+  paintCloud(1024,0,'deck',123456789);
+  paintCloud(0,512,'broken',555777999);
+  paintCloud(1024,512,'flat',246813579);
 },0,0,true);
 var cloudU={
   uTime:{value:0},uMap:{value:cloudTex},
@@ -1291,7 +1491,7 @@ var cloudU={
   uWarm:{value:new THREE.Color(0.11,0.06,0.0)},
   uHaze:{value:new THREE.Color(0.78,0.86,0.93)},
   uSunAz:{value:new THREE.Vector2(DAY_SUN_DIR.x,DAY_SUN_DIR.z).normalize()},
-  uNight:{value:0},
+  uNight:{value:0},uUltra:{value:GFX_ULTRA?1:0},
   uWind:{value:reduced?1.3:4.4}
 };
 var cloudMat=new THREE.ShaderMaterial({
@@ -1334,7 +1534,7 @@ var cloudMat=new THREE.ShaderMaterial({
     '}'
   ].join('\n'),
   fragmentShader:[
-    'uniform sampler2D uMap;uniform float uTime;uniform float uNight;',
+    'uniform sampler2D uMap;uniform float uTime;uniform float uNight;uniform float uUltra;',
     'uniform vec3 uLit;uniform vec3 uShadow;uniform vec3 uWarm;',
     'uniform vec3 uHaze;uniform vec2 uSunAz;',
     'varying vec2 vUv;varying vec2 vCell;varying float vAlpha;',
@@ -1352,7 +1552,7 @@ var cloudMat=new THREE.ShaderMaterial({
     ' vec2 uv2=abs(fract((uv*1.7+vec2(uTime*0.006+vPhase,',
     '   0.37-vPhase*0.11))*0.5)*2.0-1.0);',
     ' vec4 tex2=texture2D(uMap,vCell+uv2*0.5);',
-    ' float dens=tex.a*(0.55+0.75*tex2.a);',
+    ' float dens=tex.a*(0.55+(0.75+0.25*uUltra)*tex2.a);',
     /* fade density out at the atlas cell borders so no rectangular
        edge can ever show against the sky */
     ' dens*=smoothstep(0.0,0.09,vUv.x)*smoothstep(1.0,0.91,vUv.x)',
@@ -1372,7 +1572,7 @@ var cloudMat=new THREE.ShaderMaterial({
        (moonlit and cool at night) */
     ' float rim=smoothstep(0.02,0.16,dens)*(1.0-smoothstep(0.16,0.5,dens));',
     ' vec3 rimCol=mix(vec3(1.0,0.93,0.78),vec3(0.55,0.68,0.95),uNight);',
-    ' col+=rimCol*rim*pow(sunSide,2.0)*mix(0.34,0.2,uNight);',
+    ' col+=rimCol*rim*pow(sunSide,2.0)*mix(0.34+0.16*uUltra,0.2,uNight);',
     /* aerial perspective: far clouds melt into the horizon haze */
     ' float haze=smoothstep(420.0,1500.0,vDist);',
     ' col=mix(col,uHaze,haze*0.72);',
@@ -1488,7 +1688,8 @@ function applyEnvBlend(t){
   var FN=(typeof curDef!=='undefined'&&curDef)?curDef.fogNight:null;
   scene.fog.color.copy(FD?FD.col:A.fog).lerp(FN?FN.col:B.fog,t);
   scene.fog.near=lerp(FD?FD.near:A.fogNear,FN?FN.near:B.fogNear,t);
-  scene.fog.far=lerp(FD?FD.far:A.fogFar,FN?FN.far:B.fogFar,t);
+  /* Ultra sees a little further into the haze before it closes in */
+  scene.fog.far=lerp(FD?FD.far:A.fogFar,FN?FN.far:B.fogFar,t)*(GFX_ULTRA?1.09:1);
   hemi.color.copy(A.hemiSky).lerp(B.hemiSky,t);
   hemi.groundColor.copy((typeof curDef!=='undefined'&&curDef&&curDef.hemiGround)?curDef.hemiGround:A.hemiGround).lerp(B.hemiGround,t);
   hemi.intensity=lerp(A.hemiInt*((typeof curDef!=='undefined'&&curDef)?curDef.hemiMul:1),B.hemiInt,t);
@@ -1499,8 +1700,9 @@ function applyEnvBlend(t){
   if(dustMat)dustMat.opacity=(1-t)*0.65;
   fill.color.copy(A.fillCol).lerp(B.fillCol,t);
   fill.intensity=lerp(A.fillInt,B.fillInt,t);
-  renderer.toneMappingExposure=lerp(A.exposure,B.exposure,t);
-  if('environmentIntensity' in scene)scene.environmentIntensity=lerp(A.envInt,B.envInt,t);
+  renderer.toneMappingExposure=lerp(A.exposure,B.exposure,t)+(GFX_ULTRA?0.03:0);
+  if('environmentIntensity' in scene)scene.environmentIntensity=
+    lerp(A.envInt,B.envInt,t)*(GFX_ULTRA?1.18:1);
   sunDir.copy(DAY_SUN_DIR).lerp(NIGHT_MOON_DIR,t).normalize();
   skyU.uNight.value=t;
   cloudU.uLit.value.copy(A.cloudLit).lerp(B.cloudLit,t);
@@ -1516,7 +1718,12 @@ function applyEnvBlend(t){
   tailGlowMat.opacity=t*0.32;
   lampGlowMat.opacity=t*0.5;
   playerSpots.forEach(function(sp){sp.intensity=t*85;});
-  nightGlowMats.forEach(function(e){e.mat.emissiveIntensity=lerp(e.day,e.night,t);});
+  nightGlowMats.forEach(function(e){
+    /* gfx entries (backlit-leaf glow) exist only in Ultra */
+    var day=e.gfx?(GFX_ULTRA?e.day:0):e.day;
+    var night=e.gfx?(GFX_ULTRA?e.night:0):e.night;
+    e.mat.emissiveIntensity=lerp(day,night,t);
+  });
   nightDimMats.forEach(function(e){var v=lerp(e.day,e.night,t);e.mat.color.setRGB(v,v,v);});
   nightColorMats.forEach(function(e){e.mat.color.copy(e.day).lerp(e.night,t);});
   nightOpacityMats.forEach(function(e){e.mat.opacity=lerp(e.day,e.night,t);});
@@ -3000,9 +3207,9 @@ function drawLeafShape(g,x,y,len,ang,fill){
   g.beginPath();g.moveTo(-len/2,0);g.lineTo(len/2,0);g.stroke();
   g.restore();
 }
-var barkTex=canvasTex(256,512,function(g,w,h){
+var barkTex=canvasTex(512,1024,function(g,w,h){
   g.fillStyle='#5a3f27';g.fillRect(0,0,w,h);
-  for(var k=0;k<340;k++){ /* deep furrows and ridges */
+  for(var k=0;k<760*PAINT_K;k++){ /* deep furrows and ridges */
     var x=Math.random()*w;
     g.strokeStyle=Math.random()<0.52?'rgba(30,19,10,.8)':'rgba(158,118,76,.62)';
     g.lineWidth=1.4+Math.random()*4.2;
@@ -3010,125 +3217,125 @@ var barkTex=canvasTex(256,512,function(g,w,h){
     g.quadraticCurveTo(x+(Math.random()-0.5)*26,h/2,x+(Math.random()-0.5)*18,h+8);
     g.stroke();
   }
-  for(var pl=0;pl<260;pl++){ /* scaly bark plates with a lit top edge */
+  for(var pl=0;pl<560*PAINT_K;pl++){ /* scaly bark plates with a lit top edge */
     var px=Math.random()*w,py=Math.random()*h,pw=4+Math.random()*11,ph=9+Math.random()*26;
     g.fillStyle='rgba('+(74+Math.random()*66|0)+','+(50+Math.random()*42|0)+',30,'+(0.32+Math.random()*0.45)+')';
     g.beginPath();g.ellipse(px,py,pw,ph,0,0,Math.PI*2);g.fill();
     g.fillStyle='rgba(196,158,110,.28)';
     g.beginPath();g.ellipse(px,py-ph*0.72,pw*0.8,ph*0.22,0,0,Math.PI*2);g.fill();
   }
-  for(var kn=0;kn<26;kn++){ /* knots and branch scars */
+  for(var kn=0;kn<44;kn++){ /* knots and branch scars */
     var kx=Math.random()*w,ky=Math.random()*h,kr=3+Math.random()*6;
     g.strokeStyle='rgba(36,23,12,.75)';g.lineWidth=2;
     g.beginPath();g.ellipse(kx,ky,kr,kr*1.5,0,0,Math.PI*2);g.stroke();
     g.fillStyle='rgba(24,15,8,.8)';
     g.beginPath();g.ellipse(kx,ky,kr*0.42,kr*0.62,0,0,Math.PI*2);g.fill();
   }
-  for(var m=0;m<70;m++){ /* moss in the furrows */
+  for(var m=0;m<150;m++){ /* moss in the furrows */
     g.fillStyle='rgba(88,122,58,'+(0.1+Math.random()*0.3)+')';
     g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,4+Math.random()*13,8+Math.random()*26,0,0,Math.PI*2);g.fill();
   }
 },2,3,true);
-var birchTex=canvasTex(192,384,function(g,w,h){
+var birchTex=canvasTex(384,768,function(g,w,h){
   g.fillStyle='#e9e5db';g.fillRect(0,0,w,h);
-  for(var k=0;k<340;k++){ /* dark lenticel dashes */
+  for(var k=0;k<720*PAINT_K;k++){ /* dark lenticel dashes */
     g.fillStyle='rgba(40,38,36,'+(0.35+Math.random()*0.55)+')';
     g.fillRect(Math.random()*w,Math.random()*h,7+Math.random()*34,2+Math.random()*4.5);
   }
-  for(var p2=0;p2<80;p2++){ /* peeling grey-pink patches */
+  for(var p2=0;p2<170;p2++){ /* peeling grey-pink patches */
     g.fillStyle='rgba('+(168+Math.random()*40|0)+','+(150+Math.random()*30|0)+',132,'+(0.18+Math.random()*0.32)+')';
     g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,6+Math.random()*17,12+Math.random()*34,0,0,Math.PI*2);g.fill();
   }
-  for(var d=0;d<16;d++){ /* black diamond fissures near the base */
+  for(var d=0;d<28;d++){ /* black diamond fissures near the base */
     var dx=Math.random()*w,dy=h*0.55+Math.random()*h*0.45;
     g.fillStyle='rgba(28,26,24,.85)';
     g.beginPath();g.moveTo(dx,dy-14);g.lineTo(dx+7,dy);g.lineTo(dx,dy+14);g.lineTo(dx-7,dy);g.fill();
   }
 },1,2,true);
-var palmBarkTex=canvasTex(128,256,function(g,w,h){
+var palmBarkTex=canvasTex(256,512,function(g,w,h){
   g.fillStyle='#7a6248';g.fillRect(0,0,w,h);
-  for(var y=0;y<h;y+=16){ /* ring scars where old fronds fell */
-    g.fillStyle='rgba(52,38,24,.75)';g.fillRect(0,y,w,4);
-    g.fillStyle='rgba(196,168,128,.5)';g.fillRect(0,y+4,w,3);
-    for(var x=0;x<w;x+=13){
+  for(var y=0;y<h;y+=32){ /* ring scars where old fronds fell */
+    g.fillStyle='rgba(52,38,24,.75)';g.fillRect(0,y,w,8);
+    g.fillStyle='rgba(196,168,128,.5)';g.fillRect(0,y+8,w,6);
+    for(var x=0;x<w;x+=26){
       g.fillStyle='rgba(60,44,28,'+(0.25+Math.random()*0.4)+')';
-      g.fillRect(x+Math.random()*5,y+6,7,8);
+      g.fillRect(x+Math.random()*10,y+12,14,16);
     }
   }
 },2,4,true);
-var needleTex=canvasTex(512,512,function(g,w,h){
+var needleTex=canvasTex(1024,1024,function(g,w,h){
   g.fillStyle='#223d1e';g.fillRect(0,0,w,h);
   g.lineCap='round';
-  for(var k=0;k<26000;k++){ /* individual needle sprays */
+  for(var k=0;k<56000*PAINT_K;k++){ /* individual needle sprays */
     var bx=Math.random()*w,by=Math.random()*h,a=Math.PI/2+(Math.random()-0.5)*1.6;
     var l=6+Math.random()*13;
     g.strokeStyle='rgba('+(28+Math.random()*56|0)+','+(82+Math.random()*94|0)+','+(28+Math.random()*38|0)+',.82)';
     g.lineWidth=1.6;
     g.beginPath();g.moveTo(bx,by);g.lineTo(bx+Math.cos(a)*l,by+Math.sin(a)*l);g.stroke();
   }
-  for(var hi=0;hi<1300;hi++){ /* sunlit tips */
+  for(var hi=0;hi<2600*PAINT_K;hi++){ /* sunlit tips */
     g.fillStyle='rgba(182,226,132,'+(0.13+Math.random()*0.34)+')';
     g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,2.6+Math.random()*5.5,1.7+Math.random()*3.2,Math.random()*3,0,Math.PI*2);g.fill();
   }
-  for(var sh=0;sh<1000;sh++){ /* deep shade pockets */
+  for(var sh=0;sh<2000*PAINT_K;sh++){ /* deep shade pockets */
     g.fillStyle='rgba(9,22,11,'+(0.2+Math.random()*0.42)+')';
     g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,5+Math.random()*12,3.5+Math.random()*7,Math.random()*3,0,Math.PI*2);g.fill();
   }
 },3,2,true);
-var leafTex=canvasTex(512,512,function(g,w,h){
+var leafTex=canvasTex(1024,1024,function(g,w,h){
   g.fillStyle='#2f5227';g.fillRect(0,0,w,h);
-  for(var sh=0;sh<420;sh++){ /* shaded depth between leaf layers */
+  for(var sh=0;sh<840*PAINT_K;sh++){ /* shaded depth between leaf layers */
     g.fillStyle='rgba(13,32,15,'+(0.2+Math.random()*0.4)+')';
     g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,8+Math.random()*22,6+Math.random()*14,Math.random()*3,0,Math.PI*2);g.fill();
   }
-  for(var k=0;k<3400;k++){ /* individual leaves, darker first */
-    var t=k/3400;
+  for(var k=0;k<7200*PAINT_K;k++){ /* individual leaves, darker first */
+    var t=k/(7200*PAINT_K);
     var r=42+t*62+Math.random()*44,gr=102+t*66+Math.random()*52,b=34+t*30+Math.random()*30;
     drawLeafShape(g,Math.random()*w,Math.random()*h,13+Math.random()*17,
       Math.random()*Math.PI*2,'rgba('+(r|0)+','+(gr|0)+','+(b|0)+',.94)');
   }
-  for(var hi=0;hi<500;hi++){ /* sun-caught leaf edges */
+  for(var hi=0;hi<1100*PAINT_K;hi++){ /* sun-caught leaf edges */
     drawLeafShape(g,Math.random()*w,Math.random()*h,10+Math.random()*13,
       Math.random()*Math.PI*2,'rgba(204,240,150,'+(0.16+Math.random()*0.3)+')');
   }
 },2,2,true);
 var foliageTex=leafTex; /* bushes share the leaf texture */
 /* alpha leaf-cluster card: dense heart, ragged see-through edge */
-var leafCardTex=canvasTex(256,256,function(g,w,h){
+var leafCardTex=canvasTex(512,512,function(g,w,h){
   g.clearRect(0,0,w,h);
-  for(var k=0;k<520;k++){
+  for(var k=0;k<1250*PAINT_K;k++){
     var a=Math.random()*Math.PI*2;
-    var rr=Math.pow(Math.random(),0.62)*104;
+    var rr=Math.pow(Math.random(),0.62)*208;
     var x=w/2+Math.cos(a)*rr,y=h/2+Math.sin(a)*rr*0.9;
-    var t=1-rr/118;
+    var t=1-rr/236;
     var r=38+t*52+Math.random()*46,gr=96+t*64+Math.random()*54,b=32+t*26+Math.random()*28;
-    drawLeafShape(g,x,y,17+Math.random()*19,a+(Math.random()-0.5)*1.7,
+    drawLeafShape(g,x,y,30+Math.random()*34,a+(Math.random()-0.5)*1.7,
       'rgba('+(r|0)+','+(gr|0)+','+(b|0)+',.97)');
   }
-  for(var hi=0;hi<90;hi++){
-    var a2=Math.random()*Math.PI*2,rr2=44+Math.random()*66;
+  for(var hi=0;hi<210*PAINT_K;hi++){
+    var a2=Math.random()*Math.PI*2,rr2=88+Math.random()*132;
     drawLeafShape(g,w/2+Math.cos(a2)*rr2,h/2+Math.sin(a2)*rr2*0.9,
-      13+Math.random()*13,a2,'rgba(208,242,152,'+(0.2+Math.random()*0.32)+')');
+      23+Math.random()*23,a2,'rgba(208,242,152,'+(0.2+Math.random()*0.32)+')');
   }
 },0,0,true);
 /* alpha needle-spray card: a drooping branch fan, stem at left */
-var needleCardTex=canvasTex(256,256,function(g,w,h){
+var needleCardTex=canvasTex(512,512,function(g,w,h){
   g.clearRect(0,0,w,h);
   g.lineCap='round';
   for(var fan=0;fan<9;fan++){
     var fa=-0.62+fan*0.155; /* fan of branchlets from the stem */
-    var ex=w*0.94-Math.abs(fan-4)*9,ey=h/2+Math.sin(fa)*104+26;
-    g.strokeStyle='rgba(74,56,34,.95)';g.lineWidth=4.5-fan*0.12;
-    g.beginPath();g.moveTo(6,h/2+16);
-    g.quadraticCurveTo(w*0.5,h/2+Math.sin(fa)*44+30,ex,ey);g.stroke();
-    for(var n=0;n<150;n++){
+    var ex=w*0.94-Math.abs(fan-4)*18,ey=h/2+Math.sin(fa)*208+52;
+    g.strokeStyle='rgba(74,56,34,.95)';g.lineWidth=8-fan*0.2;
+    g.beginPath();g.moveTo(12,h/2+32);
+    g.quadraticCurveTo(w*0.5,h/2+Math.sin(fa)*88+60,ex,ey);g.stroke();
+    for(var n=0;n<270*PAINT_K;n++){
       var t=Math.pow(Math.random(),0.8);
-      var px=lerp(10,ex,t),py=lerp(h/2+16,ey,t)+Math.sin(t*Math.PI)*16;
+      var px=lerp(20,ex,t),py=lerp(h/2+32,ey,t)+Math.sin(t*Math.PI)*32;
       var na=fa+0.85+(Math.random()-0.5)*0.9;
-      var nl=11+Math.random()*17*(0.5+t*0.7);
+      var nl=20+Math.random()*30*(0.5+t*0.7);
       var r=30+Math.random()*52,gr=84+Math.random()*88,b=30+Math.random()*34;
       g.strokeStyle='rgba('+(r|0)+','+(gr|0)+','+(b|0)+',.94)';
-      g.lineWidth=2.1;
+      g.lineWidth=3.6;
       g.beginPath();g.moveTo(px,py);
       g.lineTo(px+Math.cos(na)*nl,py+Math.sin(na)*nl);g.stroke();
       g.beginPath();g.moveTo(px,py);
@@ -3136,42 +3343,42 @@ var needleCardTex=canvasTex(256,256,function(g,w,h){
     }
   }
 },0,0,true);
-var frondTex=canvasTex(256,512,function(g,w,h){
+var frondTex=canvasTex(512,1024,function(g,w,h){
   g.clearRect(0,0,w,h);
   /* one palm frond: central rib with feathered leaflets, tip at the top */
-  g.strokeStyle='#5a6e2e';g.lineWidth=7;g.lineCap='round';
-  g.beginPath();g.moveTo(w/2,h);g.quadraticCurveTo(w/2+8,h/2,w/2,6);g.stroke();
-  for(var i=0;i<64;i++){
-    var t=i/64,y=h-14-t*(h-34);
+  g.strokeStyle='#5a6e2e';g.lineWidth=13;g.lineCap='round';
+  g.beginPath();g.moveTo(w/2,h);g.quadraticCurveTo(w/2+16,h/2,w/2,12);g.stroke();
+  for(var i=0;i<104;i++){
+    var t=i/104,y=h-28-t*(h-68);
     var len=(1-t*0.72)*w*0.46*(0.55+0.45*Math.sin(t*Math.PI));
     [-1,1].forEach(function(side){
-      var grad=g.createLinearGradient(w/2,y,w/2+side*len,y-26);
+      var grad=g.createLinearGradient(w/2,y,w/2+side*len,y-52);
       grad.addColorStop(0,'rgba(52,104,38,.98)');
       grad.addColorStop(1,'rgba(116,168,62,.92)');
-      g.strokeStyle=grad;g.lineWidth=5.5-t*2.6;
+      g.strokeStyle=grad;g.lineWidth=9.5-t*4.6;
       g.beginPath();g.moveTo(w/2,y);
-      g.quadraticCurveTo(w/2+side*len*0.62,y-30,w/2+side*len,y-8-t*30);
+      g.quadraticCurveTo(w/2+side*len*0.62,y-60,w/2+side*len,y-16-t*60);
       g.stroke();
     });
   }
 },0,0,true);
-var fernTex=canvasTex(256,256,function(g,w,h){
+var fernTex=canvasTex(512,512,function(g,w,h){
   g.clearRect(0,0,w,h);
-  for(var f=0;f<9;f++){ /* arching fern fronds from the base centre */
-    var ang=-Math.PI/2+(f-4)*0.34,len=h*(0.72+Math.random()*0.24);
-    var ex=w/2+Math.cos(ang)*len,ey=h-6+Math.sin(ang)*len;
-    g.strokeStyle='rgba(46,92,40,.95)';g.lineWidth=4;g.lineCap='round';
-    g.beginPath();g.moveTo(w/2,h-4);
-    g.quadraticCurveTo(w/2+Math.cos(ang)*len*0.5,h-6+Math.sin(ang)*len*0.72,ex,ey+22);
+  for(var f=0;f<13;f++){ /* arching fern fronds from the base centre */
+    var ang=-Math.PI/2+(f-6)*0.25,len=h*(0.72+Math.random()*0.24);
+    var ex=w/2+Math.cos(ang)*len,ey=h-12+Math.sin(ang)*len;
+    g.strokeStyle='rgba(46,92,40,.95)';g.lineWidth=7;g.lineCap='round';
+    g.beginPath();g.moveTo(w/2,h-8);
+    g.quadraticCurveTo(w/2+Math.cos(ang)*len*0.5,h-12+Math.sin(ang)*len*0.72,ex,ey+44);
     g.stroke();
-    for(var i=1;i<15;i++){
-      var t=i/15;
-      var px=lerp(w/2,ex,t),py=lerp(h-4,ey+22,t*t*0.6+t*0.4)-Math.sin(t*Math.PI)*16;
-      var ll=(1-t)*30+7;
+    for(var i=1;i<22;i++){
+      var t=i/22;
+      var px=lerp(w/2,ex,t),py=lerp(h-8,ey+44,t*t*0.6+t*0.4)-Math.sin(t*Math.PI)*32;
+      var ll=(1-t)*58+13;
       g.strokeStyle='rgba('+(58+Math.random()*40|0)+','+(128+Math.random()*56|0)+',52,.92)';
-      g.lineWidth=3.2;
-      g.beginPath();g.moveTo(px,py);g.lineTo(px-ll,py-6);g.stroke();
-      g.beginPath();g.moveTo(px,py);g.lineTo(px+ll,py-6);g.stroke();
+      g.lineWidth=5.4;
+      g.beginPath();g.moveTo(px,py);g.lineTo(px-ll,py-12);g.stroke();
+      g.beginPath();g.moveTo(px,py);g.lineTo(px+ll,py-12);g.stroke();
     }
   }
 },0,0,true);
@@ -3221,12 +3428,24 @@ function canopyPaint(topY,seedOff,bright){
 var barkMat=sharedMat(new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkTex,bumpScale:1.1,roughness:1}));
 var birchMat=sharedMat(new THREE.MeshStandardMaterial({map:birchTex,bumpMap:birchTex,bumpScale:0.35,roughness:0.85}));
 var palmBarkMat=sharedMat(new THREE.MeshStandardMaterial({map:palmBarkTex,bumpMap:palmBarkTex,bumpScale:0.7,roughness:1}));
-var needleMat=sharedMat(new THREE.MeshStandardMaterial({map:needleTex,bumpMap:needleTex,bumpScale:0.55,roughness:1,vertexColors:true,envMapIntensity:0.28}));
-var leafMat=sharedMat(new THREE.MeshStandardMaterial({map:leafTex,bumpMap:leafTex,bumpScale:0.5,roughness:1,vertexColors:true,envMapIntensity:0.3}));
-var leafCardMat=sharedMat(new THREE.MeshStandardMaterial({map:leafCardTex,alphaTest:0.36,side:THREE.DoubleSide,roughness:1,vertexColors:true,envMapIntensity:0.3}));
-var needleCardMat=sharedMat(new THREE.MeshStandardMaterial({map:needleCardTex,alphaTest:0.36,side:THREE.DoubleSide,roughness:1,vertexColors:true,envMapIntensity:0.28}));
-var frondMat=sharedMat(new THREE.MeshStandardMaterial({map:frondTex,alphaTest:0.42,side:THREE.DoubleSide,roughness:0.95,vertexColors:true,envMapIntensity:0.3}));
-var fernMat=sharedMat(new THREE.MeshStandardMaterial({map:fernTex,alphaTest:0.4,side:THREE.DoubleSide,roughness:1,envMapIntensity:0.2}));
+/* Foliage materials carry the Ultra wind sway and a backlit-leaf
+   glow: a whisper of green emissive through the leaf texture, so
+   crowns read translucent where the sun is behind them instead of
+   flat dark. Both are gated by the graphics mode (wind amplitude
+   and the gfx flag in applyEnvBlend), so Classic keeps the exact
+   v3.8 shading. */
+var needleMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:needleTex,bumpMap:needleTex,bumpScale:0.55,roughness:1,vertexColors:true,envMapIntensity:0.28,emissive:0x1c3a18,emissiveMap:SOFTWARE_GL?null:needleTex,emissiveIntensity:0})),'0.035','height');
+var leafMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:leafTex,bumpMap:leafTex,bumpScale:0.5,roughness:1,vertexColors:true,envMapIntensity:0.3,emissive:0x24471c,emissiveMap:SOFTWARE_GL?null:leafTex,emissiveIntensity:0})),'0.04','height');
+var leafCardMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:leafCardTex,alphaTest:0.36,side:THREE.DoubleSide,roughness:1,vertexColors:true,envMapIntensity:0.3,emissive:0x2a5220,emissiveMap:SOFTWARE_GL?null:leafCardTex,emissiveIntensity:0})),'0.09','height');
+var needleCardMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:needleCardTex,alphaTest:0.36,side:THREE.DoubleSide,roughness:1,vertexColors:true,envMapIntensity:0.28,emissive:0x21451c,emissiveMap:SOFTWARE_GL?null:needleCardTex,emissiveIntensity:0})),'0.08','height');
+var frondMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:frondTex,alphaTest:0.42,side:THREE.DoubleSide,roughness:0.95,vertexColors:true,envMapIntensity:0.3,emissive:0x2c5422,emissiveMap:SOFTWARE_GL?null:frondTex,emissiveIntensity:0})),'0.15','height');
+var fernMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:fernTex,alphaTest:0.4,side:THREE.DoubleSide,roughness:1,envMapIntensity:0.2,emissive:0x24471c,emissiveMap:SOFTWARE_GL?null:fernTex,emissiveIntensity:0})),'0.06','uv');
+nightGlowMats.push({mat:needleMat,day:0.1,night:0.012,gfx:1});
+nightGlowMats.push({mat:leafMat,day:0.11,night:0.012,gfx:1});
+nightGlowMats.push({mat:leafCardMat,day:0.16,night:0.015,gfx:1});
+nightGlowMats.push({mat:needleCardMat,day:0.15,night:0.015,gfx:1});
+nightGlowMats.push({mat:frondMat,day:0.16,night:0.015,gfx:1});
+nightGlowMats.push({mat:fernMat,day:0.12,night:0.012,gfx:1});
 /* alpha-aware shadow depth so palm fronds cast frond-shaped shadows.
    Leaf/needle cards do not cast: the dark core casts the crown shadow,
    which keeps the shadow pass inside the 72Hz budget. */
@@ -3368,7 +3587,28 @@ function makeSpruce(seed){
       cardParts.push(pg);
     }
   }
-  return {trunk:trunk,core:core,cards:finishCards(cardParts,9.6,seed)};
+  /* Ultra shell: a second, finer ring of needle sprays offset half
+     a tier from the classic ones, so the silhouette breaks into
+     individual drooping sprays instead of six stacked cones */
+  var card2Parts=[];
+  for(var ct2=0;ct2<8;ct2++){
+    var cf2=ct2/7,cy2=1.7+ct2*1.02;
+    var tierR2=lerp(2.55,0.55,Math.pow(cf2,0.9));
+    var per2=ct2===7?5:8;
+    for(var j2=0;j2<per2;j2++){
+      var a2=seed+0.4+ct2*0.85+j2/per2*Math.PI*2+(hash2(seed+ct2*11,j2)-0.5)*0.3;
+      var px2=Math.cos(a2)*tierR2*0.82,pz2=Math.sin(a2)*tierR2*0.82;
+      var w2=(1.25+tierR2*0.52);
+      var pg2=new THREE.PlaneGeometry(w2,w2*0.62);
+      pg2.rotateZ((hash2(seed+j2*7,ct2)-0.5)*0.45);
+      pg2.rotateX(0.58+hash2(seed+ct2,j2*3)*0.3);
+      pg2.rotateY(Math.PI/2-a2);
+      pg2.translate(px2,cy2+(hash2(seed+j2,ct2*13)-0.5)*0.3,pz2);
+      card2Parts.push(pg2);
+    }
+  }
+  return {trunk:trunk,core:core,cards:finishCards(cardParts,9.6,seed),
+    cards2:finishCards(card2Parts,9.6,seed+5.1)};
 }
 function makePine(seed){
   var trunkParts=[];
@@ -3390,11 +3630,14 @@ function makePine(seed){
     cl[2]+=(hash2(seed+i*3,3)-0.5)*0.5;
   });
   var core=clusterCore(clusters,0.44,seed,7.6);
-  var cardParts=[];
+  var cardParts=[],card2Parts=[];
   clusters.forEach(function(cl,i){
     clusterCards(cardParts,cl[0],cl[1],cl[2],cl[3],0.44,7,seed+i*17,1.28);
+    /* Ultra shell: smaller, denser sprays just outside the classic */
+    clusterCards(card2Parts,cl[0],cl[1],cl[2],cl[3]*1.07,0.46,12,seed+i*29+4.7,0.98);
   });
-  return {trunk:trunk,core:core,cards:finishCards(cardParts,7.6,seed)};
+  return {trunk:trunk,core:core,cards:finishCards(cardParts,7.6,seed),
+    cards2:finishCards(card2Parts,7.6,seed+5.1)};
 }
 function makeBroadleaf(seed,spread,baseY,trunkH,trunkR,limbs,tiltBase){
   var trunkParts=[];
@@ -3417,11 +3660,14 @@ function makeBroadleaf(seed,spread,baseY,trunkH,trunkR,limbs,tiltBase){
   });
   var topY=baseY+3.6*spread;
   var core=clusterCore(clusters,0.84,seed,topY);
-  var cardParts=[];
+  var cardParts=[],card2Parts=[];
   clusters.forEach(function(cl,i){
     clusterCards(cardParts,cl[0],cl[1],cl[2],cl[3],0.84,6,seed+i*19,1.32);
+    /* Ultra shell: a finer, denser leaf layer over the classic crown */
+    clusterCards(card2Parts,cl[0],cl[1],cl[2],cl[3]*1.08,0.86,11,seed+i*31+4.7,1.0);
   });
-  return {trunk:trunk,core:core,cards:finishCards(cardParts,topY,seed)};
+  return {trunk:trunk,core:core,cards:finishCards(cardParts,topY,seed),
+    cards2:finishCards(card2Parts,topY,seed+5.1)};
 }
 function makePalm(seed){
   var trunkParts=[];
@@ -3478,7 +3724,33 @@ function makePalm(seed){
     c.setRGB(v*1.25,v*0.92,v*0.58); /* dry straw brown */
   });
   skirt.userData.shared=1;
-  return {trunk:trunk,core:core,cards:skirt};
+  /* Ultra shell: nine narrower fronds interleaved with the classic
+     thirteen, at mixed heights, so the crown reads full and feathery
+     from underneath instead of a sparse star */
+  var extraParts=[];
+  for(var f2=0;f2<9;f2++){
+    var upper2=f2>=6;
+    var pg3=new THREE.PlaneGeometry(0.92,upper2?3.1:3.9,1,5);
+    var pa3=pg3.attributes.position,ph3=upper2?3.1:3.9;
+    for(var vi3=0;vi3<pa3.count;vi3++){
+      var y3=pa3.getY(vi3),t3=clamp((y3+ph3/2)/ph3,0,1);
+      pa3.setY(vi3,t3*(upper2?2.6:2.35)-t3*t3*(upper2?1.0:1.6));
+      pa3.setZ(vi3,Math.pow(t3,1.55)*(upper2?2.0:2.9));
+      pa3.setX(vi3,pa3.getX(vi3)*(1-t3*0.55));
+    }
+    pg3.computeVertexNormals();
+    pg3.rotateX((upper2?-0.42:-0.08)+(hash2(seed+f2,19)-0.5)*0.34);
+    pg3.rotateY(seed+0.24+f2/9*Math.PI*2+hash2(seed+f2,14)*0.4);
+    pg3.translate(0.55,5.24,0);
+    extraParts.push(pg3);
+  }
+  var extra=mergedGeo(extraParts,extraParts[0]);
+  paintGeo(extra,function(x,y,z,c){
+    var v=clamp(0.74+0.34*(y-4.4)/2.4,0.62,1.06);
+    c.setRGB(v*0.95,v,v*0.88);
+  });
+  extra.userData.shared=1;
+  return {trunk:trunk,core:core,cards:skirt,cards2:extra};
 }
 function makeSnag(seed){
   var trunkParts=[];
@@ -3488,7 +3760,7 @@ function makeSnag(seed){
       0.85+hash2(seed+b,5)*0.5,1.25+hash2(seed+b,7)*1.35,0.07,seed+b*9,1,0.18);
   }
   var trunk=mergedGeo(trunkParts,trunkParts[0]);trunk.userData.shared=1;
-  return {trunk:trunk,core:null,cards:null};
+  return {trunk:trunk,core:null,cards:null,cards2:null};
 }
 var cactusMat=sharedMat(new THREE.MeshStandardMaterial({color:0x3e7d44,roughness:0.85,envMapIntensity:0.25}));
 function ribbedCyl(r0,r1,h,ribs){
@@ -3529,7 +3801,7 @@ var SPECIES={
   birch:{variants:[makeBroadleaf(6.3,0.78,5.0,5.3,0.21,6,0.42),makeBroadleaf(3.9,0.72,5.25,5.5,0.19,5,0.48)],trunkMat:birchMat,coreMat:leafMat,cardMat:leafCardMat,canopyR:2.5,hue:0.24,sat:0.38},
   palm:{variants:[makePalm(4.2),makePalm(8.6)],trunkMat:palmBarkMat,coreMat:frondMat,cardMat:frondMat,canopyR:3.9,hue:0.29,sat:0.36},
   snag:{variants:[makeSnag(2.2)],trunkMat:barkMat,coreMat:null,cardMat:null,canopyR:1.2,hue:0.08,sat:0.12},
-  cactus:{variants:[{trunk:cactusGeo(),core:null,cards:null}],trunkMat:cactusMat,coreMat:null,cardMat:null,canopyR:1.3,hue:0.36,sat:0.3}
+  cactus:{variants:[{trunk:cactusGeo(),core:null,cards:null,cards2:null}],trunkMat:cactusMat,coreMat:null,cardMat:null,canopyR:1.3,hue:0.36,sat:0.3}
 };
 function fernGeo(){
   var parts=[];
@@ -3557,6 +3829,18 @@ var BUSH_CARD_GEO=(function(){
   var g=mergedGeo(parts,parts[0]);
   paintGeo(g,function(x,y,z,c){
     var v=clamp(0.72+0.4*(y+1)/2,0.55,1.08);
+    c.setRGB(v*0.94,v,v*0.9);
+  });
+  g.userData.shared=1;
+  return g;
+})();
+/* Ultra bush shell: finer cards over the classic bush, same matrices */
+var BUSH_CARD_GEO_ULTRA=(function(){
+  var parts=[];
+  clusterCards(parts,0,0,0,1.09,0.84,15,9.9,0.88);
+  var g=mergedGeo(parts,parts[0]);
+  paintGeo(g,function(x,y,z,c){
+    var v=clamp(0.74+0.4*(y+1)/2,0.57,1.1);
     c.setRGB(v*0.94,v,v*0.9);
   });
   g.userData.shared=1;
@@ -3590,7 +3874,7 @@ function buildOverhangBranches(spots){
     branchSeg(woodParts,tend[0],tend[1],tend[2],(b%2?-1:1)*1.15,1.25,1.35,0.04,0.015);
     branchSeg(woodParts,tend[0],tend[1],tend[2],(b%2?1:-1)*0.25,0.85,1.2,0.04,0.015);
   }
-  var cardParts=[];
+  var cardParts=[],card2Parts=[];
   [[3.1,0.75,0,1.55],[4.6,0.95,0.7,1.9],[5.9,0.8,-0.6,2.15],[7.2,0.55,0.2,2.3],
    [6.5,1.25,0.9,1.6],[4.9,0.45,-1.0,1.45]].forEach(function(cl,ci){
     var sg=new THREE.IcosahedronGeometry(cl[3]*0.82,0);
@@ -3598,15 +3882,18 @@ function buildOverhangBranches(spots){
     sg.translate(cl[0],cl[1],cl[2]);
     leafParts.push(sg);
     clusterCards(cardParts,cl[0],cl[1],cl[2],cl[3],0.62,5,8.8+ci*13,1.3);
+    clusterCards(card2Parts,cl[0],cl[1],cl[2],cl[3]*1.08,0.64,9,13.5+ci*17,1.0);
   });
   var woodGeo=mergedGeo(woodParts,woodParts[0]);
   var leafGeo=mergedGeo(leafParts,leafParts[0]);
   jitterGeo(leafGeo,0.15,2.3,8.8);
   paintGeo(leafGeo,canopyPaint(2.6,4.2,0.58));
   var cardGeo=finishCards(cardParts,2.6,8.8);
+  var card2Geo=finishCards(card2Parts,2.6,13.5);
   var wood=new THREE.InstancedMesh(woodGeo,barkMat,giants.length);
   var leaves=new THREE.InstancedMesh(leafGeo,leafMat,giants.length);
   var leafCards=new THREE.InstancedMesh(cardGeo,leafCardMat,giants.length);
+  var leafCards2=markUltra(new THREE.InstancedMesh(card2Geo,leafCardMat,giants.length));
   wood.castShadow=true;leaves.castShadow=true;
   var dummy=new THREE.Object3D(),tcol=new THREE.Color();
   var xAxis=new THREE.Vector3(1,0,0),dir=new THREE.Vector3();
@@ -3627,13 +3914,16 @@ function buildOverhangBranches(spots){
     wood.setMatrixAt(i,dummy.matrix);
     leaves.setMatrixAt(i,dummy.matrix);
     leafCards.setMatrixAt(i,dummy.matrix);
+    leafCards2.setMatrixAt(i,dummy.matrix);
     tcol.setHSL(0.29+(rnd()-0.5)*0.05,0.4,0.78+rnd()*0.3);
     leaves.setColorAt(i,tcol);
     leafCards.setColorAt(i,tcol);
+    leafCards2.setColorAt(i,tcol);
   });
   worldGroup.add(wood);
   worldGroup.add(leaves);
   worldGroup.add(leafCards);
+  worldGroup.add(leafCards2);
 }
 /* ---- Pinewood canopy gates (v3.2, reworked v3.3, lowered v3.4,
    lower and longer v3.5, 200 m with falling leaves v3.6) ----
@@ -3824,14 +4114,14 @@ function buildCanopyGates(){
   if(!canopyGates)return;
   var cardK=SOFTWARE_GL?0.55:1;
   canopyGates.forEach(function(gate){
-    var woodParts=[],coreParts=[],cardParts=[];
+    var woodParts=[],coreParts=[],cardParts=[],ultraCardParts=[];
     var items=gate.trees.map(function(tree){
         return{tree:tree,lay:canopyTreeLayout(tree)};})
       .concat(gate.companions.map(function(tree){
         return{tree:tree,lay:companionTreeLayout(tree)};}));
     items.forEach(function(item){
       var tree=item.tree,lay=item.lay;
-      var wood=[],core=[],cards=[];
+      var wood=[],core=[],cards=[],ultraCards=[];
       trunkBase(wood,lay.trunkH,lay.trunkR,lay.trunkR*0.38,
         lay.bend,tree.seed);
       lay.limbs.forEach(function(limbDef,li){
@@ -3862,6 +4152,11 @@ function buildCanopyGates(){
         clusterCards(cards,cl.x,cl.y,cl.z,cl.r,cl.flat,
           Math.max(3,Math.round(lay.cardCount*cardK)),
           tree.seed+ci*13.7,1.3);
+        /* Ultra shell over the great canopy: finer cards, denser,
+           stretched along the road like the classic arch clusters */
+        clusterCards(ultraCards,cl.x,cl.y,cl.z,cl.r*1.07,cl.flat,
+          Math.max(4,Math.round((lay.cardCount+5)*cardK)),
+          tree.seed+ci*23.9+7.7,1.0);
       });
       lay.vines.forEach(function(vn,vi){
         for(var vc=0;vc<3;vc++){
@@ -3877,6 +4172,8 @@ function buildCanopyGates(){
       paintGeo(coreGeo,canopyPaint(tree.H,tree.seed+1,0.6));
       var cardGeo=mergedGeo(cards,cards[0]);
       paintGeo(cardGeo,canopyPaint(tree.H,tree.seed+2.4));
+      var ultraCardGeo=mergedGeo(ultraCards,ultraCards[0]);
+      paintGeo(ultraCardGeo,canopyPaint(tree.H,tree.seed+7.1));
       /* local +x toward the road, +z along it (mirrored per side
          so the basis stays right-handed), +y up */
       var tl=Math.hypot(tree.tanX,tree.tanZ)||1;
@@ -3886,9 +4183,9 @@ function buildCanopyGates(){
         new THREE.Vector3(tree.side*tree.tanX/tl,0,tree.side*tree.tanZ/tl));
       m.setPosition(tree.x,tree.baseY-0.25,tree.z);
       woodGeo.applyMatrix4(m);coreGeo.applyMatrix4(m);
-      cardGeo.applyMatrix4(m);
+      cardGeo.applyMatrix4(m);ultraCardGeo.applyMatrix4(m);
       woodParts.push(woodGeo);coreParts.push(coreGeo);
-      cardParts.push(cardGeo);
+      cardParts.push(cardGeo);ultraCardParts.push(ultraCardGeo);
     });
     var woodMesh=new THREE.Mesh(mergedGeo(woodParts,woodParts[0]),barkMat);
     woodMesh.castShadow=true;worldGroup.add(woodMesh);
@@ -3897,6 +4194,9 @@ function buildCanopyGates(){
     var cardMesh=new THREE.Mesh(mergedGeo(cardParts,cardParts[0]),
       leafCardMat);
     worldGroup.add(cardMesh);
+    var ultraCardMesh=markUltra(new THREE.Mesh(
+      mergedGeo(ultraCardParts,ultraCardParts[0]),leafCardMat));
+    worldGroup.add(ultraCardMesh);
     /* dappled light under the canopy: concentrated pools on the
        tarmac and shafts dropping through the gaps, sharing the
        forest-wide materials so they fade with the day */
@@ -4293,7 +4593,7 @@ function buildTrees(){
     def2.variants.forEach(function(variant,vi){
       var sub=entries.filter(function(e){return e.v===vi;});
       if(!sub.length)return;
-      function inst(geo,mat,colorKey,cast){
+      function inst(geo,mat,colorKey,cast,ultra){
         if(!geo||!mat)return;
         var mesh=new THREE.InstancedMesh(geo,mat,sub.length);
         mesh.castShadow=!!cast;
@@ -4302,17 +4602,136 @@ function buildTrees(){
           mesh.setMatrixAt(i,e.m);
           if(colorKey)mesh.setColorAt(i,e[colorKey]);
         });
+        if(ultra)markUltra(mesh);
         worldGroup.add(mesh);
       }
       inst(variant.trunk,def2.trunkMat,'tc',true);
       inst(variant.core,def2.coreMat,'cc',true);
       /* cards share the crown tint; core casts the shadow */
       inst(variant.cards,def2.cardMat,'cc',type==='palm');
+      /* Ultra shell over every crown (hidden whole in Classic) */
+      inst(variant.cards2,def2.cardMat,'cc',false,true);
     });
   });
   if(def.id==='forest')buildOverhangBranches(spots);
   if(def.id==='forest')buildUndergrowth();
   if(def.id==='mountain')buildSnowPatches();
+  buildUltraGrounding(spots);
+}
+/* ---------- Ultra grounding: contact shadows + grass tufts ----------
+   Two cheap instanced layers that sell realism more than any texture:
+   a soft dark disc under every trunk (trees stop floating on bright
+   grass) and thousands of grass tufts crowding both verges, swaying
+   in the same wind as the crowns. Both are Ultra-only; the placement
+   runs on a saved/restored seed so Classic scenery placement is
+   bit-for-bit the v3.8 layout. */
+var contactTex=canvasTex(128,128,function(g,w,h){
+  var gr=g.createRadialGradient(64,64,4,64,64,62);
+  gr.addColorStop(0,'rgba(8,14,6,.85)');
+  gr.addColorStop(0.55,'rgba(8,14,6,.45)');
+  gr.addColorStop(1,'rgba(8,14,6,0)');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+},0,0,true);
+var grassTuftTex=canvasTex(256,256,function(g,w,h){
+  g.clearRect(0,0,w,h);
+  g.lineCap='round';
+  for(var b=0;b<150;b++){ /* blades fanning from the base centre */
+    var bx=w/2+(Math.random()-0.5)*70;
+    var lean=(Math.random()-0.5)*150;
+    var bh=h*(0.55+Math.random()*0.43);
+    var dry=Math.random()<0.16;
+    g.strokeStyle=dry?'rgba(186,164,96,.95)'
+      :'rgba('+(44+Math.random()*46|0)+','+(116+Math.random()*76|0)+','+(40+Math.random()*30|0)+',.96)';
+    g.lineWidth=3.4+Math.random()*2.6;
+    g.beginPath();g.moveTo(bx,h);
+    g.quadraticCurveTo(bx+lean*0.3,h-bh*0.62,bx+lean,h-bh);
+    g.stroke();
+  }
+  for(var sh2=0;sh2<14;sh2++){ /* seed heads catching the light */
+    var sx=w/2+(Math.random()-0.5)*150,sy=h*(0.08+Math.random()*0.3);
+    g.fillStyle='rgba(226,204,140,.9)';
+    g.beginPath();g.ellipse(sx,sy,3.4,8,0.4,0,Math.PI*2);g.fill();
+  }
+},0,0,true);
+var grassTuftMat=addWind(sharedMat(new THREE.MeshStandardMaterial({
+  map:grassTuftTex,alphaTest:0.32,side:THREE.DoubleSide,roughness:1,
+  envMapIntensity:0.3,emissive:0x24471c,emissiveMap:SOFTWARE_GL?null:grassTuftTex,
+  emissiveIntensity:0})),'0.07','uv');
+nightGlowMats.push({mat:grassTuftMat,day:0.13,night:0.012,gfx:1});
+var GRASS_TUFT_GEO=(function(){
+  var parts=[];
+  for(var f=0;f<3;f++){
+    var pg=new THREE.PlaneGeometry(1.25,0.85);
+    pg.translate(0,0.4,0);
+    pg.rotateY(f*Math.PI/3);
+    parts.push(pg);
+  }
+  var g=mergedGeo(parts,parts[0]);
+  g.userData.shared=1;
+  return g;
+})();
+function buildUltraGrounding(spots){
+  var seedSave=seed;
+  var dummy=new THREE.Object3D(),tcol=new THREE.Color();
+  /* contact shadow under every tree trunk */
+  if(spots.length){
+    var discGeo=new THREE.CircleGeometry(1,20);
+    discGeo.rotateX(-Math.PI/2);
+    var discMat=new THREE.MeshBasicMaterial({map:contactTex,transparent:true,
+      opacity:0.36,depthWrite:false});
+    nightOpacityMats.push({mat:discMat,day:0.36,night:0.14,world:1});
+    var discs=markUltra(new THREE.InstancedMesh(discGeo,discMat,spots.length));
+    spots.forEach(function(sp,i){
+      var r=Math.min(3.1,(SPECIES[sp.type]?SPECIES[sp.type].canopyR:2.4)*sp.s*0.5+0.6);
+      dummy.position.set(sp.x,sp.y+0.07,sp.z);
+      dummy.rotation.set(0,rnd()*Math.PI*2,0);
+      dummy.scale.set(r,1,r*(0.82+rnd()*0.3));
+      dummy.updateMatrix();
+      discs.setMatrixAt(i,dummy.matrix);
+    });
+    discs.renderOrder=1;
+    worldGroup.add(discs);
+  }
+  /* grass tufts along both verges (not in the arena, not underwater) */
+  var grassy={island:1,forest:1,mountain:1,highland:1,hills:1,tropical:1,desert:1};
+  if(grassy[curDef.id]){
+    var target=SOFTWARE_GL?350:3400;
+    var tufts=markUltra(new THREE.InstancedMesh(GRASS_TUFT_GEO,grassTuftMat,target));
+    var placed=0,tries=0,fr=newFrame();
+    var dry=curDef.id==='desert'||curDef.id==='highland';
+    while(placed<target&&tries<target*7){
+      tries++;
+      var s=rnd()*trackLen;
+      frameAt(s,fr);
+      if(fr.struct)continue; /* no grass on bridges/tunnels/decks */
+      var side=rnd()<0.5?-1:1;
+      var off=ROAD_HALF+2.1+Math.pow(rnd(),1.6)*15;
+      var x=fr.pos.x+fr.right.x*side*off+(rnd()-0.5)*4;
+      var z=fr.pos.z+fr.right.z*side*off+(rnd()-0.5)*4;
+      if(!clearOfTrack(x,z,ROAD_HALF+1.7))continue;
+      if(tropicalPonds&&inExclusionZone(x,z))continue;
+      var y=terrainHeight(x,z);
+      if(y<0.35)continue;
+      if(Math.abs(y-roadY(fr,side*off))>4.5)continue; /* not on cliff faces */
+      var sc=(dry?0.55:0.8)+rnd()*0.95;
+      dummy.position.set(x,y-0.04,z);
+      dummy.rotation.set((rnd()-0.5)*0.14,rnd()*Math.PI*2,(rnd()-0.5)*0.14);
+      dummy.scale.set(sc,sc*(0.75+rnd()*0.6),sc);
+      dummy.updateMatrix();
+      tufts.setMatrixAt(placed,dummy.matrix);
+      if(curDef.id==='desert')
+        tcol.setHSL(0.11+rnd()*0.03,0.42,0.55+rnd()*0.3);
+      else if(curDef.id==='highland'&&rnd()<0.3)
+        tcol.setHSL(0.13+rnd()*0.04,0.4,0.55+rnd()*0.3);
+      else
+        tcol.setHSL(0.27+(rnd()-0.5)*0.06,0.42,0.62+rnd()*0.42);
+      tufts.setColorAt(placed,tcol);
+      placed++;
+    }
+    tufts.count=placed;
+    worldGroup.add(tufts);
+  }
+  seed=seedSave; /* Classic placement downstream is untouched */
 }
 /* ferns, fallen logs and stumps carpeting the forest floor */
 function buildUndergrowth(){
@@ -4339,6 +4758,31 @@ function buildUndergrowth(){
     placed++;
   }
   ferns.count=placed;worldGroup.add(ferns);
+  /* Ultra: a second, denser fern carpet between the classic ones */
+  var seedSave2=seed;
+  var fern2Count=SOFTWARE_GL?160:850;
+  var ferns2=markUltra(new THREE.InstancedMesh(FERN_GEO,fernMat,fern2Count));
+  var placed2=0,tries2=0;
+  while(placed2<fern2Count&&tries2<fern2Count*8){
+    tries2++;
+    var smpU=samples[(rnd()*N)|0],sideU=rnd()<0.5?-1:1;
+    var offU=ROAD_HALF+2.0+rnd()*20;
+    var xU=smpU.pos.x+smpU.right.x*sideU*offU+(rnd()-0.5)*6;
+    var zU=smpU.pos.z+smpU.right.z*sideU*offU+(rnd()-0.5)*6;
+    if(!clearOfTrack(xU,zU,ROAD_HALF+1.8))continue;
+    var yU=terrainHeight(xU,zU);
+    if(yU<0.3)continue;
+    var scU=0.55+rnd()*1.15;
+    dummy.position.set(xU,yU-0.05,zU);
+    dummy.rotation.set(0,rnd()*Math.PI*2,0);
+    dummy.scale.set(scU,scU*(0.8+rnd()*0.5),scU);
+    dummy.updateMatrix();
+    ferns2.setMatrixAt(placed2,dummy.matrix);
+    ferns2.setColorAt(placed2,tcol.setHSL(0.29+(rnd()-0.5)*0.05,0.44,0.66+rnd()*0.48));
+    placed2++;
+  }
+  ferns2.count=placed2;worldGroup.add(ferns2);
+  seed=seedSave2;
   /* fallen logs and stumps */
   var logGeo=new THREE.CylinderGeometry(0.32,0.4,5.2,10);
   logGeo.rotateZ(Math.PI/2);
@@ -5049,6 +5493,7 @@ function buildRoadside(){
   var bushes=new THREE.InstancedMesh(bushGeo,
     new THREE.MeshStandardMaterial({map:foliageTex,bumpMap:foliageTex,bumpScale:0.6,roughness:1,flatShading:true}),bushCount);
   var bushCards=new THREE.InstancedMesh(BUSH_CARD_GEO,leafCardMat,bushCount);
+  var bushCards2=markUltra(new THREE.InstancedMesh(BUSH_CARD_GEO_ULTRA,leafCardMat,bushCount));
   var bidx=0,btries=0;
   while(bidx<bushCount&&btries<bushCount*16){
     btries++;
@@ -5075,11 +5520,14 @@ function buildRoadside(){
       :icol.setHSL(0.27+rnd()*0.09,0.4,0.5+rnd()*0.3));
     bushCards.setMatrixAt(bidx,dummy.matrix);
     bushCards.setColorAt(bidx,icol.clone().multiplyScalar(1.6));
+    bushCards2.setMatrixAt(bidx,dummy.matrix);
+    bushCards2.setColorAt(bidx,icol.clone().multiplyScalar(1.6));
     bidx++;
   }
   bushes.count=bidx;bushes.name='scatterBushes';worldGroup.add(bushes);
   bushCards.count=bidx;bushCards.name='scatterBushCards';
   worldGroup.add(bushCards);
+  bushCards2.count=bidx;worldGroup.add(bushCards2);
 
   /* pennant flags along the start straight */
   var flagCols=[0x22d3ee,0xfacc15,0xef4444,0x4ade80,0xa78bfa,0xf8fafc];
@@ -10189,6 +10637,7 @@ function makeCar(color,accent,isPlayer,number){
   var detailParts=[],nightKit=[]; /* LOD groups, filled in as parts are added */
   var paint=new THREE.MeshPhysicalMaterial({color:color,map:flakeTex,roughness:0.21,metalness:0.16,
     clearcoat:1,clearcoatRoughness:0.07,envMapIntensity:1.5});
+  CAR_PAINT_MATS.push(paint);
   var accentMat=new THREE.MeshStandardMaterial({color:accent,roughness:0.4,metalness:0.2,emissive:accent,emissiveIntensity:0.12});
   /* streamlined shell: low pointed nose, swelling fenders over the
      wheels, pinched waist, broad rear haunches and a tapered Kamm tail.
@@ -11371,6 +11820,7 @@ function buildVRMenu(kind){
       {label:'RESTART RACE',act:'restart'},
       {label:'CAMERA: '+['CHASE','FAR','COCKPIT','BONNET'][camMode],act:'camera'},
       {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty'},
+      {label:'GRAPHICS: '+(GFX_ULTRA?'ULTRA v3.9':'CLASSIC v3.8')+'  ▸',act:'graphics'},
       {label:'EXIT RACE — RACE SETUP',act:'options'},
       {label:'RETURN TO MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
@@ -11465,12 +11915,13 @@ function buildVRMenu(kind){
          sub:'3 laps · '+gridSize+' cars · AI '+aiDifficultyLabel(),
          act:'start',on:true,accent:'#facc15'},
         {label:'◀ BACK — SETUP',act:'step:setup'},
+        {label:'GRAPHICS: '+gfxLabel()+' ▸',act:'graphics'},
         {label:'★ SCORE BOARDS',act:'scores'},
         {label:'MAIN MENU',act:'title'},
         {label:'EXIT VR',act:'exitvr'}];
     }
     return{title:title,sub:sub+head,items:items,layout:layout,
-      cardCount:items.length-(step==='type'?3:step==='ready'?4:2)};
+      cardCount:items.length-(step==='type'?3:step==='ready'?5:2)};
   }
   if(kind==='scores'){
     var champ=gpWinners[0];
@@ -11486,6 +11937,7 @@ function buildVRMenu(kind){
      starting grid visible around and through the panel */
   return{title:'QUEST GP',sub:'',items:[
     {label:'▶ START',act:'optionsFromTitle'},
+    {label:'GRAPHICS: '+gfxLabel()+' ▸',act:'graphics'},
     {label:'EXIT VR',act:'exitvr'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -11636,7 +12088,7 @@ function drawVRTitle(g,w,h,menu,sel){
   g.shadowBlur=0;g.shadowColor='transparent';
   /* START / EXIT VR buttons */
   menu.items.forEach(function(item,i){
-    var bw=540,bh=82,bx=(w-bw)/2,by=248+i*102,on=i===sel;
+    var bw=560,bh=68,bx=(w-bw)/2,by=236+i*84,on=i===sel;
     vrHit(bx,by,bw,bh,i,false);
     var accent=i===0?'#facc15':'#22d3ee';
     g.save();
@@ -11651,8 +12103,8 @@ function drawVRTitle(g,w,h,menu,sel){
     g.restore();
     g.textAlign='center';
     g.fillStyle=on?'#2b1a02':'#ffffff';
-    g.font='900 44px Orbitron, Arial';
-    g.fillText(item.label,w/2,by+bh/2+16);
+    g.font='900 38px Orbitron, Arial';
+    g.fillText(item.label,w/2,by+bh/2+14);
   });
   g.textAlign='center';
   g.shadowColor='rgba(2,6,23,.9)';g.shadowBlur=8;
@@ -11920,6 +12372,7 @@ function vrMenuAction(act){
   else if(act==='track'){cycleTrack();drawVRMenu();}
   else if(act==='racetype'){cycleRaceType();drawVRMenu();}
   else if(act==='difficulty'){cycleAIDifficulty();drawVRMenu();}
+  else if(act==='graphics'){toggleGraphics();drawVRMenu();}
   else if(act.indexOf('hiSlot:')===0){cycleHiLetter(+act.slice(7),1);}
   else if(act==='hiEnter'){commitHiScore();}
   else if(act==='hiSkip'){skipHiScore();}
@@ -12964,6 +13417,9 @@ function toggleSound(){
   $('btnSound').textContent=soundOn?'SOUND':'MUTED';
 }
 $('btnSound').addEventListener('click',toggleSound);
+$('btnGfxTitle').addEventListener('click',function(){initAudio();toggleGraphics();});
+$('btnPauseGfx').addEventListener('click',function(){initAudio();toggleGraphics();});
+$('togGfx').addEventListener('click',function(){initAudio();toggleGraphics();});
 $('togComfort').addEventListener('click',function(){
   comfort=!comfort;this.setAttribute('aria-pressed',comfort);
   this.textContent='Comfort vignette: '+(comfort?'on':'off');
@@ -13229,7 +13685,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.8';
+var GAME_VERSION='v3.9';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -13807,17 +14263,22 @@ function monitorVRFrameRate(rawDt){
     if(vrMissT>2.2){
       vrMissT=0;vrFrameEma=0;vrRateWarmup=2.5;
       var session=renderer.xr.getSession();
-      if(vrQualityStep===0&&sun.shadow.mapSize.x>1024){
-        /* first sacrifice: shadow resolution, keep the refresh rate */
+      if(vrQualityStep===0&&sun.shadow.mapSize.x>1536){
+        /* Ultra's first sacrifice: back to the v3.8 shadow size */
         vrQualityStep=1;
+        sun.shadow.mapSize.set(1536,1536);
+        if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }else if(vrQualityStep<2&&sun.shadow.mapSize.x>1024){
+        /* next: shadow resolution again, keep the refresh rate */
+        vrQualityStep=2;
         sun.shadow.mapSize.set(1024,1024);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
       }else if(vrRateIdx<vrRateLadder.length-1){
         vrRateIdx++;
         applyVRFrameRate(session);
-      }else if(vrQualityStep<2){
+      }else if(vrQualityStep<3){
         /* last resort at the lowest rate: shadows off beats judder */
-        vrQualityStep=2;
+        vrQualityStep=3;
         sun.castShadow=false;
       }
       if(paused||isMenuState())drawVRForScreen();
@@ -13829,8 +14290,9 @@ function monitorVRFrameRate(rawDt){
 function restoreVRQuality(){
   vrQualityStep=0;vrDisplayRate=0;vrRateLadder=[];vrRateIdx=0;
   if(!sun.castShadow)sun.castShadow=true;
-  if(sun.shadow.mapSize.x!==1536){
-    sun.shadow.mapSize.set(1536,1536);
+  var sm=GFX_ULTRA?2048:1536;
+  if(sun.shadow.mapSize.x!==sm){
+    sun.shadow.mapSize.set(sm,sm);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   }
 }
@@ -15211,6 +15673,7 @@ function updateVisuals(dt){
   }
   skyU.uTime.value=elapsed;
   cloudU.uTime.value=elapsed;
+  WIND.uTime.value=elapsed; /* foliage sway (amplitude gated by mode) */
   oceanTex.offset.x+=dt*0.0035;oceanTex.offset.y+=dt*0.0016;
   /* lagoon life: fish patrolling the tunnels, bubbles rising, light
      caustics crawling over the tunnel road, and the blue underwater
@@ -16012,6 +16475,7 @@ window.addEventListener('resize',function(){
 buildWorld(0,null,true);
 resetGrid();
 applyEnvBlend(0); /* start in daylight; every registered material settles */
+applyGraphics(false); /* Ultra by default; ?gfx=classic boots Classic */
 drawDash(0,6,1,0.45,'','1',0.18);
 showScreen('title');
 /* start rendering once the page has loaded, so first-frame shader
