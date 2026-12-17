@@ -668,7 +668,7 @@
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
         <button class="bigBtn" id="btnGfxTitle" aria-pressed="true" aria-label="Graphics: Ultra. Tap to go back to Classic v3.8 graphics">GRAPHICS<br>ULTRA</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v4.3 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v4.4 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -11044,12 +11044,16 @@ function makeCar(color,accent,isPlayer,number){
   return car;
 }
 
-/* player cockpit — stripped to the basics (v4.3).
-   No rear-view mirror, no steering wheel, no gear stick, no centre
-   screen, door cards, roof, visors or console: just a low slim dash
-   with one big instrument pod (rev counter + speedometer, gear,
-   position, lap and nitro between them), a floor, low sills and a
-   plain seat, so the view out front and to both sides is clear.
+/* player cockpit — stripped to the basics (v4.3), with a solid
+   floor and a roof put back and the dash-top hood removed (v4.4).
+   No rear-view mirror, no gear stick, no centre screen, door
+   cards, visors or console: a steering wheel low in the lap that
+   turns with the steering, a low slim dash with the
+   rev counter and speedometer in a small bezel flush with the dash
+   top (gear, position, lap and nitro between them, clear view
+   across the bonnet), a solid carpeted floor, a headlined roof on
+   slim pillars, low sills and a plain seat, so the view out front
+   and to both sides is clear.
    Shown in the cockpit camera / VR; the exterior side mirrors and
    wiper are hidden in the in-car views too (see makeCar). */
 var clusterCanvas=document.createElement('canvas');clusterCanvas.width=1024;clusterCanvas.height=512;
@@ -11097,8 +11101,17 @@ function buildCockpit(car,paint,accentMat){
   var ambientMat=new THREE.MeshStandardMaterial({color:0x164e63,
     emissive:0x22d3ee,emissiveIntensity:0.55,roughness:0.4});
   nightGlowMats.push({mat:ambientMat,day:0.55,night:2.4});
+  /* floor carpet and roof headlining: light enough to read as solid
+     surfaces in the headset, where the old near-black floor pan
+     looked like a hole straight through the car */
+  var carpetTex=grainTex(512,'#39404d',14000,4,4);
+  var carpetMat=new THREE.MeshStandardMaterial({map:carpetTex,bumpMap:carpetTex,
+    bumpScale:0.8,roughness:0.96,envMapIntensity:0.35});
+  var headlinerTex=grainTex(512,'#7d838d',9000,3,3);
+  var headlinerMat=new THREE.MeshStandardMaterial({map:headlinerTex,
+    bumpMap:headlinerTex,bumpScale:0.4,roughness:0.92,envMapIntensity:0.45});
   var mats={leather:leatherMat,leatherDark:leatherDarkMat,carbon:carbonMat2,
-    ambient:ambientMat,accent:accentMat};
+    ambient:ambientMat,accent:accentMat,carpet:carpetMat,headliner:headlinerMat};
 
   /* merged-geometry bags: sculpted parts, one draw call per material */
   var bags={};
@@ -11117,37 +11130,83 @@ function buildCockpit(car,paint,accentMat){
 
   /* ---------- low slim dashboard ---------- */
   ell('leather',0.86,0.10,0.24,0,0.64,0.70,0.12);             /* dash body */
-  ell('leatherDark',0.84,0.045,0.28,0,0.725,0.68,0.08);       /* top pad */
-  ell('carbon',0.82,0.03,0.05,0,0.665,0.49,-0.3);             /* trim band */
-  box('ambient',1.45,0.012,0.012,0,0.70,0.465);               /* light line */
+  ell('leather',0.84,0.03,0.20,0,0.715,0.72,0.08);            /* slim top pad, flush with the dash top */
   ell('leatherDark',0.82,0.13,0.18,0,0.42,0.66,0.1);          /* knee bolster */
+  ell('carbon',0.82,0.035,0.06,0,0.49,0.53,-0.25);            /* trim band under the cluster */
+  box('ambient',1.45,0.012,0.012,0,0.515,0.495);              /* light line */
 
-  /* ---------- instrument pod: rev counter + speedometer ---------- */
-  ell('carbon',0.40,0.20,0.04,0,0.76,0.56,-0.28);             /* pod backing */
-  ell('leather',0.41,0.045,0.16,0,0.95,0.60,0.18);            /* hood lip */
-  var cluster=new THREE.Mesh(new THREE.PlaneGeometry(0.74,0.37),
+  /* ---------- instrument cluster, sized to the dash face ----------
+     No black hood over the top and no green/amber/red shift-light
+     bar (v4.4): the rev counter and speedometer are reduced to
+     fit the remaining dash, in a slim bezel whose top edge
+     (y~0.74) sits flush with the dash top, so the view over the
+     dash and across the bonnet is clear. The face tilts up
+     toward the driver's eyes. */
+  ell('carbon',0.315,0.15,0.055,0,0.60,0.49,0.35);            /* cluster bezel */
+  var cluster=new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.28),
     new THREE.MeshBasicMaterial({map:clusterTex}));
-  cluster.position.set(0,0.76,0.525);cluster.rotation.set(-0.28,Math.PI,0);
+  cluster.position.set(0,0.60,0.425);cluster.rotation.set(0.35,Math.PI,0);
   ck.add(cluster);
-  /* shift lights along the hood lip */
-  var shiftLights=[];
-  [0x22c55e,0x22c55e,0x22c55e,0xf59e0b,0xf59e0b,0xef4444,0xef4444]
-    .forEach(function(col,i){
-      var lm=new THREE.MeshStandardMaterial({color:0x111318,emissive:col,
-        emissiveIntensity:0.12,roughness:0.35});
-      var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.02,14,10),lm);
-      lamp.scale.set(1.25,0.75,0.6);
-      lamp.position.set(-0.24+i*0.08,0.945,0.47);lamp.rotation.x=-0.28;
-      ck.add(lamp);shiftLights.push(lm);
-    });
-  ck.userData.shiftLights=shiftLights;
 
-  /* ---------- floor, firewall, low sills (sides stay open) ---------- */
-  ell('leatherDark',0.84,0.05,1.05,0,0.10,-0.42);             /* floor pan */
-  ell('leatherDark',0.82,0.30,0.08,0,0.42,0.84,0.15);         /* firewall */
+  /* ---------- steering wheel, turning with the car ----------
+     A low rim in the driver's lap (top edge y~0.70) on a short
+     column from the knee bolster, so the sightline from the eye
+     to the dials passes over it and the view across the bonnet
+     is untouched at any lock. The rim, spokes and hub live in
+     their own pivot (tilted to the column angle) and spin about
+     the column axis with the player's steering — see
+     updateVisuals, which drives userData.wheelSpin from
+     player.steerVis. The column shroud stays fixed. */
+  put('leatherDark',xf(new THREE.CylinderGeometry(0.045,0.03,0.44,14),
+    0,0.51,0.25,Math.PI/2-0.05,0,0));                          /* column */
+  var wheelTilt=new THREE.Group();
+  wheelTilt.position.set(0,0.52,0.02);wheelTilt.rotation.x=0.35;
+  ck.add(wheelTilt);
+  var wheelSpin=new THREE.Group();wheelTilt.add(wheelSpin);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.021,12,40),leatherDarkMat);
+  wheelSpin.add(rim);
+  var spokeH=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.035,0.025),carbonMat2);
+  wheelSpin.add(spokeH);
+  var spokeV=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.17,0.025),carbonMat2);
+  spokeV.position.set(0,-0.085,0);wheelSpin.add(spokeV);
+  var hub=ellipsoidMesh(carbonMat2,0.055,0.055,0.035,0,0,0);
+  wheelSpin.add(hub);
+  var cap=ellipsoidMesh(accentMat,0.028,0.028,0.02,0,0,-0.03);
+  wheelSpin.add(cap);
+  wheelSpin.children.forEach(function(m){m.receiveShadow=true;});
+  ck.userData.wheelSpin=wheelSpin;
+
+  /* ---------- solid floor, firewall, sills, rear bulkhead ----------
+     A flat carpeted pan spanning the whole cabin, firewall to
+     behind the seat and sill to sill, with footwell mats and a
+     low tunnel, so looking down shows a floor, not the road. */
+  box('carpet',1.66,0.07,2.42,0,0.115,-0.32);                 /* floor pan */
+  box('leatherDark',0.36,0.13,1.2,0,0.205,-0.02);             /* low transmission tunnel */
+  ell('leatherDark',0.84,0.32,0.08,0,0.44,0.84,0.15);         /* firewall */
+  ell('leatherDark',0.82,0.34,0.07,0,0.48,-1.48);             /* rear bulkhead */
+  box('leather',1.52,0.05,0.42,0,0.77,-1.30);                 /* parcel shelf */
   [-1,1].forEach(function(s){
-    ell('carbon',0.12,0.07,0.85,s*0.74,0.20,-0.08);           /* sill */
+    box('leatherDark',0.52,0.02,0.66,s*0.42,0.16,0.36);       /* footwell mat */
+    ell('carbon',0.12,0.07,1.15,s*0.74,0.20,-0.17);           /* sill */
     box('ambient',0.02,0.012,1.2,s*0.74,0.272,-0.08);         /* sill light */
+    ell('leatherDark',0.10,0.30,0.55,s*0.78,0.42,-1.18);      /* rear quarter panel */
+  });
+
+  /* ---------- roof: headlining, headers, pillars, side rails ----------
+     The exterior canopy stays hidden in cockpit view (the head
+     sits above its roofline), so the interior roof is its own
+     panel clear above the driver's head: the front header sits
+     ~11 degrees above the forward sightline, slim A-pillars
+     frame the windscreen edges, C-pillars stand behind the seat,
+     and the sides stay open below the rails, so the view out
+     front and to both sides stays clear. */
+  box('headliner',1.34,0.06,2.0,0,1.58,-0.25);                /* roof panel */
+  ell('leatherDark',0.68,0.055,0.09,0,1.55,0.70);             /* windscreen header */
+  ell('leatherDark',0.66,0.055,0.09,0,1.55,-1.18);            /* rear header */
+  [-1,1].forEach(function(s){
+    ell('leatherDark',0.04,0.05,1.0,s*0.66,1.52,-0.25);       /* side rail */
+    ell('leatherDark',0.035,0.46,0.055,s*0.67,1.14,0.635,-0.20,0,s*0.07); /* A-pillar */
+    ell('leatherDark',0.04,0.46,0.07,s*0.66,1.15,-1.30,0.36,0,s*0.07);    /* C-pillar */
   });
 
   /* ---------- plain seat ---------- */
@@ -13300,7 +13359,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v4.3';
+var GAME_VERSION='v4.4';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15870,13 +15929,12 @@ function updateVisuals(dt){
   (player.mesh.userData.inCarHidden||[]).forEach(function(m){m.visible=camMode<2;});
   if(cockpit.userData.domeLight)
     cockpit.userData.domeLight.intensity=showCockpit?(0.35+envBlend*1.15):0;
-  if(cockpit.userData.shiftLights){
-    var lit=clamp(Math.floor((player.rpmN-0.42)/0.085),0,7);
-    var flash=player.rpmN>=0.99&&(elapsed*9)%1<0.5;
-    cockpit.userData.shiftLights.forEach(function(lm,i){
-      lm.emissiveIntensity=(flash||i<lit)?2.6:0.12;
-    });
-  }
+  /* steering wheel turns with the car: steerVis is the smoothed
+     steering input (-1..1, positive = steering right), mapped to
+     about 110 degrees of lock each way, clockwise for a right
+     turn as the driver sees it */
+  if(cockpit.userData.wheelSpin)
+    cockpit.userData.wheelSpin.rotation.z=player.steerVis*1.9;
 
   if(presenting){
     extCamReady=false; /* flat-screen chase heading is stale after VR */
