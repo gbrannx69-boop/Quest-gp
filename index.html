@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v2.8</span>
+      <span class="versionStamp">QUEST GP &middot; v2.9</span>
     </div>
   </div>
 
@@ -1113,12 +1113,15 @@ var sky=new THREE.Mesh(new THREE.SphereGeometry(3400,48,28),new THREE.ShaderMate
     /* high cirrus streaks, rolling slowly overhead */
     ' if(h>0.015){',
     '   vec2 cp=d.xz/(h+0.22);',
-    '   cp=vec2(cp.x*0.85+uTime*0.006,cp.y*2.4+uTime*0.0016);',
-    '   float cir=fbm(cp*1.35+fbm(cp*0.7)*1.6);',
-    '   float ca=smoothstep(0.56,0.86,cir)*smoothstep(0.015,0.12,h)',
-    '           *(1.0-smoothstep(0.4,0.85,h));',
+    '   vec2 cp1=vec2(cp.x*0.8+uTime*0.005,cp.y*2.6+uTime*0.0013);',
+    '   float cir=fbm(cp1*1.3+fbm(cp1*0.65)*1.7);',
+    '   vec2 cp2=vec2(cp.x*1.9-uTime*0.003,cp.y*4.6+uTime*0.002);',
+    '   cir=max(cir,fbm(cp2*1.1+2.7)*0.92);',
+    '   float ca=smoothstep(0.54,0.88,cir)*smoothstep(0.015,0.12,h)',
+    '           *(1.0-smoothstep(0.38,0.85,h));',
     '   vec3 cirCol=mix(vec3(1.0,0.99,0.97),vec3(0.35,0.42,0.58),uNight);',
-    '   col=mix(col,cirCol,ca*mix(0.34,0.20,uNight));',
+    '   cirCol+=vec3(0.13,0.06,0.0)*sunSide*(1.0-uNight);',
+    '   col=mix(col,cirCol,ca*mix(0.38,0.2,uNight));',
     ' }',
     /* the sun: bright disc plus layered glow (day only) */
     ' float cosSun=dot(d,uSunDir);',
@@ -1170,139 +1173,274 @@ var glowTex=canvasTex(256,256,function(g){
   g.fillStyle=gr;g.fillRect(0,0,256,256);
 },0,0,true);
 
-/* ---- rolling cumulus: instanced billboard puffs ---- */
-var cloudTex=canvasTex(512,256,function(g,w,h){
+/* ---- rolling cumulus (v2.9): layered instanced billboards ----
+   Four painted cloud variants in one atlas (towering cumulus, wide
+   deck, broken puffs, flat-bottomed fair-weather), instanced across
+   three altitude layers that drift at different rates so the sky
+   parallaxes. The fragment shader does the volumetric trickery:
+   a second scrolling sample of the same atlas breaks up repetition
+   and makes the puffs boil, the belly darkens, thin edges catch a
+   silver lining on the sun side, and distant clouds melt into the
+   horizon haze (aerial perspective). One draw call, no textures
+   beyond the atlas — holds 72 Hz. */
+var cloudTex=canvasTex(1024,512,function(g,w,h){
   g.clearRect(0,0,w,h);
-  /* build the cloud from hundreds of soft puffs: bright crowns along the
-     top, a flatter shaded belly underneath, wispy torn edges */
-  function puff(x,y,r,shade,alpha){
-    var gr=g.createRadialGradient(x,y-r*0.35,r*0.08,x,y,r);
-    gr.addColorStop(0,'rgba(255,255,255,'+alpha+')');
-    gr.addColorStop(0.55,'rgba('+shade+','+shade+','+(shade+8)+','+(alpha*0.75)+')');
-    gr.addColorStop(1,'rgba('+(shade-28)+','+(shade-24)+','+shade+',0)');
-    g.fillStyle=gr;
-    g.beginPath();g.ellipse(x,y,r*1.35,r*0.82,0,0,Math.PI*2);g.fill();
+  /* deterministic painter so every variant is distinct but stable */
+  function painter(seed){
+    var s=seed;
+    return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};
   }
-  var i,x,y,r;
-  for(i=0;i<150;i++){ /* main body, denser in the middle */
-    var t=(Math.random()+Math.random()+Math.random())/3;
-    x=w*0.08+t*w*0.84;
-    y=h*0.52+(Math.random()-0.5)*h*0.34-Math.sin(t*Math.PI)*h*0.13;
-    r=22+Math.random()*46;
-    puff(x,y,r,196+((y/h)*36|0),0.10+Math.random()*0.13);
+  /* one cloud in a 512x256 cell. shape: tower / deck / broken / flat.
+     Light comes from the upper left: crowns are painted bright and
+     offset up-left, bellies flat and shaded, edges torn wispy.
+     RGB carries the shading, alpha the density. */
+  function paintCloud(ox,oy,shape,seed){
+    var R=painter(seed),cw=512,ch=256;
+    function puff(x,y,r,shade,alpha){
+      var gr=g.createRadialGradient(ox+x-r*0.22,oy+y-r*0.38,r*0.06,
+        ox+x,oy+y,r);
+      gr.addColorStop(0,'rgba(255,255,255,'+alpha+')');
+      gr.addColorStop(0.5,'rgba('+shade+','+shade+','+(shade+10)+','+
+        (alpha*0.8)+')');
+      gr.addColorStop(1,'rgba('+(shade-34)+','+(shade-28)+','+
+        (shade-6)+',0)');
+      g.fillStyle=gr;
+      g.beginPath();
+      g.ellipse(ox+x,oy+y,r*1.38,r*0.8,0,0,Math.PI*2);g.fill();
+    }
+    var i,t,x,y,r;
+    var towers=shape==='tower'?3:(shape==='broken'?5:2);
+    var towerX=[],towerH=[];
+    for(i=0;i<towers;i++){
+      towerX.push(0.2+0.6*(towers===1?0.5:i/(towers-1))+(R()-0.5)*0.12);
+      towerH.push(shape==='tower'?0.55+R()*0.4:
+        shape==='deck'?0.16+R()*0.12:0.3+R()*0.3);
+    }
+    function crownAt(u){ /* height of the cloud top at u across */
+      var top=0;
+      for(var k=0;k<towers;k++){
+        var d=(u-towerX[k])/0.24;
+        top=Math.max(top,towerH[k]*Math.exp(-d*d));
+      }
+      return top;
+    }
+    /* main mass: hundreds of puffs filling under the crown line,
+       denser low down, so the base reads solid and flat-ish */
+    for(i=0;i<430;i++){
+      t=(R()+R())/2;
+      var top=crownAt(t);
+      if(top<0.03)continue;
+      var baseY=shape==='deck'?0.66:0.7;
+      var yTop=baseY-top;
+      y=ch*(yTop+Math.pow(R(),0.62)*(baseY-yTop+0.06));
+      x=cw*(0.05+t*0.9)+(R()-0.5)*22;
+      r=15+Math.pow(R(),1.6)*52;
+      var lit=1-(y/ch-yTop)/Math.max(0.12,baseY-yTop);
+      puff(x,y,r,168+((lit*66)|0),0.055+R()*0.085);
+    }
+    /* cauliflower crowns: small bright puffs along the top line */
+    for(i=0;i<230;i++){
+      t=(R()+R())/2;
+      var tp=crownAt(t);if(tp<0.05)continue;
+      var baseY2=shape==='deck'?0.66:0.7;
+      x=cw*(0.06+t*0.88)+(R()-0.5)*18;
+      y=ch*(baseY2-tp)+(R()-0.5)*ch*0.1;
+      r=8+Math.pow(R(),1.4)*30;
+      puff(x,y,r,232+((R()*20)|0),0.09+R()*0.13);
+    }
+    /* shaded flat belly */
+    for(i=0;i<170;i++){
+      t=(R()+R())/2;
+      if(crownAt(t)<0.04)continue;
+      x=cw*(0.1+t*0.8)+(R()-0.5)*16;
+      y=ch*((shape==='deck'?0.64:0.68)+(R()-0.5)*0.07);
+      r=16+R()*38;
+      puff(x,y,r,138+((R()*22)|0),0.07+R()*0.09);
+    }
+    /* wisps tearing off the edges and trailing underneath */
+    for(i=0;i<110;i++){
+      var side=R();
+      x=cw*(side<0.4?R()*0.16:side<0.8?0.84+R()*0.16:0.15+R()*0.7);
+      y=ch*(0.34+R()*0.44);
+      r=7+R()*26;
+      puff(x,y,r,205,0.03+R()*0.055);
+    }
+    if(shape==='broken'){ /* gaps punched through the mass */
+      g.globalCompositeOperation='destination-out';
+      for(i=0;i<26;i++){
+        x=cw*(0.12+R()*0.76);y=ch*(0.3+R()*0.36);r=12+R()*34;
+        var gr2=g.createRadialGradient(ox+x,oy+y,1,ox+x,oy+y,r);
+        gr2.addColorStop(0,'rgba(0,0,0,'+(0.35+R()*0.4)+')');
+        gr2.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=gr2;
+        g.beginPath();g.ellipse(ox+x,oy+y,r*1.4,r*0.75,0,0,Math.PI*2);
+        g.fill();
+      }
+      g.globalCompositeOperation='source-over';
+    }
   }
-  for(i=0;i<90;i++){ /* bright cauliflower crowns */
-    var t2=(Math.random()+Math.random())/2;
-    x=w*0.14+t2*w*0.72;
-    y=h*0.40-Math.sin(t2*Math.PI)*h*0.16+(Math.random()-0.5)*h*0.12;
-    r=13+Math.random()*30;
-    puff(x,y,r,238,0.14+Math.random()*0.16);
-  }
-  for(i=0;i<70;i++){ /* shaded belly */
-    var t3=(Math.random()+Math.random())/2;
-    x=w*0.16+t3*w*0.68;
-    y=h*0.64+(Math.random()-0.5)*h*0.1;
-    r=18+Math.random()*34;
-    puff(x,y,r,158,0.10+Math.random()*0.12);
-  }
-  for(i=0;i<60;i++){ /* wisps tearing off the edges */
-    var side=Math.random()<0.5?0:1;
-    x=side?w*0.86+Math.random()*w*0.13:Math.random()*w*0.14;
-    y=h*0.42+Math.random()*h*0.3;
-    r=10+Math.random()*26;
-    puff(x,y,r,215,0.05+Math.random()*0.07);
-  }
+  paintCloud(0,0,'tower',987654321);
+  paintCloud(512,0,'deck',123456789);
+  paintCloud(0,256,'broken',555777999);
+  paintCloud(512,256,'flat',246813579);
 },0,0,true);
 var cloudU={
   uTime:{value:0},uMap:{value:cloudTex},
-  uLit:{value:new THREE.Color(1.04,1.01,0.98)},
-  uShadow:{value:new THREE.Color(0.60,0.67,0.80)},
-  uWarm:{value:new THREE.Color(0.10,0.055,0.0)},
-  uWind:{value:reduced?2.2:6.5}
+  uLit:{value:new THREE.Color(1.05,1.02,0.99)},
+  uShadow:{value:new THREE.Color(0.55,0.62,0.77)},
+  uWarm:{value:new THREE.Color(0.11,0.06,0.0)},
+  uHaze:{value:new THREE.Color(0.78,0.86,0.93)},
+  uSunAz:{value:new THREE.Vector2(DAY_SUN_DIR.x,DAY_SUN_DIR.z).normalize()},
+  uNight:{value:0},
+  uWind:{value:reduced?1.3:4.4}
 };
 var cloudMat=new THREE.ShaderMaterial({
   uniforms:cloudU,transparent:true,depthWrite:false,fog:false,
   vertexShader:[
-    'attribute vec4 aData;', /* phase, roll speed, opacity, base tilt */
+    'attribute vec4 aData;',  /* phase, roll speed, opacity, base tilt */
+    'attribute vec2 aData2;', /* atlas variant, layer wind factor */
     'uniform float uTime;uniform float uWind;',
-    'varying vec2 vUv;varying float vAlpha;varying float vDist;varying float vPhase;',
+    'varying vec2 vUv;varying vec2 vCell;varying float vAlpha;',
+    'varying float vDist;varying float vPhase;varying vec2 vCenter;',
     'void main(){',
-    ' vUv=uv;vPhase=aData.x;',
+    ' vPhase=aData.x;',
+    ' vCell=vec2(mod(aData2.x,2.0),1.0-floor(aData2.x/2.0))*0.5;',
+    /* mirror half the clouds so the atlas never obviously repeats */
+    ' float flip=step(0.5,fract(aData.x*7.31));',
+    ' vUv=vec2(mix(uv.x,1.0-uv.x,flip),uv.y);',
     ' vec3 center=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]);',
     ' float sx=length(vec3(instanceMatrix[0][0],instanceMatrix[0][1],instanceMatrix[0][2]));',
     ' float sy=length(vec3(instanceMatrix[1][0],instanceMatrix[1][1],instanceMatrix[1][2]));',
-    /* roll across the sky on the wind, wrapping far beyond the horizon */
-    ' center.x=mod(center.x+uTime*uWind+1050.0,2100.0)-1050.0;',
-    ' center.z=mod(center.z+uTime*uWind*0.22+1050.0,2100.0)-1050.0;',
-    ' center.y+=sin(uTime*0.05+aData.x)*3.5;',
-    /* billboard toward the camera, rocking gently as the cloud tumbles */
+    /* drift on the wind, each altitude layer at its own rate,
+       wrapping far beyond the horizon */
+    ' float w=uWind*aData2.y;',
+    ' center.x=mod(center.x+uTime*w+1150.0,2300.0)-1150.0;',
+    ' center.z=mod(center.z+uTime*w*0.24+1150.0,2300.0)-1150.0;',
+    ' center.y+=sin(uTime*0.045+aData.x)*3.2;',
+    ' vCenter=center.xz;',
+    /* billboard toward the camera, rocking gently as it tumbles,
+       breathing very slightly as the puffs billow */
     ' vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);',
     ' vec3 up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);',
-    ' float ang=aData.w+sin(uTime*aData.y+aData.x)*0.075;',
+    ' float ang=aData.w+sin(uTime*aData.y+aData.x)*0.06;',
     ' float ca=cos(ang),sa=sin(ang);',
-    ' vec2 off=vec2(position.x*sx,position.y*sy);',
+    ' float billow=1.0+sin(uTime*0.09+aData.x*2.3)*0.022;',
+    ' vec2 off=vec2(position.x*sx,position.y*sy)*billow;',
     ' off=vec2(off.x*ca-off.y*sa,off.x*sa+off.y*ca);',
     ' vec3 world=center+right*off.x+up*off.y;',
     ' vDist=distance(world,cameraPosition);',
-    ' vAlpha=aData.z*smoothstep(70.0,210.0,vDist);',
+    ' vAlpha=aData.z*smoothstep(80.0,240.0,vDist);',
     ' gl_Position=projectionMatrix*viewMatrix*vec4(world,1.0);',
     '}'
   ].join('\n'),
   fragmentShader:[
-    'uniform sampler2D uMap;uniform float uTime;',
+    'uniform sampler2D uMap;uniform float uTime;uniform float uNight;',
     'uniform vec3 uLit;uniform vec3 uShadow;uniform vec3 uWarm;',
-    'varying vec2 vUv;varying float vAlpha;varying float vDist;varying float vPhase;',
+    'uniform vec3 uHaze;uniform vec2 uSunAz;',
+    'varying vec2 vUv;varying vec2 vCell;varying float vAlpha;',
+    'varying float vDist;varying float vPhase;varying vec2 vCenter;',
     'void main(){',
-    /* slow internal churn so the puffs seem to boil and roll */
+    /* slow internal churn: the sample point wanders so the puffs
+       seem to boil and roll over themselves */
     ' vec2 uv=vUv;',
-    ' uv.x+=sin(uv.y*7.0+uTime*0.22+vPhase)*0.008;',
-    ' uv.y+=cos(uv.x*6.0-uTime*0.17+vPhase*1.7)*0.010;',
-    ' vec4 tex=texture2D(uMap,uv);',
-    ' float lum=clamp(tex.r,0.0,1.0);',
-    ' vec3 col=mix(uShadow,uLit,pow(lum,1.25))+uWarm*lum;',
-    ' float a=tex.a*vAlpha;',
+    ' uv.x+=sin(uv.y*6.0+uTime*0.16+vPhase)*0.010;',
+    ' uv.y+=cos(uv.x*5.0-uTime*0.12+vPhase*1.7)*0.012;',
+    ' vec4 tex=texture2D(uMap,vCell+uv*0.5);',
+    /* a second, offset, slowly scrolling sample of the same cell
+       multiplies the density: breaks the painted look, adds the
+       lumpy internal detail of a real cumulus */
+    ' vec2 uv2=abs(fract((uv*1.7+vec2(uTime*0.006+vPhase,',
+    '   0.37-vPhase*0.11))*0.5)*2.0-1.0);',
+    ' vec4 tex2=texture2D(uMap,vCell+uv2*0.5);',
+    ' float dens=tex.a*(0.55+0.75*tex2.a);',
+    /* fade density out at the atlas cell borders so no rectangular
+       edge can ever show against the sky */
+    ' dens*=smoothstep(0.0,0.09,vUv.x)*smoothstep(1.0,0.91,vUv.x)',
+    '      *smoothstep(0.0,0.12,vUv.y)*smoothstep(1.0,0.88,vUv.y);',
+    /* canvas alpha premultiplies the painted shading; undo most
+       of it so crowns stay bright and bellies keep their shade */
+    ' float lum=clamp(tex.r/max(tex.a,0.3)*0.82',
+    '   *(0.78+0.42*tex2.r/max(tex2.a,0.3)),0.0,1.12);',
+    /* belly falls into shade, crowns catch the light */
+    ' lum*=mix(0.7,1.08,smoothstep(0.18,0.78,vUv.y));',
+    ' vec3 col=mix(uShadow,uLit,pow(clamp(lum,0.0,1.0),1.35));',
+    /* warm on the sun side of the sky, cool away from it */
+    ' float sunSide=dot(normalize(vCenter+vec2(0.001)),uSunAz)*0.5+0.5;',
+    ' col+=uWarm*lum*(0.35+0.9*sunSide);',
+    ' col*=mix(0.92,1.05,sunSide);',
+    /* silver lining: thin edges glow where the sun is behind them
+       (moonlit and cool at night) */
+    ' float rim=smoothstep(0.02,0.16,dens)*(1.0-smoothstep(0.16,0.5,dens));',
+    ' vec3 rimCol=mix(vec3(1.0,0.93,0.78),vec3(0.55,0.68,0.95),uNight);',
+    ' col+=rimCol*rim*pow(sunSide,2.0)*mix(0.34,0.2,uNight);',
+    /* aerial perspective: far clouds melt into the horizon haze */
+    ' float haze=smoothstep(420.0,1500.0,vDist);',
+    ' col=mix(col,uHaze,haze*0.72);',
+    ' float a=dens*vAlpha*(1.0-haze*0.35);',
     ' if(a<0.004)discard;',
     ' gl_FragColor=vec4(col,a);',
     '}'
   ].join('\n')
 });
 var clouds=(function(){
-  var COUNT=SOFTWARE_GL?64:118;
+  var COUNT=SOFTWARE_GL?84:176;
   var geo=new THREE.PlaneGeometry(1,1);
-  var data=new Float32Array(COUNT*4);
+  var data=new Float32Array(COUNT*4),data2=new Float32Array(COUNT*2);
   var mesh=new THREE.InstancedMesh(geo,cloudMat,COUNT);
   var dummy=new THREE.Object3D(),idx=0;
-  /* clusters of puffs at mixed heights and distances, some overhead */
+  /* three altitude layers: high thin decks drifting slowest, the
+     main cumulus layer, and low scud hurrying underneath. Clusters
+     of overlapping puffs at mixed distances, some overhead. */
   while(idx<COUNT){
+    var layer=rnd();
     var ca=rnd()*Math.PI*2;
-    var overhead=rnd()<0.3;
-    var cd=overhead?150+rnd()*300:380+rnd()*560;
-    var cx=Math.cos(ca)*cd,cz=Math.sin(ca)*cd;
-    var cy=overhead?190+rnd()*130:150+rnd()*170;
+    var cx,cz,cy,clusterW,windF,opBase,variants;
+    if(layer<0.22){          /* high deck */
+      var cd1=500+rnd()*620;
+      cx=Math.cos(ca)*cd1;cz=Math.sin(ca)*cd1;
+      cy=330+rnd()*130;clusterW=320+rnd()*280;windF=0.45;
+      opBase=0.34+rnd()*0.2;variants=[1,1,2];
+    }else if(layer<0.78){    /* main cumulus */
+      var overhead=rnd()<0.3;
+      var cd2=overhead?170+rnd()*320:400+rnd()*580;
+      cx=Math.cos(ca)*cd2;cz=Math.sin(ca)*cd2;
+      cy=overhead?205+rnd()*120:165+rnd()*150;
+      clusterW=170+rnd()*220;windF=1.0;
+      opBase=0.55+rnd()*0.4;variants=[0,3,3,0,2];
+    }else{                   /* low scud */
+      var cd3=300+rnd()*520;
+      cx=Math.cos(ca)*cd3;cz=Math.sin(ca)*cd3;
+      cy=105+rnd()*60;clusterW=130+rnd()*160;windF=1.65;
+      opBase=0.4+rnd()*0.3;variants=[2,3,1];
+    }
     var puffs=3+(rnd()*4|0);
-    var clusterW=150+rnd()*190;
     for(var pi=0;pi<puffs&&idx<COUNT;pi++){
       var px=cx+(rnd()-0.5)*clusterW;
       var pz=cz+(rnd()-0.5)*clusterW*0.55;
-      var py=cy+(rnd()-0.5)*34;
-      var wdt=(overhead?120:170)+rnd()*190;
+      var py=cy+(rnd()-0.5)*(layer<0.22?22:38);
+      var wdt=layer<0.22?300+rnd()*260:
+        layer<0.78?150+rnd()*230:110+rnd()*150;
+      var vIdx=variants[(rnd()*variants.length)|0];
       dummy.position.set(px,py,pz);
-      dummy.scale.set(wdt,wdt*(0.34+rnd()*0.16),1);
+      /* towering cumulus stand taller than the decks and scud */
+      dummy.scale.set(wdt,wdt*(vIdx===0?0.44+rnd()*0.16:0.3+rnd()*0.17),1);
       dummy.rotation.set(0,0,0);dummy.updateMatrix();
       mesh.setMatrixAt(idx,dummy.matrix);
       data[idx*4]=rnd()*Math.PI*2;                 /* phase */
-      data[idx*4+1]=(0.05+rnd()*0.11)*(rnd()<0.5?-1:1); /* roll speed */
-      data[idx*4+2]=0.5+rnd()*0.5;                 /* opacity */
-      data[idx*4+3]=(rnd()-0.5)*0.14;              /* base tilt */
+      data[idx*4+1]=(0.04+rnd()*0.09)*(rnd()<0.5?-1:1); /* roll speed */
+      data[idx*4+2]=opBase*(0.75+rnd()*0.45);      /* opacity */
+      data[idx*4+3]=(rnd()-0.5)*0.12;              /* base tilt */
+      data2[idx*2]=vIdx;
+      data2[idx*2+1]=windF*(0.85+rnd()*0.3);
       idx++;
     }
   }
   geo.setAttribute('aData',new THREE.InstancedBufferAttribute(data,4));
+  geo.setAttribute('aData2',new THREE.InstancedBufferAttribute(data2,2));
   mesh.frustumCulled=false;mesh.renderOrder=3;
   scene.add(mesh);
   return mesh;
 })();
-
 /* shared headlight cone / road-pool / glow materials (opacity = night) */
 var headConeMat=new THREE.ShaderMaterial({
   uniforms:{uOpacity:{value:0}},
@@ -1331,8 +1469,8 @@ var ENV_DAY={
   sunCol:new THREE.Color(0xfff1d6),sunInt:3.0,
   fillCol:new THREE.Color(0x9fd0ff),fillInt:0.45,
   exposure:1.06,envInt:0.55,
-  cloudLit:new THREE.Color(1.04,1.01,0.98),cloudShadow:new THREE.Color(0.60,0.67,0.80),
-  cloudWarm:new THREE.Color(0.10,0.055,0.0)
+  cloudLit:new THREE.Color(1.05,1.02,0.99),cloudShadow:new THREE.Color(0.55,0.62,0.77),
+  cloudWarm:new THREE.Color(0.11,0.06,0.0),cloudHaze:new THREE.Color(0.78,0.86,0.93)
 };
 var ENV_NIGHT={
   fog:new THREE.Color(0x0a1224),fogNear:220,fogFar:1500,
@@ -1341,7 +1479,7 @@ var ENV_NIGHT={
   fillCol:new THREE.Color(0x2c4a7a),fillInt:0.28,
   exposure:1.18,envInt:0.16,
   cloudLit:new THREE.Color(0.40,0.46,0.62),cloudShadow:new THREE.Color(0.10,0.13,0.23),
-  cloudWarm:new THREE.Color(0.02,0.01,0.0)
+  cloudWarm:new THREE.Color(0.02,0.01,0.0),cloudHaze:new THREE.Color(0.05,0.08,0.15)
 };
 function applyEnvBlend(t){
   envBlend=t;
@@ -1368,6 +1506,10 @@ function applyEnvBlend(t){
   cloudU.uLit.value.copy(A.cloudLit).lerp(B.cloudLit,t);
   cloudU.uShadow.value.copy(A.cloudShadow).lerp(B.cloudShadow,t);
   cloudU.uWarm.value.copy(A.cloudWarm).lerp(B.cloudWarm,t);
+  cloudU.uHaze.value.copy(A.cloudHaze).lerp(B.cloudHaze,t);
+  cloudU.uNight.value=t;
+  /* silver lining follows the sun by day, the moon by night */
+  cloudU.uSunAz.value.set(sunDir.x,sunDir.z).normalize();
   headConeMat.uniforms.uOpacity.value=t*0.07;
   headPoolMat.opacity=t*0.3;
   headGlowMat.opacity=t*0.8;
@@ -1491,7 +1633,7 @@ var TRACKS=[
    [-462,19,-27],[-518,16,55],[-500,12,155],[-452,8,240],[-382,4,305],
    [-270,3,375],[-140,3,408],[-20,3,412]]},
  {id:'lagoon',name:'LAGOON TUNNELS',short:'LAGOON',banner:'LAGOON TUNNELS',tagline:'deep under the sea, under the causeway',
-  desc:'Three laps of a 4.0 km lagoon figure-eight that plunges 27 metres under the sea: the first glass tunnel dives beneath the surface causeway itself — look up and the road you will cross later passes overhead — then climbs back to the east-coast sweep, crosses high over the tunnel on that same causeway, and dives again down the west side. Fish, coral, marine snow, god-rays and caustic light the whole way down.',
+  desc:'Three laps of a 4.0 km lagoon figure-eight that plunges 27 metres under the sea: the first glass tunnel dives beneath the surface causeway itself — look up and the road you will cross later passes overhead — then climbs back to the east-coast sweep, crosses high over the tunnel on that same causeway, and dives again down the west side. Seaweed forests stream past the glass among rocks and coral gardens, fish schools circle the tunnels, and marine snow, god-rays and caustic light play the whole way down.',
   roadHalf:11.8,seed:777001,bankK:8,bankMax:0.17,ocean:true,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
   sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x4e7d6a),
@@ -5374,7 +5516,8 @@ function buildAquaTunnel(st,mats){
     worldGroup.add(pl);
   });
 }
-/* lagoon life outside the glass: coral, kelp, fish schools, bubbles */
+/* lagoon life outside the glass: coral gardens, flowing seaweed,
+   fish schools, bubbles, rocks */
 function buildLagoonScenery(){
   if(!animLagoon)animLagoon={fish:null,fishData:[],bubbles:null,
     bubbleData:[],caustics:[],seaTex:null};
@@ -5391,72 +5534,194 @@ function buildLagoonScenery(){
     }
     return null;
   }
-  /* coral heads — muted, deep-water colours with a faint sick glow */
-  var coralCount=SOFTWARE_GL?150:330;
+  /* coral gardens: heads clustered in beds along the tunnels —
+     muted deep-water colours with a faint sick glow, bigger and
+     denser than before so they read through the murk */
+  var coralCount=SOFTWARE_GL?190:420;
   var coral=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
     new THREE.MeshStandardMaterial({roughness:0.9,flatShading:true,
       emissive:0x0a2e26,emissiveIntensity:0.55}),coralCount);
   var ci=0;
   while(ci<coralCount){
-    var sp=seaSpot(27,66);if(!sp)break;
-    var sc=0.5+rnd()*1.7;
-    dummy.position.set(sp.x,sp.y+sc*0.35,sp.z);
-    dummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);
-    dummy.scale.set(sc,sc*(0.55+rnd()*0.5),sc);dummy.updateMatrix();
-    coral.setMatrixAt(ci,dummy.matrix);
-    coral.setColorAt(ci,col.setHSL([0.96,0.05,0.78,0.5,0.13][ci%5]+rnd()*0.03,
-      0.42,0.3+rnd()*0.16));
-    ci++;
+    var bed=seaSpot(23,64);if(!bed)break;
+    var inBed=4+(rnd()*6|0);
+    for(var cb=0;cb<inBed&&ci<coralCount;cb++){
+      var bx2=bed.x+(rnd()-0.5)*9,bz2=bed.z+(rnd()-0.5)*9;
+      var by2=terrainHeight(bx2,bz2);
+      if(by2<-36||by2>-3.2)continue;
+      var sc=0.55+Math.pow(rnd(),1.5)*2.3;
+      dummy.position.set(bx2,by2+sc*0.32,bz2);
+      dummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);
+      dummy.scale.set(sc,sc*(0.5+rnd()*0.55),sc);dummy.updateMatrix();
+      coral.setMatrixAt(ci,dummy.matrix);
+      coral.setColorAt(ci,col.setHSL(
+        [0.96,0.05,0.78,0.5,0.13,0.88][ci%6]+rnd()*0.03,
+        0.46,0.3+rnd()*0.18));
+      ci++;
+    }
   }
   coral.count=ci;worldGroup.add(coral);
-  /* kelp fronds reaching for the surface */
-  var kelpCount=SOFTWARE_GL?130:270;
-  var kelp=new THREE.InstancedMesh(new THREE.ConeGeometry(0.55,13.5,6),
-    new THREE.MeshStandardMaterial({color:0x173d2a,roughness:0.95,
-      emissive:0x06231a,emissiveIntensity:0.4}),kelpCount);
-  var ki=0;
-  while(ki<kelpCount){
-    var kp=seaSpot(27,62);if(!kp)break;
-    var ks=0.7+rnd()*0.9;
-    dummy.position.set(kp.x,kp.y+6.1*ks,kp.z);
-    dummy.rotation.set((rnd()-0.5)*0.35,rnd()*Math.PI*2,(rnd()-0.5)*0.35);
-    dummy.scale.set(ks,ks,ks);dummy.updateMatrix();
-    kelp.setMatrixAt(ki,dummy.matrix);
-    kelp.setColorAt(ki,col.setHSL(0.36+rnd()*0.05,0.45,0.24+rnd()*0.2));
-    ki++;
+  /* ---- flowing seaweed (v2.9), replacing the black rock spikes
+     and the old static kelp cones: tall fronds rising from the
+     seabed either side of the glass, swaying in the current.
+     Each frond is three crossed ribbons in ONE instanced draw;
+     the bend is done in the vertex shader (onBeforeCompile on a
+     standard material, so fog and tunnel lighting still apply),
+     growing with height squared so the base stays rooted while
+     the tip streams sideways. Phase comes from the instance's
+     world position, so neighbouring fronds move out of step and
+     the whole forest undulates. ---- */
+  var weedGeo=(function(){
+    var pos=[],nor=[],uv=[],idx=[],SEG=14;
+    for(var rb=0;rb<3;rb++){
+      var ang=rb*Math.PI/3,dx=Math.cos(ang),dz=Math.sin(ang);
+      var base=pos.length/3;
+      for(var sy=0;sy<=SEG;sy++){
+        var v=sy/SEG;
+        /* gentle baked S-curve so no frond is a straight ruler */
+        var curve=Math.sin(v*2.4+rb*1.3)*0.14*v;
+        for(var sx2=-1;sx2<=1;sx2+=2){
+          pos.push(dx*sx2*0.5-dz*curve,v,dz*sx2*0.5+dx*curve);
+          nor.push(-dz,0,dx);
+          uv.push(sx2*0.5+0.5,v);
+        }
+      }
+      for(var q=0;q<SEG;q++){
+        var k=base+q*2;
+        idx.push(k,k+1,k+2,k+1,k+3,k+2);
+      }
+    }
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);
+    return g;
+  })();
+  var weedMat=new THREE.MeshStandardMaterial({roughness:0.92,
+    side:THREE.DoubleSide,emissive:0x07271a,emissiveIntensity:0.5});
+  weedMat.onBeforeCompile=function(shader){
+    shader.uniforms.uTime=lagoonU.uTime;
+    shader.vertexShader='uniform float uTime;varying float vWeedH;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>',[
+        '#include <begin_vertex>',
+        'vWeedH=uv.y;',
+        '#ifdef USE_INSTANCING',
+        ' vec2 weedXZ=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);',
+        '#else',
+        ' vec2 weedXZ=vec2(0.0);',
+        '#endif',
+        'float weedPh=weedXZ.x*0.31+weedXZ.y*0.47;',
+        'float weedBend=uv.y*uv.y;',
+        /* taper toward the tip */
+        'transformed.xz*=(1.0-uv.y*0.74);',
+        /* the current: a slow surge plus a faster ripple running
+           up the frond, tips streaming a few metres sideways */
+        'float surge=sin(uTime*0.62+weedPh)*0.75',
+        ' +sin(uTime*0.37+weedPh*1.7)*0.45;',
+        'float ripple=sin(uTime*1.9-uv.y*5.2+weedPh*2.1)*0.16;',
+        'transformed.x+=(surge+ripple)*weedBend*1.7;',
+        'transformed.z+=(cos(uTime*0.5+weedPh*1.3)*0.8',
+        ' +cos(uTime*1.6-uv.y*4.4+weedPh)*0.13)*weedBend*1.3;',
+        /* and a slight droop as it bends over */
+        'transformed.y-=weedBend*abs(surge)*0.045;'
+      ].join('\n'));
+    shader.fragmentShader='varying float vWeedH;\n'+
+      shader.fragmentShader.replace('#include <color_fragment>',[
+        '#include <color_fragment>',
+        /* dark rooted base, lighter sunlit tips */
+        'diffuseColor.rgb*=mix(0.42,1.3,vWeedH);'
+      ].join('\n'));
+  };
+  weedMat.customProgramCacheKey=function(){return 'lagoon-seaweed';};
+  var weedCount=SOFTWARE_GL?300:640;
+  var seaweed=new THREE.InstancedMesh(weedGeo,weedMat,weedCount);
+  seaweed.frustumCulled=false;
+  var wi=0;
+  while(wi<weedCount){
+    var grove=seaSpot(20.5,68);if(!grove)break;
+    var inGrove=4+(rnd()*6|0);
+    for(var gb=0;gb<inGrove&&wi<weedCount;gb++){
+      var wx2=grove.x+(rnd()-0.5)*11,wz2=grove.z+(rnd()-0.5)*11;
+      var wy2=terrainHeight(wx2,wz2);
+      if(wy2<-36||wy2>-3.4)continue;
+      /* rise most of the way to the surface, never through it */
+      var wh=Math.min(-3.1-wy2,9+rnd()*15);
+      if(wh<4)continue;
+      var ww=1.2+rnd()*2.2; /* blade width, some broad kelp */
+      dummy.position.set(wx2,wy2-0.3,wz2);
+      dummy.rotation.set(0,rnd()*Math.PI*2,0);
+      dummy.scale.set(ww,wh,ww);dummy.updateMatrix();
+      seaweed.setMatrixAt(wi,dummy.matrix);
+      /* deep greens through olive to a few brown-red fronds */
+      var whue=rnd()<0.14?0.05+rnd()*0.04:0.3+rnd()*0.14;
+      seaweed.setColorAt(wi,col.setHSL(whue,0.5+rnd()*0.2,
+        0.15+rnd()*0.17));
+      wi++;
+    }
   }
-  kelp.count=ki;worldGroup.add(kelp);
-  /* fish schools circling outside the tunnels */
+  seaweed.count=wi;worldGroup.add(seaweed);
+  /* fish: proper schools now — most fish belong to a school that
+     circles the tunnels as one body, each fish holding its place
+     in the shoal with its own tail-wiggle; a few loners and the
+     wide flat rays keep their own orbits near the seabed */
   var fishGeo=null;
   if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries){
     try{
-      var body=new THREE.SphereGeometry(1,10,8);body.scale(0.17,0.27,0.82);
-      var tail=new THREE.ConeGeometry(0.3,0.55,8);
-      tail.scale(0.22,1,1);tail.rotateX(-Math.PI/2);tail.translate(0,0,-0.95);
-      fishGeo=THREE.BufferGeometryUtils.mergeGeometries([body,tail]);
+      var body=new THREE.SphereGeometry(1,10,8);body.scale(0.17,0.28,0.85);
+      var tail=new THREE.ConeGeometry(0.32,0.58,8);
+      tail.scale(0.2,1,1);tail.rotateX(-Math.PI/2);tail.translate(0,0,-0.98);
+      var dorsal=new THREE.ConeGeometry(0.2,0.42,6);
+      dorsal.scale(0.18,1,1.5);dorsal.translate(0,0.36,-0.12);
+      fishGeo=THREE.BufferGeometryUtils.mergeGeometries([body,tail,dorsal]);
     }catch(e){}
   }
   if(!fishGeo){fishGeo=new THREE.ConeGeometry(0.3,1.6,8);fishGeo.rotateX(Math.PI/2);}
-  var fishCount=SOFTWARE_GL?90:185;
+  var fishCount=SOFTWARE_GL?150:310;
   var fish=new THREE.InstancedMesh(fishGeo,
-    new THREE.MeshStandardMaterial({roughness:0.45,metalness:0.25,
-      emissive:0x223344,emissiveIntensity:0.4}),fishCount);
+    new THREE.MeshStandardMaterial({roughness:0.38,metalness:0.38,
+      emissive:0x1c2f42,emissiveIntensity:0.5}),fishCount);
   fish.frustumCulled=false;
   animLagoon.fish=fish;animLagoon.fishData=[];
+  animLagoon.schools=[];
+  var schoolCount=SOFTWARE_GL?8:15;
+  for(var sci=0;sci<schoolCount;sci++){
+    var ssmp2=aquaSamples[(rnd()*aquaSamples.length)|0];
+    var sside=rnd()<0.5?-1:1,soff=27+rnd()*20;
+    animLagoon.schools.push({
+      cx:ssmp2.pos.x+ssmp2.right.x*sside*soff,
+      cy:clamp(ssmp2.pos.y+4.5+rnd()*6.5,-23,-4.2),
+      cz:ssmp2.pos.z+ssmp2.right.z*sside*soff,
+      r:8+rnd()*13,phase:rnd()*Math.PI*2,
+      speed:(0.16+rnd()*0.24)*(rnd()<0.5?-1:1),
+      hue:[0.55,0.08,0.13,0.5,0.36][sci%5]});
+  }
   for(var fi=0;fi<fishCount;fi++){
-    var smp2=aquaSamples[(rnd()*aquaSamples.length)|0];
-    var side2=rnd()<0.5?-1:1,off2=26+rnd()*24;
-    var cx=smp2.pos.x+smp2.right.x*side2*off2;
-    var cz=smp2.pos.z+smp2.right.z*side2*off2;
-    var isRay=fi%9===4; /* every ninth is a wide flat ray near the seabed */
-    var cy=isRay?clamp(smp2.pos.y+1.2+rnd()*2,-30,-6)
-      :clamp(smp2.pos.y+3.5+rnd()*7,-24,-3.6);
-    animLagoon.fishData.push({cx:cx,cy:cy,cz:cz,r:5+rnd()*12,
-      phase:rnd()*Math.PI*2,speed:(0.22+rnd()*0.4)*(rnd()<0.5?-1:1),
-      bob:rnd()*Math.PI*2,scale:isRay?1.7:0.75+rnd()*0.9,
-      sx:isRay?3.1:1,sy:isRay?0.32:1});
-    fish.setColorAt(fi,col.setHSL([0.55,0.08,0.13,0.85,0.36][fi%5]+rnd()*0.03,
-      0.55,0.32+rnd()*0.18));
+    var isRay=fi%16===7; /* wide flat rays gliding near the seabed */
+    var inSchool=!isRay&&fi%10<7;
+    if(inSchool){
+      var sch=animLagoon.schools[fi%schoolCount];
+      animLagoon.fishData.push({school:sch,
+        ox:(rnd()-0.5)*7,oy:(rnd()-0.5)*2.6,oz:(rnd()-0.5)*9,
+        phase:rnd()*Math.PI*2,scale:0.7+rnd()*0.75,sx:1,sy:1});
+      fish.setColorAt(fi,col.setHSL(sch.hue+rnd()*0.03,0.6,
+        0.34+rnd()*0.2));
+    }else{
+      var smp2=aquaSamples[(rnd()*aquaSamples.length)|0];
+      var side2=rnd()<0.5?-1:1,off2=25+rnd()*26;
+      animLagoon.fishData.push({school:null,
+        cx:smp2.pos.x+smp2.right.x*side2*off2,
+        cy:isRay?clamp(smp2.pos.y+1.1+rnd()*2,-30,-6)
+          :clamp(smp2.pos.y+3.5+rnd()*7.5,-24,-3.6),
+        cz:smp2.pos.z+smp2.right.z*side2*off2,
+        r:5+rnd()*13,phase:rnd()*Math.PI*2,
+        speed:(0.2+rnd()*0.42)*(rnd()<0.5?-1:1),
+        scale:isRay?1.8:0.8+rnd()*1.0,
+        sx:isRay?3.2:1,sy:isRay?0.3:1});
+      fish.setColorAt(fi,col.setHSL(
+        [0.55,0.08,0.13,0.85,0.36][fi%5]+rnd()*0.03,0.58,
+        0.34+rnd()*0.2));
+    }
   }
   worldGroup.add(fish);
   /* bubbles rising off the seabed beside the glass */
@@ -5505,25 +5770,104 @@ function buildLagoonScenery(){
     worldGroup.add(pts);
     animLagoon.snow.push({points:pts,data:data});
   });
-  /* ---- the ominous deep: black rock spires looming out of the
-     murk, pulsing jellyfish, pairs of glowing eyes watching from
-     the dark, and big shark silhouettes circling the glass ---- */
-  var spireCount=SOFTWARE_GL?40:84;
-  var spires=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),
-    new THREE.MeshStandardMaterial({color:0x14242e,roughness:1,
-      flatShading:true,emissive:0x04141c,emissiveIntensity:0.6}),spireCount);
-  var spi2=0;
-  while(spi2<spireCount){
-    var sps=seaSpot(34,84);if(!sps)break;
-    var sh=11+rnd()*17,sw=2.6+rnd()*4.6;
-    dummy.position.set(sps.x,sps.y+sh/2-1.5,sps.z);
-    dummy.rotation.set((rnd()-0.5)*0.24,rnd()*Math.PI*2,(rnd()-0.5)*0.24);
-    dummy.scale.set(sw,sh,sw);dummy.updateMatrix();
-    spires.setMatrixAt(spi2,dummy.matrix);
-    spires.setColorAt(spi2,col.setHSL(0.55+rnd()*0.04,0.3,0.32+rnd()*0.22));
-    spi2++;
+  /* ---- the ominous deep, reworked (v2.9): the black rock spikes
+     are gone — seaweed forests (above) loom in their place. What
+     remains down here: big algae-dark boulders and rock stacks
+     for the fronds and coral to grow over, branching staghorn
+     and plate coral, pulsing jellyfish, pairs of glowing eyes
+     watching from the dark, and big shark silhouettes circling
+     the glass ---- */
+  var bedRockGeo=new THREE.DodecahedronGeometry(1,0);
+  (function(){
+    var pa=bedRockGeo.attributes.position,v=new THREE.Vector3();
+    for(var vi=0;vi<pa.count;vi++){
+      v.fromBufferAttribute(pa,vi);
+      var n=1+Math.sin(v.x*2.7+v.y*3.4)*0.16+Math.sin(v.z*3.9-v.x*2.1)*0.13;
+      v.multiplyScalar(n);pa.setXYZ(vi,v.x,v.y,v.z);
+    }
+    bedRockGeo.computeVertexNormals();
+  })();
+  var bedRockCount=SOFTWARE_GL?110:240;
+  var bedRocks=new THREE.InstancedMesh(bedRockGeo,
+    new THREE.MeshStandardMaterial({roughness:1,flatShading:true,
+      emissive:0x04141c,emissiveIntensity:0.5}),bedRockCount);
+  var bri=0;
+  while(bri<bedRockCount){
+    var rsp=seaSpot(21,82);if(!rsp)break;
+    /* most are boulders; a few are tall stacks the seaweed
+       silhouettes against */
+    var stack=rnd()<0.18;
+    var rs2=stack?2.2+rnd()*2.6:0.8+Math.pow(rnd(),1.4)*4.2;
+    dummy.position.set(rsp.x,rsp.y+rs2*(stack?0.9:0.3),rsp.z);
+    dummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);
+    dummy.scale.set(rs2,rs2*(stack?1.9+rnd()*1.1:0.55+rnd()*0.6),rs2);
+    dummy.updateMatrix();
+    bedRocks.setMatrixAt(bri,dummy.matrix);
+    bedRocks.setColorAt(bri,col.setHSL(0.48+rnd()*0.12,0.2+rnd()*0.14,
+      0.18+rnd()*0.2));
+    bri++;
   }
-  spires.count=spi2;worldGroup.add(spires);
+  bedRocks.count=bri;worldGroup.add(bedRocks);
+  /* branching staghorn coral: a fan of tapered branches */
+  var stagGeo=null;
+  if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries){
+    try{
+      var branches=[];
+      for(var bi2=0;bi2<7;bi2++){
+        var br=new THREE.CylinderGeometry(0.05,0.13,1.5,5);
+        br.translate(0,0.75,0);
+        var bm=new THREE.Matrix4()
+          .makeRotationFromEuler(new THREE.Euler(
+            (rnd()-0.5)*0.95,rnd()*Math.PI*2,(rnd()-0.5)*0.95));
+        br.applyMatrix4(bm);
+        branches.push(br);
+      }
+      stagGeo=THREE.BufferGeometryUtils.mergeGeometries(branches);
+    }catch(e){}
+  }
+  if(!stagGeo)stagGeo=new THREE.ConeGeometry(0.6,1.6,7);
+  var stagCount=SOFTWARE_GL?120:260;
+  var stag=new THREE.InstancedMesh(stagGeo,
+    new THREE.MeshStandardMaterial({roughness:0.85,flatShading:true,
+      emissive:0x140a20,emissiveIntensity:0.6}),stagCount);
+  var sti=0;
+  while(sti<stagCount){
+    var sbed=seaSpot(22,62);if(!sbed)break;
+    var sIn=3+(rnd()*5|0);
+    for(var sb2=0;sb2<sIn&&sti<stagCount;sb2++){
+      var stx=sbed.x+(rnd()-0.5)*8,stz=sbed.z+(rnd()-0.5)*8;
+      var sty=terrainHeight(stx,stz);
+      if(sty<-36||sty>-3.2)continue;
+      var ss3=0.9+rnd()*1.9;
+      dummy.position.set(stx,sty-0.1,stz);
+      dummy.rotation.set(0,rnd()*Math.PI*2,0);
+      dummy.scale.set(ss3,ss3*(0.8+rnd()*0.7),ss3);dummy.updateMatrix();
+      stag.setMatrixAt(sti,dummy.matrix);
+      stag.setColorAt(sti,col.setHSL(
+        [0.75,0.95,0.07,0.55][sti%4]+rnd()*0.03,0.5,0.34+rnd()*0.18));
+      sti++;
+    }
+  }
+  stag.count=sti;worldGroup.add(stag);
+  /* plate coral: broad flat discs tilted toward the light */
+  var plateGeo=new THREE.ConeGeometry(1,0.32,11);
+  var plateCount=SOFTWARE_GL?80:175;
+  var plates=new THREE.InstancedMesh(plateGeo,
+    new THREE.MeshStandardMaterial({roughness:0.9,flatShading:true,
+      emissive:0x0a2018,emissiveIntensity:0.55}),plateCount);
+  var pli=0;
+  while(pli<plateCount){
+    var psp=seaSpot(22,66);if(!psp)break;
+    var psc=0.8+rnd()*2.1;
+    dummy.position.set(psp.x,psp.y+0.35+rnd()*1.1,psp.z);
+    dummy.rotation.set((rnd()-0.5)*0.55,rnd()*Math.PI*2,(rnd()-0.5)*0.55);
+    dummy.scale.set(psc,psc,psc);dummy.updateMatrix();
+    plates.setMatrixAt(pli,dummy.matrix);
+    plates.setColorAt(pli,col.setHSL(
+      [0.36,0.13,0.88,0.5][pli%4]+rnd()*0.03,0.44,0.3+rnd()*0.17));
+    pli++;
+  }
+  plates.count=pli;worldGroup.add(plates);
   /* jellyfish: translucent bells with trailing skirts, eerie glow */
   var jellyGeo=null;
   if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries){
@@ -9965,7 +10309,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v2.8';
+var GAME_VERSION='v2.9';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -11970,12 +12314,37 @@ function updateVisuals(dt){
     var v4=updateVisuals._lagV||(updateVisuals._lagV=new THREE.Vector3());
     var s4=updateVisuals._lagS||(updateVisuals._lagS=new THREE.Vector3(1,1,1));
     if(animLagoon.fish){
+      /* school centres first: each shoal circles as one body,
+         gently rising and falling; its fish hold formation
+         offsets (rotated to the school's heading) with their own
+         tail-wiggle and a little individual wander */
+      (animLagoon.schools||[]).forEach(function(sch){
+        var sa2=sch.phase+elapsed*sch.speed;
+        sch._x=sch.cx+Math.cos(sa2)*sch.r;
+        sch._z=sch.cz+Math.sin(sa2)*sch.r;
+        sch._y=sch.cy+Math.sin(elapsed*0.32+sch.phase*3)*1.6;
+        sch._yaw=-sa2+(sch.speed>0?0:Math.PI);
+        sch._cos=Math.cos(sch._yaw);sch._sin=Math.sin(sch._yaw);
+      });
       animLagoon.fishData.forEach(function(fd,i){
-        var a=fd.phase+elapsed*fd.speed;
-        v4.set(fd.cx+Math.cos(a)*fd.r,
-          fd.cy+Math.sin(elapsed*0.9+fd.phase*3)*0.7,
-          fd.cz+Math.sin(a)*fd.r);
-        e4.set(0,-a+(fd.speed>0?Math.PI:0)+Math.sin(elapsed*7+fd.phase*5)*0.14,0);
+        if(fd.school){
+          var sch2=fd.school;
+          /* formation offset: oz along heading, ox across */
+          var wx3=sch2._x+sch2._sin*fd.oz+sch2._cos*fd.ox
+            +Math.sin(elapsed*0.9+fd.phase*4)*0.35;
+          var wz3=sch2._z+sch2._cos*fd.oz-sch2._sin*fd.ox
+            +Math.cos(elapsed*0.8+fd.phase*3)*0.35;
+          v4.set(wx3,sch2._y+fd.oy+Math.sin(elapsed*1.3+fd.phase*5)*0.3,wz3);
+          e4.set(0,sch2._yaw+Math.sin(elapsed*9+fd.phase*6)*0.17,
+            Math.sin(elapsed*9+fd.phase*6)*0.08);
+        }else{
+          var a=fd.phase+elapsed*fd.speed;
+          v4.set(fd.cx+Math.cos(a)*fd.r,
+            fd.cy+Math.sin(elapsed*0.9+fd.phase*3)*0.7,
+            fd.cz+Math.sin(a)*fd.r);
+          e4.set(0,-a+(fd.speed>0?0:Math.PI)
+            +Math.sin(elapsed*8+fd.phase*5)*0.15,0);
+        }
         q4.setFromEuler(e4);
         s4.set(fd.scale*(fd.sx||1),fd.scale*(fd.sy||1),fd.scale);
         m4.compose(v4,q4,s4);
