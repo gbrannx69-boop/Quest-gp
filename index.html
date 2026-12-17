@@ -37,7 +37,7 @@
   #gearLab{font-family:Orbitron,system-ui,sans-serif;font-size:13px;font-weight:800;letter-spacing:.24em;color:#fde68a;margin:1px 0 5px}
   #gearNum{font-size:19px;color:#fff}
   #centerMsg{top:24%;left:0;right:0;text-align:center;font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;font-size:min(17vw,110px);line-height:1;color:#fff;text-shadow:0 0 34px rgba(34,211,238,.85),0 6px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .15s}
-  /* toast sits ABOVE the menu panel (z 10): a VR failure message hidden
+  /* toast sits ABOVE the menu panel (z 15): a VR failure message hidden
      behind the title card reads as "nothing happens when I tap it" */
   #toast{top:calc(146px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);z-index:20;max-width:94vw;text-align:center;font-family:Orbitron,system-ui,sans-serif;font-weight:800;font-size:19px;letter-spacing:.12em;color:#fde68a;background:rgba(8,12,30,.82);border:1px solid rgba(250,204,21,.45);padding:7px 18px;opacity:0;transition:opacity .2s}
   .vrStatus{display:none;margin:9px 0 2px;padding:8px 11px;font-size:15px;font-weight:700;line-height:1.4;color:#a5f3fc;background:rgba(8,47,73,.55);border:1px solid rgba(34,211,238,.45);text-align:left}
@@ -56,8 +56,11 @@
   .ctl.on{background:rgba(34,211,238,.55);border-color:#a5f3fc}
   #btnGas.on{background:rgba(74,222,128,.55)}
   #btnBrake.on{background:rgba(248,113,113,.55)}
-  /* menu / result panel */
-  #panel{position:fixed;z-index:10;left:16px;bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(430px,calc(100vw - 32px));max-height:calc(100dvh - 170px);overflow:auto;background:linear-gradient(160deg,rgba(10,14,38,.88),rgba(30,10,48,.85));border:1px solid rgba(165,243,252,.35);border-top:4px solid #22d3ee;padding:20px 22px 18px;backdrop-filter:blur(10px);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  /* menu / result panel: in front of the canvas (cockpit included),
+     the HUD, touch controls and system buttons, so no part of the
+     3D scene can ever obscure a start/options/pause/finish screen.
+     Only the toast, loading overlay and error box sit above it. */
+  #panel{position:fixed;z-index:15;left:16px;bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(430px,calc(100vw - 32px));max-height:calc(100dvh - 170px);overflow:auto;background:linear-gradient(160deg,rgba(10,14,38,.88),rgba(30,10,48,.85));border:1px solid rgba(165,243,252,.35);border-top:4px solid #22d3ee;padding:20px 22px 18px;backdrop-filter:blur(10px);box-shadow:0 24px 60px rgba(0,0,0,.55)}
   #panel.hidden{display:none}
   #panel .kicker{font-size:12px;font-weight:700;letter-spacing:.34em;color:#facc15}
   #panel h1{font-family:Orbitron,system-ui,sans-serif;font-weight:900;font-style:italic;font-size:44px;line-height:.98;margin:4px 0 6px;text-transform:uppercase}
@@ -668,7 +671,7 @@
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
         <button class="bigBtn" id="btnGfxTitle" aria-pressed="true" aria-label="Graphics: Ultra. Tap to go back to Classic v3.8 graphics">GRAPHICS<br>ULTRA</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v4.5 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v4.6 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -6270,9 +6273,15 @@ function lagoonWaterMat(strength,scale){
       ' float alpha=uStrength*(0.24+0.46*fres+0.22*depthT)',
       '  +ca*0.10*uStrength*(1.0-uNight*0.7);',
       ' alpha*=0.6+0.4*uDeep;',
-      /* fade out before the shell can poke above the sea surface
-         where the tunnel climbs back to the portals */
-      ' alpha*=1.0-smoothstep(-3.6,-1.9,vWorld.y);',
+      /* fade out only once the shell pokes ABOVE the sea surface
+         (y=-1.7) where the tunnel climbs back to the portals.
+         v4.6: this used to fade from -3.6 to -1.9, i.e. entirely
+         below the surface, leaving a clear-air band under the
+         waterline around the tunnels — Gordon could see straight
+         under the sea sheet there. The tint now runs right up to
+         the surface and dies within 0.65 m above it, where the
+         foam collar masks the seam. */
+      ' alpha*=1.0-smoothstep(-1.78,-1.05,vWorld.y);',
       ' gl_FragColor=vec4(col,clamp(alpha,0.0,0.92));',
       '}'
     ].join('\n')});
@@ -6350,12 +6359,33 @@ function stripMesh(left,right,mat,uvScale){
 }
 /* the lagoon's own sea: a disc with a clear-water slot cut over each
    tunnel portal zone, so the surface sheet never slices through the
-   glass tube where it dives. The slot starts well BEFORE the portal
-   (the road crosses sea level on the approach) and runs well past
-   it, and the foam dressing sits in two side collars only — an
-   earlier foam sheet stretched right across the slot, so the water
-   surface appeared to slice through the inside of the tunnel. */
+   glass tube where it dives, and the foam dressing sits in two side
+   collars only — an earlier foam sheet stretched right across the
+   slot, so the water surface appeared to slice through the inside
+   of the tunnel.
+   v4.6 (Gordon, from the in-car view: "the water is clipped short
+   of around the tunnels which means i can see under the water
+   surface there"): the old slot was a fixed 49 m wide and ~506 m
+   long at every portal — 150 m out along the approach and 356 m
+   into the tunnel — although the glass crown sinks below the sea
+   only 86-157 m in and the approach road crosses sea level within
+   ~20 m of the portal. So for hundreds of metres the sea sheet
+   simply stopped short of the tunnel, its cut edge hovering over
+   the seabed trench with clear air underneath. The slot is now
+   measured from the road itself at each portal: it runs out along
+   the approach only until the road (and its bank) is safely above
+   the sea, and into the tunnel only until the crown is well under
+   it; its width hugs the glass waterline and tapers to a point
+   over the submerged crown; foam collars hug the cut edge; and a
+   translucent water skirt hangs from the whole slot perimeter —
+   down to the seabed beside the glass, onto the glass shoulder
+   where the slot narrows over the crown, and into the bank on the
+   approach — so there is no line of sight under the sheet into
+   clear air anywhere around the tunnels. Works in reverse too:
+   the zones are derived from the (mirrored) structure fractions
+   and the road height, so they land in the same physical places. */
 function buildLagoonOcean(){
+  var SEA=-1.7;
   var foamTex=canvasTex(256,256,function(g,w,h){
     g.clearRect(0,0,w,h);
     for(var k=0;k<2600;k++){
@@ -6367,41 +6397,132 @@ function buildLagoonOcean(){
     }
   },1,1);
   var foamMat=new THREE.MeshBasicMaterial({map:foamTex,transparent:true,
-    opacity:0.75,depthWrite:false});
+    opacity:0.75,depthWrite:false,side:THREE.DoubleSide});
   nightOpacityMats.push({mat:foamMat,day:0.75,night:0.4,world:1});
+  /* the sealing skirt round each slot: same water shader as the
+     tunnel shells, both faces, so it reads as water from the bore,
+     from the approach cutting and from above the surface alike */
+  var skirtMat=lagoonWaterMat(1.15,0.06);
+  skirtMat.side=THREE.DoubleSide;
   var shape=new THREE.Shape();
   shape.absarc(0,0,3400,0,Math.PI*2,false);
   var fr=newFrame();
+  function roadYAt(s){frameAt(s,fr);return fr.pos.y;}
+  /* glass arch height above the road at a lateral offset — the
+     same profile buildAquaTunnel sweeps (half-width 16.5, crown 8.2) */
+  function archY(lat){
+    var a=Math.abs(lat)/16.5;
+    return a>=1?0:8.2*Math.pow(Math.max(0,1-Math.pow(a,2.6)),0.42);
+  }
   (curDef.structures||[]).forEach(function(st){
     if(st.type!=='aqua')return;
-    [[st.f0-0.038,st.f0+0.09],[st.f1-0.09,st.f1+0.038]].forEach(function(zone){
-      var hole=new THREE.Path(),pts=[];
-      var collarL=[[],[]],collarR=[[],[]]; /* foam strips flanking the bore */
-      for(var s=zone[0]*trackLen;s<=zone[1]*trackLen;s+=12){
+    var s0=st.f0*trackLen,s1=st.f1*trackLen;
+    /* each portal in turn: [portal distance, direction into tunnel] */
+    [[s0,1],[s1,-1]].forEach(function(end){
+      var sP=end[0],dir=end[1];
+      /* into the tunnel until the crown (road+8.2) is 2.3 m under
+         the sea, giving the taper room to close over it */
+      var inLen=60;
+      while(inLen<260&&roadYAt(sP+dir*inLen)>-12.2)inLen+=4;
+      /* out along the approach until the road is 2.6 m above the
+         sea, where the bank beside it buries the sheet edge */
+      var outLen=24;
+      while(outLen<150&&roadYAt(sP-dir*outLen)<0.9)outLen+=4;
+      var zA=dir>0?sP-outLen:sP-inLen;
+      var zB=dir>0?sP+inLen:sP+outLen;
+      var stations=[];
+      for(var s=zA;s<=zB;s+=6)stations.push(s);
+      if(stations[stations.length-1]<zB-1)stations.push(zB);
+      var left=[],right=[];
+      stations.forEach(function(s){
         frameAt(s,fr);
-        var lx=fr.pos.x-fr.right.x*24.5,lz=fr.pos.z-fr.right.z*24.5;
-        pts.push([lx,lz]);
-        collarL[0].push(new THREE.Vector3(
-          fr.pos.x-fr.right.x*18.5,-1.58,fr.pos.z-fr.right.z*18.5));
-        collarL[1].push(new THREE.Vector3(lx,-1.58,lz));
-        collarR[0].push(new THREE.Vector3(
-          fr.pos.x+fr.right.x*24.5,-1.58,fr.pos.z+fr.right.z*24.5));
-        collarR[1].push(new THREE.Vector3(
-          fr.pos.x+fr.right.x*18.5,-1.58,fr.pos.z+fr.right.z*18.5));
-      }
-      for(var s2=zone[1]*trackLen;s2>=zone[0]*trackLen;s2-=12){
-        frameAt(s2,fr);
-        pts.push([fr.pos.x+fr.right.x*24.5,fr.pos.z+fr.right.z*24.5]);
-      }
-      pts.forEach(function(pt,i){
-        if(i===0)hole.moveTo(pt[0],-pt[1]);else hole.lineTo(pt[0],-pt[1]);
+        var ry=fr.pos.y,inside=(s>=s0&&s<=s1),halfW;
+        if(inside){
+          /* lateral offset where the glass crosses sea level,
+             inverted from the arch profile, plus a foam margin
+             that tapers away once the crown is submerged */
+          var h=clamp((SEA-ry)/8.2,0,1);
+          var glassLat=16.5*Math.pow(
+            Math.max(0,1-Math.pow(h,2.381)),0.3846);
+          var taper=clamp((-ry-9.9)/2.3,0,1);
+          halfW=glassLat+2.6*(1-taper)+0.35;
+        }else{
+          /* the open cutting: just beyond the verge, widening a
+             touch as the road climbs out of the sea */
+          halfW=lerp(19.4,21.5,clamp(Math.abs(s-sP)/42,0,1));
+        }
+        var base={s:s,halfW:halfW,ry:ry,inside:inside,
+          cx:fr.pos.x,cz:fr.pos.z,rx:fr.right.x,rz:fr.right.z};
+        var lp={lat:-halfW,x:base.cx-base.rx*halfW,
+          z:base.cz-base.rz*halfW};
+        var rp={lat:halfW,x:base.cx+base.rx*halfW,
+          z:base.cz+base.rz*halfW};
+        for(var kk in base){lp[kk]=base[kk];rp[kk]=base[kk];}
+        left.push(lp);right.push(rp);
       });
+      /* the slot itself, cut into the sea disc (and, sharing the
+         geometry, into its underside sheet below) */
+      var hole=new THREE.Path();
+      left.forEach(function(p,i){
+        if(i===0)hole.moveTo(p.x,-p.z);else hole.lineTo(p.x,-p.z);
+      });
+      for(var i=right.length-1;i>=0;i--)hole.lineTo(right[i].x,-right[i].z);
       hole.closePath();
       shape.holes.push(hole);
-      [collarL,collarR].forEach(function(collar){
-        var foam=stripMesh(collar[0],collar[1],foamMat,26);
+      /* foam collars hugging the cut edge, lapping the glass at
+         the waterline and meeting over the crown at the taper */
+      [left,right].forEach(function(edge){
+        var inner=[],outer=[];
+        edge.forEach(function(p){
+          var sgn=p.lat<0?-1:1;
+          var iLat=sgn*Math.max(p.halfW-3.4,0.15);
+          var oLat=sgn*(p.halfW+1.7);
+          inner.push(new THREE.Vector3(
+            p.cx+p.rx*iLat,-1.58,p.cz+p.rz*iLat));
+          outer.push(new THREE.Vector3(
+            p.cx+p.rx*oLat,-1.58,p.cz+p.rz*oLat));
+        });
+        var foam=stripMesh(inner,outer,foamMat,26);
         foam.renderOrder=2;
       });
+      /* the skirt: a water wall hanging from the whole slot
+         perimeter, sealing the gap between the cut edge of the
+         sea sheet and the glass / seabed / approach bank */
+      var perim=left.concat(right.slice().reverse());
+      var posA=[],uvA=[],idxA=[],cum=0;
+      perim.forEach(function(p,i){
+        if(i>0)cum+=Math.hypot(p.x-perim[i-1].x,p.z-perim[i-1].z);
+        var bottom;
+        if(p.inside&&Math.abs(p.lat)>=16.5){
+          /* beside the glass: down past the seabed trench */
+          bottom=p.ry-8.5;
+        }else if(p.inside){
+          /* where the slot narrows over the crown: onto the glass
+             shoulder, never through it into the bore, and never
+             poking back above the surface where the crown has
+             only just submerged */
+          bottom=p.ry+archY(p.lat)+0.35;
+          if(bottom>SEA-0.12)
+            bottom=Math.max(SEA-0.12,p.ry+archY(p.lat)-0.05);
+        }else{
+          /* into the approach bank, below the ground surface */
+          bottom=Math.min(SEA-0.4,terrainHeight(p.x,p.z)-1.6);
+        }
+        posA.push(p.x,SEA+0.04,p.z,p.x,bottom,p.z);
+        uvA.push(cum/14,1,cum/14,0);
+      });
+      for(var i2=0;i2<perim.length;i2++){
+        var k=i2*2,k2=((i2+1)%perim.length)*2;
+        idxA.push(k,k+1,k2,k2,k+1,k2+1);
+      }
+      var skirtGeo=new THREE.BufferGeometry();
+      skirtGeo.setAttribute('position',
+        new THREE.Float32BufferAttribute(posA,3));
+      skirtGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
+      skirtGeo.setIndex(idxA);skirtGeo.computeVertexNormals();
+      var skirt=new THREE.Mesh(skirtGeo,skirtMat);
+      skirt.castShadow=false;skirt.receiveShadow=false;
+      skirt.renderOrder=5;worldGroup.add(skirt);
     });
   });
   var tex=oceanTex.clone();
@@ -11379,11 +11500,22 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
   clusterTex.needsUpdate=true;
 }
 
-/* VR floating panel (menu / countdown / finish, read inside the headset) */
+/* VR floating panel (menu / countdown / finish, read inside the headset).
+   This one panel carries every start / options / pause / finish
+   screen in VR, and it renders in front of EVERYTHING else in the
+   3D scene (v4.6, Gordon: "when displaying the start screen or
+   options make them display in front of everything else so the
+   cockpit doesnt obscure it"): depth testing and depth writing
+   are off and it draws near-last, so the cockpit, bonnet, other
+   cars and scenery can never cover it, wherever the rig is parked.
+   Only the laser pointer ray/dot (renderOrder 997-999) draws above
+   it, so you can still see where you are aiming on the panel. */
 var vrCanvas=document.createElement('canvas');vrCanvas.width=1024;vrCanvas.height=512;
 var vrTex=new THREE.CanvasTexture(vrCanvas);vrTex.colorSpace=THREE.SRGBColorSpace;
 var vrPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.35),
-  new THREE.MeshBasicMaterial({map:vrTex,transparent:true,side:THREE.DoubleSide}));
+  new THREE.MeshBasicMaterial({map:vrTex,transparent:true,side:THREE.DoubleSide,
+    depthTest:false,depthWrite:false}));
+vrPanel.renderOrder=995;vrPanel.frustumCulled=false;
 /* in front of the headset: rig-space forward is -Z (where the camera
    looks), so the panel sits at negative Z facing back at the driver */
 vrPanel.position.set(0,1.62,-3.6);vrPanel.visible=false;
@@ -12120,7 +12252,9 @@ var vignette=(function(){
   });
   var m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),
     new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false}));
-  m.position.set(0,0,-0.55);m.renderOrder=999;m.visible=false;
+  /* below the VR menu panel (995) and laser pointer (997+), so the
+     comfort darkening never dims a start/options/pause screen */
+  m.position.set(0,0,-0.55);m.renderOrder=990;m.visible=false;
   camera.add(m);return m;
 })();
 
@@ -13400,7 +13534,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v4.5';
+var GAME_VERSION='v4.6';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
