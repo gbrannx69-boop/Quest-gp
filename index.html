@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v2.4</span>
+      <span class="versionStamp">QUEST GP &middot; v2.5</span>
     </div>
   </div>
 
@@ -9221,7 +9221,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v2.4';
+var GAME_VERSION='v2.5';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -11181,11 +11181,15 @@ function updateVisuals(dt){
       ct.offset.x+=dt*(0.014+i*0.004);
       ct.offset.y+=dt*0.009;
     });
-    var m4=updateVisuals._m4||(updateVisuals._m4=new THREE.Matrix4());
-    var q4=updateVisuals._q||(updateVisuals._q=new THREE.Quaternion());
-    var e4=updateVisuals._e||(updateVisuals._e=new THREE.Euler());
-    var v4=updateVisuals._v||(updateVisuals._v=new THREE.Vector3());
-    var s4=updateVisuals._s||(updateVisuals._s=new THREE.Vector3(1,1,1));
+    /* lagoon scratch objects: keep these names distinct from the HUD
+       write-on-change caches below (updateVisuals._hudSpeed etc.) —
+       sharing _s once let the HUD speed number overwrite the fish
+       scale vector, crashing Lagoon with "s4.set is not a function" */
+    var m4=updateVisuals._lagM4||(updateVisuals._lagM4=new THREE.Matrix4());
+    var q4=updateVisuals._lagQ||(updateVisuals._lagQ=new THREE.Quaternion());
+    var e4=updateVisuals._lagE||(updateVisuals._lagE=new THREE.Euler());
+    var v4=updateVisuals._lagV||(updateVisuals._lagV=new THREE.Vector3());
+    var s4=updateVisuals._lagS||(updateVisuals._lagS=new THREE.Vector3(1,1,1));
     if(animLagoon.fish){
       animLagoon.fishData.forEach(function(fd,i){
         var a=fd.phase+elapsed*fd.speed;
@@ -11463,15 +11467,15 @@ function updateVisuals(dt){
   var hudPos=racePosition(),hudLap=state==='demo'?1:currentLap(player),
       hudTime=fmtTime(raceTime),hudSpeed=Math.round(Math.abs(player.speed)*3.6),
       hudNitro=Math.round(player.nitro*100);
-  if(updateVisuals._p!==hudPos){updateVisuals._p=hudPos;$('posNum').textContent=hudPos;}
-  if(updateVisuals._l!==hudLap){updateVisuals._l=hudLap;$('lapNum').textContent=hudLap;}
-  if(updateVisuals._t!==hudTime){updateVisuals._t=hudTime;$('timeNum').textContent=hudTime;}
-  if(updateVisuals._s!==hudSpeed){updateVisuals._s=hudSpeed;
+  if(updateVisuals._hudPos!==hudPos){updateVisuals._hudPos=hudPos;$('posNum').textContent=hudPos;}
+  if(updateVisuals._hudLap!==hudLap){updateVisuals._hudLap=hudLap;$('lapNum').textContent=hudLap;}
+  if(updateVisuals._hudTime!==hudTime){updateVisuals._hudTime=hudTime;$('timeNum').textContent=hudTime;}
+  if(updateVisuals._hudSpeed!==hudSpeed){updateVisuals._hudSpeed=hudSpeed;
     $('speedNum').innerHTML=hudSpeed+'<small> KM/H</small>';}
-  if(updateVisuals._n!==hudNitro){updateVisuals._n=hudNitro;
+  if(updateVisuals._hudNitro!==hudNitro){updateVisuals._hudNitro=hudNitro;
     $('nitroFill').style.width=hudNitro+'%';}
   var hudGear=player.speed<-0.5?'R':String(player.gear+1);
-  if(updateVisuals._g!==hudGear){updateVisuals._g=hudGear;$('gearNum').textContent=hudGear;}
+  if(updateVisuals._hudGear!==hudGear){updateVisuals._hudGear=hudGear;$('gearNum').textContent=hudGear;}
   dashTimer-=dt;
   if(dashTimer<=0){
     dashTimer=0.12;
