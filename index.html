@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.3</span>
+      <span class="versionStamp">QUEST GP &middot; v3.4</span>
     </div>
   </div>
 
@@ -3603,7 +3603,7 @@ function buildOverhangBranches(spots){
   worldGroup.add(leaves);
   worldGroup.add(leafCards);
 }
-/* ---- Pinewood canopy gates (v3.2, reworked v3.3) ----
+/* ---- Pinewood canopy gates (v3.2, reworked v3.3, lowered v3.4) ----
    At two points on the lap (35% and 65%, both gentle straights
    clear of the signs, cabins and billboards) big broadleafs stand
    either side of the road in staggered fours, so the canopy
@@ -3611,18 +3611,24 @@ function buildOverhangBranches(spots){
    v3.3 rework answered headset feedback that the v3.2 trees were
    a little too tall and their branches too short to cover the
    track: heights came down from 38-49 m to 30-38 m, the main
-   limbs now reach ~7 m past the centreline (meeting ~21 m up)
-   with the lower secondary limbs reaching almost to it, the
-   arch foliage is bigger and stretched along the road, and two
-   smaller companion trees (10-16 m) stand beside every big trunk
-   to fill the bare ground its exclusion zone used to leave.
-   Clearance: big trunks sit 16.9-18.3 m from the centreline and
-   companions a little further out (flare edges beyond 14.5 m,
-   clear of rail, floodlights and braking boards, companion
-   crowns ending beyond the road edge), and everything over the
-   road corridor is at least ~10 m above the surface, so the
-   canopy frames the view without ever clipping into it. Specs
-   and layout are pure hash2 maths (no rnd), so the rest of the
+   limbs reach ~7 m past the centreline with the lower secondary
+   limbs reaching almost to it, the arch foliage is bigger and
+   stretched along the road, and two smaller companion trees
+   (10-16 m) stand beside every big trunk to fill the bare ground
+   its exclusion zone used to leave. In v3.4 the canopy itself
+   came down again at Gordon's request: tree heights are now
+   26-33.5 m and the arch and secondary limbs sit a further
+   0.05H lower, so the branches meet ~15-19 m over the road
+   (was ~19-24 m) and the secondary layer hangs at ~11-15 m,
+   for more of a green-tunnel feel. Clearance: big trunks sit
+   16.9-18.3 m from the centreline and companions a little
+   further out (flare edges beyond 14.5 m, clear of rail,
+   floodlights and braking boards, companion crowns ending
+   beyond the road edge), vine tips stay ~7.7 m+ above the
+   surface and the foliage cores over the corridor ~8.5 m+,
+   so the lowered canopy still clears every camera (the far
+   chase cam rides 6.2 m up) without clipping into the view.
+   Specs and layout are pure hash2 maths (no rnd), so the rest of the
    forest's deterministic scenery is unchanged;
    reserveCanopyGates() runs before buildTrees() and registers
    exclusion zones so no ordinary tree grows through a mega
@@ -3638,7 +3644,7 @@ function canopyGateSpecs(){
         var treeAlong=along+(hash2(sd,1)-0.5)*4;
         var treeLat=16.9+hash2(sd,2)*1.4;
         trees.push({along:treeAlong,side:side,lat:treeLat,
-          H:30+hash2(sd,3)*6+((ai===1||ai===2)?2.5:0),seed:sd});
+          H:26+hash2(sd,3)*5.5+((ai===1||ai===2)?2:0),seed:sd});
         /* smaller trees beside the big trunk, one each way along
            the road and a step further out, filling the bare ring
            the exclusion zone leaves around it */
@@ -3665,14 +3671,14 @@ function canopyTreeLayout(spec){
     /* main arch limb: up and in, tip well past the centreline so
        it overlaps the opposite tree's limb overhead and the
        foliage closes right over the middle of the road */
-    {r:0.55,pts:[[1.2,H*0.50,0],[7,H*0.565,0.6+j(4,0.7)],
-      [13,H*0.61,-0.5+j(5,0.7)],[L+6.8,H*0.645,0.3+j(6,0.6)]]},
-    /* lower secondary limbs, layered beneath the arch and now
+    {r:0.55,pts:[[1.2,H*0.45,0],[7,H*0.515,0.6+j(4,0.7)],
+      [13,H*0.56,-0.5+j(5,0.7)],[L+6.8,H*0.595,0.3+j(6,0.6)]]},
+    /* lower secondary limbs, layered beneath the arch and
        reaching almost to the centreline themselves */
-    {r:0.42,pts:[[0.9,H*0.40,1.2],[6.5,H*0.455,2.8+j(7,0.6)],
-      [12,H*0.49,3.8+j(8,0.6)],[L-1.6,H*0.515,4.4+j(11,0.6)]]},
-    {r:0.40,pts:[[1.0,H*0.45,-1.4],[7,H*0.505,-3.4+j(9,0.6)],
-      [12.5,H*0.54,-4.4+j(10,0.6)],[L-0.8,H*0.565,-5.0+j(12,0.6)]]},
+    {r:0.42,pts:[[0.9,H*0.35,1.2],[6.5,H*0.405,2.8+j(7,0.6)],
+      [12,H*0.44,3.8+j(8,0.6)],[L-1.6,H*0.465,4.4+j(11,0.6)]]},
+    {r:0.40,pts:[[1.0,H*0.40,-1.4],[7,H*0.455,-3.4+j(9,0.6)],
+      [12.5,H*0.49,-4.4+j(10,0.6)],[L-0.8,H*0.515,-5.0+j(12,0.6)]]},
     /* leader into the crown, and outer limbs away from the road */
     {r:0.50,pts:[[1.7,H*0.58,0],[4.5,H*0.74,1.5],[6,H*0.86,-1]]},
     {r:0.40,pts:[[0.8,H*0.52,0],[-5,H*0.62,3],[-8,H*0.70,5]]},
@@ -3681,18 +3687,18 @@ function canopyTreeLayout(spec){
     /* along the arch, biggest where the limbs meet and stretched
        along the road (zs) so neighbouring trees' foliage joins
        into one long covered stretch */
-    {x:5.5,y:H*0.555,z:0.4,r:3.6,flat:0.62,zs:1.4},
-    {x:10,y:H*0.595,z:-0.2,r:4.2,flat:0.62,zs:1.45},
-    {x:14.5,y:H*0.625,z:0.2,r:4.6,flat:0.62,zs:1.45},
-    {x:L+2.5,y:H*0.65,z:0.3,r:4.4,flat:0.62,zs:1.45},
-    {x:L+6.2,y:H*0.655,z:-0.3,r:3.8,flat:0.62,zs:1.35},
+    {x:5.5,y:H*0.505,z:0.4,r:3.6,flat:0.62,zs:1.4},
+    {x:10,y:H*0.545,z:-0.2,r:4.2,flat:0.62,zs:1.45},
+    {x:14.5,y:H*0.575,z:0.2,r:4.6,flat:0.62,zs:1.45},
+    {x:L+2.5,y:H*0.60,z:0.3,r:4.4,flat:0.62,zs:1.45},
+    {x:L+6.2,y:H*0.605,z:-0.3,r:3.8,flat:0.62,zs:1.35},
     /* secondary limb foliage, carried further in over the road */
-    {x:8.5,y:H*0.48,z:3.2,r:3.0,flat:0.62,zs:1.35},
-    {x:12.5,y:H*0.505,z:4.0,r:3.3,flat:0.62,zs:1.35},
-    {x:L-2.2,y:H*0.525,z:4.5,r:3.1,flat:0.62,zs:1.3},
-    {x:9.5,y:H*0.53,z:-4.0,r:2.9,flat:0.62,zs:1.35},
-    {x:13.5,y:H*0.555,z:-4.8,r:3.2,flat:0.62,zs:1.35},
-    {x:L-1.4,y:H*0.575,z:-5.2,r:3.0,flat:0.62,zs:1.3},
+    {x:8.5,y:H*0.43,z:3.2,r:3.0,flat:0.62,zs:1.35},
+    {x:12.5,y:H*0.455,z:4.0,r:3.3,flat:0.62,zs:1.35},
+    {x:L-2.2,y:H*0.475,z:4.5,r:3.1,flat:0.62,zs:1.3},
+    {x:9.5,y:H*0.48,z:-4.0,r:2.9,flat:0.62,zs:1.35},
+    {x:13.5,y:H*0.505,z:-4.8,r:3.2,flat:0.62,zs:1.35},
+    {x:L-1.4,y:H*0.525,z:-5.2,r:3.0,flat:0.62,zs:1.3},
     /* the crown proper */
     {x:2,y:H*0.70,z:0,r:5.2,flat:0.75},
     {x:5,y:H*0.80,z:2,r:4.6,flat:0.75},
@@ -3706,9 +3712,9 @@ function canopyTreeLayout(spec){
     cl.r*=0.92+hash2(sd,80+ci)*0.18;
   });
   var vines=[
-    {x:12.5,y:H*0.495,z:3.9,len:3.6},
-    {x:9.5,y:H*0.52,z:-4.0,len:3.2},
-    {x:14.5,y:H*0.605,z:0,len:4.2}];
+    {x:12.5,y:H*0.445,z:3.9,len:3.0},
+    {x:9.5,y:H*0.47,z:-4.0,len:2.7},
+    {x:14.5,y:H*0.555,z:0,len:3.5}];
   return{trunkH:H*0.60,trunkR:1.05,bend:1.7,limbs:limbs,
     clusters:clusters,vines:vines,cardCount:6};
 }
@@ -6585,19 +6591,28 @@ function buildHillsScenery(){
   sunHeads.count=suni;sunStems.count=suni;
   worldGroup.add(sunHeads);worldGroup.add(sunStems);
 }
-/* ---- Desert Dunes: ancient pyramids & desert camps (v3.3) ----
-   A Giza-style cluster on the flat infield plateau inside the
-   south straight — three weathered pyramids stepping down to the
-   south-west, three little queens' pyramids and a sphinx facing
-   the start straight across a stone causeway — plus six Bedouin
-   camps beside the track (striped tents, campfires with drifting
-   smoke, crates, barrels, lanterns, camels and palms). Everything
-   is merged by material into a handful of draws, smoke is one
-   shader Points cloud for all six fires, and footprints clear
-   the road corridor whole: pyramid corners sit 90 m+ from the
-   centreline, camp edges beyond ROAD_HALF+7, verified against
-   the spline. Specs are pure data (no rnd) so the rest of the
-   desert's deterministic scenery is unchanged; the builder runs
+/* ---- Desert Dunes: ancient pyramids & desert camps (v3.3,
+   pyramids doubled v3.4) ----
+   A Giza-style cluster on the infield plateau inside the south
+   straight — three weathered pyramids stepping down to the
+   south-west, three little queens' pyramids in a row south of
+   the middle pyramid, and a sphinx facing the start straight
+   across a stone causeway — plus six Bedouin camps beside the
+   track (striped tents, campfires with drifting smoke, crates,
+   barrels, lanterns, camels and palms). In v3.4 every pyramid
+   doubled in size at Gordon's request (base and height x2: the
+   great pyramid is now 208 m across and 126 m tall, capstone
+   and entrance passage scaled with it), and the cluster was
+   re-spaced along its diagonal so the bigger footprints clear
+   each other, the sphinx and the road: verified against the
+   spline, sand-apron edges sit 46 m+ from the centreline,
+   plinth edges 49 m+, the causeway edge 35 m+, pyramid bases
+   26 m+ apart, and all six camps still place at their first
+   choice of spot. Everything is merged by material into a
+   handful of draws, smoke is one shader Points cloud for all
+   six fires, and camp edges sit beyond ROAD_HALF+7. Specs are
+   pure data (no rnd) so the rest of the desert's
+   deterministic scenery is unchanged; the builder runs
    after buildRoadside() so it can honour billboard/grandstand
    exclusion zones, clears scattered rocks/bushes out of its
    footprints, and registers its own exclusions + palm spots
@@ -6606,14 +6621,14 @@ function buildHillsScenery(){
 function desertScenerySpecs(){
   return{
     pyramids:[
-      {x:95,z:245,base:104,h:63,yaw:-0.07,tint:0xd8b47e},
-      {x:2,z:330,base:76,h:46,yaw:-0.07,tint:0xcea66e},
-      {x:-68,z:388,base:52,h:31,yaw:-0.07,tint:0xc69c60},
-      {x:-118,z:330,base:18,h:11,yaw:-0.07,tint:0xcda96f},
-      {x:-108,z:378,base:16,h:10,yaw:-0.07,tint:0xc39a5f},
-      {x:146,z:314,base:17,h:10.5,yaw:-0.07,tint:0xd2ac72}],
-    sphinx:{x:172,z:340,yaw:0.05,len:38},
-    causeway:{x:172,z:386,len:52,w:10},
+      {x:150,z:180,base:208,h:126,yaw:-0.07,tint:0xd8b47e},
+      {x:-90,z:260,base:152,h:92,yaw:-0.07,tint:0xcea66e},
+      {x:-252,z:325,base:104,h:62,yaw:-0.07,tint:0xc69c60},
+      {x:-30,z:380,base:36,h:22,yaw:-0.07,tint:0xcda96f},
+      {x:-100,z:398,base:32,h:20,yaw:-0.07,tint:0xc39a5f},
+      {x:38,z:388,base:34,h:21,yaw:-0.07,tint:0xd2ac72}],
+    sphinx:{x:150,z:355,yaw:0.05,len:38},
+    causeway:{x:150,z:400,len:38,w:10},
     camps:[
       {f:0.08,side:1,off:21,seed:3.1},
       {f:0.22,side:-1,off:21,seed:7.7},
@@ -6773,13 +6788,13 @@ function buildDesertScenery(){
       mat4(p.x,topY,p.z,p.yaw),p.tint);
     if(pi===0){
       /* pale limestone capstone still clinging to the apex */
-      put('stone',pyramidGeo(14,8.5),
-        mat4(p.x,topY+p.h-8.5,p.z,p.yaw),0xe9d9b4);
+      put('stone',pyramidGeo(28,17),
+        mat4(p.x,topY+p.h-17,p.z,p.yaw),0xe9d9b4);
       /* dark entrance passage high on the south face */
       var slope=Math.atan2(p.h,p.base/2);
       var ey=topY+p.h*0.34,ez=p.z+Math.cos(p.yaw)*(p.base/2)*(1-0.34)+0.4;
       var ex=p.x-Math.sin(p.yaw)*(p.base/2)*(1-0.34);
-      put('dark',new THREE.PlaneGeometry(4.6,6.4),
+      put('dark',new THREE.PlaneGeometry(9.2,12.8),
         mat4(ex,ey,ez,p.yaw,1,1,1,-(Math.PI/2-slope)));
     }
     /* fallen casing blocks scattered around the base */
@@ -12401,7 +12416,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.3';
+var GAME_VERSION='v3.4';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
