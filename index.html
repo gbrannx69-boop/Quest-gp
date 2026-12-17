@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.7</span>
+      <span class="versionStamp">QUEST GP &middot; v3.8</span>
     </div>
   </div>
 
@@ -680,7 +680,7 @@
       <div class="choiceStack" role="group" aria-label="Choose a single race, GP 1, GP 2 or GP 3">
         <button class="modeBtn bigChoice modeCard" id="typeSingle" aria-pressed="true">SINGLE RACE<small>One circuit &middot; 3 laps &middot; you pick the track, day or night</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP1" aria-pressed="false">GP 1<small>Championship &middot; Island GP &middot; Pinewood &middot; Summit Drop</small></button>
-        <button class="modeBtn bigChoice modeCard" id="typeGP2" aria-pressed="false">GP 2<small>Championship &middot; Desert Dunes &middot; Highland Moor &middot; Tropical Island</small></button>
+        <button class="modeBtn bigChoice modeCard" id="typeGP2" aria-pressed="false">GP 2<small>Championship &middot; Desert Dunes &middot; Highland Moor &middot; Golden Bridge</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP3" aria-pressed="false">GP 3<small>Championship &middot; Lagoon Tunnels &middot; Rolling Hills &middot; Indoor Arena</small></button>
       </div>
       <div class="btnRow">
@@ -714,8 +714,8 @@
           <button class="dnIcon" id="dn4" aria-label="Highland Moor: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard5">
-          <button class="modeBtn trackBtn" id="track5" aria-pressed="false">TROPICAL ISLAND<span class="raceBadge">RACE 3</span><small>4.3 km &middot; waterfall, lakes &amp; palms</small></button>
-          <button class="dnIcon" id="dn5" aria-label="Tropical Island: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
+          <button class="modeBtn trackBtn" id="track5" aria-pressed="false">GOLDEN BRIDGE<span class="raceBadge">RACE 3</span><small>4.3 km &middot; lakes, palms &amp; the great bridge</small></button>
+          <button class="dnIcon" id="dn5" aria-label="Golden Bridge: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard6">
           <button class="modeBtn trackBtn" id="track6" aria-pressed="false">LAGOON TUNNELS<span class="raceBadge">RACE 1</span><small>4.0 km &middot; deep glass tunnels &amp; an underpass</small></button>
@@ -1606,8 +1606,8 @@ var TRACKS=[
    [380,42,-235],[300,40,-350],[175,36,-320],[95,32,-415],[-25,30,-465],
    [-155,27,-425],[-235,24,-320],[-150,20,-225],[-265,17,-135],[-420,14,-190],
    [-465,11,-60],[-390,9,55],[-450,8,185],[-365,7,305],[-290,6,415]]},
- {id:'tropical',name:'TROPICAL ISLAND',short:'TROPICAL',banner:'TROPICAL ISLAND',tagline:'palms and turquoise sea',
-  desc:'Three laps of a 4.3 km tropical island: palm avenues and beach resorts around the east and north coast, then down the west hills to duck underneath the great orange suspension bridge near halfway. From there the road sweeps wide and fast back through the palms, climbs across the island and crosses high over the lagoon on the bridge itself. Lakes and ponds dot the infield, a big waterfall pours off the jungle hill into its plunge pool beside the inner sweep, and hibiscus flowers line the verges. Paradise, twice, at 200 km/h.',
+ {id:'tropical',name:'GOLDEN BRIDGE',short:'GOLDEN BRIDGE',banner:'GOLDEN BRIDGE',tagline:'palms, flowers and the great bridge',
+  desc:'Three laps of a 4.3 km tropical island: palm avenues and beach resorts around the east and north coast, then down the west hills to duck underneath the great Golden Bridge near halfway. From there the road sweeps wide and fast back through the palms, climbs across the island and crosses high over the lagoon on the bridge itself. Lakes and ponds dot the infield, and banks of hibiscus, bougainvillea, frangipani and bird of paradise line the verges and ring the water. Paradise, twice, at 200 km/h.',
   roadHalf:11.8,seed:112233,bankK:8,bankMax:0.17,ocean:true,buildings:true,ferris:false,shafts:true,
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
   sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x6f9c5a),
@@ -5589,7 +5589,7 @@ function buildSuspension(st,mats){
       lamp2.position.copy(top);worldGroup.add(lamp2);
     }
   });
-  buildSign(s0-90,-(ROAD_HALF+5.5),'GOLDEN GATE','high over the lagoon');
+  buildSign(s0-90,-(ROAD_HALF+5.5),'GOLDEN BRIDGE','high over the lagoon');
 }
 function buildStructures(){
   var def=curDef;
@@ -9296,9 +9296,9 @@ function buildTrackSigns(){
     buildSign(trackLen*0.48,ROAD_HALF+5,'THE LOCH','mind the wiggle');
     buildSign(trackLen*0.8,-(ROAD_HALF+5),'THE GLEN','fast descent ahead');
   }else if(curDef.id==='tropical'){
-    buildSign(150,-(ROAD_HALF+5),'TROPICAL ISLAND','palms & paradise');
+    buildSign(150,-(ROAD_HALF+5),'GOLDEN BRIDGE','palms & paradise');
     buildSign(trackLen*0.36,ROAD_HALF+5,'LAGOON VIEW','sea on both sides');
-    buildSign(trackLen*0.43,-(ROAD_HALF+5),'GOLDEN GATE','duck under — sweep round');
+    buildSign(trackLen*0.43,-(ROAD_HALF+5),'GOLDEN BRIDGE','duck under — sweep round');
   }else if(curDef.id==='lagoon'){
     buildSign(150,-(ROAD_HALF+5),'LAGOON TUNNELS','deep under the sea');
     buildSign(trackLen*0.06,ROAD_HALF+5,'THE PLUNGE','underpass ahead — look up');
@@ -9366,39 +9366,31 @@ function buildWaterfall(){
   }
 }
 
-/* ---- Tropical Island lakes, waterfall & flowers (v3.7) ----
-   Gordon asked for more ponds and lakes around, a nice big
-   waterfall to one side and tropical flowers around. Eight
-   basins are carved into the terrain (see terrainHeight):
-   a big lake in the north-east infield and ponds east, north,
-   south, west and by the start, plus the waterfall's plunge
-   pool. Every site was checked against the spline — the
+/* ---- Golden Bridge lakes & flowers (v3.7, waterfall
+   removed and track renamed v3.8) ----
+   Gordon asked for more ponds and lakes around and tropical
+   flowers around; the big waterfall added beside the inner
+   sweep in v3.7 was removed again in v3.8, hill, plunge pool
+   and all, and the track renamed Golden Bridge for its great
+   orange suspension bridge. Seven basins are carved into the
+   terrain (see terrainHeight): a big lake in the north-east
+   infield and ponds east, north, south, west and by the
+   start. Every site was checked against the spline — the
    nearest pond edge is 28 m from the centreline, most far
    more — and each water level sits below the lowest point of
-   its rim, so shores meet the ground cleanly. The waterfall
-   pours off a jungle hill beside the inner sweep (the road
-   you cross the island on, heading for the bridge) into its
-   plunge pool: a 21 m drop, two sheets wide, mist at the
-   base, palms on the hilltop. Hibiscus flower clusters line
-   both verges the whole lap and ring every pond. All
-   placement is hash2 maths, so the island's deterministic
-   scenery is unchanged; reserveTropical() runs before the
-   terrain steps (levels come from the un-carved ground) and
-   registers exclusion zones so no palm grows in a pond and
-   no cabin lands on the hill. */
-var FALLS={x:-135,z:-272,R:46,peak:42,poolX:-112,poolZ:-237};
-function fallsHillY(x,z){
-  var dx=x-FALLS.x,dz=z-FALLS.z,d=Math.hypot(dx,dz)/FALLS.R;
-  if(d>=1)return -3;
-  var prof=Math.pow(1-d*d,0.65);
-  var n=(fbm2(x*0.02+7,z*0.02+3,3)-0.5)*5*prof*(1-d);
-  return -3+(FALLS.peak+3)*prof+n;
-}
+   its rim, so shores meet the ground cleanly. Flower beds
+   (hibiscus, bougainvillea, frangipani, bird of paradise)
+   line both verges the whole lap, ring every pond and fill
+   the infield — see the flower system below. All placement is hash2 maths, so the island's
+   deterministic scenery is unchanged; reserveTropical() runs
+   before the terrain steps (levels come from the un-carved
+   ground) and registers exclusion zones so no palm grows in
+   a pond. */
 function reserveTropical(){
   tropicalPonds=null;
   if(curDef.id!=='tropical')return;
   var defs=[[225,-150,46],[255,-40,22],[120,-300,20],[-165,325,20],
-            [-360,205,18],[255,160,24],[90,300,22],[FALLS.poolX,FALLS.poolZ,20]];
+            [-360,205,18],[255,160,24],[90,300,22]];
   tropicalPonds=defs.map(function(d,i){
     var rimMin=1e9;
     for(var a=0;a<24;a++){
@@ -9409,24 +9401,8 @@ function reserveTropical(){
     var centre=terrainHeight(d[0],d[1]);
     exclusionZones.push({x:d[0],z:d[1],r:d[2]+7});
     return{x:d[0],z:d[1],r:d[2],
-      level:Math.min(centre-0.4,rimMin-0.45),
-      pool:i===defs.length-1};
+      level:Math.min(centre-0.4,rimMin-0.45)};
   });
-  exclusionZones.push({x:FALLS.x,z:FALLS.z,r:FALLS.R+2});
-  /* palms and broadleafs crowning the waterfall hill, kept
-     clear of the falls face so the sheets pour unobstructed */
-  var toPool=Math.atan2(FALLS.poolZ-FALLS.z,FALLS.poolX-FALLS.x);
-  for(var i=0;i<30;i++){
-    var sd=i*3.71+9.3;
-    var ang=hash2(sd,1)*Math.PI*2,dd=6+hash2(sd,2)*28;
-    var da=Math.abs(((ang-toPool)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
-    if(da<0.66&&dd>12)continue;
-    var fx=FALLS.x+Math.cos(ang)*dd,fz=FALLS.z+Math.sin(ang)*dd;
-    pendingTreeSpots.push({x:fx,z:fz,y:fallsHillY(fx,fz)-0.25,
-      s:0.9+hash2(sd,3)*0.7,ys:1+hash2(sd,4)*0.35,
-      r:hash2(sd,5)*Math.PI*2,
-      type:hash2(sd,6)<0.62?'palm':'round'});
-  }
 }
 function buildTropicalScenery(){
   if(curDef.id!=='tropical'||!tropicalPonds)return;
@@ -9445,10 +9421,9 @@ function buildTropicalScenery(){
     disc.receiveShadow=true;
     worldGroup.add(disc);
   });
-  /* lily pads drifting on the still ponds (not the plunge pool) */
+  /* lily pads drifting on the still ponds */
   var padSpots=[];
   tropicalPonds.forEach(function(pond,pi){
-    if(pond.pool)return;
     var n=Math.round(pond.r*(SOFTWARE_GL?0.55:1.15));
     for(var i=0;i<n;i++){
       var sd=pi*41.3+i*2.93;
@@ -9476,171 +9451,207 @@ function buildTropicalScenery(){
   if(pads.instanceColor)pads.instanceColor.needsUpdate=true;
   worldGroup.add(pads);
 
-  /* ---- the waterfall hill: a jungle dome with a rock face ---- */
-  var hillGeo=new THREE.PlaneGeometry(FALLS.R*2.1,FALLS.R*2.1,54,54);
-  hillGeo.rotateX(-Math.PI/2);
-  var hp=hillGeo.attributes.position;
-  for(var vi=0;vi<hp.count;vi++){
-    hp.setY(vi,fallsHillY(FALLS.x+hp.getX(vi),FALLS.z+hp.getZ(vi)));
+  /* ---- flowers everywhere (v3.8): Gordon asked for many more
+     flowers around Golden Bridge, as realistic and colourful as
+     possible. Four species, each a hand-drawn 256px canvas
+     texture (veined, shaded petals over dark leaves, stems and
+     stamens) on crossed planes so blooms read from every angle,
+     tinted per instance: hibiscus and bougainvillea in vivid
+     beds, frangipani in pastels, bird of paradise as tall
+     orange-and-blue accents. Clusters line both verges in two
+     rows the whole lap, ring every pond, and fill beds across
+     the infield; each sits on a dark mulch disc with fallen
+     petals scattered round it. Everything is instanced (four
+     species split into quadrants for frustum culling, plus
+     shrubs, mulch and petal litter: about twenty draw calls),
+     and every cluster centre is checked clear of the road
+     corridor — heads reach at most ~1.4 m from the centre, so
+     no bloom comes within a metre of the tarmac edge. */
+  function leafShape(g,x,y,ang,len,wid,col){
+    g.save();g.translate(x,y);g.rotate(ang);
+    g.fillStyle=col;g.beginPath();
+    g.moveTo(0,0);
+    g.quadraticCurveTo(wid,-len*0.45,0,-len);
+    g.quadraticCurveTo(-wid,-len*0.45,0,0);
+    g.fill();
+    g.strokeStyle='rgba(190,230,180,.28)';g.lineWidth=2;
+    g.beginPath();g.moveTo(0,-4);g.lineTo(0,-len+6);g.stroke();
+    g.restore();
   }
-  hillGeo.computeVertexNormals();
-  var hn=hillGeo.attributes.normal,hcol=[];
-  var cJungleA=new THREE.Color(0x2e7d46),cJungleB=new THREE.Color(0x57a047),
-      cRockH=new THREE.Color(0x7d7264),cWet=new THREE.Color(0x4c463c),
-      tmpH=new THREE.Color();
-  var dirX=FALLS.poolX-FALLS.x,dirZ=FALLS.poolZ-FALLS.z;
-  var dirLen=Math.hypot(dirX,dirZ);dirX/=dirLen;dirZ/=dirLen;
-  for(var vj=0;vj<hp.count;vj++){
-    var wx=FALLS.x+hp.getX(vj),wz=FALLS.z+hp.getZ(vj),wy=hp.getY(vj);
-    tmpH.copy(cJungleA).lerp(cJungleB,fbm2(wx*0.03+2,wz*0.03+6,3));
-    tmpH.lerp(cRockH,smoothstep(0.78,0.52,hn.getY(vj))*0.9);
-    /* dark wet rock on the falls face */
-    var fdx=wx-FALLS.x,fdz=wz-FALLS.z,fd=Math.hypot(fdx,fdz)||1;
-    var face=(fdx*dirX+fdz*dirZ)/fd;
-    tmpH.lerp(cWet,smoothstep(0.72,0.96,face)
-      *smoothstep(FALLS.R*0.34,FALLS.R*0.62,fd)*0.75);
-    tmpH.multiplyScalar(0.9+0.2*fbm2(wx*0.08,wz*0.08,2));
-    hcol.push(tmpH.r,tmpH.g,tmpH.b);
-  }
-  hillGeo.setAttribute('color',new THREE.Float32BufferAttribute(hcol,3));
-  var hill=new THREE.Mesh(hillGeo,new THREE.MeshStandardMaterial({
-    vertexColors:true,roughness:1,envMapIntensity:0.25}));
-  hill.position.set(FALLS.x,0,FALLS.z);
-  hill.receiveShadow=true;
-  worldGroup.add(hill);
-
-  /* ---- the falls themselves: two scrolling sheets ---- */
-  var pool=tropicalPonds[tropicalPonds.length-1];
-  waterfallTex=canvasTex(256,512,function(g,w,h){
-    g.clearRect(0,0,w,h);
-    for(var k=0;k<340;k++){
-      var sx=Math.random()*w;
-      var grad=g.createLinearGradient(0,0,0,h);
-      grad.addColorStop(0,'rgba(228,248,255,'+(0.35+Math.random()*0.55)+')');
-      grad.addColorStop(1,'rgba(196,234,252,'+(0.18+Math.random()*0.45)+')');
-      g.strokeStyle=grad;g.lineWidth=1.4+Math.random()*3.6;g.lineCap='round';
-      g.beginPath();g.moveTo(sx,Math.random()*h*0.25);
-      g.quadraticCurveTo(sx+(Math.random()-0.5)*14,h*0.55,
-        sx+(Math.random()-0.5)*26,h);
+  function petalShape(g,x,y,ang,len,wid,shade){
+    g.save();g.translate(x,y);g.rotate(ang);
+    var pg=g.createRadialGradient(0,0,4,0,-len,len*1.05);
+    pg.addColorStop(0,shade||'rgb(196,196,196)');
+    pg.addColorStop(0.45,'rgb(246,246,246)');
+    pg.addColorStop(1,'rgb(255,255,255)');
+    g.fillStyle=pg;g.beginPath();
+    g.moveTo(0,0);
+    g.bezierCurveTo(wid,-len*0.25,wid*0.92,-len*0.8,0,-len);
+    g.bezierCurveTo(-wid*0.92,-len*0.8,-wid,-len*0.25,0,0);
+    g.fill();
+    /* veins fanning from the throat, and a soft rim shadow */
+    g.strokeStyle='rgba(90,90,90,.20)';g.lineWidth=1.6;
+    for(var v=-2;v<=2;v++){
+      g.beginPath();g.moveTo(0,-6);
+      g.quadraticCurveTo(v*wid*0.34,-len*0.55,v*wid*0.42,-len*0.92);
       g.stroke();
     }
-    for(var f=0;f<520;f++){
-      g.fillStyle='rgba(242,252,255,'+(0.25+Math.random()*0.6)+')';
-      g.beginPath();
-      g.ellipse(Math.random()*w,h-Math.random()*h*0.2,
-        3+Math.random()*13,2+Math.random()*5,0,0,Math.PI*2);
-      g.fill();
-    }
-  },1,2.2);
-  var perpX=-dirZ,perpZ=dirX;
-  function fallsSheet(latOff,lipDist,widthTop,widthBot,opacity){
-    var lipX=FALLS.x+dirX*lipDist+perpX*latOff;
-    var lipZ=FALLS.z+dirZ*lipDist+perpZ*latOff;
-    var lipY=fallsHillY(lipX,lipZ)+0.5;
-    var botX=pool.x-dirX*3+perpX*latOff*0.8;
-    var botZ=pool.z-dirZ*3+perpZ*latOff*0.8;
-    var botY=pool.level-0.6;
-    var rows=14,cols=6,pos=[],uv=[],idx=[];
-    for(var r=0;r<=rows;r++){
-      var t=r/rows;
-      /* quadratic bow: the water shoots out over the lip, then
-         falls almost straight into the pool */
-      var cx=lerp(lerp(lipX,lipX+dirX*8,t),lerp(lipX+dirX*8,botX,t),t);
-      var cz=lerp(lerp(lipZ,lipZ+dirZ*8,t),lerp(lipZ+dirZ*8,botZ,t),t);
-      var cy=lerp(lerp(lipY,lipY-3.5,t),lerp(lipY-3.5,botY,t),t);
-      var wid=lerp(widthTop,widthBot,t);
-      for(var c=0;c<=cols;c++){
-        var u=c/cols*2-1;
-        var proud=(1-u*u)*1.1*t; /* centre of the sheet leads */
-        pos.push(cx+perpX*u*wid/2+dirX*proud,cy,
-                 cz+perpZ*u*wid/2+dirZ*proud);
-        uv.push(c/cols,1-t);
+    g.strokeStyle='rgba(120,120,120,.35)';g.lineWidth=2;
+    g.beginPath();
+    g.moveTo(0,0);
+    g.bezierCurveTo(wid,-len*0.25,wid*0.92,-len*0.8,0,-len);
+    g.bezierCurveTo(-wid*0.92,-len*0.8,-wid,-len*0.25,0,0);
+    g.stroke();
+    g.restore();
+  }
+  function foliageBase(g){
+    /* dark leaves stay dark under any petal tint */
+    leafShape(g,58,238,-0.85,96,30,'rgb(34,52,36)');
+    leafShape(g,198,238,0.85,96,30,'rgb(30,48,34)');
+    leafShape(g,128,248,0,84,34,'rgb(38,58,38)');
+    leafShape(g,84,244,-0.4,76,24,'rgb(44,66,42)');
+    leafShape(g,172,244,0.4,76,24,'rgb(40,62,40)');
+  }
+  var speciesTex=[
+    /* hibiscus: five broad veined petals, deep throat, stamen */
+    canvasTex(256,256,function(g){
+      foliageBase(g);
+      for(var p=0;p<5;p++)
+        petalShape(g,128,126,p/5*Math.PI*2-Math.PI/2,104,58,
+          'rgb(150,150,150)');
+      var th=g.createRadialGradient(128,126,2,128,126,34);
+      th.addColorStop(0,'rgba(70,70,70,.95)');
+      th.addColorStop(1,'rgba(70,70,70,0)');
+      g.fillStyle=th;g.beginPath();g.arc(128,126,34,0,Math.PI*2);g.fill();
+      g.strokeStyle='rgba(255,244,205,.95)';g.lineWidth=6;g.lineCap='round';
+      g.beginPath();g.moveTo(128,126);
+      g.quadraticCurveTo(146,96,164,78);g.stroke();
+      g.fillStyle='rgb(255,220,110)';
+      for(var s2=0;s2<9;s2++){
+        g.beginPath();
+        g.arc(164+(hash2(s2,31)-0.5)*20,78+(hash2(s2,32)-0.5)*16,
+          4.5,0,Math.PI*2);g.fill();
       }
-    }
-    for(var r2=0;r2<rows;r2++)for(var c2=0;c2<cols;c2++){
-      var a2=r2*(cols+1)+c2,b2=a2+1,d2=a2+cols+1,e2=d2+1;
-      idx.push(a2,d2,b2,b2,d2,e2);
-    }
-    var g2=new THREE.BufferGeometry();
-    g2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-    g2.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    g2.setIndex(idx);g2.computeVertexNormals();
-    var m2=new THREE.MeshBasicMaterial({map:waterfallTex,
-      transparent:true,opacity:opacity,depthWrite:false,
-      side:THREE.DoubleSide});
-    nightOpacityMats.push({mat:m2,day:opacity,night:opacity*0.45,world:1});
-    var sheet=new THREE.Mesh(g2,m2);
-    sheet.renderOrder=6;
-    worldGroup.add(sheet);
-  }
-  fallsSheet(0,25,14.5,19,0.92);
-  fallsSheet(8.5,23,7.5,10,0.72);
-  /* foam and mist where the falls land */
-  var foam=new THREE.Mesh(new THREE.CircleGeometry(11.5,30),
-    new THREE.MeshBasicMaterial({map:glowTex,color:0xeaf7fd,
-      transparent:true,opacity:0.55,depthWrite:false}));
-  foam.rotation.x=-Math.PI/2;
-  foam.position.set(pool.x-dirX*2,pool.level+0.14,pool.z-dirZ*2);
-  foam.renderOrder=5;
-  worldGroup.add(foam);
-  for(var mi=0;mi<7;mi++){
-    var mist=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,
-      color:0xeaf6fc,transparent:true,opacity:0.3,depthWrite:false}));
-    mist.position.set(pool.x-dirX*3+(hash2(mi,21)-0.5)*11,
-      pool.level+1.8+mi*1.15,
-      pool.z-dirZ*3+(hash2(mi,22)-0.5)*11);
-    mist.scale.set(10+mi*2.6,5+mi*1.3,1);
-    worldGroup.add(mist);
-  }
-
-  /* ---- hibiscus flowers: verge clusters the whole lap,
-     rings round every pond, a bank at the falls' foot ---- */
-  var headTex=canvasTex(128,128,function(g,w,h){
-    g.clearRect(0,0,w,h);
-    /* dark leaves behind the bloom (stay dark under any tint) */
-    g.fillStyle='rgb(52,86,52)';
-    [[26,96,-0.7],[102,96,0.7],[64,112,0]].forEach(function(lf){
-      g.save();g.translate(lf[0],lf[1]);g.rotate(lf[2]);
-      g.beginPath();g.ellipse(0,0,30,13,0,0,Math.PI*2);g.fill();
-      g.restore();
-    });
-    /* five white petals, tinted per instance */
-    for(var p=0;p<5;p++){
-      var a=p/5*Math.PI*2-Math.PI/2;
-      g.save();g.translate(64,58);g.rotate(a);
-      var pg=g.createRadialGradient(0,-8,4,0,-30,34);
-      pg.addColorStop(0,'rgba(255,255,255,1)');
-      pg.addColorStop(1,'rgba(232,232,232,1)');
-      g.fillStyle=pg;
-      g.beginPath();g.ellipse(0,-30,19,31,0,0,Math.PI*2);g.fill();
-      g.restore();
-    }
-    g.fillStyle='rgba(90,40,40,.85)';
-    g.beginPath();g.arc(64,58,9,0,Math.PI*2);g.fill();
-    /* the hibiscus stamen, poking out of the throat */
-    g.strokeStyle='rgba(255,240,200,.95)';g.lineWidth=3.4;g.lineCap='round';
-    g.beginPath();g.moveTo(64,58);g.quadraticCurveTo(74,40,84,34);g.stroke();
-    g.fillStyle='rgba(255,214,90,1)';
-    for(var s2=0;s2<5;s2++){
-      g.beginPath();
-      g.arc(84+(hash2(s2,31)-0.5)*9,34+(hash2(s2,32)-0.5)*9,3,0,Math.PI*2);
+    }),
+    /* bougainvillea: a spray of small three-bract florets */
+    canvasTex(256,256,function(g){
+      foliageBase(g);
+      g.strokeStyle='rgb(52,66,44)';g.lineWidth=5;g.lineCap='round';
+      [[128,246,70,120],[128,246,128,84],[128,246,188,118],
+       [128,246,96,150],[128,246,162,150]].forEach(function(br){
+        g.beginPath();g.moveTo(br[0],br[1]);
+        g.quadraticCurveTo((br[0]+br[2])/2+10,(br[1]+br[3])/2,br[2],br[3]);
+        g.stroke();
+      });
+      for(var f=0;f<34;f++){
+        var fx=128+(hash2(f,41)-0.5)*176,
+            fy=118+(hash2(f,42)-0.5)*150-Math.abs(fx-128)*0.28,
+            fs=15+hash2(f,43)*13;
+        for(var b=0;b<3;b++)
+          petalShape(g,fx,fy,b/3*Math.PI*2+hash2(f,44)*2,fs,fs*0.72,
+            'rgb(178,178,178)');
+        g.fillStyle='rgb(255,250,225)';
+        g.beginPath();g.arc(fx,fy,3.2,0,Math.PI*2);g.fill();
+      }
+    }),
+    /* frangipani: five overlapping rounded petals, golden heart */
+    canvasTex(256,256,function(g){
+      foliageBase(g);
+      [[86,150],[170,150],[128,96]].forEach(function(c,ci){
+        for(var p=0;p<5;p++)
+          petalShape(g,c[0],c[1],p/5*Math.PI*2+ci*0.7,58,40,
+            'rgb(210,210,210)');
+        var hg=g.createRadialGradient(c[0],c[1],1,c[0],c[1],20);
+        hg.addColorStop(0,'rgba(255,196,40,.95)');
+        hg.addColorStop(1,'rgba(255,196,40,0)');
+        g.fillStyle=hg;g.beginPath();
+        g.arc(c[0],c[1],20,0,Math.PI*2);g.fill();
+      });
+    }),
+    /* bird of paradise: orange crest and blue petals over a
+       green beak, colours baked in (tinted near-white only) */
+    canvasTex(256,256,function(g){
+      leafShape(g,52,252,-0.55,150,34,'rgb(34,84,52)');
+      leafShape(g,204,252,0.5,138,32,'rgb(30,76,48)');
+      g.strokeStyle='rgb(46,104,62)';g.lineWidth=9;g.lineCap='round';
+      g.beginPath();g.moveTo(128,252);g.lineTo(128,168);g.stroke();
+      for(var p=0;p<4;p++){
+        g.save();g.translate(112+p*9,158);g.rotate(-0.5+p*0.3);
+        var og=g.createLinearGradient(0,0,0,-118);
+        og.addColorStop(0,'rgb(214,92,16)');
+        og.addColorStop(1,'rgb(255,166,32)');
+        g.fillStyle=og;g.beginPath();
+        g.moveTo(0,0);
+        g.bezierCurveTo(13,-40,11,-92,0,-120);
+        g.bezierCurveTo(-11,-92,-13,-40,0,0);
+        g.fill();g.restore();
+      }
+      for(var q=0;q<2;q++){
+        g.save();g.translate(126+q*12,160);g.rotate(0.35+q*0.35);
+        var bg=g.createLinearGradient(0,0,0,-86);
+        bg.addColorStop(0,'rgb(30,58,168)');
+        bg.addColorStop(1,'rgb(96,140,255)');
+        g.fillStyle=bg;g.beginPath();
+        g.moveTo(0,0);
+        g.bezierCurveTo(9,-30,8,-66,0,-88);
+        g.bezierCurveTo(-8,-66,-9,-30,0,0);
+        g.fill();g.restore();
+      }
+      var bk=g.createLinearGradient(70,150,196,176);
+      bk.addColorStop(0,'rgb(38,110,66)');
+      bk.addColorStop(0.7,'rgb(74,150,84)');
+      bk.addColorStop(1,'rgb(196,84,60)');
+      g.fillStyle=bk;g.beginPath();
+      g.moveTo(66,138);
+      g.quadraticCurveTo(150,128,202,158);
+      g.quadraticCurveTo(150,182,84,176);
+      g.quadraticCurveTo(62,158,66,138);
       g.fill();
-    }
-  });
-  var heads=[],clumps=[];
-  var palette=[0xe63b4e,0xf2668b,0xf59e0b,0xfacc15,0xf8fafc,0xc084fc,
-    0xfb7185,0xf97316];
+    })
+  ];
+  /* per-species palettes (HSL) and stature */
+  var species=[
+    {h:[0.98,0.93,0.05,0.08,0.13,0.86],sat:0.82,lit:0.55,
+     size:[0.8,1.2],ht:[0.55,1.15],w:0.36},          /* hibiscus */
+    {h:[0.92,0.86,0.78,0.99,0.04,0.09],sat:0.85,lit:0.52,
+     size:[0.95,1.45],ht:[0.7,1.4],w:0.32},          /* bougainvillea */
+    {h:[0.13,0.1,0.95,0.0],sat:0.55,lit:0.82,
+     size:[0.65,0.95],ht:[0.5,1.0],w:0.2},           /* frangipani */
+    {h:[0.08],sat:0.25,lit:0.96,
+     size:[1.15,1.6],ht:[0.95,1.55],w:0.12}          /* bird of paradise */
+  ];
+  var headsBySpecies=[[],[],[],[]],clumps=[],mulch=[],litter=[];
   function flowerCluster(cx,cz,cy,sd,big){
-    clumps.push({x:cx,z:cz,y:cy,s:(big?1.5:1.05)+hash2(sd,41)*0.8,
-      r:hash2(sd,42)*Math.PI*2});
-    var n=SOFTWARE_GL?4:7;
-    for(var i=0;i<n;i++){
-      var a=hash2(sd,50+i)*Math.PI*2,rr=0.35+hash2(sd,60+i)*0.95;
-      heads.push({x:cx+Math.cos(a)*rr,z:cz+Math.sin(a)*rr,
-        y:cy+0.5+hash2(sd,70+i)*0.65,
-        s:0.75+hash2(sd,80+i)*0.6,r:hash2(sd,90+i)*Math.PI*2,
-        tilt:-0.35-hash2(sd,95+i)*0.5,
-        col:palette[(hash2(sd,99+i)*palette.length)|0]});
+    var pick=hash2(sd,17),spI=0,acc=0;
+    for(var i=0;i<4;i++){acc+=species[i].w;if(pick<=acc){spI=i;break;}}
+    var sp=species[spI];
+    var baseH=sp.h[(hash2(sd,18)*sp.h.length)|0];
+    var clS=(big?1.55:1.2)+hash2(sd,41)*0.85;
+    clumps.push({x:cx,z:cz,y:cy,s:clS,r:hash2(sd,42)*Math.PI*2,
+      tint:hash2(sd,43)});
+    mulch.push({x:cx,z:cz,y:cy+0.06,s:clS*1.35,r:hash2(sd,44)*Math.PI*2});
+    var n=SOFTWARE_GL?4:(big?10:8);
+    for(var k=0;k<n;k++){
+      var a=hash2(sd,50+k)*Math.PI*2,rr=0.3+hash2(sd,60+k)*1.05;
+      var hx=cx+Math.cos(a)*rr,hz=cz+Math.sin(a)*rr;
+      var col=new THREE.Color().setHSL(
+        (baseH+(hash2(sd,90+k)-0.5)*0.03+1)%1,
+        Math.min(1,sp.sat+(hash2(sd,91+k)-0.5)*0.18),
+        sp.lit+(hash2(sd,92+k)-0.5)*0.14);
+      headsBySpecies[spI].push({x:hx,z:hz,
+        y:cy+sp.ht[0]+hash2(sd,70+k)*(sp.ht[1]-sp.ht[0]),
+        s:sp.size[0]+hash2(sd,80+k)*(sp.size[1]-sp.size[0]),
+        r:hash2(sd,93+k)*Math.PI*2,
+        tilt:-0.12-hash2(sd,95+k)*0.42,col:col});
+    }
+    /* fallen petals round the bed */
+    var ln=SOFTWARE_GL?1:3;
+    for(var m=0;m<ln;m++){
+      var la=hash2(sd,110+m)*Math.PI*2,lr=0.8+hash2(sd,120+m)*1.7;
+      litter.push({x:cx+Math.cos(la)*lr,z:cz+Math.sin(la)*lr,
+        y:cy+0.09,s:0.16+hash2(sd,130+m)*0.14,
+        r:hash2(sd,140+m)*Math.PI*2,
+        col:new THREE.Color().setHSL(baseH,sp.sat*0.9,sp.lit*0.92)});
     }
   }
   function inPond(x,z,margin){
@@ -9648,32 +9659,113 @@ function buildTropicalScenery(){
       var pd=tropicalPonds[i];
       if(Math.hypot(x-pd.x,z-pd.z)<pd.r+margin)return true;
     }
-    return Math.hypot(x-FALLS.x,z-FALLS.z)<FALLS.R*0.8;
+    return false;
   }
   var fr=newFrame();
-  for(var s=26;s<trackLen;s+=15+hash2(s,3)*9){
+  /* inner verge row, both sides most of the lap */
+  for(var s=22;s<trackLen;s+=8.5+hash2(s,3)*5){
     frameAt(s,fr);
     if(fr.struct)continue; /* none on the bridge deck */
-    var sides=hash2(s,4)<0.24?[-1,1]:[hash2(s,5)<0.5?-1:1];
+    var sides=hash2(s,4)<0.55?[-1,1]:[hash2(s,5)<0.5?-1:1];
     sides.forEach(function(side){
-      var lat=side*(ROAD_HALF+3.6+hash2(s+side,6)*4.4);
+      var lat=side*(ROAD_HALF+3.6+hash2(s+side,6)*3.4);
       var cx=fr.pos.x+fr.right.x*lat,cz=fr.pos.z+fr.right.z*lat;
-      if(!clearOfTrack(cx,cz,ROAD_HALF+2.4))return;
+      if(!clearOfTrack(cx,cz,ROAD_HALF+3.3))return;
       if(inPond(cx,cz,3))return;
-      var cy=Math.max(terrainHeight(cx,cz),fallsHillY(cx,cz));
+      var cy=terrainHeight(cx,cz);
       if(cy<0.25)return;
       flowerCluster(cx,cz,cy,s*0.37+side*7.1,false);
     });
   }
+  /* outer row: bigger beds a little further back */
+  for(var s2=34;s2<trackLen;s2+=13+hash2(s2,13)*8){
+    frameAt(s2,fr);
+    if(fr.struct)continue;
+    var sides2=hash2(s2,14)<0.3?[-1,1]:[hash2(s2,15)<0.5?-1:1];
+    sides2.forEach(function(side){
+      var lat=side*(ROAD_HALF+8.5+hash2(s2+side,16)*7);
+      var cx=fr.pos.x+fr.right.x*lat,cz=fr.pos.z+fr.right.z*lat;
+      if(!clearOfTrack(cx,cz,ROAD_HALF+3.6))return;
+      if(inPond(cx,cz,3))return;
+      var cy=terrainHeight(cx,cz);
+      if(cy<0.25)return;
+      flowerCluster(cx,cz,cy,s2*0.53+side*11.3,true);
+    });
+  }
+  /* rings round every pond */
   tropicalPonds.forEach(function(pond,pi){
-    var n=Math.round(pond.r*(SOFTWARE_GL?0.5:0.95));
+    var n=Math.round(pond.r*(SOFTWARE_GL?0.9:1.7));
     for(var i=0;i<n;i++){
       var sd=pi*97.7+i*4.31;
-      var a=hash2(sd,1)*Math.PI*2,rr=pond.r*(1.16+hash2(sd,2)*0.22);
+      var a=hash2(sd,1)*Math.PI*2,rr=pond.r*(1.14+hash2(sd,2)*0.3);
       var cx=pond.x+Math.cos(a)*rr,cz=pond.z+Math.sin(a)*rr;
-      if(!clearOfTrack(cx,cz,ROAD_HALF+2.4))continue;
-      if(Math.hypot(cx-FALLS.x,cz-FALLS.z)<FALLS.R*0.72)continue;
-      flowerCluster(cx,cz,Math.max(terrainHeight(cx,cz),fallsHillY(cx,cz)),sd,true);
+      if(!clearOfTrack(cx,cz,ROAD_HALF+3.3))continue;
+      flowerCluster(cx,cz,terrainHeight(cx,cz),sd,true);
+    }
+  });
+  /* beds scattered through the infield and resort ground,
+     kept within sight of the road and clear of everything */
+  var bedCount=0;
+  for(var bi=0;bi<1400&&bedCount<(SOFTWARE_GL?70:170);bi++){
+    var ba=hash2(bi,201)*Math.PI*2,bd=40+hash2(bi,202)*560;
+    var bx=Math.cos(ba)*bd,bz=Math.sin(ba)*bd;
+    if(!clearOfTrack(bx,bz,ROAD_HALF+7))continue;
+    var near=false;
+    for(var ni=0;ni<N;ni+=8){
+      var np=samples[ni].pos,ndx=np.x-bx,ndz=np.z-bz;
+      if(ndx*ndx+ndz*ndz<95*95){near=true;break;}
+    }
+    if(!near||inPond(bx,bz,5)||inExclusionZone(bx,bz))continue;
+    var by=terrainHeight(bx,bz);
+    if(by<0.6)continue;
+    flowerCluster(bx,bz,by,bi*3.17+500,true);
+    bedCount++;
+  }
+  /* crossed planes: blooms read from every angle */
+  function crossGeo(w,h){
+    var a=new THREE.PlaneGeometry(w,h),b=a.clone();
+    b.rotateY(Math.PI/2);
+    var pos=[],nor=[],uv=[],idx=[];
+    [a,b].forEach(function(g2,gi){
+      var pa=g2.attributes.position,na=g2.attributes.normal,
+          ua=g2.attributes.uv,ia=g2.index;
+      for(var vi=0;vi<pa.count;vi++){
+        pos.push(pa.getX(vi),pa.getY(vi),pa.getZ(vi));
+        nor.push(na.getX(vi),na.getY(vi),na.getZ(vi));
+        uv.push(ua.getX(vi),ua.getY(vi));
+      }
+      for(var ii=0;ii<ia.count;ii++)idx.push(ia.getX(ii)+gi*pa.count);
+    });
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(idx);
+    return geo;
+  }
+  var headGeo=crossGeo(0.8,0.8);
+  headsBySpecies.forEach(function(heads,spI){
+    var mat=new THREE.MeshStandardMaterial({map:speciesTex[spI],
+      alphaTest:0.32,side:THREE.DoubleSide,roughness:0.85,
+      envMapIntensity:0.4});
+    /* quadrants, so off-screen quarters frustum-cull away */
+    for(var q=0;q<4;q++){
+      var sub=heads.filter(function(hd){
+        return (hd.x>=0?1:0)+(hd.z>=0?2:0)===q;});
+      if(!sub.length)continue;
+      var mesh=new THREE.InstancedMesh(headGeo,mat,sub.length);
+      sub.forEach(function(hd,i){
+        dummy.position.set(hd.x,hd.y,hd.z);
+        dummy.rotation.set(hd.tilt,hd.r,0);
+        dummy.scale.set(hd.s,hd.s,hd.s);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i,dummy.matrix);
+        mesh.setColorAt(i,hd.col);
+      });
+      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+      if(mesh.computeBoundingSphere)mesh.computeBoundingSphere();
+      else mesh.frustumCulled=false;
+      worldGroup.add(mesh);
     }
   });
   var clumpMesh=new THREE.InstancedMesh(
@@ -9682,34 +9774,54 @@ function buildTropicalScenery(){
       envMapIntensity:0.3}),
     Math.max(1,clumps.length));
   clumps.forEach(function(cl,i){
-    dummy.position.set(cl.x,cl.y+0.32*cl.s,cl.z);
+    dummy.position.set(cl.x,cl.y+0.34*cl.s,cl.z);
     dummy.rotation.set(0,cl.r,0);
-    dummy.scale.set(cl.s,cl.s*0.62,cl.s);
+    dummy.scale.set(cl.s,cl.s*0.6,cl.s);
     dummy.updateMatrix();
     clumpMesh.setMatrixAt(i,dummy.matrix);
-    clumpMesh.setColorAt(i,icol.setHSL(0.33+hash2(i,3)*0.05,0.52,
-      0.26+hash2(i,4)*0.12));
+    clumpMesh.setColorAt(i,icol.setHSL(0.32+cl.tint*0.06,0.52,
+      0.24+cl.tint*0.13));
   });
   clumpMesh.count=clumps.length;
   if(clumpMesh.instanceColor)clumpMesh.instanceColor.needsUpdate=true;
   clumpMesh.castShadow=true;clumpMesh.receiveShadow=true;
+  if(clumpMesh.computeBoundingSphere)clumpMesh.computeBoundingSphere();
+  else clumpMesh.frustumCulled=false;
   worldGroup.add(clumpMesh);
-  var headMesh=new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(0.66,0.66),
-    new THREE.MeshStandardMaterial({map:headTex,alphaTest:0.32,
-      side:THREE.DoubleSide,roughness:0.9,envMapIntensity:0.35}),
-    Math.max(1,heads.length));
-  heads.forEach(function(hd,i){
-    dummy.position.set(hd.x,hd.y,hd.z);
-    dummy.rotation.set(hd.tilt,hd.r,0);
-    dummy.scale.set(hd.s,hd.s,1);
+  var mulchGeo=new THREE.CircleGeometry(1,12);mulchGeo.rotateX(-Math.PI/2);
+  var mulchMesh=new THREE.InstancedMesh(mulchGeo,
+    new THREE.MeshStandardMaterial({color:0x3a2c1e,roughness:1,
+      envMapIntensity:0.15}),
+    Math.max(1,mulch.length));
+  mulch.forEach(function(mu,i){
+    dummy.position.set(mu.x,mu.y,mu.z);
+    dummy.rotation.set(0,mu.r,0);
+    dummy.scale.set(mu.s,1,mu.s*0.82);
     dummy.updateMatrix();
-    headMesh.setMatrixAt(i,dummy.matrix);
-    headMesh.setColorAt(i,icol.setHex(hd.col));
+    mulchMesh.setMatrixAt(i,dummy.matrix);
   });
-  headMesh.count=heads.length;
-  if(headMesh.instanceColor)headMesh.instanceColor.needsUpdate=true;
-  worldGroup.add(headMesh);
+  mulchMesh.count=mulch.length;
+  mulchMesh.receiveShadow=true;
+  if(mulchMesh.computeBoundingSphere)mulchMesh.computeBoundingSphere();
+  else mulchMesh.frustumCulled=false;
+  worldGroup.add(mulchMesh);
+  var litterGeo=new THREE.CircleGeometry(1,7);litterGeo.rotateX(-Math.PI/2);
+  var litterMesh=new THREE.InstancedMesh(litterGeo,
+    new THREE.MeshStandardMaterial({roughness:0.9,envMapIntensity:0.3}),
+    Math.max(1,litter.length));
+  litter.forEach(function(li,i){
+    dummy.position.set(li.x,li.y,li.z);
+    dummy.rotation.set(0,li.r,0);
+    dummy.scale.set(li.s,1,li.s*0.7);
+    dummy.updateMatrix();
+    litterMesh.setMatrixAt(i,dummy.matrix);
+    litterMesh.setColorAt(i,li.col);
+  });
+  litterMesh.count=litter.length;
+  if(litterMesh.instanceColor)litterMesh.instanceColor.needsUpdate=true;
+  if(litterMesh.computeBoundingSphere)litterMesh.computeBoundingSphere();
+  else litterMesh.frustumCulled=false;
+  worldGroup.add(litterMesh);
 }
 
 /* sun piercing the forest canopy: volumetric shafts, dappled pools of
@@ -11299,7 +11411,7 @@ function buildVRMenu(kind){
          act:'seltype:single',on:raceType==='single',accent:'#22d3ee'},
         {label:'GP 1',sub:'Championship · Island · Pinewood · Summit',
          act:'seltype:gp1',on:raceType==='gp1',accent:'#facc15'},
-        {label:'GP 2',sub:'Championship · Desert · Highland · Tropical',
+        {label:'GP 2',sub:'Championship · Desert · Highland · Golden Bridge',
          act:'seltype:gp2',on:raceType==='gp2',accent:'#f472b6'},
         {label:'GP 3',sub:'Championship · Lagoon · Hills · Arena',
          act:'seltype:gp3',on:raceType==='gp3',accent:'#38bdf8'},
@@ -13117,7 +13229,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.7';
+var GAME_VERSION='v3.8';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
