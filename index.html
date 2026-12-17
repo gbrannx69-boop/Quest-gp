@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v3.2</span>
+      <span class="versionStamp">QUEST GP &middot; v3.3</span>
     </div>
   </div>
 
@@ -706,7 +706,7 @@
           <button class="dnIcon" id="dn2" aria-label="Summit Drop: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard3">
-          <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; dunes, mesas &amp; cacti</small></button>
+          <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; pyramids, mesas &amp; camps</small></button>
           <button class="dnIcon" id="dn3" aria-label="Desert Dunes: day race. Tap to switch to night" aria-pressed="false">&#9728;<small>DAY</small></button>
         </div>
         <div class="trackCard" id="trackCard4">
@@ -1547,7 +1547,7 @@ var TRACKS=[
    [-242,12,-174],[-329,14,-221],[-415,14,-180],[-521,13,-118],[-570,10,-6],
    [-533,7,112],[-477,4,217],[-415,2,285]]},
  {id:'forest',name:'PINEWOOD FOREST',short:'PINEWOOD',banner:'PINEWOOD',tagline:'sunbeams through the pines',
-  desc:'Three laps threading 3.5 km of dense pine forest, where giant spruces and broadleafs lean in from both verges and their branches overhang the tarmac, low sun piercing the canopy in shafts of light. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — and twice a lap the giants close right overhead, branches meeting in a canopy the road dives under through dappled light. Watch the shadows, they hide the braking boards.',
+  desc:'Three laps threading 3.5 km of dense pine forest, where giant spruces and broadleafs lean in from both verges and their branches overhang the tarmac, low sun piercing the canopy in shafts of light. Long flowing S-bends, a wiggle over the ridge and a tight left under the tall spruces — and twice a lap the giants close right overhead for a long stretch, branches meeting in a canopy the road dives under through dappled light. Watch the shadows, they hide the braking boards.',
   roadHalf:10.8,seed:987654,bankK:7.5,bankMax:0.16,ocean:false,buildings:false,ferris:false,shafts:true,
   sunDir:new THREE.Vector3(-0.66,0.52,-0.54).normalize(),sunMul:1.18,hemiMul:0.82,
   sunCol:new THREE.Color(0xffe3ae),hemiGround:new THREE.Color(0x3d5a34),
@@ -1579,7 +1579,7 @@ var TRACKS=[
    [-424,88,-172],[-504,66,-69],[-473,48,54],[-348,34,161],[-433,22,260],
    [-369,13,389],[-291,8,468]]},
  {id:'desert',name:'DESERT DUNES',short:'DESERT',banner:'DESERT DUNES',tagline:'flat out through the dunes',
-  desc:'Three laps of a 3.5 km desert circuit: wide, fast sweepers between rolling dunes and red mesas, saguaro cacti whipping past the rails and a tight S-bend at the far end where the sand drifts across the kerbs. Golden light by day, a huge starfield by night.',
+  desc:'Three laps of a 3.5 km desert circuit: wide, fast sweepers between rolling dunes and red mesas, saguaro cacti whipping past the rails and a tight S-bend at the far end where the sand drifts across the kerbs. Ancient pyramids and a sphinx watch over the start straight, and Bedouin camps with lanterns and camels dot the verges. Golden light by day, a huge starfield by night.',
   roadHalf:12.6,seed:246810,bankK:8.5,bankMax:0.18,ocean:false,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(-0.62,0.62,-0.45).normalize(),sunMul:1.22,hemiMul:0.9,
   sunCol:new THREE.Color(0xffdfae),hemiGround:new THREE.Color(0xc79a5e),
@@ -3603,20 +3603,27 @@ function buildOverhangBranches(spots){
   worldGroup.add(leaves);
   worldGroup.add(leafCards);
 }
-/* ---- Pinewood canopy gates (v3.2) ----
+/* ---- Pinewood canopy gates (v3.2, reworked v3.3) ----
    At two points on the lap (35% and 65%, both gentle straights
-   clear of the signs and cabins) really big broadleafs — 38-49 m,
-   against the 22-28 m avenue giants — stand either side of the
-   road in staggered threes, their main limbs reaching in and
-   meeting over the centreline ~26 m up, with lower secondary
-   limbs and hanging vines layered beneath and concentrated
-   dappled light and sun shafts on the tarmac below. Clearance:
-   trunks sit 16.9-18.3 m from the centreline (flare edge beyond
-   14.5 m, clear of rail, floodlights and braking boards), and
-   everything over the road corridor is at least ~14 m above the
-   surface, so the canopy frames the view without ever clipping
-   into it. Specs and layout are pure hash2 maths (no rnd), so
-   the rest of the forest's deterministic scenery is unchanged;
+   clear of the signs, cabins and billboards) big broadleafs stand
+   either side of the road in staggered fours, so the canopy
+   covers a long stretch of tarmac instead of a single gate. The
+   v3.3 rework answered headset feedback that the v3.2 trees were
+   a little too tall and their branches too short to cover the
+   track: heights came down from 38-49 m to 30-38 m, the main
+   limbs now reach ~7 m past the centreline (meeting ~21 m up)
+   with the lower secondary limbs reaching almost to it, the
+   arch foliage is bigger and stretched along the road, and two
+   smaller companion trees (10-16 m) stand beside every big trunk
+   to fill the bare ground its exclusion zone used to leave.
+   Clearance: big trunks sit 16.9-18.3 m from the centreline and
+   companions a little further out (flare edges beyond 14.5 m,
+   clear of rail, floodlights and braking boards, companion
+   crowns ending beyond the road edge), and everything over the
+   road corridor is at least ~10 m above the surface, so the
+   canopy frames the view without ever clipping into it. Specs
+   and layout are pure hash2 maths (no rnd), so the rest of the
+   forest's deterministic scenery is unchanged;
    reserveCanopyGates() runs before buildTrees() and registers
    exclusion zones so no ordinary tree grows through a mega
    trunk, and buildCanopyGates() runs after buildSunShafts() so
@@ -3624,16 +3631,27 @@ function buildOverhangBranches(spots){
 /* canopy-gates:start */
 function canopyGateSpecs(){
   return [0.35,0.65].map(function(f,gi){
-    var trees=[];
-    [-17,0,17].forEach(function(along,ai){
+    var trees=[],companions=[];
+    [-27,-9,9,27].forEach(function(along,ai){
       [-1,1].forEach(function(side){
         var sd=gi*37.7+ai*11.3+(side>0?5.1:0);
-        trees.push({along:along+(hash2(sd,1)-0.5)*4,side:side,
-          lat:16.9+hash2(sd,2)*1.4,
-          H:38+hash2(sd,3)*7+(ai===1?4:0),seed:sd});
+        var treeAlong=along+(hash2(sd,1)-0.5)*4;
+        var treeLat=16.9+hash2(sd,2)*1.4;
+        trees.push({along:treeAlong,side:side,lat:treeLat,
+          H:30+hash2(sd,3)*6+((ai===1||ai===2)?2.5:0),seed:sd});
+        /* smaller trees beside the big trunk, one each way along
+           the road and a step further out, filling the bare ring
+           the exclusion zone leaves around it */
+        [-1,1].forEach(function(dir,di){
+          var csd=sd+61.3+di*17.9;
+          companions.push({
+            along:treeAlong+dir*(5.4+hash2(csd,1)*1.8),side:side,
+            lat:treeLat+2.0+hash2(csd,2)*2.8,
+            H:10.5+hash2(csd,3)*5.5,seed:csd});
+        });
       });
     });
-    return{f:f,s:f*trackLen,trees:trees};
+    return{f:f,s:f*trackLen,trees:trees,companions:companions};
   });
 }
 /* one mega tree in local space: +x toward the road centre (the
@@ -3644,36 +3662,43 @@ function canopyTreeLayout(spec){
   var H=spec.H,L=spec.lat,sd=spec.seed;
   function j(n,amt){return (hash2(sd,n)-0.5)*2*amt;}
   var limbs=[
-    /* main arch limb: up and in, tip past the centreline so it
-       meets the opposite tree's limb overhead */
-    {r:0.55,pts:[[1.2,H*0.50,0],[6.5,H*0.575,0.6+j(4,0.7)],
-      [12,H*0.625,-0.5+j(5,0.7)],[L+2.6,H*0.66,0.3+j(6,0.6)]]},
-    /* lower secondary limbs, layered beneath the arch */
-    {r:0.42,pts:[[0.9,H*0.40,1.2],[6,H*0.46,2.6+j(7,0.6)],
-      [11.5,H*0.505,3.4+j(8,0.6)]]},
-    {r:0.40,pts:[[1.0,H*0.45,-1.4],[6.5,H*0.51,-3.2+j(9,0.6)],
-      [12.5,H*0.55,-4.2+j(10,0.6)]]},
+    /* main arch limb: up and in, tip well past the centreline so
+       it overlaps the opposite tree's limb overhead and the
+       foliage closes right over the middle of the road */
+    {r:0.55,pts:[[1.2,H*0.50,0],[7,H*0.565,0.6+j(4,0.7)],
+      [13,H*0.61,-0.5+j(5,0.7)],[L+6.8,H*0.645,0.3+j(6,0.6)]]},
+    /* lower secondary limbs, layered beneath the arch and now
+       reaching almost to the centreline themselves */
+    {r:0.42,pts:[[0.9,H*0.40,1.2],[6.5,H*0.455,2.8+j(7,0.6)],
+      [12,H*0.49,3.8+j(8,0.6)],[L-1.6,H*0.515,4.4+j(11,0.6)]]},
+    {r:0.40,pts:[[1.0,H*0.45,-1.4],[7,H*0.505,-3.4+j(9,0.6)],
+      [12.5,H*0.54,-4.4+j(10,0.6)],[L-0.8,H*0.565,-5.0+j(12,0.6)]]},
     /* leader into the crown, and outer limbs away from the road */
-    {r:0.50,pts:[[1.7,H*0.58,0],[4.5,H*0.74,1.5],[6,H*0.88,-1]]},
+    {r:0.50,pts:[[1.7,H*0.58,0],[4.5,H*0.74,1.5],[6,H*0.86,-1]]},
     {r:0.40,pts:[[0.8,H*0.52,0],[-5,H*0.62,3],[-8,H*0.70,5]]},
     {r:0.38,pts:[[0.8,H*0.48,0],[-4,H*0.58,-4.5],[-7,H*0.66,-6.5]]}];
   var clusters=[
-    /* along the arch, biggest where the limbs meet */
-    {x:5.2,y:H*0.56,z:0.4,r:3.3,flat:0.62},
-    {x:9.5,y:H*0.605,z:-0.2,r:3.9,flat:0.62},
-    {x:13.5,y:H*0.64,z:0.2,r:4.3,flat:0.62},
-    {x:L+2.2,y:H*0.665,z:0.3,r:4.0,flat:0.62},
-    /* secondary limb foliage */
-    {x:8.5,y:H*0.485,z:3.0,r:2.8,flat:0.62},
-    {x:11.8,y:H*0.515,z:3.5,r:3.1,flat:0.62},
-    {x:9.5,y:H*0.535,z:-3.8,r:2.7,flat:0.62},
-    {x:12.8,y:H*0.56,z:-4.3,r:3.0,flat:0.62},
+    /* along the arch, biggest where the limbs meet and stretched
+       along the road (zs) so neighbouring trees' foliage joins
+       into one long covered stretch */
+    {x:5.5,y:H*0.555,z:0.4,r:3.6,flat:0.62,zs:1.4},
+    {x:10,y:H*0.595,z:-0.2,r:4.2,flat:0.62,zs:1.45},
+    {x:14.5,y:H*0.625,z:0.2,r:4.6,flat:0.62,zs:1.45},
+    {x:L+2.5,y:H*0.65,z:0.3,r:4.4,flat:0.62,zs:1.45},
+    {x:L+6.2,y:H*0.655,z:-0.3,r:3.8,flat:0.62,zs:1.35},
+    /* secondary limb foliage, carried further in over the road */
+    {x:8.5,y:H*0.48,z:3.2,r:3.0,flat:0.62,zs:1.35},
+    {x:12.5,y:H*0.505,z:4.0,r:3.3,flat:0.62,zs:1.35},
+    {x:L-2.2,y:H*0.525,z:4.5,r:3.1,flat:0.62,zs:1.3},
+    {x:9.5,y:H*0.53,z:-4.0,r:2.9,flat:0.62,zs:1.35},
+    {x:13.5,y:H*0.555,z:-4.8,r:3.2,flat:0.62,zs:1.35},
+    {x:L-1.4,y:H*0.575,z:-5.2,r:3.0,flat:0.62,zs:1.3},
     /* the crown proper */
     {x:2,y:H*0.70,z:0,r:5.2,flat:0.75},
     {x:5,y:H*0.80,z:2,r:4.6,flat:0.75},
     {x:0,y:H*0.84,z:-3,r:4.8,flat:0.75},
     {x:-3,y:H*0.74,z:3.5,r:4.2,flat:0.75},
-    {x:3.5,y:H*0.93,z:-0.5,r:3.9,flat:0.75},
+    {x:3.5,y:H*0.90,z:-0.5,r:3.9,flat:0.75},
     {x:-1.5,y:H*0.64,z:-5,r:3.8,flat:0.75},
     {x:6.5,y:H*0.68,z:-3.5,r:3.6,flat:0.75}];
   clusters.forEach(function(cl,ci){
@@ -3681,11 +3706,36 @@ function canopyTreeLayout(spec){
     cl.r*=0.92+hash2(sd,80+ci)*0.18;
   });
   var vines=[
-    {x:11,y:H*0.50,z:3.2,len:4.0},
-    {x:8.5,y:H*0.53,z:-3.8,len:3.4},
-    {x:13.5,y:H*0.615,z:0,len:4.6}];
-  return{trunkH:H*0.60,bend:1.7,limbs:limbs,clusters:clusters,
-    vines:vines};
+    {x:12.5,y:H*0.495,z:3.9,len:3.6},
+    {x:9.5,y:H*0.52,z:-4.0,len:3.2},
+    {x:14.5,y:H*0.605,z:0,len:4.2}];
+  return{trunkH:H*0.60,trunkR:1.05,bend:1.7,limbs:limbs,
+    clusters:clusters,vines:vines,cardCount:6};
+}
+/* one companion tree in the same local space: a plain smaller
+   broadleaf whose crown fills in beside the big trunk without
+   reaching over the road (its trunk sits further out, and the
+   crown reaches only ~5 m toward it) */
+function companionTreeLayout(spec){
+  var H=spec.H,sd=spec.seed;
+  function j(n,amt){return (hash2(sd,n)-0.5)*2*amt;}
+  var limbs=[
+    {r:0.30,pts:[[0.5,H*0.52,0],[2.6,H*0.68,1.2+j(4,0.5)]]},
+    {r:0.28,pts:[[0.4,H*0.48,0.6],[-2.4,H*0.64,2.2+j(5,0.5)]]},
+    {r:0.27,pts:[[0.4,H*0.56,-0.6],[-1.8,H*0.72,-2.6+j(6,0.5)]]},
+    {r:0.30,pts:[[0.6,H*0.60,0],[1.6,H*0.82,-0.8+j(7,0.5)]]}];
+  var clusters=[
+    {x:0.6,y:H*0.72,z:0,r:3.1,flat:0.78},
+    {x:2.4,y:H*0.64,z:1.4,r:2.4,flat:0.78},
+    {x:-2.0,y:H*0.68,z:-1.6,r:2.5,flat:0.78},
+    {x:-1.4,y:H*0.80,z:1.8,r:2.3,flat:0.78},
+    {x:1.2,y:H*0.88,z:-0.6,r:2.4,flat:0.78}];
+  clusters.forEach(function(cl,ci){
+    cl.x+=j(20+ci,0.45);cl.y+=j(40+ci,0.4);cl.z+=j(60+ci,0.45);
+    cl.r*=0.92+hash2(sd,80+ci)*0.18;
+  });
+  return{trunkH:H*0.58,trunkR:0.42,bend:0.5+j(3,0.3),limbs:limbs,
+    clusters:clusters,vines:[],cardCount:4};
 }
 /* canopy-gates:end */
 var canopyGates=null;
@@ -3695,13 +3745,17 @@ function reserveCanopyGates(){
   canopyGates=canopyGateSpecs();
   var fr=newFrame();
   canopyGates.forEach(function(gate){
-    gate.trees.forEach(function(tree){
+    gate.trees.concat(gate.companions).forEach(function(tree){
       frameAt(gate.s+tree.along,fr);
       tree.x=fr.pos.x+fr.right.x*tree.side*tree.lat;
       tree.z=fr.pos.z+fr.right.z*tree.side*tree.lat;
       tree.baseY=terrainHeight(tree.x,tree.z);
       tree.rightX=fr.right.x;tree.rightZ=fr.right.z;
       tree.tanX=fr.tan.x;tree.tanZ=fr.tan.z;
+    });
+    /* only the big trunks clear ordinary trees away; the
+       companions deliberately stand inside that ring */
+    gate.trees.forEach(function(tree){
       exclusionZones.push({x:tree.x,z:tree.z,r:9.5});
     });
   });
@@ -3711,10 +3765,15 @@ function buildCanopyGates(){
   var cardK=SOFTWARE_GL?0.55:1;
   canopyGates.forEach(function(gate){
     var woodParts=[],coreParts=[],cardParts=[];
-    gate.trees.forEach(function(tree){
-      var lay=canopyTreeLayout(tree);
+    var items=gate.trees.map(function(tree){
+        return{tree:tree,lay:canopyTreeLayout(tree)};})
+      .concat(gate.companions.map(function(tree){
+        return{tree:tree,lay:companionTreeLayout(tree)};}));
+    items.forEach(function(item){
+      var tree=item.tree,lay=item.lay;
       var wood=[],core=[],cards=[];
-      trunkBase(wood,lay.trunkH,1.12,0.4,lay.bend,tree.seed);
+      trunkBase(wood,lay.trunkH,lay.trunkR,lay.trunkR*0.38,
+        lay.bend,tree.seed);
       lay.limbs.forEach(function(limbDef,li){
         for(var pi=0;pi<limbDef.pts.length-1;pi++){
           var a=limbDef.pts[pi],b=limbDef.pts[pi+1];
@@ -3737,11 +3796,12 @@ function buildCanopyGates(){
            x/z radially, so on whole-tree geometry it would drag
            the arch clusters metres out of place */
         jitterGeo(sg,0.15,0.85,tree.seed+ci*3.1);
-        sg.scale(1,cl.flat,1);
+        sg.scale(1,cl.flat,cl.zs||1);
         sg.translate(cl.x,cl.y,cl.z);
         core.push(sg);
         clusterCards(cards,cl.x,cl.y,cl.z,cl.r,cl.flat,
-          Math.max(3,Math.round(6*cardK)),tree.seed+ci*13.7,1.3);
+          Math.max(3,Math.round(lay.cardCount*cardK)),
+          tree.seed+ci*13.7,1.3);
       });
       lay.vines.forEach(function(vn,vi){
         for(var vc=0;vc<3;vc++){
@@ -3782,8 +3842,8 @@ function buildCanopyGates(){
        forest-wide materials so they fade with the day */
     if(dappleMat){
       var fr=newFrame(),poolPos=[],poolUv=[],poolIdx=[],pvi=0;
-      for(var pp=0;pp<30;pp++){
-        var along=(hash2(gate.f*100,pp)-0.5)*56;
+      for(var pp=0;pp<42;pp++){
+        var along=(hash2(gate.f*100,pp)-0.5)*86;
         var plat=(hash2(gate.f*100,pp+50)-0.5)*ROAD_HALF*1.7;
         frameAt(gate.s+along,fr);
         var pw=2.4+hash2(gate.f*100,pp+100)*3.6;
@@ -3808,13 +3868,13 @@ function buildCanopyGates(){
     }
     if(shaftMat){
       var fr2=newFrame(),shPos=[],shUv=[],shPhase=[],shIdx=[],svi=0;
-      for(var sh=0;sh<5;sh++){
-        var sAlong=(hash2(gate.f*200,sh)-0.5)*44;
+      for(var sh=0;sh<6;sh++){
+        var sAlong=(hash2(gate.f*200,sh)-0.5)*72;
         var sLat=(hash2(gate.f*200,sh+20)-0.5)*13;
         frameAt(gate.s+sAlong,fr2);
         var bx=fr2.pos.x+fr2.right.x*sLat,bz=fr2.pos.z+fr2.right.z*sLat;
         var by=roadY(fr2,sLat);
-        var sLen=34+hash2(gate.f*200,sh+40)*10;
+        var sLen=28+hash2(gate.f*200,sh+40)*9;
         var sWid=3.2+hash2(gate.f*200,sh+60)*2.2;
         var top=new THREE.Vector3(bx,by,bz).addScaledVector(DAY_SUN_DIR,sLen);
         var bot=new THREE.Vector3(bx,by-0.4,bz);
@@ -4732,7 +4792,7 @@ function buildRoadside(){
     rocks.setColorAt(ridx,curDef.id==='desert'?icol.setHSL(0.05+rnd()*0.03,0.34+rnd()*0.18,0.5+rnd()*0.28):(curDef.id==='lagoon'&&ry<-2?icol.setHSL(0.45+rnd()*0.1,0.3,0.5+rnd()*0.3):icol.setHSL(0.08+rnd()*0.04,0.12+rnd()*0.12,0.55+rnd()*0.3)));
     ridx++;
   }
-  rocks.count=ridx;worldGroup.add(rocks);
+  rocks.count=ridx;rocks.name='scatterRocks';worldGroup.add(rocks);
 
   var bushGeo=new THREE.IcosahedronGeometry(0.86,0); /* dark core under leaf cards */
   (function(){
@@ -4775,8 +4835,9 @@ function buildRoadside(){
     bushCards.setColorAt(bidx,icol.clone().multiplyScalar(1.6));
     bidx++;
   }
-  bushes.count=bidx;worldGroup.add(bushes);
-  bushCards.count=bidx;worldGroup.add(bushCards);
+  bushes.count=bidx;bushes.name='scatterBushes';worldGroup.add(bushes);
+  bushCards.count=bidx;bushCards.name='scatterBushCards';
+  worldGroup.add(bushCards);
 
   /* pennant flags along the start straight */
   var flagCols=[0x22d3ee,0xfacc15,0xef4444,0x4ade80,0xa78bfa,0xf8fafc];
@@ -5376,7 +5437,7 @@ function buildStructures(){
 }
 
 /* ---------- GP3 scenery: lagoon tunnels, rolling hills, indoor arena ---------- */
-var animLagoon=null,animArena=null,aquaBlend=0;
+var animLagoon=null,animArena=null,animDesert=null,aquaBlend=0;
 /* ---- the water itself (v2.8) ----
    The glass alone never read as underwater: the sea sheet was
    invisible from below (bright sky overhead), the fog was too far
@@ -6523,6 +6584,606 @@ function buildHillsScenery(){
   }
   sunHeads.count=suni;sunStems.count=suni;
   worldGroup.add(sunHeads);worldGroup.add(sunStems);
+}
+/* ---- Desert Dunes: ancient pyramids & desert camps (v3.3) ----
+   A Giza-style cluster on the flat infield plateau inside the
+   south straight — three weathered pyramids stepping down to the
+   south-west, three little queens' pyramids and a sphinx facing
+   the start straight across a stone causeway — plus six Bedouin
+   camps beside the track (striped tents, campfires with drifting
+   smoke, crates, barrels, lanterns, camels and palms). Everything
+   is merged by material into a handful of draws, smoke is one
+   shader Points cloud for all six fires, and footprints clear
+   the road corridor whole: pyramid corners sit 90 m+ from the
+   centreline, camp edges beyond ROAD_HALF+7, verified against
+   the spline. Specs are pure data (no rnd) so the rest of the
+   desert's deterministic scenery is unchanged; the builder runs
+   after buildRoadside() so it can honour billboard/grandstand
+   exclusion zones, clears scattered rocks/bushes out of its
+   footprints, and registers its own exclusions + palm spots
+   before buildTrees() grows the cacti. */
+/* desert-scenery:start */
+function desertScenerySpecs(){
+  return{
+    pyramids:[
+      {x:95,z:245,base:104,h:63,yaw:-0.07,tint:0xd8b47e},
+      {x:2,z:330,base:76,h:46,yaw:-0.07,tint:0xcea66e},
+      {x:-68,z:388,base:52,h:31,yaw:-0.07,tint:0xc69c60},
+      {x:-118,z:330,base:18,h:11,yaw:-0.07,tint:0xcda96f},
+      {x:-108,z:378,base:16,h:10,yaw:-0.07,tint:0xc39a5f},
+      {x:146,z:314,base:17,h:10.5,yaw:-0.07,tint:0xd2ac72}],
+    sphinx:{x:172,z:340,yaw:0.05,len:38},
+    causeway:{x:172,z:386,len:52,w:10},
+    camps:[
+      {f:0.08,side:1,off:21,seed:3.1},
+      {f:0.22,side:-1,off:21,seed:7.7},
+      {f:0.36,side:1,off:22,seed:12.3},
+      {f:0.52,side:-1,off:21,seed:17.9},
+      {f:0.70,side:-1,off:21,seed:23.5},
+      {f:0.88,side:1,off:21,seed:29.1}]};
+}
+/* desert-scenery:end */
+function buildDesertScenery(){
+  var spec=desertScenerySpecs();
+  var stoneTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#c9a468';g.fillRect(0,0,w,h);
+    var rows=8,rh=h/rows;
+    for(var r=0;r<rows;r++){
+      var off=(r%2)*64;
+      for(var bx=-1;bx<5;bx++){
+        var x=bx*128+off,y=r*rh;
+        var v=0.86+hash2(r*7.1,bx*3.3)*0.26;
+        g.fillStyle='rgb('+Math.round(201*v)+','+Math.round(164*v)+','
+          +Math.round(104*v)+')';
+        g.fillRect(x+2,y+2,124,rh-4);
+        g.fillStyle='rgba(255,238,200,.20)';
+        g.fillRect(x+2,y+2,124,5);
+        g.fillStyle='rgba(90,62,30,.28)';
+        g.fillRect(x+2,y+rh-8,124,6);
+      }
+    }
+    for(var k=0;k<5200;k++){ /* grit and weathering */
+      g.fillStyle=Math.random()<0.5?'rgba(80,55,25,.20)':'rgba(255,240,205,.18)';
+      g.fillRect(Math.random()*w,Math.random()*h,2.4,2.4);
+    }
+    for(var s2=0;s2<26;s2++){ /* wind-blown sand stains */
+      g.fillStyle='rgba(150,108,55,.13)';
+      g.beginPath();
+      g.ellipse(Math.random()*w,Math.random()*h,
+        30+Math.random()*80,8+Math.random()*20,0.2,0,Math.PI*2);
+      g.fill();
+    }
+  },1,1);
+  stoneTex.wrapS=stoneTex.wrapT=THREE.RepeatWrapping;
+  var tentTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#e8dcc2';g.fillRect(0,0,w,h);
+    for(var bx2=0;bx2<w;bx2+=42){
+      g.fillStyle='rgba(146,96,52,.34)';g.fillRect(bx2,0,13,h);
+      g.fillStyle='rgba(90,58,30,.30)';g.fillRect(bx2+13,0,3,h);
+    }
+    for(var k2=0;k2<2600;k2++){
+      g.fillStyle=Math.random()<0.5?'rgba(110,80,45,.14)':'rgba(255,250,235,.16)';
+      g.fillRect(Math.random()*w,Math.random()*h,2,2);
+    }
+  },2,1);
+  var crateTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#9a7448';g.fillRect(0,0,w,h);
+    for(var py=0;py<h;py+=52){
+      g.fillStyle='rgba(60,38,18,.55)';g.fillRect(0,py,w,5);
+      g.fillStyle='rgba(255,230,190,.16)';g.fillRect(0,py+5,w,6);
+    }
+    g.strokeStyle='rgba(60,38,18,.65)';g.lineWidth=13;
+    g.strokeRect(7,7,w-14,h-14);
+    g.beginPath();g.moveTo(0,0);g.lineTo(w,h);
+    g.moveTo(w,0);g.lineTo(0,h);g.stroke();
+  },1,1);
+  var rugTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#7e2a24';g.fillRect(0,0,w,h);
+    g.strokeStyle='#e8c87a';g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);
+    g.strokeStyle='#2c3a6e';g.lineWidth=10;g.strokeRect(34,34,w-68,h-68);
+    g.fillStyle='#e8c87a';
+    for(var ry=0;ry<3;ry++)for(var rx=0;rx<3;rx++){
+      var cx=64+rx*64,cy=64+ry*64;
+      g.beginPath();g.moveTo(cx,cy-24);g.lineTo(cx+24,cy);
+      g.lineTo(cx,cy+24);g.lineTo(cx-24,cy);g.closePath();g.fill();
+      g.fillStyle='#2c3a6e';
+      g.beginPath();g.moveTo(cx,cy-11);g.lineTo(cx+11,cy);
+      g.lineTo(cx,cy+11);g.lineTo(cx-11,cy);g.closePath();g.fill();
+      g.fillStyle='#e8c87a';
+    }
+  },1,1);
+  var stoneMat=new THREE.MeshStandardMaterial({map:stoneTex,
+    bumpMap:stoneTex,bumpScale:0.7,roughness:1,vertexColors:true});
+  var canvasMat=new THREE.MeshStandardMaterial({map:tentTex,
+    roughness:0.96,vertexColors:true,side:THREE.DoubleSide});
+  var woodMat=new THREE.MeshStandardMaterial({map:crateTex,
+    roughness:0.92});
+  var darkMat=new THREE.MeshStandardMaterial({color:0x2e2118,
+    roughness:1});
+  var camelMat=new THREE.MeshStandardMaterial({color:0xb98a56,
+    roughness:0.95,vertexColors:true});
+  var glowMat=new THREE.MeshStandardMaterial({color:0xffd9a0,
+    emissive:0xffb347,emissiveIntensity:0.55,roughness:0.4});
+  nightGlowMats.push({mat:glowMat,day:0.55,night:3.2,world:1});
+  var rugMat=new THREE.MeshStandardMaterial({map:rugTex,roughness:1});
+  /* geometry buckets, merged into one mesh per material */
+  var buckets={stone:[],canvas:[],wood:[],dark:[],camel:[],glow:[],
+    rug:[]};
+  var footprints=[]; /* {x,z,r} cleared of scatter, kept tree-free */
+  function mat4(x,y,z,yaw,sx,sy,sz,rx,rz){
+    var m=new THREE.Matrix4();
+    m.compose(new THREE.Vector3(x,y,z),
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(rx||0,yaw||0,rz||0,'YXZ')),
+      new THREE.Vector3(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz));
+    return m;
+  }
+  function put(bucket,geo,m,tint){
+    /* mergeGeometries needs one index convention per bucket, and
+       the dodecahedron fire-ring stones arrive non-indexed */
+    if(geo.index)geo=geo.toNonIndexed();
+    /* every geometry gets a colour attribute (white when
+       untinted) so buckets merge cleanly */
+    var tc=new THREE.Color(tint==null?0xffffff:tint);
+    paintGeo(geo,function(x,y,z,c){c.copy(tc);});
+    geo.applyMatrix4(m);
+    buckets[bucket].push(geo);
+  }
+  function box(bucket,w,h,d,m,tint){
+    put(bucket,new THREE.BoxGeometry(w,h,d),m,tint);
+  }
+  /* a square pyramid with world-scaled stone coursing: UV v runs
+     with height so the block rows stay level up each face */
+  function pyramidGeo(base,h){
+    var b=base/2,posA=[],uvA=[],idxA=[];
+    var corners=[[-b,-b],[b,-b],[b,b],[-b,b]];
+    for(var f=0;f<4;f++){
+      var c0=corners[f],c1=corners[(f+1)%4],vi=posA.length/3;
+      posA.push(c0[0],0,c0[1],c1[0],0,c1[1],0,h,0);
+      uvA.push(0,0,base/11,0,base/22,h/4.4);
+      idxA.push(vi,vi+2,vi+1);
+    }
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(posA,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
+    g.setIndex(idxA);g.computeVertexNormals();
+    return g;
+  }
+  function groundRange(x,z,r){
+    var mn=1e9,mx=-1e9;
+    for(var a=0;a<12;a++){
+      var hh=terrainHeight(x+Math.cos(a/12*Math.PI*2)*r,
+        z+Math.sin(a/12*Math.PI*2)*r);
+      if(hh<mn)mn=hh;if(hh>mx)mx=hh;
+    }
+    var hc=terrainHeight(x,z);
+    return{min:Math.min(mn,hc),max:Math.max(mx,hc),c:hc};
+  }
+  /* ---- the pyramid cluster ---- */
+  spec.pyramids.forEach(function(p,pi){
+    var gr=groundRange(p.x,p.z,p.base*0.72);
+    var topY=gr.max+0.35;
+    /* sand apron (big three only) and stepped stone plinth
+       level the dune */
+    if(pi<3)box('stone',p.base+30,2.2,p.base+30,
+      mat4(p.x,gr.min-0.4,p.z,p.yaw),0xb28c55);
+    box('stone',p.base+11,topY-gr.min+2.4,p.base+11,
+      mat4(p.x,(topY+gr.min-2.4)/2+0.0,p.z,p.yaw),0xc09a5f);
+    put('stone',pyramidGeo(p.base,p.h),
+      mat4(p.x,topY,p.z,p.yaw),p.tint);
+    if(pi===0){
+      /* pale limestone capstone still clinging to the apex */
+      put('stone',pyramidGeo(14,8.5),
+        mat4(p.x,topY+p.h-8.5,p.z,p.yaw),0xe9d9b4);
+      /* dark entrance passage high on the south face */
+      var slope=Math.atan2(p.h,p.base/2);
+      var ey=topY+p.h*0.34,ez=p.z+Math.cos(p.yaw)*(p.base/2)*(1-0.34)+0.4;
+      var ex=p.x-Math.sin(p.yaw)*(p.base/2)*(1-0.34);
+      put('dark',new THREE.PlaneGeometry(4.6,6.4),
+        mat4(ex,ey,ez,p.yaw,1,1,1,-(Math.PI/2-slope)));
+    }
+    /* fallen casing blocks scattered around the base */
+    var nb=SOFTWARE_GL?7:13;
+    for(var bi=0;bi<nb;bi++){
+      var ba=hash2(p.x+bi*3.7,p.z)*Math.PI*2;
+      var bd=p.base*0.62+hash2(bi*9.1,p.x)*16;
+      var bx=p.x+Math.cos(ba)*bd,bz=p.z+Math.sin(ba)*bd;
+      var bs=1.1+hash2(bi*5.3,p.z)*2.3;
+      box('stone',bs,bs*0.72,bs*0.85,
+        mat4(bx,terrainHeight(bx,bz)+bs*0.2,bz,ba*2.3,
+          1,1,1,(hash2(bi,p.x)-0.5)*0.5,(hash2(bi,p.z)-0.5)*0.5),
+        0xc7a266);
+    }
+    footprints.push({x:p.x,z:p.z,r:p.base*0.74+7});
+    exclusionZones.push({x:p.x,z:p.z,r:p.base*0.74+9});
+  });
+  /* ---- the sphinx, facing the start straight ---- */
+  (function(){
+    var sp=spec.sphinx,gr=groundRange(sp.x,sp.z,22);
+    var baseY=gr.max+0.3;
+    var sm=mat4(sp.x,baseY,sp.z,sp.yaw);
+    function sput(bucket,geo,lx,ly,lz,yaw,sx,sy,sz,rx,rz,tint){
+      var lm=mat4(lx,ly,lz,yaw,sx,sy,sz,rx,rz);
+      lm.premultiply(sm);
+      put(bucket,geo,lm,tint==null?0xd3af76:tint);
+    }
+    sput('stone',new THREE.BoxGeometry(17,2.6,44),0,0.4,0,0,1,1,1,0,0,0xb28c55);
+    /* lion body, chest and haunches */
+    sput('stone',new THREE.SphereGeometry(1,14,10),0,5.6,-3,0,5.6,4.6,13.5);
+    sput('stone',new THREE.SphereGeometry(1,14,10),0,6.4,7.5,0,5.2,5.4,6.5);
+    sput('stone',new THREE.SphereGeometry(1,12,9),-4.4,4.6,-11,0,3.2,3.8,6);
+    sput('stone',new THREE.SphereGeometry(1,12,9),4.4,4.6,-11,0,3.2,3.8,6);
+    /* outstretched front paws with toe grooves */
+    [-3.1,3.1].forEach(function(px){
+      sput('stone',new THREE.BoxGeometry(3.6,2.6,17),px,2.6,13.5);
+      for(var ti=0;ti<3;ti++)
+        sput('dark',new THREE.BoxGeometry(0.34,1.7,0.5),
+          px-1.05+ti*1.05,2.2,22.05,0,1,1,1,0,0,0x4a3820);
+    });
+    /* head with nemes headdress, brow band and weathered nose */
+    sput('stone',new THREE.BoxGeometry(6.4,7.6,6.2),0,13.6,8.6);
+    sput('stone',new THREE.CylinderGeometry(3.1,6.4,8.6,4,1),
+      0,13.2,6.4,Math.PI/4,1.06,1,0.82,0.1,0,0xc7a266);
+    sput('stone',new THREE.BoxGeometry(7.0,1.5,6.8),0,17.2,8.4,0,1,1,1,0,0,0xe2c88f);
+    sput('stone',new THREE.BoxGeometry(1.5,2.6,1.6),0,12.6,12.2);
+    sput('dark',new THREE.BoxGeometry(4.6,0.55,0.4),0,15.1,11.75,0,1,1,1,0,0,0x4a3820);
+    sput('dark',new THREE.BoxGeometry(2.6,0.45,0.4),0,10.6,11.75,0,1,1,1,0,0,0x4a3820);
+    [-4.1,4.1].forEach(function(ex2){
+      sput('stone',new THREE.SphereGeometry(1,10,8),ex2,13.8,8.8,0,1.1,2.0,1.5);
+    });
+    /* ceremonial beard, broken at the tip */
+    sput('stone',new THREE.BoxGeometry(1.7,4.6,1.4),0,8.6,11.2,0,1,1,1,0.12,0,0xc7a266);
+    footprints.push({x:sp.x,z:sp.z,r:25});
+    exclusionZones.push({x:sp.x,z:sp.z,r:27});
+    /* palms shading the sphinx court */
+    [[-26,16],[25,13],[-20,34],[27,36]].forEach(function(po,poi){
+      var wx=sp.x+po[0],wz=sp.z+po[1];
+      pendingTreeSpots.push({x:wx,z:wz,y:terrainHeight(wx,wz),
+        s:1.25+hash2(poi*7.7,sp.x)*0.35,ys:1.1,r:hash2(poi,sp.z)*6.28,
+        type:'palm'});
+    });
+  })();
+  /* ---- causeway from the sphinx toward the road ---- */
+  (function(){
+    var cw=spec.causeway,slabs=7;
+    for(var si=0;si<slabs;si++){
+      var cz=cw.z-cw.len/2+(si+0.5)*cw.len/slabs;
+      var cy=terrainHeight(cw.x,cz);
+      box('stone',cw.w,1.6,cw.len/slabs+0.6,
+        mat4(cw.x,cy-0.45,cz,0),0xbd975e);
+      footprints.push({x:cw.x,z:cz,r:8});
+    }
+    exclusionZones.push({x:cw.x,z:cw.z,r:cw.len/2+6});
+  })();
+  /* ---- desert camps ---- */
+  var flames=[],smokeOrigins=[],lanternPts=[];
+  var tentTints=[0xe6d3ac,0xc98a5a,0xa8a06a,0xd9b98a,0xb57a52,0xe0cfa8];
+  spec.camps.forEach(function(cs,ci){
+    /* find a spot along the lap where the whole camp footprint
+       clears the road and everything already placed */
+    var placed=null;
+    [0,50,-50,100,-100,150,-150].forEach(function(ds){
+      if(placed)return;
+      var fr=frameAt(cs.f*trackLen+ds,newFrame());
+      var lat=cs.side*(ROAD_HALF+cs.off);
+      var cx=fr.pos.x+fr.right.x*lat,cz=fr.pos.z+fr.right.z*lat;
+      if(!clearOfTrack(cx,cz,ROAD_HALF+20))return;
+      for(var ei=0;ei<exclusionZones.length;ei++){
+        var ez=exclusionZones[ei];
+        if(Math.hypot(cx-ez.x,cz-ez.z)<ez.r+11)return;
+      }
+      for(var fi2=0;fi2<footprints.length;fi2++){
+        var fp=footprints[fi2];
+        if(Math.hypot(cx-fp.x,cz-fp.z)<fp.r+13.5)return;
+      }
+      placed={fr:fr,cx:cx,cz:cz};
+    });
+    if(!placed)return;
+    var fr=placed.fr,cx=placed.cx,cz=placed.cz;
+    var campY=terrainHeight(cx,cz);
+    /* local +z faces the road, tents behind the fire */
+    var fwdX=-cs.side*fr.right.x,fwdZ=-cs.side*fr.right.z;
+    var campYaw=Math.atan2(fwdX,fwdZ);
+    var campMat=mat4(cx,campY,cz,campYaw);
+    function localWorld(lx,lz){
+      return[cx+lx*Math.cos(campYaw)+lz*Math.sin(campYaw),
+             cz-lx*Math.sin(campYaw)+lz*Math.cos(campYaw)];
+    }
+    function cput(bucket,geo,lx,ly,lz,yaw,sx,sy,sz,rx,rz,tint){
+      var wp=localWorld(lx,lz);
+      var lm=mat4(lx,ly+terrainHeight(wp[0],wp[1])-campY,lz,
+        yaw,sx,sy,sz,rx,rz);
+      lm.premultiply(campMat);
+      put(bucket,geo,lm,tint);
+    }
+    function cbox(bucket,w,h,d,lx,ly,lz,yaw,tint,rx,rz){
+      cput(bucket,new THREE.BoxGeometry(w,h,d),lx,ly,lz,yaw,1,1,1,
+        rx,rz,tint);
+    }
+    function beam(bucket,x1,y1,z1,x2,y2,z2,r,tint){
+      var dx=x2-x1,dy=y2-y1,dz=z2-z1;
+      var len=Math.hypot(dx,dy,dz);
+      cput(bucket,new THREE.CylinderGeometry(r,r,len,6),
+        (x1+x2)/2,(y1+y2)/2,(z1+z2)/2,
+        Math.atan2(dx,dz),1,1,1,Math.acos(clamp(dy/len,-1,1)),0,tint);
+    }
+    function rotOff(ox,oz,yaw){
+      return[ox*Math.cos(yaw)+oz*Math.sin(yaw),
+             -ox*Math.sin(yaw)+oz*Math.cos(yaw)];
+    }
+    function tent(lx,lz,yaw,s,tint){
+      function tput(bucket,geo,ox,oy,oz,yawOff,sx,sy,sz,rx,rz,tt){
+        var ro=rotOff(ox*s,oz*s,yaw);
+        cput(bucket,geo,lx+ro[0],oy*s,lz+ro[1],yaw+(yawOff||0),
+          sx*s,sy*s,sz*s,rx,rz,tt);
+      }
+      tput('canvas',new THREE.BoxGeometry(6.4,1.6,4.6),0,0.8,0,0,1,1,1,0,0,tint);
+      var roof=new THREE.ConeGeometry(1,2.2,4,1);
+      roof.rotateY(Math.PI/4);
+      tput('canvas',roof,0,2.7,0,0,5.1,1,3.7,0,0,
+        new THREE.Color(tint).multiplyScalar(0.82).getHex());
+      tput('dark',new THREE.PlaneGeometry(1.6,1.8),0,0.9,2.34,0,1,1,1,0,0);
+      /* awning on poles shading the entrance */
+      tput('canvas',new THREE.PlaneGeometry(5.8,2.7),0,2.15,3.55,0,1,1,1,-0.52,0,tint);
+      [-2.7,2.7].forEach(function(px){
+        var ro=rotOff(px*s,4.55*s,yaw);
+        beam('wood',lx+ro[0],0,lz+ro[1],lx+ro[0],1.85*s,lz+ro[1],0.055);
+      });
+      /* guy ropes to pegs */
+      [[-3.3,-2.4],[3.3,-2.4],[-3.3,2.4],[3.3,2.4]].forEach(function(gp){
+        var a=rotOff(gp[0]*s,2.0*s,yaw),b=rotOff(gp[0]*1.32*s,gp[1]*1.32*s,yaw);
+        beam('dark',lx+a[0],2.0*s,lz+a[1],lx+b[0],0.05,lz+b[1],0.022);
+      });
+      tput('wood',new THREE.SphereGeometry(0.16,8,6),0,3.95,0,0,1,1,1,0,0);
+    }
+    function camel(lx,lz,yaw,s,headDown,blanket){
+      function kput(bucket,geo,ox,oy,oz,yawOff,sx,sy,sz,rx,rz,tt){
+        var ro=rotOff(ox*s,oz*s,yaw);
+        cput(bucket,geo,lx+ro[0],oy*s,lz+ro[1],yaw+(yawOff||0),
+          sx*s,sy*s,sz*s,rx,rz,tt);
+      }
+      var coat=0xffffff;
+      kput('camel',new THREE.SphereGeometry(1,12,9),0,1.62,0,0,0.58,0.62,1.18,0,0,coat);
+      kput('camel',new THREE.SphereGeometry(1,10,8),0,1.58,0.85,0,0.52,0.58,0.55,0,0,coat);
+      kput('camel',new THREE.SphereGeometry(1,10,8),0,1.6,-0.88,0,0.54,0.6,0.55,0,0,coat);
+      kput('camel',new THREE.SphereGeometry(1,10,8),0,2.16,-0.05,0,0.42,0.52,0.64,0,0,0xf2e2cc);
+      /* saddle blanket and saddle over the hump */
+      kput('canvas',new THREE.BoxGeometry(1.04,0.52,0.98),0,2.14,-0.05,0,1,1,1,0,0,blanket);
+      kput('wood',new THREE.BoxGeometry(0.62,0.2,0.72),0,2.52,-0.05,0,1,1,1,0,0);
+      [-0.62,0.62].forEach(function(bx){
+        kput('canvas',new THREE.BoxGeometry(0.34,0.62,0.7),bx,1.78,-0.05,0,1,1,1,0,0,blanket);
+      });
+      /* neck and head, raised or lowered to graze */
+      var nTilt=headDown?1.18:0.68;
+      var hx=0,hy=headDown?1.72:2.66,hz=headDown?2.15:1.78;
+      kput('camel',new THREE.CylinderGeometry(0.16,0.24,1.35,8),
+        0,(1.85+hy)/2,(1.15+hz)/2,0,1,1,1,nTilt,0,coat);
+      kput('camel',new THREE.BoxGeometry(0.34,0.4,0.8),hx,hy,hz,0,1,1,1,headDown?0.7:0.22,0,coat);
+      kput('camel',new THREE.BoxGeometry(0.26,0.28,0.42),
+        hx,hy-(headDown?0.34:0.1),hz+0.52,0,1,1,1,headDown?0.7:0.22,0,0xf2e2cc);
+      [-0.17,0.17].forEach(function(ex3){
+        kput('camel',new THREE.ConeGeometry(0.09,0.26,6),
+          ex3,hy+0.3,hz-0.28,0,1,1,1,-0.3,0,coat);
+        kput('dark',new THREE.SphereGeometry(0.055,6,5),
+          ex3*1.35,hy+0.08,hz+0.18,0,1,1,1,0,0);
+      });
+      /* legs with knees, feet, and a tufted tail */
+      [[-0.34,0.72],[0.34,0.72],[-0.34,-0.75],[0.34,-0.75]].forEach(function(lp,li){
+        var bend=(li%2?0.1:-0.07);
+        kput('camel',new THREE.CylinderGeometry(0.1,0.14,0.95,7),
+          lp[0],1.08,lp[1],0,1,1,1,bend,0,coat);
+        kput('camel',new THREE.CylinderGeometry(0.075,0.1,0.85,7),
+          lp[0],0.45,lp[1]+bend*0.8,0,1,1,1,-bend*0.6,0,coat);
+        kput('dark',new THREE.BoxGeometry(0.24,0.13,0.36),
+          lp[0],0.07,lp[1]+0.08,0,1,1,1,0,0);
+      });
+      kput('camel',new THREE.CylinderGeometry(0.045,0.07,0.95,6),
+        0,1.55,-1.5,0,1,1,1,-0.42,0,coat);
+      kput('dark',new THREE.ConeGeometry(0.11,0.4,6),0,1.02,-1.72,0,1,1,1,Math.PI,0);
+    }
+    var jx=(hash2(cs.seed,1)-0.5)*1.6,jz=(hash2(cs.seed,2)-0.5)*1.6;
+    tent(-5.5+jx,-4.5+jz,0.35,1.15,tentTints[ci%6]);
+    tent(4.8-jx,-6.2, -0.3,0.95,tentTints[(ci+2)%6]);
+    tent(-0.6,-9.2+jz,0.05,0.8,tentTints[(ci+4)%6]);
+    camel(8.0,-0.6,-1.15,1.12,false,ci%2?0x9c3324:0x2c4a7e);
+    camel(9.4,-5.0,-0.55,1.02,true,ci%2?0x2c4a7e:0x9c3324);
+    /* hitching rail the camels stand by */
+    beam('wood',6.4,1.15,1.3,10.2,1.15,1.3,0.06);
+    [6.4,10.2].forEach(function(px){
+      beam('wood',px,0,1.3,px,1.2,1.3,0.07);
+    });
+    /* rug, crates, barrels, sacks and clay jars */
+    cput('rug',new THREE.PlaneGeometry(5.2,3.6),0,0.07,4.9,
+      (hash2(cs.seed,3)-0.5)*0.3,1,1,1,-Math.PI/2,0);
+    cbox('wood',1.25,1.25,1.25,-8.3,0.63,0.6,0.3);
+    cbox('wood',1.05,1.05,1.05,-8.1,1.78,0.5,-0.15);
+    cbox('wood',1.15,1.15,1.15,-6.9,0.58,1.9,0.7);
+    [[-7.2,3.6],[-6.1,3.1]].forEach(function(bp){
+      cput('wood',new THREE.CylinderGeometry(0.52,0.52,1.25,12),
+        bp[0],0.63,bp[1],0,1,1,1,0,0);
+      [0.25,1.0].forEach(function(by){
+        cput('dark',new THREE.CylinderGeometry(0.545,0.545,0.09,12),
+          bp[0],by,bp[1],0,1,1,1,0,0);
+      });
+    });
+    [[-8.8,-2.4],[-7.9,-3.1],[-8.5,-1.5]].forEach(function(sp2,si2){
+      cput('canvas',new THREE.SphereGeometry(0.55,9,7),
+        sp2[0],0.42,sp2[1],si2,1,0.82,1,0,0,0xcbb489);
+    });
+    [[6.3,3.6,0.62],[7.2,3.0,0.5],[6.7,4.4,0.44]].forEach(function(jp){
+      cput('canvas',new THREE.SphereGeometry(jp[2],10,8),
+        jp[0],jp[2]*0.92,jp[1],0,0.82,1.08,0.82,0,0,0xa85f38);
+      cput('canvas',new THREE.CylinderGeometry(jp[2]*0.34,jp[2]*0.44,0.42,9),
+        jp[0],jp[2]*1.95,jp[1],0,1,1,1,0,0,0x96522f);
+    });
+    /* lantern poles flanking the fire, plus one on the crates */
+    [[-3.5,3.9],[3.7,3.7]].forEach(function(lp){
+      beam('wood',lp[0],0,lp[1],lp[0],3.1,lp[1],0.06);
+      beam('wood',lp[0],3.05,lp[1],lp[0]+(lp[0]<0?0.85:-0.85),3.05,lp[1],0.045);
+      var lx=lp[0]+(lp[0]<0?0.85:-0.85);
+      cbox('dark',0.34,0.1,0.34,lx,2.86,lp[1],0);
+      cput('glow',new THREE.CylinderGeometry(0.15,0.17,0.42,8),
+        lx,2.6,lp[1],0,1,1,1,0,0);
+      cbox('dark',0.3,0.08,0.3,lx,2.36,lp[1],0);
+      var wp=localWorld(lx,lp[1]);
+      lanternPts.push([wp[0],terrainHeight(wp[0],wp[1])+2.6,wp[1]]);
+    });
+    cput('glow',new THREE.CylinderGeometry(0.14,0.16,0.4,8),
+      -8.1,2.55,0.5,0,1,1,1,0,0);
+    /* campfire: stone ring, logs, embers, tripod and pot */
+    for(var sti=0;sti<9;sti++){
+      var sa=sti/9*Math.PI*2;
+      cput('stone',new THREE.DodecahedronGeometry(0.34,0),
+        Math.cos(sa)*1.08,0.2,1.5+Math.sin(sa)*1.08,sa,1,0.75,1,0,0,0x8a7a66);
+    }
+    for(var lgi=0;lgi<5;lgi++){
+      var la=lgi/5*Math.PI*2+0.4;
+      beam('dark',Math.cos(la)*0.75,0.14,1.5+Math.sin(la)*0.75,
+        Math.cos(la)*0.12,0.52,1.5+Math.sin(la)*0.12,0.09);
+    }
+    cput('glow',new THREE.CircleGeometry(0.72,14),0,0.16,1.5,
+      0,1,1,1,-Math.PI/2,0);
+    [[-1.15,0.5],[1.15,0.5],[0,2.75]].forEach(function(tp){
+      beam('wood',tp[0],0,tp[1],0,1.85,1.5,0.05);
+    });
+    cput('dark',new THREE.SphereGeometry(0.42,10,8),0,1.02,1.5,
+      0,1,0.82,1,0,0);
+    /* seating logs either side of the fire */
+    [[-2.6,1.5,0],[2.6,1.5,0]].forEach(function(sl){
+      cput('wood',new THREE.CylinderGeometry(0.3,0.34,2.6,9),
+        sl[0],0.32,sl[1],0,1,1,1,Math.PI/2,0);
+    });
+    var fireWp=localWorld(0,1.5);
+    var fireY=terrainHeight(fireWp[0],fireWp[1]);
+    flames.push({x:fireWp[0],y:fireY+0.25,z:fireWp[1],
+      phase:cs.seed*2.7});
+    smokeOrigins.push([fireWp[0],fireY+1.5,fireWp[1]]);
+    /* palms shading the camp */
+    [[-10.2,-7.2],[10.6,-8.6]].forEach(function(po,poi){
+      var wp=localWorld(po[0],po[1]);
+      pendingTreeSpots.push({x:wp[0],z:wp[1],y:terrainHeight(wp[0],wp[1]),
+        s:1.2+hash2(cs.seed+poi*3.3,poi)*0.4,ys:1.12,
+        r:hash2(poi,cs.seed)*6.28,type:'palm'});
+    });
+    footprints.push({x:cx,z:cz,r:13.5});
+    exclusionZones.push({x:cx,z:cz,r:15});
+  });
+  /* clear scattered rocks and scrub out of every footprint */
+  ['scatterRocks','scatterBushes','scatterBushCards'].forEach(function(nm){
+    var mesh=worldGroup.getObjectByName(nm);
+    if(!mesh||!mesh.isInstancedMesh)return;
+    var m4=new THREE.Matrix4(),pv=new THREE.Vector3();
+    var zero=new THREE.Matrix4().makeScale(0,0,0);
+    for(var ii=0;ii<mesh.count;ii++){
+      mesh.getMatrixAt(ii,m4);
+      pv.setFromMatrixPosition(m4);
+      for(var fi3=0;fi3<footprints.length;fi3++){
+        var fp=footprints[fi3];
+        if(Math.hypot(pv.x-fp.x,pv.z-fp.z)<fp.r){
+          mesh.setMatrixAt(ii,zero);break;
+        }
+      }
+    }
+    mesh.instanceMatrix.needsUpdate=true;
+  });
+  /* merge the buckets into one mesh per material */
+  var bucketMats={stone:stoneMat,canvas:canvasMat,wood:woodMat,
+    dark:darkMat,camel:camelMat,glow:glowMat,rug:rugMat};
+  Object.keys(buckets).forEach(function(bk){
+    if(!buckets[bk].length)return;
+    var mesh=new THREE.Mesh(mergedGeo(buckets[bk],buckets[bk][0]),
+      bucketMats[bk]);
+    mesh.castShadow=(bk==='stone'||bk==='canvas'||bk==='wood'
+      ||bk==='camel');
+    mesh.receiveShadow=(bk==='rug'||bk==='stone');
+    worldGroup.add(mesh);
+  });
+  /* animated flames, one small group per fire */
+  var flameMat=new THREE.MeshStandardMaterial({color:0xff8a2a,
+    emissive:0xff6a00,emissiveIntensity:1.5,transparent:true,
+    opacity:0.82,depthWrite:false});
+  nightGlowMats.push({mat:flameMat,day:1.5,night:2.8,world:1});
+  var flameCoreMat=new THREE.MeshStandardMaterial({color:0xffd76a,
+    emissive:0xffc233,emissiveIntensity:2.0,transparent:true,
+    opacity:0.9,depthWrite:false});
+  nightGlowMats.push({mat:flameCoreMat,day:2.0,night:3.4,world:1});
+  var flameGroups=flames.map(function(fl){
+    var grp=new THREE.Group();
+    var outer=new THREE.Mesh(new THREE.ConeGeometry(0.46,1.35,9),
+      flameMat);
+    outer.position.y=0.62;grp.add(outer);
+    var inner=new THREE.Mesh(new THREE.ConeGeometry(0.26,0.9,8),
+      flameCoreMat);
+    inner.position.y=0.45;grp.add(inner);
+    grp.position.set(fl.x,fl.y,fl.z);
+    worldGroup.add(grp);
+    return{grp:grp,phase:fl.phase};
+  });
+  /* lantern halos, brightest after dark */
+  if(lanternPts.length){
+    var lpPos=new Float32Array(lanternPts.length*3);
+    lanternPts.forEach(function(p,i){
+      lpPos[i*3]=p[0];lpPos[i*3+1]=p[1];lpPos[i*3+2]=p[2];
+    });
+    var lpGeo=new THREE.BufferGeometry();
+    lpGeo.setAttribute('position',new THREE.BufferAttribute(lpPos,3));
+    var lpMat=new THREE.PointsMaterial({size:2.6,map:glowTex,
+      color:0xffc978,transparent:true,opacity:0.14,
+      blending:THREE.AdditiveBlending,depthWrite:false,
+      sizeAttenuation:true});
+    nightOpacityMats.push({mat:lpMat,day:0.14,night:0.8,world:1});
+    var lpPoints=new THREE.Points(lpGeo,lpMat);
+    lpPoints.frustumCulled=false;lpPoints.renderOrder=7;
+    worldGroup.add(lpPoints);
+  }
+  /* campfire smoke: one shader Points cloud for every fire,
+     puffs rising, drifting and thinning with distance */
+  var puffsPer=SOFTWARE_GL?9:16;
+  var puffCount=smokeOrigins.length*puffsPer;
+  var smPos=new Float32Array(puffCount*3);
+  var smSeed=new Float32Array(puffCount);
+  var smi=0;
+  smokeOrigins.forEach(function(o,oi){
+    for(var pi2=0;pi2<puffsPer;pi2++){
+      smPos[smi*3]=o[0];smPos[smi*3+1]=o[1];smPos[smi*3+2]=o[2];
+      smSeed[smi]=hash2(oi*13.7+pi2*3.1,pi2*7.9);
+      smi++;
+    }
+  });
+  var smGeo=new THREE.BufferGeometry();
+  smGeo.setAttribute('position',new THREE.BufferAttribute(smPos,3));
+  smGeo.setAttribute('aSeed',new THREE.BufferAttribute(smSeed,1));
+  var smokeMat=new THREE.ShaderMaterial({
+    uniforms:{uTime:{value:0},uNight:{value:0}},
+    transparent:true,depthWrite:false,
+    vertexShader:[
+      'attribute float aSeed;uniform float uTime;',
+      'varying float vT;varying float vDist;',
+      'void main(){',
+      ' float t=fract(uTime*0.055+aSeed);vT=t;',
+      ' vec3 p=position;',
+      ' p.y+=t*15.0;',
+      ' p.x+=sin(aSeed*40.0+t*5.0)*0.7+t*t*7.0;',
+      ' p.z+=cos(aSeed*31.0+t*4.0)*0.7+t*t*3.0;',
+      ' vec4 wp=modelMatrix*vec4(p,1.0);',
+      ' vDist=distance(wp.xyz,cameraPosition);',
+      ' vec4 mv=viewMatrix*wp;',
+      ' gl_PointSize=(26.0+t*150.0)*(140.0/max(1.0,-mv.z));',
+      ' gl_Position=projectionMatrix*mv;}'
+    ].join('\n'),
+    fragmentShader:[
+      'uniform float uNight;varying float vT;varying float vDist;',
+      'void main(){',
+      ' float d=length(gl_PointCoord-0.5)*2.0;',
+      ' float a=smoothstep(1.0,0.25,d)*(1.0-vT)*0.34',
+      '   *smoothstep(300.0,150.0,vDist)*smoothstep(3.0,14.0,vDist);',
+      ' vec3 col=mix(vec3(0.82,0.80,0.78),vec3(0.30,0.30,0.36),uNight);',
+      ' gl_FragColor=vec4(col,a);}'
+    ].join('\n')});
+  var smoke=new THREE.Points(smGeo,smokeMat);
+  smoke.frustumCulled=false;smoke.renderOrder=8;
+  worldGroup.add(smoke);
+  animDesert={flames:flameGroups,smokeMat:smokeMat};
 }
 /* one table-top jump: painted ramp face, side walls, landing
    chevrons, edge lights and a JUMP sign on posts */
@@ -8262,8 +8923,9 @@ function buildTrackSigns(){
     buildSign(trackLen*0.52,ROAD_HALF+5,'DEEP WOOD','watch the shadows');
     buildSign(trackLen*0.80,-(ROAD_HALF+5),'TALL SPRUCES','mind the braking boards');
   }else if(curDef.id==='desert'){
-    buildSign(150,-(ROAD_HALF+5),'DESERT DUNES','mind the drifting sand');
+    buildSign(150,-(ROAD_HALF+5),'DESERT DUNES','pyramids & camps ahead');
     buildSign(trackLen*0.5,ROAD_HALF+5,'MESA VIEW','flat out — nearly');
+    buildSign(trackLen*0.68,-(ROAD_HALF+5),'DESERT CAMP','lanterns & camels');
     buildSign(trackLen*0.82,-(ROAD_HALF+5),'CACTUS BEND','brake late, not never');
   }else if(curDef.id==='highland'){
     buildSign(150,-(ROAD_HALF+5),'HIGHLAND MOOR','heather & big skies');
@@ -11626,7 +12288,7 @@ function buildWorld(idx,onDone,sync,silent){
   nightColorMats=nightColorMats.filter(notWorld);
   nightOpacityMats=nightOpacityMats.filter(notWorld);
   animRotors=[];animBalloons=[];animFlags=[];animBeam=null;
-  animLagoon=null;animArena=null;aquaBlend=0;
+  animLagoon=null;animArena=null;animDesert=null;aquaBlend=0;
   gantryLights=[];pads=[];finishFlags=[];ferris=null;
   shaftMat=null;dappleMat=null;dustMat=null;waterfallTex=null;
   exclusionZones=[];pendingTreeSpots=[];canopyGates=null;
@@ -11670,6 +12332,7 @@ function buildWorld(idx,onDone,sync,silent){
   steps.push(function(){buildStructures();});
   if(curDef.id==='lagoon')steps.push(function(){buildLagoonScenery();});
   if(curDef.id==='hills')steps.push(function(){buildHillsScenery();});
+  if(curDef.id==='desert')steps.push(function(){buildDesertScenery();});
   if(curDef.id==='arena')steps.push(function(){buildArena();});
   if(curDef.id!=='island'&&curDef.id!=='desert'&&curDef.id!=='lagoon'
      &&curDef.id!=='arena')steps.push(function(){buildCabins();});
@@ -11738,7 +12401,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v3.2';
+var GAME_VERSION='v3.3';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -14030,6 +14693,16 @@ function updateVisuals(dt){
     }
   }
   if(shaftMat)shaftMat.uniforms.uTime.value=elapsed;
+  if(animDesert){
+    animDesert.smokeMat.uniforms.uTime.value=elapsed;
+    animDesert.smokeMat.uniforms.uNight.value=envBlend;
+    animDesert.flames.forEach(function(fl){
+      var flick=0.88+0.16*Math.sin(elapsed*11+fl.phase)
+        +0.09*Math.sin(elapsed*23+fl.phase*1.7);
+      fl.grp.scale.set(2-flick,flick,2-flick);
+      fl.grp.rotation.y=elapsed*1.6+fl.phase;
+    });
+  }
   if(waterfallTex)waterfallTex.offset.y-=dt*0.85;
   var motes=worldGroup?worldGroup.getObjectByName('dustMotes'):null;
   if(motes){motes.position.x=Math.sin(elapsed*0.11)*1.6;motes.position.y=Math.sin(elapsed*0.17)*0.5;}
