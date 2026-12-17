@@ -630,7 +630,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v2.0</span>
+      <span class="versionStamp">QUEST GP &middot; v2.1</span>
     </div>
   </div>
 
@@ -726,7 +726,7 @@
       <details class="controlsBox">
         <summary>CONTROLS &amp; COMFORT</summary>
         <div class="ctlTable" id="ctlTable">
-          <b>VR MENUS</b><span>Thumbstick up/down chooses, trigger picks and moves to the next screen &middot; thumbstick left/right (or A/X) flips the &#9728;/&#9790; icon on the track screen &middot; B/Y or the BACK button goes back one screen</span>
+          <b>VR MENUS</b><span>Point either controller at a card or button and pull the trigger to pick it &mdash; point at the &#9728;/&#9790; icon beside a track and trigger to switch day/night without choosing the track &middot; thumbstick up/down + trigger also works, thumbstick left/right (or A/X) flips the icon, B/Y or BACK goes back one screen</span>
           <b>VR STEER</b><span>Left or right thumbstick</span>
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
@@ -5078,256 +5078,769 @@ function makeCar(color,accent,isPlayer,number){
   return car;
 }
 
-/* player cockpit: dashboard, wheel, pillars, mirrors (shown in the cockpit cam / VR) */
-var dashCanvas=document.createElement('canvas');dashCanvas.width=512;dashCanvas.height=256;
+/* player cockpit — hi-res interior upgrade.
+   Sculpted forms (scaled ellipsoids, torus rings, tapered tubes)
+   merged into one mesh per material, wrapped in shared procedural
+   textures: pebbled stitched leather, alcantara, 2x2 twill carbon
+   fibre, brushed metal, diamond-quilted seat trim, perforated
+   speaker grilles. Detailed steering wheel with button clusters,
+   rotary dials and paddles; a live instrument cluster with rev
+   counter and speedometer dials behind the wheel; centre telemetry
+   screen; turbine vents; trimmed door cards; quilted seat with
+   harness. No windscreen A-bars — the view out stays clear.
+   Shown in the cockpit camera / VR; bonnet cam unchanged. */
+var dashCanvas=document.createElement('canvas');dashCanvas.width=1024;dashCanvas.height=512;
 var dashTex=new THREE.CanvasTexture(dashCanvas);dashTex.colorSpace=THREE.SRGBColorSpace;
+dashTex.anisotropy=MAX_ANISO;
+var clusterCanvas=document.createElement('canvas');clusterCanvas.width=1024;clusterCanvas.height=512;
+var clusterTex=new THREE.CanvasTexture(clusterCanvas);clusterTex.colorSpace=THREE.SRGBColorSpace;
+clusterTex.anisotropy=MAX_ANISO;
 function buildCockpit(car,paint,accentMat){
   var ck=new THREE.Group();ck.visible=false;car.add(ck);
-  var dashMat=new THREE.MeshStandardMaterial({color:0x171a21,roughness:0.85});
-  var seatTex=canvasTex(256,256,function(g,w,h){
-    g.fillStyle='#242936';g.fillRect(0,0,w,h);
-    g.strokeStyle='rgba(250,204,21,.5)';g.lineWidth=2;g.setLineDash([7,6]);
-    for(var d=-h;d<w;d+=42){
+  /* deterministic grain so the trim looks the same every load */
+  var seed=1234567;
+  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+  function grainTex(size,base,specks,rx,ry){
+    return canvasTex(size,size,function(g,w,h){
+      g.fillStyle=base;g.fillRect(0,0,w,h);
+      for(var i=0;i<specks;i++){
+        var x=rnd()*w,y=rnd()*h,r=1+rnd()*2.6,l=rnd();
+        g.fillStyle=l>0.5?'rgba(255,255,255,'+(0.03+rnd()*0.09)+')'
+                         :'rgba(0,0,0,'+(0.05+rnd()*0.14)+')';
+        g.beginPath();g.ellipse(x,y,r,r*0.72,rnd()*3.2,0,Math.PI*2);g.fill();
+      }
+      /* fine creases */
+      g.strokeStyle='rgba(0,0,0,.16)';g.lineWidth=1;
+      for(var c=0;c<size/3;c++){
+        var cx=rnd()*w,cy=rnd()*h,a=rnd()*Math.PI,len=8+rnd()*30;
+        g.beginPath();g.moveTo(cx,cy);
+        g.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);g.stroke();
+      }
+    },rx,ry);
+  }
+  var leatherTex=grainTex(1024,'#262a33',34000,3,3);
+  var leatherDarkTex=grainTex(1024,'#191c22',30000,3,3);
+  var alcantaraTex=canvasTex(1024,1024,function(g,w,h){
+    g.fillStyle='#232630';g.fillRect(0,0,w,h);
+    for(var i=0;i<52000;i++){
+      var x=rnd()*w,y=rnd()*h;
+      g.fillStyle=rnd()>0.5?'rgba(210,220,240,'+(0.02+rnd()*0.06)+')'
+                           :'rgba(0,0,0,'+(0.04+rnd()*0.1)+')';
+      g.fillRect(x,y,1.4,3.2);
+    }
+    for(var b=0;b<26;b++){ /* nap sheen bands */
+      g.fillStyle='rgba(160,180,220,'+(0.015+0.02*Math.abs(Math.sin(b)))+')';
+      g.fillRect(0,b*h/26,w,h/52);
+    }
+  },3,3);
+  var carbonHiTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#0b0d10';g.fillRect(0,0,w,h);
+    var cell=32;
+    for(var y=0;y<h/cell;y++)for(var x=0;x<w/cell;x++){
+      var horiz=((x+((y%2)*2))%4)<2; /* 2x2 twill */
+      var grd=horiz?g.createLinearGradient(x*cell,0,(x+1)*cell,0)
+                   :g.createLinearGradient(0,y*cell,0,(y+1)*cell);
+      grd.addColorStop(0,'#11141a');grd.addColorStop(0.38,'#39414e');
+      grd.addColorStop(0.55,'#4b5566');grd.addColorStop(1,'#0d1015');
+      g.fillStyle=grd;g.fillRect(x*cell,y*cell,cell,cell);
+      g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=1.4;
+      g.strokeRect(x*cell+0.7,y*cell+0.7,cell-1.4,cell-1.4);
+      g.fillStyle='rgba(255,255,255,.13)';
+      for(var f=1;f<4;f++){
+        if(horiz)g.fillRect(x*cell+3,y*cell+f*cell/4,cell-6,1.3);
+        else g.fillRect(x*cell+f*cell/4,y*cell+3,1.3,cell-6);
+      }
+    }
+  },7,7);
+  var brushedTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#8d97a5';g.fillRect(0,0,w,h);
+    for(var i=0;i<5200;i++){
+      var y=rnd()*h,x=rnd()*w,len=40+rnd()*220;
+      g.fillStyle=rnd()>0.5?'rgba(255,255,255,'+(0.04+rnd()*0.13)+')'
+                           :'rgba(30,38,50,'+(0.04+rnd()*0.13)+')';
+      g.fillRect(x,y,len,1.1);
+    }
+  },2,2);
+  var quiltTex=canvasTex(1024,1024,function(g,w,h){
+    g.fillStyle='#20242e';g.fillRect(0,0,w,h);
+    for(var i=0;i<26000;i++){
+      g.fillStyle=rnd()>0.5?'rgba(215,225,245,'+(0.02+rnd()*0.05)+')'
+                           :'rgba(0,0,0,'+(0.04+rnd()*0.09)+')';
+      g.fillRect(rnd()*w,rnd()*h,1.5,3);
+    }
+    var step=146;
+    function diag(dir){
+      for(var d=-h;d<w+h;d+=step){
+        /* puff shading either side of the seam */
+        var grd=g.createLinearGradient(d,0,d+step*0.7,0);
+        grd.addColorStop(0,'rgba(0,0,0,.34)');
+        grd.addColorStop(0.5,'rgba(255,255,255,.07)');
+        grd.addColorStop(1,'rgba(0,0,0,.34)');
+        g.save();g.translate(w/2,h/2);g.rotate(dir*Math.PI/4);g.translate(-w/2,-h/2);
+        g.fillStyle=grd;g.fillRect(d,-h,step*0.7,h*3);
+        g.restore();
+        /* double gold stitching along the seam */
+        [-5,5].forEach(function(off){
+          g.save();g.translate(w/2,h/2);g.rotate(dir*Math.PI/4);g.translate(-w/2,-h/2);
+          g.strokeStyle='rgba(250,204,21,.85)';g.lineWidth=3;g.setLineDash([11,8]);
+          g.beginPath();g.moveTo(d+off,-h);g.lineTo(d+off,h*2);g.stroke();
+          g.restore();
+        });
+      }
+    }
+    diag(1);diag(-1);g.setLineDash([]);
+  },2,2);
+  var speakerTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#14171d';g.fillRect(0,0,w,h);
+    for(var y=8;y<h;y+=15)for(var x=8+((y/15)%2)*7;x<w;x+=15){
+      g.fillStyle='#05070a';g.beginPath();g.arc(x,y,4.6,0,Math.PI*2);g.fill();
+      g.fillStyle='rgba(200,215,235,.28)';
+      g.beginPath();g.arc(x-1.4,y-1.6,1.7,0,Math.PI*2);g.fill();
+    }
+  });
+  var meshTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#101318';g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(165,180,200,.5)';g.lineWidth=2;
+    for(var d=-h;d<w+h;d+=13){
       g.beginPath();g.moveTo(d,0);g.lineTo(d+h,h);g.stroke();
       g.beginPath();g.moveTo(d+h,0);g.lineTo(d,h);g.stroke();
     }
+  },4,2);
+  var stitchTex=canvasTex(256,32,function(g,w,h){
+    g.clearRect(0,0,w,h);
+    g.strokeStyle='rgba(250,204,21,.95)';g.lineWidth=3.4;g.setLineDash([13,9]);
+    [8,24].forEach(function(y){
+      g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();
+    });
     g.setLineDash([]);
-    for(var k=0;k<2600;k++){g.fillStyle='rgba(255,255,255,'+(Math.random()*0.07)+')';g.fillRect(Math.random()*w,Math.random()*h,2,2);}
-  },2,2);
-  var seatMat=new THREE.MeshStandardMaterial({map:seatTex,bumpMap:seatTex,bumpScale:0.4,roughness:0.95});
-  var dash=new THREE.Mesh(new THREE.BoxGeometry(1.66,0.3,0.58),dashMat);
-  dash.position.set(0,0.7,0.78);dash.rotation.x=0.18;ck.add(dash);
-  var dashTop=new THREE.Mesh(new THREE.BoxGeometry(1.66,0.06,0.66),new THREE.MeshStandardMaterial({color:0x22262f,roughness:0.9}));
-  dashTop.position.set(0,0.86,0.72);dashTop.rotation.x=0.1;ck.add(dashTop);
-  var screen=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.26),
-    new THREE.MeshBasicMaterial({map:dashTex}));
-  screen.position.set(0,0.74,0.52);screen.rotation.x=-0.28;screen.rotation.y=Math.PI;ck.add(screen);
-  var bezel=new THREE.Mesh(new THREE.BoxGeometry(0.58,0.32,0.035),blackMat);
-  bezel.position.set(0,0.74,0.545);bezel.rotation.x=-0.28;ck.add(bezel);
-  screen.position.z=0.525;
-  /* steering wheel */
-  var wheelG=new THREE.Group();wheelG.position.set(0,0.7,0.32);wheelG.rotation.x=-0.42;ck.add(wheelG);
-  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.034,16,52),new THREE.MeshStandardMaterial({color:0x1c1f26,roughness:0.6}));
-  wheelG.add(rim);
-  var hubC=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.07,18),accentMat);
-  hubC.rotation.x=Math.PI/2;wheelG.add(hubC);
-  [-1,1].forEach(function(s){
-    var spoke=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.05,0.04),blackMat);
-    spoke.position.set(s*0.16,0,0);wheelG.add(spoke);
-  });
-  var spokeD=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.24,0.04),blackMat);
-  spokeD.position.set(0,-0.15,0);wheelG.add(spokeD);
-  [-1,1].forEach(function(s){ /* paddle shifters + wheel buttons */
-    var paddle=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.05,0.03),carbonMat);
-    paddle.position.set(s*0.24,0.1,-0.06);paddle.rotation.z=s*0.35;wheelG.add(paddle);
-    var btn=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.03,14),
-      new THREE.MeshStandardMaterial({color:s>0?0x22c55e:0xef4444,emissive:s>0?0x14532d:0x7f1d1d,emissiveIntensity:0.9,roughness:0.4}));
-    btn.rotation.x=Math.PI/2;btn.position.set(s*0.17,-0.02,0.045);wheelG.add(btn);
-  });
-  var marker=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.09,0.05),
-    new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xfacc15,emissiveIntensity:0.8}));
-  marker.position.set(0,0.24,0);wheelG.add(marker);
-  ck.userData.wheel=wheelG;
-  /* mirrors, seat bolsters, console (windscreen pillars removed) */
-  [-1,1].forEach(function(s){
-    /* no A-pillars: nothing bars the view out of the windscreen */
-    var mir=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.15,0.05),blackMat);
-    mir.position.set(s*1.02,0.9,0.58);mir.rotation.y=s*-0.3;ck.add(mir);
-    var mirGlass=new THREE.Mesh(new THREE.PlaneGeometry(0.26,0.11),
-      new THREE.MeshStandardMaterial({color:0xbfe3f2,roughness:0.05,metalness:0.9}));
-    mirGlass.position.set(s*1.02,0.9,0.55);mirGlass.rotation.y=Math.PI+s*-0.3;ck.add(mirGlass);
-    var door=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.42,1.7),dashMat);
-    door.position.set(s*0.9,0.58,-0.1);ck.add(door);
-  });
-  var header=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.07,0.2),paint);
-  header.position.set(0,1.64,-1.0); /* behind/above the eye point, out of the sightline */header.rotation.x=0.35;ck.add(header);
-  var rearMirror=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.1,0.03),blackMat);
-  rearMirror.position.set(0,1.53,0.34);rearMirror.scale.set(0.85,0.8,1);ck.add(rearMirror);
-  var consoleBox=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.34,1.1),dashMat);
-  consoleBox.position.set(0,0.5,-0.05);ck.add(consoleBox);
-  var consoleScreen=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.2),
-    new THREE.MeshBasicMaterial({map:dashTex}));
-  consoleScreen.position.set(0,0.6,0.3);consoleScreen.rotation.x=-0.7;consoleScreen.rotation.y=Math.PI;ck.add(consoleScreen);
-  [-0.62,0.62].forEach(function(vx){ /* dash air vents */
-    for(var sl=0;sl<3;sl++){
-      var vent=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.028,0.03),blackMat);
-      vent.position.set(vx,0.8-sl*0.05,0.5);vent.rotation.x=-0.28;ck.add(vent);
+  },6,1);
+  var logoTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#0b0e14';g.beginPath();g.arc(128,128,126,0,Math.PI*2);g.fill();
+    g.strokeStyle='#facc15';g.lineWidth=7;
+    g.beginPath();g.arc(128,128,112,0,Math.PI*2);g.stroke();
+    for(var r=0;r<2;r++)for(var c=0;c<8;c++){
+      g.fillStyle=(r+c)%2?'#10182e':'#f8fafc';
+      g.fillRect(52+c*19,66+r*19,19,19);
     }
+    g.textAlign='center';g.fillStyle='#ffffff';
+    g.font='900 italic 44px Orbitron, Arial';g.fillText('QUEST',128,158);
+    var grd=g.createLinearGradient(78,0,178,0);
+    grd.addColorStop(0,'#22d3ee');grd.addColorStop(1,'#facc15');
+    g.fillStyle=grd;g.font='900 italic 58px Orbitron, Arial';
+    g.fillText('GP',128,214);
   });
-  [-0.16,0.16].forEach(function(px){ /* pedals, visible looking down */
-    var pedal=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.24,0.035),
-      new THREE.MeshStandardMaterial({color:0x9aa5b4,roughness:0.35,metalness:0.85}));
-    pedal.position.set(px,0.32,0.7);pedal.rotation.x=-0.55;ck.add(pedal);
+  var shiftTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#11141a';g.beginPath();g.arc(128,128,126,0,Math.PI*2);g.fill();
+    g.strokeStyle='#cbd5e1';g.lineWidth=6;g.lineCap='round';
+    [78,128,178].forEach(function(x){
+      g.beginPath();g.moveTo(x,62);g.lineTo(x,194);g.stroke();
+    });
+    [62,128,194].forEach(function(y){
+      g.beginPath();g.moveTo(78,y);g.lineTo(178,y);g.stroke();
+    });
+    g.fillStyle='#f8fafc';g.font='900 34px Orbitron, Arial';g.textAlign='center';
+    g.fillText('1',78,48);g.fillText('3',128,48);g.fillText('5',178,48);
+    g.fillText('2',78,238);g.fillText('4',128,238);
+    g.fillStyle='#ef4444';g.fillText('R',178,238);
   });
-  var lever=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.035,0.24,12),blackMat);
-  lever.position.set(0.24,0.74,-0.18);lever.rotation.z=-0.18;ck.add(lever);
-  var knob=new THREE.Mesh(new THREE.SphereGeometry(0.055,18,14),carbonMat);
-  knob.position.set(0.26,0.86,-0.18);ck.add(knob);
-  /* ---------- updated interior detail ----------
-     Sculpted dash with an instrument binnacle and shift lights, ambient
-     light strips that glow at night, carbon trim, a proper centre stack
-     and console, trimmed door cards, sun visors, a roll cage, and the
-     seat itself — bolsters beside you, seatback and harness behind the
-     eye point so they never block the forward view but are there when
-     you look around the cabin in VR. */
-  var trimTex=canvasTex(256,256,function(g,w,h){
-    g.fillStyle='#1d2129';g.fillRect(0,0,w,h);
-    for(var k=0;k<5200;k++){
-      g.fillStyle='rgba(255,255,255,'+(Math.random()*0.06)+')';
-      g.fillRect(Math.random()*w,Math.random()*h,2,1.4);
+  var pedalTex=canvasTex(256,384,function(g,w,h){
+    g.fillStyle='#7c8798';g.fillRect(0,0,w,h);
+    for(var i=0;i<2400;i++){
+      g.fillStyle=rnd()>0.5?'rgba(255,255,255,.12)':'rgba(20,28,40,.14)';
+      g.fillRect(rnd()*w,rnd()*h,30+rnd()*90,1.2);
     }
-    g.strokeStyle='rgba(250,204,21,.55)';g.lineWidth=2;g.setLineDash([8,6]);
-    g.beginPath();g.moveTo(0,26);g.lineTo(w,26);g.stroke();
-    g.beginPath();g.moveTo(0,h-26);g.lineTo(w,h-26);g.stroke();
-    g.setLineDash([]);
-  },3,1);
-  var leatherMat=new THREE.MeshStandardMaterial({map:trimTex,bumpMap:trimTex,
-    bumpScale:0.3,roughness:0.92});
+    for(var y=34;y<h-20;y+=52)for(var x=34;x<w-10;x+=52){
+      g.fillStyle='#151a21';g.beginPath();g.arc(x,y,13,0,Math.PI*2);g.fill();
+      g.strokeStyle='rgba(240,248,255,.75)';g.lineWidth=3;
+      g.beginPath();g.arc(x,y,13,Math.PI*1.05,Math.PI*1.65);g.stroke();
+    }
+    g.fillStyle='rgba(10,12,16,.85)';
+    [70,150,230,310].forEach(function(y){g.fillRect(14,y,w-28,17);});
+  });
+  var floorMatTex=canvasTex(512,640,function(g,w,h){
+    g.fillStyle='#171a20';g.fillRect(0,0,w,h);
+    for(var i=0;i<30000;i++){
+      g.fillStyle=rnd()>0.5?'rgba(220,230,250,.05)':'rgba(0,0,0,.16)';
+      g.fillRect(rnd()*w,rnd()*h,2,2);
+    }
+    g.strokeStyle='rgba(250,204,21,.8)';g.lineWidth=4;g.setLineDash([14,10]);
+    g.strokeRect(26,26,w-52,h-52);g.setLineDash([]);
+    g.strokeStyle='rgba(34,211,238,.55)';g.lineWidth=3;g.strokeRect(46,46,w-92,h-92);
+    g.textAlign='center';g.fillStyle='rgba(226,232,240,.85)';
+    g.font='900 italic 54px Orbitron, Arial';g.fillText('QUEST GP',w/2,h-74);
+  });
+  var sheenTex=canvasTex(256,256,function(g,w,h){
+    g.clearRect(0,0,w,h);
+    var grd=g.createLinearGradient(0,0,w,h);
+    grd.addColorStop(0,'rgba(255,255,255,.20)');
+    grd.addColorStop(0.32,'rgba(255,255,255,.03)');
+    grd.addColorStop(0.55,'rgba(255,255,255,0)');
+    grd.addColorStop(1,'rgba(160,220,255,.07)');
+    g.fillStyle=grd;g.fillRect(0,0,w,h);
+  });
+  var labelTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#f8fafc';g.fillRect(0,0,w,h);
+    g.fillStyle='#c81e1e';g.fillRect(0,0,w,74);
+    g.textAlign='center';g.fillStyle='#ffffff';
+    g.font='900 46px Orbitron, Arial';g.fillText('FIRE',128,54);
+    g.fillStyle='#111827';g.font='800 30px Rajdhani, Arial';
+    g.fillText('EXTINGUISHER',128,126);
+    g.font='700 24px Rajdhani, Arial';g.fillStyle='#475569';
+    g.fillText('PULL PIN · AIM · SQUEEZE',128,168);
+    g.fillText('QUEST GP RACING',128,214);
+  });
+
+  var leatherMat=new THREE.MeshStandardMaterial({map:leatherTex,bumpMap:leatherTex,
+    bumpScale:0.6,roughness:0.8,envMapIntensity:0.55});
+  var leatherDarkMat=new THREE.MeshStandardMaterial({map:leatherDarkTex,
+    bumpMap:leatherDarkTex,bumpScale:0.6,roughness:0.86,envMapIntensity:0.4});
+  var alcantaraMat=new THREE.MeshStandardMaterial({map:alcantaraTex,
+    bumpMap:alcantaraTex,bumpScale:0.35,roughness:0.97,envMapIntensity:0.25});
+  var carbonHiMat=new THREE.MeshPhysicalMaterial({map:carbonHiTex,
+    bumpMap:carbonHiTex,bumpScale:0.25,roughness:0.34,metalness:0.22,
+    clearcoat:0.85,clearcoatRoughness:0.22,envMapIntensity:1.15});
+  var brushedMat=new THREE.MeshStandardMaterial({map:brushedTex,
+    bumpMap:brushedTex,bumpScale:0.15,roughness:0.34,metalness:0.9,envMapIntensity:1.1});
+  var seatMat=new THREE.MeshStandardMaterial({map:quiltTex,bumpMap:quiltTex,
+    bumpScale:0.7,roughness:0.94,envMapIntensity:0.3});
   var ambientMat=new THREE.MeshStandardMaterial({color:0x164e63,
-    emissive:0x22d3ee,emissiveIntensity:0.5,roughness:0.4});
-  nightGlowMats.push({mat:ambientMat,day:0.5,night:2.1});
-  var cageMat=new THREE.MeshStandardMaterial({color:0x2b3038,roughness:0.45,metalness:0.7});
-  function box(mat,w2,h2,d2,x,y,z,rx,ry,rz){
-    var m=new THREE.Mesh(new THREE.BoxGeometry(w2,h2,d2),mat);
-    m.position.set(x,y,z);
-    if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;
-    ck.add(m);return m;
+    emissive:0x22d3ee,emissiveIntensity:0.55,roughness:0.4});
+  nightGlowMats.push({mat:ambientMat,day:0.55,night:2.4});
+  var mirrorMat=new THREE.MeshStandardMaterial({color:0xc4e2f2,roughness:0.04,metalness:0.95,envMapIntensity:1.6});
+  var rubberMat=new THREE.MeshStandardMaterial({color:0x0e1013,roughness:0.95});
+  var redMat=new THREE.MeshStandardMaterial({color:0xc81e1e,roughness:0.38,metalness:0.35,envMapIntensity:0.8});
+  var goldMat=new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0x854d0e,
+    emissiveIntensity:0.55,roughness:0.35,metalness:0.6});
+  var mats={leather:leatherMat,leatherDark:leatherDarkMat,alcantara:alcantaraMat,
+    carbon:carbonHiMat,brushed:brushedMat,seat:seatMat,ambient:ambientMat,
+    black:blackMat,accent:accentMat,paint:paint,rubber:rubberMat,red:redMat,
+    gold:goldMat};
+
+  /* merged-geometry bags: sculpted parts, one draw call per material */
+  var bags={};
+  function put(bag,geo){(bags[bag]=bags[bag]||[]).push(geo);}
+  function xf(geo,x,y,z,rx,ry,rz){
+    if(rx)geo.rotateX(rx);if(ry)geo.rotateY(ry);if(rz)geo.rotateZ(rz);
+    geo.translate(x,y,z);return geo;
   }
-  function tube(mat,x1,y1,z1,x2,y2,z2,r){
+  function ell(bag,sx,sy,sz,x,y,z,rx,ry,rz){
+    var g=ELLIPSOID_GEO.clone();g.scale(sx,sy,sz);
+    put(bag,xf(g,x,y,z,rx,ry,rz));
+  }
+  function ellS(bag,sx,sy,sz,x,y,z,rx,ry,rz){
+    var g=ELLIPSOID_GEO_SM.clone();g.scale(sx,sy,sz);
+    put(bag,xf(g,x,y,z,rx,ry,rz));
+  }
+  function box(bag,w,h,d,x,y,z,rx,ry,rz){
+    put(bag,xf(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz));
+  }
+  function cyl(bag,r0,r1,len,x,y,z,rx,ry,rz,seg){
+    put(bag,xf(new THREE.CylinderGeometry(r0,r1,len,seg||20),x,y,z,rx,ry,rz));
+  }
+  function tor(bag,R,r,x,y,z,rx,ry,rz,arc){
+    put(bag,xf(new THREE.TorusGeometry(R,r,10,36,arc||Math.PI*2),x,y,z,rx,ry,rz));
+  }
+  function tube(bag,x1,y1,z1,x2,y2,z2,r){
     var a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
-    var len=a.distanceTo(b);
-    var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),mat);
-    m.position.copy(a).lerp(b,0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
-      b.sub(a).normalize());
-    ck.add(m);return m;
+    var g=new THREE.CylinderGeometry(r,r,a.distanceTo(b),12);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0,1,0),b.sub(a).normalize()));
+    var mid=a.lerp(new THREE.Vector3(x2,y2,z2),0.5);
+    g.translate(mid.x,mid.y,mid.z);put(bag,g);
   }
-  /* dash top in stitched leather, binnacle hood over the cluster */
-  box(leatherMat,1.68,0.07,0.68,0,0.885,0.71,0.1);
-  box(leatherMat,0.78,0.07,0.4,0,0.96,0.56,0.16);
+  function stitchStrip(w,x,y,z,rx,ry,rz){
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,0.035),
+      new THREE.MeshBasicMaterial({map:stitchTex,transparent:true,
+        polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));
+    m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);
+    m.renderOrder=2;ck.add(m);return m;
+  }
+
+  /* ---------- dashboard: sculpted, layered, stitched ---------- */
+  ell('leather',0.87,0.18,0.31,0,0.73,0.72,0.14);            /* main dash body */
+  ell('leather',0.85,0.062,0.35,0,0.862,0.70,0.10);          /* top pad */
+  ell('alcantara',0.81,0.135,0.13,0,0.655,0.565,-0.22);       /* dash face */
+  ell('leatherDark',0.83,0.15,0.23,0,0.46,0.63,0.1);          /* knee bolster */
+  ell('carbon',0.81,0.042,0.07,0,0.762,0.5,-0.3);             /* carbon trim band */
+  box('ambient',1.5,0.016,0.014,0,0.812,0.472);               /* ambient light line */
+  stitchStrip(1.1,0,0.9,0.425,-0.5,Math.PI,0);
   [-1,1].forEach(function(s){
-    box(leatherMat,0.06,0.2,0.38,s*0.4,0.86,0.56,0.16);
-    /* carbon dash trim panels either side of the screen */
-    box(carbonMat,0.48,0.17,0.03,s*0.58,0.63,0.5,-0.28);
-    /* ambient strip + tweeter at the pillar base */
-    var tw=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,10),blackMat);
-    tw.position.set(s*0.8,0.9,0.54);ck.add(tw);
+    ell('leather',0.28,0.09,0.055,s*0.55,0.52,0.5,-0.2);      /* storage panel */
+    cyl('brushed',0.012,0.012,0.2,s*0.55,0.558,0.44,0,0,Math.PI/2); /* handle */
+    ellS('alcantara',0.16,0.07,0.1,s*0.72,0.5,0.55,-0.2);     /* lower side pad */
+    /* turbine air vents: brushed ring, dark throat, slats, knob */
+    [[0.62,0.8],[0.6,0.62]].forEach(function(vp){
+      var vx=s*vp[0],vy=vp[1];
+      cyl('black',0.058,0.062,0.08,vx,vy,0.515,Math.PI/2-0.24);
+      tor('brushed',0.056,0.011,vx,vy,0.482,-0.24);
+      for(var sl=0;sl<3;sl++)
+        box('black',0.096,0.009,0.012,vx,vy-0.028+sl*0.028,0.48,-0.24+sl*0.16);
+      ellS('brushed',0.016,0.016,0.016,vx,vy,0.474);
+    });
+    /* tweeter pods at the dash ends (no A-pillars) */
+    ellS('black',0.05,0.05,0.05,s*0.81,0.88,0.56);
+    tor('accent',0.036,0.006,s*0.795,0.88,0.525,-0.3,s*-0.35);
   });
-  box(ambientMat,1.52,0.022,0.02,0,0.868,0.4);
-  /* shift lights across the binnacle: green, amber, red, flash at limiter */
+  /* instrument binnacle: hood, cheeks, cluster behind the wheel */
+  ell('leather',0.35,0.085,0.25,0,0.925,0.56,0.2);
+  [-1,1].forEach(function(s){ell('leather',0.05,0.12,0.21,s*0.335,0.85,0.56,0.14);});
+  ell('carbon',0.315,0.165,0.035,0,0.83,0.535,-0.3);
+  var cluster=new THREE.Mesh(new THREE.PlaneGeometry(0.57,0.285),
+    new THREE.MeshBasicMaterial({map:clusterTex}));
+  cluster.position.set(0,0.83,0.505);cluster.rotation.set(-0.3,Math.PI,0);ck.add(cluster);
+  var clusterSheen=new THREE.Mesh(new THREE.PlaneGeometry(0.57,0.285),
+    new THREE.MeshBasicMaterial({map:sheenTex,transparent:true,depthWrite:false}));
+  clusterSheen.position.set(0,0.83,0.5);clusterSheen.rotation.set(-0.3,Math.PI,0);
+  clusterSheen.renderOrder=3;ck.add(clusterSheen);
+  /* shift lights across the binnacle lip */
   var shiftLights=[];
   [0x22c55e,0x22c55e,0x22c55e,0xf59e0b,0xf59e0b,0xef4444,0xef4444]
     .forEach(function(col,i){
       var lm=new THREE.MeshStandardMaterial({color:0x111318,emissive:col,
-        emissiveIntensity:0.12,roughness:0.4});
-      var lamp=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.028,0.02),lm);
-      /* on the front lip of the binnacle hood, clear of its shadow line
-         from the driver's eye point */
-      lamp.position.set(-0.24+i*0.08,0.95,0.345);
-      lamp.rotation.x=-0.28;ck.add(lamp);
-      shiftLights.push(lm);
+        emissiveIntensity:0.12,roughness:0.35});
+      var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.021,14,10),lm);
+      lamp.scale.set(1.25,0.75,0.6);
+      lamp.position.set(-0.24+i*0.08,0.96,0.335);lamp.rotation.x=-0.3;
+      ck.add(lamp);shiftLights.push(lm);
     });
   ck.userData.shiftLights=shiftLights;
-  /* centre stack: buttons and a rotary controller under the screen */
-  box(dashMat,0.46,0.36,0.09,0,0.4,0.52,-0.18);
-  for(var bi=0;bi<4;bi++){
-    box(new THREE.MeshStandardMaterial({color:0x1f2937,
-      emissive:bi===1?0x22d3ee:0x334155,emissiveIntensity:bi===1?1.2:0.5,
-      roughness:0.5}),0.07,0.045,0.025,-0.15+bi*0.1,0.5,0.475,-0.18);
+  /* centre stack: telemetry screen, buttons, rotary controller */
+  ell('carbon',0.31,0.24,0.07,0,0.56,0.56,-0.38);
+  var screen=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.26),
+    new THREE.MeshBasicMaterial({map:dashTex}));
+  screen.position.set(0,0.6,0.5);screen.rotation.set(-0.42,Math.PI,0);ck.add(screen);
+  var screenSheen=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.26),
+    new THREE.MeshBasicMaterial({map:sheenTex,transparent:true,depthWrite:false}));
+  screenSheen.position.set(0,0.6,0.494);screenSheen.rotation.set(-0.42,Math.PI,0);
+  screenSheen.renderOrder=3;ck.add(screenSheen);
+  for(var bi=0;bi<5;bi++){
+    var bcol=[0x22d3ee,0xfacc15,0x334155,0x22c55e,0xef4444][bi];
+    var bm=new THREE.MeshStandardMaterial({color:0x1f2937,emissive:bcol,
+      emissiveIntensity:bi===2?0.35:1.1,roughness:0.45});
+    var btn=new THREE.Mesh(new THREE.CylinderGeometry(0.021,0.023,0.02,18),bm);
+    btn.rotation.x=Math.PI/2-0.38;
+    btn.position.set(-0.16+bi*0.08,0.428,0.5);ck.add(btn);
   }
-  var dial=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.04,20),carbonMat);
-  dial.rotation.x=Math.PI/2-0.18;dial.position.set(0,0.36,0.47);ck.add(dial);
-  /* console: carbon top, cupholder, drive dial, handbrake */
-  box(carbonMat,0.42,0.04,1.06,0,0.685,-0.05);
-  var cup=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.018,8,24),blackMat);
-  cup.rotation.x=Math.PI/2;cup.position.set(0,0.71,-0.46);ck.add(cup);
-  var modeDial=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.065,0.045,20),accentMat);
-  modeDial.position.set(-0.11,0.72,0.08);ck.add(modeDial);
-  box(blackMat,0.05,0.05,0.34,-0.25,0.76,-0.28,-0.32);
-  /* steering column and stalks */
-  tube(blackMat,0,0.7,0.3,0,0.64,0.62,0.045);
+  cyl('brushed',0.045,0.048,0.035,0.22,0.44,0.5,Math.PI/2-0.38,0,0,28);
+  tor('accent',0.045,0.005,0.22,0.44,0.482,-0.38);
+
+  /* ---------- steering wheel ---------- */
+  var wheelG=new THREE.Group();wheelG.position.set(0,0.7,0.32);wheelG.rotation.x=-0.42;
+  ck.add(wheelG);
+  var wBags={};
+  function wput(bag,geo){(wBags[bag]=wBags[bag]||[]).push(geo);}
+  function well(bag,sx,sy,sz,x,y,z,rx,ry,rz){
+    var g=ELLIPSOID_GEO_SM.clone();g.scale(sx,sy,sz);
+    wput(bag,xf(g,x,y,z,rx,ry,rz));
+  }
+  /* alcantara rim with leather grip sections and a centre marker */
+  wput('alcantara',xf(new THREE.TorusGeometry(0.235,0.031,16,64),0,0,0));
   [-1,1].forEach(function(s){
-    tube(blackMat,s*0.1,0.68,0.34,s*0.3,0.72,0.3,0.016);
-    var tip=new THREE.Mesh(new THREE.SphereGeometry(0.028,10,8),blackMat);
-    tip.position.set(s*0.31,0.72,0.3);ck.add(tip);
+    var grip=new THREE.TorusGeometry(0.235,0.036,16,28,1.65);
+    grip.rotateZ(s>0?-0.82:Math.PI-0.82);
+    wput('leather',grip);
+    /* carbon spokes, button plates, paddles */
+    well('carbon',0.135,0.037,0.02,s*0.128,0.012,0,0,0,s*-0.1);
+    well('carbon',0.078,0.052,0.016,s*0.158,-0.032,-0.02,0,0,s*0.14);
+    well('carbon',0.095,0.037,0.011,s*0.215,0.095,0.058,0,s*-0.22,s*0.34);
+    well('brushed',0.02,0.02,0.03,s*0.165,0.06,0.04);
   });
-  /* door cards: armrest, handle, speaker, ambient strip */
+  well('carbon',0.037,0.125,0.02,0,-0.128,0);
+  wput('carbon',xf(new THREE.CylinderGeometry(0.078,0.084,0.055,28),0,0,0.005,Math.PI/2));
+  wput('gold',xf(new THREE.TorusGeometry(0.235,0.0335,10,20,0.16),0,0,0,0,0,Math.PI/2-0.08));
+  var hubLogo=new THREE.Mesh(new THREE.CircleGeometry(0.058,32),
+    new THREE.MeshBasicMaterial({map:logoTex,transparent:true}));
+  hubLogo.position.set(0,0,-0.035);hubLogo.rotation.y=Math.PI;wheelG.add(hubLogo);
+  /* wheel buttons + rotary dials (nitro / drift / camera / mode) */
+  [[-1,0x22c55e],[1,0xef4444]].forEach(function(cfg){
+    var s=cfg[0];
+    for(var wb=0;wb<3;wb++){
+      var wm=new THREE.MeshStandardMaterial({color:0x161a21,
+        emissive:wb===1?cfg[1]:0x22d3ee,emissiveIntensity:1.15,roughness:0.4});
+      var wbtn=new THREE.Mesh(new THREE.CylinderGeometry(0.0155,0.0155,0.016,16),wm);
+      wbtn.rotation.x=Math.PI/2;
+      wbtn.position.set(s*(0.128+wb*0.032),-0.018-wb*0.014,-0.04);
+      wheelG.add(wbtn);
+    }
+    var dial=new THREE.Mesh(new THREE.CylinderGeometry(0.027,0.027,0.022,24),brushedMat);
+    dial.rotation.x=Math.PI/2;dial.position.set(s*0.088,-0.098,-0.028);wheelG.add(dial);
+    var dmark=new THREE.Mesh(new THREE.BoxGeometry(0.007,0.02,0.006),
+      new THREE.MeshStandardMaterial({color:cfg[1],emissive:cfg[1],emissiveIntensity:0.9}));
+    dmark.position.set(s*0.088,-0.082,-0.041);wheelG.add(dmark);
+    /* paddle +/- markings */
+    var pm=new THREE.Mesh(new THREE.PlaneGeometry(0.045,0.045),
+      new THREE.MeshBasicMaterial({map:canvasTex(96,96,function(g){
+        g.clearRect(0,0,96,96);g.fillStyle='#f8fafc';
+        g.font='900 72px Rajdhani, Arial';g.textAlign='center';
+        g.fillText(s>0?'+':'−',48,72);
+      }),transparent:true}));
+    pm.position.set(s*0.215,0.095,0.048);pm.rotation.set(0,Math.PI+s*0.22,s*-0.34);
+    wheelG.add(pm);
+  });
+  ck.userData.wheel=wheelG;
+  /* column + stalks */
+  tube('black',0,0.7,0.3,0,0.645,0.62,0.048);
+  ell('leatherDark',0.09,0.07,0.14,0,0.66,0.52,-0.3);
   [-1,1].forEach(function(s){
-    box(leatherMat,0.13,0.09,0.9,s*0.83,0.74,-0.02);
-    box(carbonMat,0.04,0.05,0.3,s*0.845,0.66,0.28);
-    box(ambientMat,0.02,0.02,1.35,s*0.845,0.815,-0.08);
-    var spk=new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.115,0.035,24),blackMat);
-    spk.rotation.z=Math.PI/2;spk.position.set(s*0.845,0.4,0.38);ck.add(spk);
-    var spkRing=new THREE.Mesh(new THREE.TorusGeometry(0.115,0.014,8,28),accentMat);
-    spkRing.rotation.y=Math.PI/2;spkRing.position.set(s*0.83,0.4,0.38);ck.add(spkRing);
-    box(blackMat,0.05,0.03,0.16,s*0.83,0.79,0.3); /* window switches */
+    tube('black',s*0.09,0.685,0.35,s*0.3,0.725,0.31,0.015);
+    ellS('black',0.03,0.026,0.045,s*0.315,0.728,0.31,0,0,s*0.2);
+    ellS('accent',0.012,0.012,0.012,s*0.34,0.728,0.31);
   });
-  /* sun visors, overhead console, rear-view mirror glass */
+
+  /* ---------- centre console ---------- */
+  ell('leather',0.215,0.175,0.6,0,0.5,-0.02);
+  ell('carbon',0.2,0.038,0.57,0,0.662,-0.02);
+  ell('leather',0.19,0.052,0.31,0,0.7,-0.44);                 /* armrest */
+  stitchStrip(0.34,0,0.748,-0.44,-Math.PI/2,0,Math.PI/2);
+  /* gear lever: alcantara boot, brushed shaft, carbon knob */
+  cyl('alcantara',0.038,0.075,0.13,0.13,0.72,0.13,0.08,0,-0.06,24);
+  tor('accent',0.072,0.006,0.13,0.665,0.13,Math.PI/2);
+  tube('brushed',0.135,0.76,0.125,0.155,0.845,0.11,0.013);
+  ellS('carbon',0.046,0.052,0.046,0.158,0.875,0.108);
+  var knobTop=new THREE.Mesh(new THREE.CircleGeometry(0.034,28),
+    new THREE.MeshBasicMaterial({map:shiftTex,transparent:true}));
+  knobTop.position.set(0.158,0.922,0.108);knobTop.rotation.x=-Math.PI/2+0.15;
+  ck.add(knobTop);
+  /* drive-mode dial, cupholders, handbrake, console buttons */
+  cyl('brushed',0.052,0.056,0.042,-0.12,0.695,0.15,0,0,0,32);
+  tor('accent',0.052,0.005,-0.12,0.718,0.15,Math.PI/2);
+  ellS('red',0.01,0.008,0.02,-0.12,0.72,0.105);
+  [-0.09,0.09].forEach(function(cx){
+    tor('black',0.056,0.012,cx,0.688,-0.17,Math.PI/2);
+    cyl('rubber',0.052,0.052,0.012,cx,0.678,-0.17);
+  });
+  ell('leather',0.032,0.032,0.18,-0.245,0.72,-0.26,-0.28);
+  ellS('brushed',0.02,0.02,0.03,-0.245,0.775,-0.185,-0.28);
+  for(var cb=0;cb<3;cb++){
+    var cm=new THREE.MeshStandardMaterial({color:0x161a21,
+      emissive:[0x22d3ee,0xfacc15,0x22c55e][cb],emissiveIntensity:0.95,roughness:0.45});
+    var cbtn=new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.017,0.016,16),cm);
+    cbtn.position.set(-0.07+cb*0.07,0.695,0.34);ck.add(cbtn);
+  }
+
+  /* ---------- door cards, mirrors, sills ---------- */
   [-1,1].forEach(function(s){
-    box(leatherMat,0.44,0.02,0.15,s*0.42,1.6,-0.02,0.25);
+    ell('leather',0.075,0.27,0.87,s*0.9,0.62,-0.05);
+    ell('leather',0.085,0.07,0.87,s*0.885,0.865,-0.05);       /* top roll */
+    ell('alcantara',0.045,0.14,0.62,s*0.845,0.665,-0.12);     /* insert */
+    ell('carbon',0.03,0.035,0.58,s*0.84,0.79,0.02);           /* trim blade */
+    box('ambient',0.014,0.014,1.3,s*0.838,0.828,-0.08);
+    ell('leather',0.095,0.052,0.44,s*0.8,0.72,-0.16);         /* armrest */
+    stitchStrip(0.8,s*0.8,0.77,-0.16,-Math.PI/2,0,Math.PI/2);
+    tube('brushed',s*0.835,0.815,0.34,s*0.805,0.775,0.13,0.016); /* pull handle */
+    ellS('brushed',0.022,0.03,0.04,s*0.84,0.82,0.36);
+    ell('black',0.035,0.095,0.32,s*0.855,0.4,-0.38);          /* door pocket */
+    /* speaker: perforated grille, accent ring, tweeter */
+    var spk=new THREE.Mesh(new THREE.CircleGeometry(0.112,36),
+      new THREE.MeshStandardMaterial({map:speakerTex,roughness:0.85}));
+    spk.position.set(s*0.842,0.43,0.36);spk.rotation.y=s>0?-Math.PI/2:Math.PI/2;
+    ck.add(spk);
+    tor('accent',0.112,0.009,s*0.84,0.43,0.36,0,Math.PI/2);
+    ellS('black',0.038,0.038,0.038,s*0.845,0.87,0.48);
+    tor('brushed',0.027,0.005,s*0.83,0.87,0.48,0,Math.PI/2);
+    /* window switch pack */
+    ell('carbon',0.05,0.02,0.17,s*0.8,0.765,0.22);
+    [0.17,0.27].forEach(function(wz){
+      box('black',0.045,0.016,0.06,s*0.8,0.782,wz);
+      ellS('ambient',0.008,0.005,0.02,s*0.8,0.792,wz);
+    });
+    /* mirror: painted sculpted housing, glass, stalk */
+    tube('black',s*0.88,0.87,0.54,s*0.99,0.93,0.6,0.02);
+    ell('paint',0.165,0.082,0.055,s*1.03,0.95,0.6,0,s*-0.24,s*0.05);
+    var mglass=new THREE.Mesh(new THREE.PlaneGeometry(0.27,0.125),mirrorMat);
+    mglass.position.set(s*1.03,0.95,0.54);
+    mglass.rotation.set(0,Math.PI+s*-0.24,0);ck.add(mglass);
+    ellS('ambient',0.05,0.01,0.012,s*1.1,0.905,0.548,0,s*-0.24); /* indicator strip */
+    /* carbon sill with brushed step plate */
+    ell('carbon',0.13,0.085,0.82,s*0.73,0.23,-0.08);
+    ell('brushed',0.09,0.018,0.5,s*0.73,0.305,-0.08);
   });
-  box(dashMat,0.34,0.05,0.22,0,1.62,-0.48);
-  [-0.09,0.09].forEach(function(x){
-    box(new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,
-      emissiveIntensity:0.7,roughness:0.4}),0.09,0.02,0.07,x,1.59,-0.48);
-  });
-  var rvGlass=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.08),
-    new THREE.MeshStandardMaterial({color:0xa8c8dc,roughness:0.05,metalness:0.9}));
-  rvGlass.position.set(0,1.53,0.322);rvGlass.scale.set(0.85,0.8,1);rvGlass.rotation.y=Math.PI;ck.add(rvGlass);
-  /* roll cage main hoop behind the seat (no front A-bars: the view
-     out of the windscreen stays completely clear) */
+
+  /* ---------- seat, harness, cage, bulkhead ---------- */
+  ell('seat',0.33,0.095,0.35,0,0.385,-0.58);
+  ell('seat',0.34,0.47,0.105,0,0.87,-1.03,-0.16);
+  ell('seat',0.2,0.135,0.095,0,1.37,-1.11,-0.16);
+  ell('carbon',0.37,0.5,0.06,0,0.87,-1.15,-0.16);             /* seat shell */
   [-1,1].forEach(function(s){
-    tube(cageMat,s*0.78,0.35,-1.28,s*0.78,1.44,-1.28,0.034);
+    ell('leather',0.105,0.13,0.37,s*0.345,0.47,-0.58,0,0,s*-0.3);
+    ell('leather',0.105,0.42,0.125,s*0.355,0.89,-0.99,-0.16,0,s*-0.18);
+    box('brushed',0.05,0.035,0.55,s*0.2,0.24,-0.58);          /* seat rails */
+    /* harness: shoulder strap, adjuster, lap strap */
+    box('accent',0.092,0.62,0.024,s*0.165,0.88,-0.925,-0.16);
+    box('brushed',0.07,0.09,0.032,s*0.165,0.72,-0.875,-0.16);
+    box('accent',0.3,0.075,0.022,s*0.2,0.52,-0.8,-0.3,0,s*0.5);
   });
-  tube(cageMat,-0.78,1.44,-1.28,0.78,1.44,-1.28,0.034);
-  tube(cageMat,-0.78,1.44,-1.28,0.78,0.5,-1.28,0.026); /* diagonal */
-  /* the seat: cushion and bolsters beside you, back and headrest behind */
-  box(seatMat,0.64,0.15,0.64,0,0.35,-0.55);
+  ell('carbon',0.085,0.065,0.03,0,0.55,-0.815,-0.25);         /* buckle */
+  ellS('red',0.032,0.032,0.018,0,0.55,-0.8);
+  var seatLogo=new THREE.Mesh(new THREE.CircleGeometry(0.07,28),
+    new THREE.MeshBasicMaterial({map:logoTex,transparent:true}));
+  seatLogo.position.set(0,1.2,-0.995);seatLogo.rotation.set(-0.16,Math.PI,0);
+  ck.add(seatLogo);
+  /* padded roll cage hoop behind the seat (no front A-bars) */
   [-1,1].forEach(function(s){
-    box(seatMat,0.17,0.36,0.68,s*0.37,0.5,-0.55,0,0,s*-0.28);
-    box(seatMat,0.15,0.62,0.15,s*0.34,0.86,-1.0,-0.18,0,s*-0.22);
+    tube('alcantara',s*0.78,0.34,-1.3,s*0.78,1.45,-1.3,0.042);
+    tube('alcantara',s*0.78,1.45,-1.3,s*0.4,1.52,-1.3,0.042);
   });
-  box(seatMat,0.66,0.88,0.16,0,0.84,-1.04,-0.18);
-  box(seatMat,0.36,0.24,0.15,0,1.34,-1.13,-0.18);
-  [-0.16,0.16].forEach(function(x){ /* harness straps over the seatback */
-    box(accentMat,0.09,0.72,0.025,x,0.9,-0.945,-0.18);
+  tube('alcantara',-0.42,1.52,-1.3,0.42,1.52,-1.3,0.042);
+  tube('black',-0.78,1.44,-1.3,0.78,0.52,-1.3,0.027);
+  tube('black',-0.78,1.06,-1.3,0.78,1.06,-1.3,0.027);
+  /* rear bulkhead with mesh grille */
+  ell('carbon',0.87,0.52,0.055,0,0.8,-1.52);
+  var grille=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.42),
+    new THREE.MeshStandardMaterial({map:meshTex,roughness:0.7,metalness:0.4}));
+  grille.position.set(0,0.97,-1.455);grille.rotation.y=Math.PI;ck.add(grille);
+  box('ambient',1.25,0.018,0.018,0,1.24,-1.45);
+
+  /* ---------- footwell ---------- */
+  ell('alcantara',0.82,0.32,0.09,0,0.44,0.86,0.15);           /* firewall */
+  var mat=new THREE.Mesh(new THREE.PlaneGeometry(0.72,0.95),
+    new THREE.MeshStandardMaterial({map:floorMatTex,roughness:0.98}));
+  mat.rotation.x=-Math.PI/2;mat.position.set(0,0.165,0.34);ck.add(mat);
+  [-0.15,0.15].forEach(function(px){
+    tube('brushed',px,0.52,0.78,px,0.4,0.7,0.014);
+    ell('brushed',0.062,0.115,0.018,px,0.345,0.685,-0.55);
+    var pad=new THREE.Mesh(new THREE.PlaneGeometry(0.105,0.2),
+      new THREE.MeshStandardMaterial({map:pedalTex,roughness:0.5,metalness:0.6}));
+    pad.position.set(px,0.345,0.668);pad.rotation.set(-0.55,Math.PI,0);ck.add(pad);
   });
-  box(carbonMat,0.16,0.12,0.04,0,0.52,-0.86,-0.18); /* harness buckle */
-  /* rear bulkhead with mesh grille, floor mat, dead pedal, extinguisher */
-  box(dashMat,1.72,0.95,0.08,0,0.78,-1.48);
-  box(carbonMat,0.95,0.42,0.04,0,0.95,-1.43);
-  box(ambientMat,1.2,0.02,0.02,0,1.22,-1.43);
-  box(new THREE.MeshStandardMaterial({color:0x14171d,roughness:1}),
-    0.74,0.025,0.95,0,0.17,0.42);
-  box(carbonMat,0.16,0.3,0.04,-0.4,0.34,0.66,-0.55);
-  var ext=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.3,14),
-    new THREE.MeshStandardMaterial({color:0xc81e1e,roughness:0.4,metalness:0.4}));
-  ext.rotation.z=Math.PI/2;ext.rotation.y=0.4;
-  ext.position.set(0.58,0.3,-0.32);ck.add(ext);
+  ell('carbon',0.085,0.16,0.02,-0.4,0.33,0.67,-0.55);         /* dead pedal */
+  /* fire extinguisher by the seat */
+  cyl('red',0.056,0.056,0.31,0.59,0.31,-0.34,0,0.5,Math.PI/2,24);
+  cyl('brushed',0.02,0.028,0.07,0.44,0.31,-0.41,0,0.5,Math.PI/2,14);
+  tor('black',0.06,0.01,0.59,0.31,-0.34,0,0.5);
+  var extLabel=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.09),
+    new THREE.MeshBasicMaterial({map:labelTex}));
+  extLabel.position.set(0.59,0.368,-0.34);extLabel.rotation.set(-Math.PI/2,0,0.5);
+  ck.add(extLabel);
+
+  /* ---------- roof: headliner, visors, overhead console, mirror ---------- */
+  ell('alcantara',0.82,0.055,0.72,0,1.67,-0.78);
+  ell('leather',0.86,0.06,0.19,0,1.615,-0.16,0.32);           /* header rail */
+  [-1,1].forEach(function(s){
+    ell('leather',0.245,0.016,0.095,s*0.43,1.565,-0.04,0.38);
+    var vanity=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.06),mirrorMat);
+    vanity.position.set(s*0.43,1.552,-0.045);
+    vanity.rotation.set(Math.PI/2+0.38,0,0);ck.add(vanity);
+  });
+  ell('carbon',0.175,0.032,0.15,0,1.615,-0.44);               /* overhead console */
+  [-0.085,0.085].forEach(function(x){
+    var dome=new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.075),
+      new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,
+        emissiveIntensity:0.85,roughness:0.4}));
+    dome.position.set(x,1.588,-0.44);dome.rotation.x=Math.PI/2;ck.add(dome);
+  });
+  for(var ob=0;ob<3;ob++)
+    ellS('black',0.02,0.012,0.03,-0.05+ob*0.05,1.59,-0.35);
+  /* rear-view mirror on a stalk from the header */
+  tube('black',0,1.58,0.02,0,1.53,0.27,0.014);
+  ell('black',0.195,0.058,0.028,0,1.5,0.3);
+  var rvGlass=new THREE.Mesh(new THREE.PlaneGeometry(0.35,0.09),mirrorMat);
+  rvGlass.position.set(0,1.5,0.27);rvGlass.rotation.y=Math.PI;ck.add(rvGlass);
+  ellS('ambient',0.012,0.012,0.012,0.14,1.462,0.285);
+
+  /* merge every bag into one mesh per material */
+  var merge=THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries;
+  function emitBags(bagMap,parent){
+    Object.keys(bagMap).forEach(function(name){
+      var parts=bagMap[name],mat=mats[name];
+      if(!mat||!parts.length)return;
+      if(merge&&parts.length>1){
+        try{
+          var geo=merge(parts);
+          geo.computeVertexNormals();
+          var mesh=new THREE.Mesh(geo,mat);
+          mesh.receiveShadow=true;parent.add(mesh);return;
+        }catch(e){}
+      }
+      parts.forEach(function(g){
+        var m=new THREE.Mesh(g,mat);m.receiveShadow=true;parent.add(m);
+      });
+    });
+  }
+  emitBags(bags,ck);
+  emitBags(wBags,wheelG);
+  /* soft interior light: gentle by day, a warm cabin glow at night
+     (intensity driven from updateVisuals; off outside cockpit cam) */
+  var domeLight=new THREE.PointLight(0xffe6c4,0,3.4,2);
+  domeLight.position.set(0,1.42,-0.25);ck.add(domeLight);
+  ck.userData.domeLight=domeLight;
   return ck;
 }
-function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
-  var g=dashCanvas.getContext('2d'),w=512,h=256;
-  g.fillStyle='#050b16';g.fillRect(0,0,w,h);
-  g.strokeStyle='#22d3ee';g.lineWidth=5;g.strokeRect(6,6,w-12,h-12);
-  g.fillStyle='#a5f3fc';g.font='700 30px Rajdhani, Arial';g.textAlign='left';
-  g.fillText('POS '+pos+'/'+gridSize,30,52);
-  g.textAlign='right';g.fillText('LAP '+lap+'/3',w-30,52);
-  /* rev bar across the top, amber then red near the limiter */
-  var rpm=clamp(rpmN||0,0,1.05);
-  for(var seg=0;seg<18;seg++){
-    g.fillStyle=seg/18<rpm?(seg>14?'#ef4444':seg>11?'#f59e0b':'#22d3ee'):'rgba(255,255,255,.14)';
-    g.fillRect(30+seg*25.4,64,20,14);
+/* live cockpit displays: centre telemetry screen + instrument
+   cluster (rev counter / speedometer dials with needles). Dial
+   faces are pre-rendered once at hi-res; each refresh only stamps
+   the face and draws needles and readouts. */
+var clusterFace=null;
+function drawClusterFace(){
+  clusterFace=document.createElement('canvas');
+  clusterFace.width=1024;clusterFace.height=512;
+  var g=clusterFace.getContext('2d');
+  var bg=g.createLinearGradient(0,0,0,512);
+  bg.addColorStop(0,'#0a1220');bg.addColorStop(0.55,'#050b16');bg.addColorStop(1,'#03060d');
+  g.fillStyle=bg;g.fillRect(0,0,1024,512);
+  g.strokeStyle='rgba(34,211,238,.75)';g.lineWidth=5;g.strokeRect(7,7,1010,498);
+  function dial(cx,cy,r,max,major,minor,label,unit,redFrom){
+    var a0=Math.PI*0.78,a1=Math.PI*2.22;
+    var face=g.createRadialGradient(cx-r*0.3,cy-r*0.35,r*0.1,cx,cy,r);
+    face.addColorStop(0,'#16233a');face.addColorStop(0.75,'#0a1322');face.addColorStop(1,'#050a14');
+    g.fillStyle=face;g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.fill();
+    g.strokeStyle='#334155';g.lineWidth=7;
+    g.beginPath();g.arc(cx,cy,r-4,0,Math.PI*2);g.stroke();
+    g.strokeStyle='rgba(165,243,252,.8)';g.lineWidth=2.5;
+    g.beginPath();g.arc(cx,cy,r-11,0,Math.PI*2);g.stroke();
+    if(redFrom!==null){
+      g.strokeStyle='#ef4444';g.lineWidth=13;
+      g.beginPath();
+      g.arc(cx,cy,r-26,a0+(a1-a0)*redFrom/max,a1);
+      g.stroke();
+    }
+    g.textAlign='center';g.textBaseline='middle';
+    for(var v=0;v<=max;v+=minor){
+      var f=v/max,a=a0+(a1-a0)*f,isMajor=v%major===0;
+      var r1=r-(isMajor?44:32),r2=r-18;
+      g.strokeStyle=isMajor?'#f8fafc':'rgba(203,213,225,.55)';
+      g.lineWidth=isMajor?6:3;
+      g.beginPath();
+      g.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);
+      g.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);
+      g.stroke();
+      if(isMajor){
+        g.fillStyle=redFrom!==null&&v>=redFrom?'#fca5a5':'#f1f5f9';
+        g.font='900 40px Orbitron, Arial';
+        g.fillText(String(v),cx+Math.cos(a)*(r-78),cy+Math.sin(a)*(r-78));
+      }
+    }
+    g.fillStyle='#a5f3fc';g.font='800 30px Rajdhani, Arial';
+    g.fillText(label,cx,cy+r*0.42);
+    g.fillStyle='#64748b';g.font='700 24px Rajdhani, Arial';
+    g.fillText(unit,cx,cy+r*0.42+34);
+    g.textBaseline='alphabetic';
   }
+  dial(262,256,228,9,1,0.5,'RPM','x1000',7.5);
+  dial(762,256,228,320,40,20,'SPEED','KM/H',null);
+  g.textAlign='center';g.fillStyle='#facc15';
+  g.font='900 italic 34px Orbitron, Arial';
+  g.fillText('QUEST GP',512,64);
+}
+function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
+  if(!clusterFace)drawClusterFace();
+  var rpm=clamp(rpmN||0,0,1.05);
+  /* ---- instrument cluster ---- */
+  var c=clusterCanvas.getContext('2d');
+  c.drawImage(clusterFace,0,0);
+  function needle(cx,cy,r,frac,col){
+    var a=Math.PI*0.78+(Math.PI*2.22-Math.PI*0.78)*clamp(frac,0,1);
+    c.save();c.translate(cx,cy);c.rotate(a);
+    c.shadowColor=col;c.shadowBlur=16;
+    c.fillStyle=col;
+    c.beginPath();c.moveTo(-34,-7);c.lineTo(r-30,0);c.lineTo(-34,7);c.closePath();c.fill();
+    c.restore();
+    var hub=c.createRadialGradient(cx-6,cy-6,2,cx,cy,26);
+    hub.addColorStop(0,'#e2e8f0');hub.addColorStop(0.55,'#64748b');hub.addColorStop(1,'#1e293b');
+    c.fillStyle=hub;c.beginPath();c.arc(cx,cy,24,0,Math.PI*2);c.fill();
+    c.strokeStyle='#0f172a';c.lineWidth=3;c.stroke();
+  }
+  needle(262,256,228,rpm*8.6/9,rpm>0.92?'#ef4444':'#facc15');
+  needle(762,256,228,speedKmh/320,'#22d3ee');
+  /* centre readout: gear, position, lap, nitro, warnings */
+  c.textAlign='center';
+  c.fillStyle='#ffffff';c.font='900 italic 118px Orbitron, Arial';
+  c.fillText(gear||'1',512,262);
+  c.fillStyle='#a5f3fc';c.font='800 34px Rajdhani, Arial';
+  c.fillText('POS '+pos+'/'+gridSize+' · LAP '+lap+'/3',512,322);
+  c.fillStyle='rgba(255,255,255,.16)';c.fillRect(422,352,180,20);
+  c.fillStyle=nitro>0.98?'#4ade80':'#22d3ee';
+  c.fillRect(422,352,180*clamp(nitro,0,1),20);
+  c.fillStyle='#94a3b8';c.font='700 25px Rajdhani, Arial';
+  c.fillText(nitro>0.98?'NITRO READY':'NITRO',512,404);
+  if(rpm>0.94){
+    c.fillStyle='#ef4444';c.font='900 40px Orbitron, Arial';
+    c.fillText('SHIFT ▲',512,150);
+  }
+  if(msg){
+    c.fillStyle='rgba(2,6,23,.72)';c.fillRect(312,196,400,86);
+    c.strokeStyle='#facc15';c.lineWidth=4;c.strokeRect(312,196,400,86);
+    c.fillStyle='#facc15';c.font='900 54px Orbitron, Arial';
+    c.fillText(msg,512,256);
+  }
+  clusterTex.needsUpdate=true;
+  /* ---- centre telemetry screen ---- */
+  var g=dashCanvas.getContext('2d'),w=1024,h=512;
+  var bg=g.createLinearGradient(0,0,w,h);
+  bg.addColorStop(0,'#081426');bg.addColorStop(0.6,'#050b16');bg.addColorStop(1,'#0a1024');
+  g.fillStyle=bg;g.fillRect(0,0,w,h);
+  g.strokeStyle='#22d3ee';g.lineWidth=6;g.strokeRect(8,8,w-16,h-16);
+  g.textAlign='left';g.fillStyle='#facc15';
+  g.font='900 italic 40px Orbitron, Arial';
+  g.fillText('QUEST GP',36,62);
+  g.fillStyle='#a5f3fc';g.font='800 32px Rajdhani, Arial';
+  g.fillText((curDef?curDef.name:'')+' · '+(raceMode==='night'?'☾ NIGHT':'☀ DAY')+
+    ' · AI '+aiDifficultyLabel(),300,62);
+  g.strokeStyle='rgba(34,211,238,.4)';g.lineWidth=3;
+  g.beginPath();g.moveTo(36,84);g.lineTo(w-36,84);g.stroke();
+  /* rev segments */
+  for(var seg=0;seg<24;seg++){
+    g.fillStyle=seg/24<rpm?(seg>20?'#ef4444':seg>16?'#f59e0b':'#22d3ee')
+      :'rgba(255,255,255,.13)';
+    g.fillRect(36+seg*29,104,24,22);
+  }
+  g.fillStyle='#94a3b8';g.font='700 26px Rajdhani, Arial';
+  g.fillText('RPM',748,126);
+  /* big speed + gear */
   g.textAlign='center';g.fillStyle='#ffffff';
-  g.font='900 italic 104px Orbitron, Arial';g.fillText(String(Math.round(speedKmh)),w/2-52,168);
-  g.fillStyle='#facc15';g.font='900 italic 92px Orbitron, Arial';
-  g.fillText(gear||'1',w-92,168);
-  g.fillStyle='#a5f3fc';g.font='700 24px Rajdhani, Arial';g.fillText('GEAR',w-92,202);
-  g.fillStyle='#a5f3fc';g.font='700 26px Rajdhani, Arial';g.fillText('KM/H',w/2-52,202);
-  g.fillStyle='rgba(255,255,255,.18)';g.fillRect(46,218,w-92,18);
-  g.fillStyle='#22d3ee';g.fillRect(46,218,(w-92)*clamp(nitro,0,1),18);
-  if(msg){g.fillStyle='#facc15';g.font='900 40px Orbitron, Arial';g.fillText(msg,w/2,110);}
+  g.font='900 italic 190px Orbitron, Arial';
+  g.fillText(String(Math.round(speedKmh)),330,330);
+  g.fillStyle='#a5f3fc';g.font='800 36px Rajdhani, Arial';
+  g.fillText('KM/H',330,382);
+  g.fillStyle='#facc15';g.font='900 italic 150px Orbitron, Arial';
+  g.fillText(gear||'1',612,330);
+  g.fillStyle='#a5f3fc';g.font='800 32px Rajdhani, Arial';
+  g.fillText('GEAR',612,382);
+  /* position / lap tiles */
+  [['POS',pos+' / '+gridSize],['LAP',lap+' / 3']].forEach(function(tile,i){
+    var x=36+i*196;
+    g.fillStyle='rgba(34,211,238,.12)';g.fillRect(x,404,180,72);
+    g.strokeStyle='rgba(34,211,238,.55)';g.lineWidth=3;g.strokeRect(x,404,180,72);
+    g.fillStyle='#94a3b8';g.font='800 26px Rajdhani, Arial';
+    g.fillText(tile[0],x+90,436);
+    g.fillStyle='#ffffff';g.font='900 40px Orbitron, Arial';
+    g.fillText(tile[1],x+90,472);
+  });
+  /* nitro tank */
+  g.textAlign='left';g.fillStyle='#94a3b8';g.font='800 28px Rajdhani, Arial';
+  g.fillText('NITRO TANK',452,436);
+  g.fillStyle='rgba(255,255,255,.15)';g.fillRect(452,448,300,26);
+  var ng=g.createLinearGradient(452,0,752,0);
+  ng.addColorStop(0,'#0369a1');ng.addColorStop(0.7,'#22d3ee');ng.addColorStop(1,'#a5f3fc');
+  g.fillStyle=ng;g.fillRect(452,448,300*clamp(nitro,0,1),26);
+  g.strokeStyle='rgba(165,243,252,.7)';g.lineWidth=3;g.strokeRect(452,448,300,26);
+  /* track map with your position */
+  if(typeof samples!=='undefined'&&samples.length&&mmScale){
+    g.save();
+    g.translate(806,150);g.scale(0.72,0.72);
+    g.beginPath();
+    for(var mi=0;mi<samples.length;mi+=8){
+      var xy=mmXY(samples[mi].pos);
+      if(mi===0)g.moveTo(xy[0],xy[1]);else g.lineTo(xy[0],xy[1]);
+    }
+    g.closePath();
+    g.strokeStyle='rgba(248,250,252,.9)';g.lineWidth=13;g.lineJoin='round';g.stroke();
+    g.strokeStyle='#334155';g.lineWidth=8;g.stroke();
+    if(player&&player.mesh){
+      var pp=mmXY(player.mesh.position);
+      g.fillStyle='#facc15';g.beginPath();g.arc(pp[0],pp[1],13,0,Math.PI*2);g.fill();
+      g.strokeStyle='#0b1026';g.lineWidth=4;g.stroke();
+    }
+    g.restore();
+    g.textAlign='center';g.fillStyle='#94a3b8';g.font='800 26px Rajdhani, Arial';
+    g.fillText(curDef?curDef.short:'',888,362);
+  }
+  if(msg){
+    g.fillStyle='rgba(2,6,23,.72)';g.fillRect(262,180,500,104);
+    g.strokeStyle='#facc15';g.lineWidth=5;g.strokeRect(262,180,500,104);
+    g.fillStyle='#facc15';g.font='900 68px Orbitron, Arial';g.textAlign='center';
+    g.fillText(msg,w/2,254);
+  }
   dashTex.needsUpdate=true;
 }
 
@@ -5341,6 +5854,7 @@ var vrPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.35),
 vrPanel.position.set(0,1.62,-3.6);vrPanel.visible=false;
 rig.add(vrPanel);
 function drawVRPanel(title,lines,big){
+  vrHitBoxes=[];vrHoverIcon=-1;
   var g=vrCanvas.getContext('2d'),w=1024,h=512;
   g.clearRect(0,0,w,h);
   g.fillStyle='rgba(6,10,28,.88)';
@@ -5411,17 +5925,27 @@ function setGridSize(n,announce){
 }
 
 /* ---------- in-headset menu ----------
-   Mario Kart-style, mirroring the flat panel: big chunky cards,
-   thumbstick up/down moves the highlight, trigger picks an option
-   and goes straight to the next screen (no Continue button), and a
-   visible BACK card on every screen returns one screen (B/Y does
-   the same). On the track screen each card carries a sun/moon icon
-   beside the track name: thumbstick left/right or A/X flips that
-   race between day and night without advancing. Day/night cannot
-   be changed during a race, pause included. Pause lives on the
-   left controller's menu button (left Y if the headset reserves
-   it) and is the in-race exit route. */
+   Mario Kart-style, mirroring the flat panel: big chunky cards.
+   Either controller points a laser at the panel — hovering a card
+   or button (BACK included) highlights it and the trigger picks it,
+   going straight to the next screen (no Continue button); pointing
+   at the sun/moon icon beside a track and pulling the trigger
+   flips that race between day and night without choosing the
+   track. Thumbstick up/down + trigger still works as a fallback,
+   thumbstick left/right or A/X flips the highlighted icon, and
+   B/Y returns one screen. Day/night cannot be changed during a
+   race, pause included. Pause lives on the left controller's menu
+   button (left Y if the headset reserves it) and is the in-race
+   exit route. Every draw below records its clickable rectangles
+   in vrHitBoxes (canvas pixels) for the pointer raycast. */
 var vrMenuKind='title',vrMenuItems=[],vrMenuSel={};
+/* laser-pointer state: hit rectangles from the last menu draw,
+   the icon currently hovered (drawn extra-bright), and each hand's
+   live hover so its trigger acts on what that hand is pointing at */
+var vrHitBoxes=[],vrHoverIcon=-1,vrHandHover={};
+function vrHit(x,y,w,h,index,icon){
+  vrHitBoxes.push({x:x,y:y,w:w,h:h,index:index,icon:!!icon});
+}
 var optionsStep='type'; /* 'type'|'track'|'setup'|'ready' */
 var vrFinishTitle='',vrFinishSub='';
 /* prize ceremony state: 'gold'|'silver'|'bronze' for a podium finish,
@@ -5722,6 +6246,7 @@ function drawVRTitle(g,w,h,menu,sel){
   /* START / EXIT VR buttons */
   menu.items.forEach(function(item,i){
     var bw=540,bh=82,bx=(w-bw)/2,by=248+i*102,on=i===sel;
+    vrHit(bx,by,bw,bh,i,false);
     var accent=i===0?'#facc15':'#22d3ee';
     g.save();
     g.translate(bx+bw/2,by+bh/2);g.transform(1,0,-0.14,1,0,0);
@@ -5741,7 +6266,7 @@ function drawVRTitle(g,w,h,menu,sel){
   g.textAlign='center';
   g.shadowColor='rgba(2,6,23,.9)';g.shadowBlur=8;
   g.fillStyle='#e2e8f0';g.font='700 27px Rajdhani, Arial';
-  g.fillText('Thumbstick ↑↓ choose · Trigger select',w/2,h-18);
+  g.fillText('Point + trigger select · or thumbstick ↑↓ + trigger',w/2,h-18);
   g.shadowBlur=0;g.shadowColor='transparent';
 }
 /* big chunky option cards for the four setup screens in VR: the
@@ -5771,6 +6296,7 @@ function drawVROptionsCards(g,w,h,menu,sel){
   }
   for(i=0;i<cardCount;i++){
     item=items[i];var b=boxes[i],on=i===sel,accent=item.accent||'#22d3ee';
+    vrHit(b.x,b.y,b.w,b.h,i,false);
     g.save();
     g.shadowColor=on?accent:'rgba(0,0,0,.5)';g.shadowBlur=on?26:10;g.shadowOffsetY=4;
     g.fillStyle=on?'rgba(34,211,238,.30)':'rgba(255,255,255,.07)';
@@ -5801,11 +6327,16 @@ function drawVROptionsCards(g,w,h,menu,sel){
     if(item.icon){
       /* the sun/moon icon beside the track name */
       var night=item.icon==='night',ix=b.x+b.w-84,iy=b.y+9;
+      vrHit(ix-4,iy-4,78,b.h-10,i,true); /* icon wins over its card */
+      var iconHot=vrHoverIcon===i;
+      if(iconHot){g.save();g.shadowColor=night?'#a5b4fc':'#facc15';g.shadowBlur=24;}
       g.fillStyle=night?'rgba(30,41,82,.95)':'rgba(250,204,21,.35)';
       g.beginPath();
       if(g.roundRect)g.roundRect(ix,iy,70,b.h-18,12);else g.rect(ix,iy,70,b.h-18);
       g.fill();
-      g.strokeStyle=night?'#a5b4fc':'#facc15';g.lineWidth=3;g.stroke();
+      g.strokeStyle=iconHot?'#ffffff':(night?'#a5b4fc':'#facc15');
+      g.lineWidth=iconHot?6:3;g.stroke();
+      if(iconHot)g.restore();
       g.textAlign='center';
       g.fillStyle=night?'#e0e7ff':'#fef9c3';
       g.font='900 30px Rajdhani, Arial';
@@ -5821,6 +6352,7 @@ function drawVROptionsCards(g,w,h,menu,sel){
   var fx=76,avail=w-152;
   foot.forEach(function(f,j){
     var fw=Math.max(150,avail*(f.label.length+4)/totalChars),on=cardCount+j===sel;
+    vrHit(fx,410,fw-12,56,cardCount+j,false);
     g.fillStyle=on?'rgba(250,204,21,.85)':'rgba(255,255,255,.08)';
     g.beginPath();
     if(g.roundRect)g.roundRect(fx,414,fw-12,48,12);else g.rect(fx,414,fw-12,48);
@@ -5833,10 +6365,11 @@ function drawVROptionsCards(g,w,h,menu,sel){
   });
   g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
   g.fillText(menu.layout==='grid2'||(items[0]&&items[0].icon)
-    ?'Thumbstick ↑↓ choose · ◀▶ / A-X flips ☀/☾ · Trigger picks · B/Y back'
-    :'Thumbstick ↑↓ choose · Trigger picks and advances · B/Y back',w/2,h-18);
+    ?'Point + trigger picks · point at ☀/☾ + trigger flips day/night · B/Y back'
+     :'Point + trigger picks and advances · stick ↑↓ works too · B/Y back',w/2,h-18);
 }
 function drawVRMenu(){
+  vrHitBoxes=[];
   var kind=vrMenuCurrent();
   vrMenuKind=kind;
   var menu=buildVRMenu(kind);
@@ -5896,6 +6429,7 @@ function drawVRMenu(){
     var bw=[250,300,250],bx=(w-836)/2;
     menu.items.forEach(function(item,i){
       var on=i===sel;
+      vrHit(bx,416,bw[i],54,i,false);
       g.fillStyle=on?'rgba(34,211,238,.32)':'rgba(255,255,255,.06)';
       g.beginPath();
       if(g.roundRect)g.roundRect(bx,420,bw[i],46,10);else g.rect(bx,420,bw[i],46);
@@ -5907,7 +6441,7 @@ function drawVRMenu(){
       bx+=bw[i]+18;
     });
     g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
-    g.fillText('Thumbstick ◀ ▶ choose · Trigger select · B/Y back',w/2,h-18);
+    g.fillText('Point + trigger select · or thumbstick ◀ ▶ + trigger · B/Y back',w/2,h-18);
     vrTex.needsUpdate=true;
     return;
   }
@@ -5921,6 +6455,7 @@ function drawVRMenu(){
   var startY=rowCount>8?190:176+(7-rowCount)*18;
   menu.items.forEach(function(item,i){
     var y=startY+i*rowH;
+    vrHit(96,y-rowH*0.72,w-192,rowH,i,false);
     if(i===sel){
       g.fillStyle=prize?prize.main+'44':'rgba(34,211,238,.32)';
       g.beginPath();
@@ -5940,10 +6475,10 @@ function drawVRMenu(){
   });
   g.fillStyle='#94a3b8';g.font='600 28px Rajdhani, Arial';
   g.fillText(kind==='pause'
-    ?'Thumbstick ↑↓ choose · Trigger select · Left menu/Y resumes'
+    ?'Point + trigger select · stick ↑↓ works too · Left menu/Y resumes'
     :hiEntryActive()
-      ?'Thumbstick ↑↓ choose · ◀▶ / A-X change letter · Trigger select'
-      :'Thumbstick ↑↓ choose · Trigger select · B/Y back',w/2,h-26);
+      ?'Point + trigger picks a letter row · ◀▶ / A-X change letter'
+       :'Point + trigger select · stick ↑↓ works too · B/Y back',w/2,h-26);
   vrTex.needsUpdate=true;
 }
 function vrMenuMove(dir){
@@ -5965,6 +6500,7 @@ function vrHiSlot(){
   return act.indexOf('hiSlot:')===0?+act.slice(7):(hiPending?hiPending.slot:0);
 }
 function vrMenuAction(act){
+  vrHandHover={};vrHoverIcon=-1;vrEffHover=null;
   noteInteraction();
   beep(880,0.08,'sine',0.09);
   if(act==='resume'){if(paused)togglePause();}
@@ -6804,7 +7340,7 @@ function pollVRControllers(){
     else input.vrGas=Math.max(input.vrGas,trigger);
     if(squeeze)input.vrNitro=true;
     if(btnA)input.vrDrift=true;
-    var key=src.handedness;
+    var key=(src.handedness&&src.handedness!=='none')?src.handedness:('idx'+i);
     var prev=vrPrevButtons[key]||{};
     var trigEdge=trigger>0.7&&!prev.t;
     var pauseEdge=isLeft&&((btnMenu&&!prev.menu)||(btnB&&!prev.b));
@@ -6817,11 +7353,12 @@ function pollVRControllers(){
       if(state==='demo'&&(trigEdge||(squeeze&&!prev.sq)||(btnA&&!prev.a)||(btnB&&!prev.b))){
         endDemo();pollVRControllers._acted=true;
       }else if(paused||isMenuState()||state==='finished'){
-        /* selectable VR menu: stick up/down chooses, trigger picks
-           and advances, B/Y backs out one screen (resume from pause).
-           On the track screen stick left/right or A/X flips the
-           highlighted card's sun/moon icon. Nothing here changes
-           day/night during a race. */
+        /* selectable VR menu: point either controller at a card and
+           pull the trigger to pick it (pointing at a track's sun/moon
+           icon flips day/night instead); stick up/down + trigger is
+           the fallback, stick left/right or A/X flips the highlighted
+           icon, B/Y backs out one screen (resume from pause).
+           Nothing here changes day/night during a race. */
         if(state==='finished'&&hiEntryActive()&&ax<-0.62&&!(prev.sx<-0.62)){
           cycleHiLetter(vrHiSlot(),-1);pollVRControllers._acted=true;
         }
@@ -6840,7 +7377,7 @@ function pollVRControllers(){
         }
         else if(stickY<-0.62&&!(prev.sy<-0.62)){vrMenuMove(-1);pollVRControllers._acted=true;}
         else if(stickY>0.62&&!(prev.sy>0.62)){vrMenuMove(1);pollVRControllers._acted=true;}
-        else if(trigEdge){vrMenuSelect();pollVRControllers._acted=true;}
+        else if(trigEdge){vrPointerSelect(key);pollVRControllers._acted=true;}
         else if(paused&&pauseEdge){togglePause();pollVRControllers._acted=true;}
         else if(btnB&&!prev.b&&!paused){
           if(state==='options')backAction();
@@ -6869,17 +7406,136 @@ function pollVRControllers(){
   }
   if(steerCount)input.vrSteer=clamp(steerSum/steerCount,-1,1);
 }
-/* visible controller orbs in VR */
-[0,1].forEach(function(i){
-  var ctrl=renderer.xr.getController(i);
-  var orb=new THREE.Mesh(new THREE.SphereGeometry(0.045,14,12),
-    new THREE.MeshStandardMaterial({color:i?0x22d3ee:0xfacc15,emissive:i?0x0e7490:0x854d0e,emissiveIntensity:1.2,roughness:0.4}));
-  ctrl.add(orb);
-  var ray=new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,1.4,6),
-    new THREE.MeshBasicMaterial({color:0xa5f3fc,transparent:true,opacity:0.35}));
-  ray.rotation.x=Math.PI/2;ray.position.z=-0.7;ctrl.add(ray);
-  rig.add(ctrl);
-});
+/* visible controllers in VR, with laser pointers for the menus.
+   Both controllers cast a ray at the floating menu panel: hovering
+   a card/button highlights it, the trigger picks it, and hovering
+   a track's sun/moon icon + trigger flips day/night. The rays and
+   hit dots show only while a menu is up — never in a race. The
+   panel and controllers all live in rig space, so the hit test is
+   a plane intersection in rig coordinates: no raycaster, no
+   per-frame allocation, nothing to cost frame time at 72Hz. */
+var vrPointers=[],vrEffHover=null;
+var vrPtrDir=new THREE.Vector3(),vrPtrOrigin=new THREE.Vector3();
+(function(){
+  var rayGeo=new THREE.CylinderGeometry(0.0016,0.0034,1,6,1,true);
+  rayGeo.translate(0,0.5,0);rayGeo.rotateX(-Math.PI/2); /* extends -Z, unit length */
+  [0,1].forEach(function(i){
+    var ctrl=renderer.xr.getController(i);
+    var handCol=i?0x22d3ee:0xfacc15;
+    var orb=new THREE.Mesh(new THREE.SphereGeometry(0.04,14,12),
+      new THREE.MeshStandardMaterial({color:handCol,emissive:i?0x0e7490:0x854d0e,emissiveIntensity:1.2,roughness:0.4}));
+    ctrl.add(orb);
+    var ray=new THREE.Mesh(rayGeo,new THREE.MeshBasicMaterial({color:handCol,
+      transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,
+      depthWrite:false,depthTest:false}));
+    ray.renderOrder=997;ray.visible=false;ctrl.add(ray);
+    var dot=new THREE.Group();
+    var dotCore=new THREE.Mesh(new THREE.SphereGeometry(0.014,12,10),
+      new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true}));
+    dotCore.renderOrder=999;dot.add(dotCore);
+    var dotRing=new THREE.Mesh(new THREE.RingGeometry(0.024,0.033,28),
+      new THREE.MeshBasicMaterial({color:handCol,depthTest:false,transparent:true,
+        opacity:0.95,side:THREE.DoubleSide}));
+    dotRing.renderOrder=998;dot.add(dotRing);
+    dot.visible=false;rig.add(dot);
+    rig.add(ctrl);
+    vrPointers.push({ctrl:ctrl,ray:ray,dot:dot,col:handCol});
+  });
+})();
+function updateVRPointers(){
+  var active=renderer.xr.isPresenting&&(paused||isMenuState()||state==='finished');
+  if(!active){
+    vrPointers.forEach(function(p){p.ray.visible=false;p.dot.visible=false;});
+    if(vrEffHover||vrHoverIcon>=0){vrEffHover=null;vrHoverIcon=-1;}
+    vrHandHover={};
+    return;
+  }
+  var session=renderer.xr.getSession();
+  var kind=vrMenuCurrent(),now=performance.now(),candidates=[];
+  vrPointers.forEach(function(p,i){
+    var src=session&&session.inputSources[i];
+    var tracked=src&&src.targetRayMode==='tracked-pointer'&&src.gamepad;
+    if(!tracked){p.ray.visible=false;p.dot.visible=false;return;}
+    var key=(src.handedness&&src.handedness!=='none')?src.handedness:('idx'+i);
+    vrPtrOrigin.copy(p.ctrl.position);
+    vrPtrDir.set(0,0,-1).applyQuaternion(p.ctrl.quaternion);
+    var hit=null,onPanel=false,px=0,py=0,t=0;
+    if(vrPtrDir.z<-0.04){
+      t=(vrPanel.position.z-vrPtrOrigin.z)/vrPtrDir.z;
+      if(t>0.25&&t<12){
+        px=vrPtrOrigin.x+vrPtrDir.x*t;
+        py=vrPtrOrigin.y+vrPtrDir.y*t;
+        var u=(px-vrPanel.position.x)/vrPanel.scale.x/2.7+0.5;
+        var v=(py-vrPanel.position.y)/vrPanel.scale.y/1.35+0.5;
+        if(u>=0&&u<=1&&v>=0&&v<=1){
+          onPanel=true;
+          var cx=u*1024,cy=(1-v)*512,pass,b;
+          for(pass=0;pass<2&&!hit;pass++) /* sun/moon icons win over their card */
+            for(var hi=0;hi<vrHitBoxes.length;hi++){
+              b=vrHitBoxes[hi];
+              if(pass===0&&!b.icon)continue;
+              if(cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h){hit=b;break;}
+            }
+        }
+      }
+    }
+    p.ray.visible=true;
+    p.ray.scale.set(1,1,onPanel?t:4.2);
+    p.ray.material.opacity=hit?0.95:onPanel?0.6:0.32;
+    p.dot.visible=onPanel;
+    if(onPanel){
+      p.dot.position.set(px,py,vrPanel.position.z+0.015);
+      var pulse=hit?1+0.16*Math.sin(elapsed*7):0.65;
+      p.dot.scale.setScalar(pulse);
+    }
+    if(hit){
+      var hov={index:hit.index,icon:hit.icon,kind:kind,t:now};
+      vrHandHover[key]=hov;candidates.push(hov);
+    }else delete vrHandHover[key];
+  });
+  /* effective hover: keep the previous one while either hand stays
+     on it, so two pointing hands don't fight over the highlight */
+  var eff=null;
+  if(candidates.length){
+    eff=candidates[candidates.length-1];
+    if(vrEffHover)for(var ci=0;ci<candidates.length;ci++)
+      if(candidates[ci].index===vrEffHover.index&&
+         candidates[ci].icon===vrEffHover.icon)eff=candidates[ci];
+  }
+  var changed=(!eff)!==(!vrEffHover)||
+    (eff&&vrEffHover&&(eff.index!==vrEffHover.index||eff.icon!==vrEffHover.icon));
+  if(changed){
+    vrEffHover=eff?{index:eff.index,icon:eff.icon}:null;
+    vrHoverIcon=(eff&&eff.icon)?eff.index:-1;
+    if(eff){
+      if(vrMenuSel[kind]!==eff.index){
+        vrMenuSel[kind]=eff.index;
+        var items=buildVRMenu(kind).items,act=items[eff.index]&&items[eff.index].act;
+        if(kind==='finish'&&hiEntryActive()&&act&&act.indexOf('hiSlot:')===0){
+          hiPending.slot=+act.slice(7);renderHiEntry();
+        }
+      }
+      beep(eff.icon?980:620,0.045,'sine',0.045);
+    }
+    drawVRMenu();
+  }
+}
+/* trigger while pointing: act on what that hand hovers — the
+   sun/moon icon flips day/night, anything else is picked. With no
+   fresh hover (ray off the panel) it falls back to the stick
+   highlight, so thumbstick navigation always still works. */
+function vrPointerSelect(key){
+  var hov=vrHandHover[key],kind=vrMenuCurrent();
+  if(hov&&hov.kind===kind&&performance.now()-hov.t<300){
+    var items=buildVRMenu(kind).items,item=items[hov.index];
+    if(item){
+      vrMenuSel[kind]=hov.index;
+      vrMenuAction(hov.icon&&item.iconAct?item.iconAct:item.act);
+      return;
+    }
+  }
+  vrMenuSelect();
+}
 
 /* ---------- UI refs ---------- */
 var $=function(id){return document.getElementById(id);};
@@ -7027,7 +7683,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v2.0';
+var GAME_VERSION='v2.1';
 var singleModes=['day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -8938,6 +9594,8 @@ function updateVisuals(dt){
   (player.mesh.userData.noseLights||[]).forEach(function(m){m.visible=camMode<2;});
   /* steerVis positive = turning right; the wheel top swings to the driver's right */
   if(cockpit.userData.wheel)cockpit.userData.wheel.rotation.z=player.steerInput*2.1;
+  if(cockpit.userData.domeLight)
+    cockpit.userData.domeLight.intensity=showCockpit?(0.35+envBlend*1.15):0;
   if(cockpit.userData.shiftLights){
     var lit=clamp(Math.floor((player.rpmN-0.42)/0.085),0,7);
     var flash=player.rpmN>=0.99&&(elapsed*9)%1<0.5;
@@ -9190,6 +9848,7 @@ function tick(now){
         else if(renderer.shadowMap.enabled)renderer.shadowMap.enabled=false;
       }
     }
+    updateVRPointers(); /* laser hover first, so a trigger pull acts on it */
     if(renderer.xr.isPresenting)pollVRControllers();else pollGamepad();
     /* attract mode: 30 idle seconds on any menu screen starts a random demo */
     if(isMenuState()&&!renderer.xr.isPresenting){
