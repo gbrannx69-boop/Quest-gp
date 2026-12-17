@@ -656,7 +656,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v2.7</span>
+      <span class="versionStamp">QUEST GP &middot; v2.8</span>
     </div>
   </div>
 
@@ -1491,7 +1491,7 @@ var TRACKS=[
    [-462,19,-27],[-518,16,55],[-500,12,155],[-452,8,240],[-382,4,305],
    [-270,3,375],[-140,3,408],[-20,3,412]]},
  {id:'lagoon',name:'LAGOON TUNNELS',short:'LAGOON',banner:'LAGOON TUNNELS',tagline:'deep under the sea, under the causeway',
-  desc:'Three laps of a 4.0 km lagoon figure-eight that plunges 27 metres under the sea: the first glass tunnel dives beneath the surface causeway itself — look up and the road you will cross later passes overhead — then climbs back to the east-coast sweep, crosses high over the tunnel on that same causeway, and dives again down the west side. Fish, coral, rays and caustic light the whole way down.',
+  desc:'Three laps of a 4.0 km lagoon figure-eight that plunges 27 metres under the sea: the first glass tunnel dives beneath the surface causeway itself — look up and the road you will cross later passes overhead — then climbs back to the east-coast sweep, crosses high over the tunnel on that same causeway, and dives again down the west side. Fish, coral, marine snow, god-rays and caustic light the whole way down.',
   roadHalf:11.8,seed:777001,bankK:8,bankMax:0.17,ocean:true,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
   sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x4e7d6a),
@@ -4986,6 +4986,129 @@ function buildStructures(){
 
 /* ---------- GP3 scenery: lagoon tunnels, rolling hills, indoor arena ---------- */
 var animLagoon=null,animArena=null,aquaBlend=0;
+/* ---- the water itself (v2.8) ----
+   The glass alone never read as underwater: the sea sheet was
+   invisible from below (bright sky overhead), the fog was too far
+   away to tint anything, and the scenery outside was lit like it
+   was in clear air. So the tunnels now sit inside a water medium:
+   two translucent shells just outside the glass (a near one and a
+   farther one, so they parallax against each other as you drive)
+   carrying a blue-green depth gradient, fresnel murk at grazing
+   angles and animated caustic shimmer; a shimmering underside to
+   the sea surface (clearer looking straight up — the Snell
+   window — mirror-bright at grazing angles); god-ray shafts
+   that actually reach the surface; caustics draped over the
+   seabed; and marine snow + bubbles drifting close past the
+   glass. Inside the bore there is no shell, so the road ahead
+   stays clear. All of it is a handful of cheap shader layers,
+   no render targets, to hold 72 Hz in the headset. */
+var lagoonU={uTime:{value:0},uNight:{value:0},uDeep:{value:0}};
+var LAGOON_CAUSTIC_GLSL=[
+  'float lagCaustic(vec2 p,float t){',
+  ' p+=0.35*vec2(sin(t*0.8+p.y*0.7),cos(t*0.65+p.x*0.6));',
+  ' float a=sin(p.x*1.35+t*0.9)+sin(p.y*1.65-t*0.7)',
+  '  +sin((p.x+p.y)*0.85+t*0.55);',
+  ' float b=sin(p.x*2.6-t*1.15)+sin(p.y*2.2+t*0.95);',
+  ' float n=a/3.0*0.5+0.5;float m=b/2.0*0.5+0.5;',
+  ' return pow(n,5.0)*0.75+pow(m,7.0)*0.55;}'
+].join('\n');
+var LAGOON_VERT=[
+  'varying vec3 vWorld;varying vec3 vNormalW;varying float vLocalY;',
+  'void main(){vLocalY=position.y;',
+  ' vec4 wp=modelMatrix*vec4(position,1.0);vWorld=wp.xyz;',
+  ' vNormalW=normalize(mat3(modelMatrix)*normal);',
+  ' gl_Position=projectionMatrix*viewMatrix*wp;}'
+].join('\n');
+/* one water shell around a glass tunnel. BackSide: the sweep
+   normals point outward, so from inside the bore you see exactly
+   one layer of water between you and the scenery. */
+function lagoonWaterMat(strength,scale){
+  return new THREE.ShaderMaterial({
+    uniforms:{uTime:lagoonU.uTime,uNight:lagoonU.uNight,
+      uDeep:lagoonU.uDeep,
+      uStrength:{value:strength},uScale:{value:scale}},
+    transparent:true,depthWrite:false,side:THREE.BackSide,
+    vertexShader:LAGOON_VERT,
+    fragmentShader:[
+      'uniform float uTime;uniform float uNight;uniform float uDeep;',
+      'uniform float uStrength;uniform float uScale;',
+      'varying vec3 vWorld;varying vec3 vNormalW;varying float vLocalY;',
+      LAGOON_CAUSTIC_GLSL,
+      'void main(){',
+      ' vec3 viewDir=normalize(cameraPosition-vWorld);',
+      ' float fres=pow(1.0-abs(dot(viewDir,normalize(vNormalW))),1.6);',
+      ' float depthT=clamp((-vWorld.y-2.0)/24.0,0.0,1.0);',
+      ' vec3 col=mix(vec3(0.10,0.44,0.47),vec3(0.008,0.14,0.18),depthT);',
+      ' float ca=lagCaustic(vWorld.xz*uScale+vec2(vWorld.y*uScale*0.6),uTime);',
+      ' col+=ca*vec3(0.30,0.72,0.66)*(1.0-depthT*0.55)',
+      '  *(1.0-uNight*0.78)*0.6;',
+      ' col=mix(col,col*vec3(0.35,0.55,0.85),uNight);',
+      ' float alpha=uStrength*(0.24+0.46*fres+0.22*depthT)',
+      '  +ca*0.10*uStrength*(1.0-uNight*0.7);',
+      ' alpha*=0.6+0.4*uDeep;',
+      /* fade out before the shell can poke above the sea surface
+         where the tunnel climbs back to the portals */
+      ' alpha*=1.0-smoothstep(-3.6,-1.9,vWorld.y);',
+      ' gl_FragColor=vec4(col,clamp(alpha,0.0,0.92));',
+      '}'
+    ].join('\n')});
+}
+/* the underside of the sea surface, seen from below: shimmering,
+   clearer overhead (the Snell window, so the causeway still shows
+   faintly through it), mirror-bright at grazing angles, and
+   fogging into the murk with distance so no sky leaks in. */
+function lagoonSurfaceMat(){
+  return new THREE.ShaderMaterial({
+    uniforms:{uTime:lagoonU.uTime,uNight:lagoonU.uNight,
+      uDeep:lagoonU.uDeep},
+    transparent:true,depthWrite:false,side:THREE.BackSide,
+    vertexShader:LAGOON_VERT,
+    fragmentShader:[
+      'uniform float uTime;uniform float uNight;uniform float uDeep;',
+      'varying vec3 vWorld;varying vec3 vNormalW;varying float vLocalY;',
+      LAGOON_CAUSTIC_GLSL,
+      'void main(){',
+      ' vec3 vd=normalize(vWorld-cameraPosition);',
+      ' float upness=abs(vd.y);',
+      ' float ca=lagCaustic(vWorld.xz*0.055,uTime)',
+      '  +lagCaustic(vWorld.xz*0.17,-uTime*0.7)*0.6;',
+      ' vec3 col=mix(vec3(0.04,0.32,0.40),vec3(0.52,0.84,0.82),',
+      '  pow(upness,2.0)*0.75);',
+      ' col+=ca*vec3(0.45,0.82,0.76)*0.85;',
+      ' vec3 nightCol=vec3(0.008,0.045,0.085)+ca*vec3(0.05,0.13,0.17);',
+      ' col=mix(col,nightCol,uNight);',
+      ' float alpha=mix(0.93,0.40,pow(upness,1.5));',
+      ' float dist=length(vWorld-cameraPosition);',
+      ' float fogMix=smoothstep(55.0,420.0,dist);',
+      ' vec3 fogCol=mix(vec3(0.016,0.19,0.24),vec3(0.004,0.03,0.06),uNight);',
+      ' col=mix(col,fogCol,fogMix);',
+      ' alpha=mix(alpha,0.97,fogMix);',
+      ' gl_FragColor=vec4(col,alpha);',
+      '}'
+    ].join('\n')});
+}
+/* god-ray shaft: soft-edged additive cone, brighter toward the
+   surface, gently flickering */
+function lagoonRayMat(){
+  return new THREE.ShaderMaterial({
+    uniforms:{uTime:lagoonU.uTime,uNight:lagoonU.uNight},
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    side:THREE.FrontSide,
+    vertexShader:LAGOON_VERT,
+    fragmentShader:[
+      'uniform float uTime;uniform float uNight;',
+      'varying vec3 vWorld;varying vec3 vNormalW;varying float vLocalY;',
+      'void main(){',
+      ' vec3 viewDir=normalize(cameraPosition-vWorld);',
+      ' float edge=pow(abs(dot(viewDir,normalize(vNormalW))),1.3);',
+      ' float grad=smoothstep(-0.5,0.5,vLocalY);',
+      ' float flick=0.78+0.22*sin(uTime*0.7+vWorld.x*0.05+vWorld.z*0.037);',
+      ' float a=mix(0.17,0.045,uNight)*edge*(0.25+0.75*grad)*flick;',
+      ' vec3 col=mix(vec3(0.45,0.95,0.78),vec3(0.25,0.5,0.75),uNight);',
+      ' gl_FragColor=vec4(col,a);',
+      '}'
+    ].join('\n')});
+}
 /* a flat strip between two point rows (foam collars, ramp walls) */
 function stripMesh(left,right,mat,uvScale){
   var posA=[],uvA=[],idxA=[],cum=0;
@@ -5068,6 +5191,14 @@ function buildLagoonOcean(){
   var sea=new THREE.Mesh(new THREE.ShapeGeometry(shape,72),mat);
   sea.rotation.x=-Math.PI/2;sea.position.y=-1.7;
   worldGroup.add(sea);
+  /* the underside of the surface, seen from inside the tunnels:
+     without it the sea sheet is invisible from below and you look
+     straight through to bright sky — the main reason the dive
+     never felt underwater. Same shape (same portal slots), back
+     faces only, so it never shows from above the water. */
+  var under=new THREE.Mesh(sea.geometry,lagoonSurfaceMat());
+  under.rotation.x=-Math.PI/2;under.position.y=-1.82;
+  under.renderOrder=1.5;worldGroup.add(under);
   if(!animLagoon)animLagoon={fish:null,fishData:[],bubbles:null,
     bubbleData:[],caustics:[],seaTex:tex};
   else animLagoon.seaTex=tex;
@@ -5080,11 +5211,28 @@ function buildAquaTunnel(st,mats){
     var lat=-16.5+33*ai/16;
     arch.push([lat,8.2*Math.pow(Math.max(0,1-Math.pow(Math.abs(lat/16.5),2.6)),0.42)]);
   }
-  var glassMat=new THREE.MeshPhysicalMaterial({color:0x4d8fa8,transparent:true,
-    opacity:0.17,roughness:0.05,metalness:0,envMapIntensity:1.3,
+  var glassMat=new THREE.MeshPhysicalMaterial({color:0x2f7f9c,transparent:true,
+    opacity:0.2,roughness:0.05,metalness:0,envMapIntensity:1.3,
     side:THREE.DoubleSide,depthWrite:false});
   var glass=sweepProfile(st.f0,st.f1,arch,glassMat,false,false);
-  glass.castShadow=false;glass.renderOrder=5;
+  glass.castShadow=false;glass.renderOrder=7;
+  /* the water medium: two shells outside the glass, skirts sunk
+     below the seabed. The far shell parallaxes against the near
+     one as you drive, which is what sells the depth; both carry
+     the depth gradient and caustic shimmer (lagoonWaterMat). */
+  function waterProfile(latK,yK,yAdd){
+    var p=[[-16.5*latK,-8]];
+    arch.forEach(function(pt){p.push([pt[0]*latK,pt[1]*yK+yAdd]);});
+    p.push([16.5*latK,-8]);return p;
+  }
+  var outerWater=sweepProfile(st.f0,st.f1,waterProfile(1.42,1.9,0.5),
+    lagoonWaterMat(0.55,0.045),false,false);
+  outerWater.castShadow=false;outerWater.receiveShadow=false;
+  outerWater.renderOrder=4;
+  var innerWater=sweepProfile(st.f0,st.f1,waterProfile(1.05,1.08,0.3),
+    lagoonWaterMat(1.0,0.08),false,false);
+  innerWater.castShadow=false;innerWater.receiveShadow=false;
+  innerWater.renderOrder=6;
   /* dark throat sleeves just inside each portal: the dive starts in
      shadow, and the lining masks the waterline transition so no
      surface sheet can ever be seen inside the bore */
@@ -5099,7 +5247,7 @@ function buildAquaTunnel(st,mats){
   var wire=sweepProfile(st.f0,st.f1,arch,new THREE.MeshBasicMaterial({
     color:0x7fc4d8,wireframe:true,transparent:true,opacity:0.07,
     depthWrite:false}),false,false);
-  wire.castShadow=false;wire.renderOrder=6;
+  wire.castShadow=false;wire.renderOrder=8;
   /* steel ribs following the arch */
   var ribCurve=new THREE.CatmullRomCurve3(arch.map(function(pt){
     return new THREE.Vector3(pt[0],pt[1],0);
@@ -5138,18 +5286,21 @@ function buildAquaTunnel(st,mats){
       worldGroup.add(rod);
     });
   }
-  /* sickly green god-ray shafts slanting through the murk */
-  var rayMat=new THREE.MeshBasicMaterial({color:0x63c8a8,transparent:true,
-    opacity:0.04,blending:THREE.AdditiveBlending,depthWrite:false,
-    side:THREE.DoubleSide,fog:false});
-  nightOpacityMats.push({mat:rayMat,day:0.04,night:0.012,world:1});
-  for(var rs=st.f0*trackLen+70;rs<st.f1*trackLen-40;rs+=95){
+  /* god-ray shafts from the surface down past the glass: unit
+     cones scaled to span from just under the surface to below the
+     road (the old fixed 44 m cones poked out of the sea, and at
+     0.04 opacity were invisible anyway) */
+  var rayMat=lagoonRayMat();
+  var rayGeo=new THREE.ConeGeometry(1,1,14,1,true);
+  for(var rs=st.f0*trackLen+55;rs<st.f1*trackLen-30;rs+=72){
     var rfr=frameAt(rs,newFrame());
-    if(rfr.pos.y>-13)continue; /* only where the water is deep */
-    var ray=new THREE.Mesh(new THREE.ConeGeometry(13,44,14,1,true),rayMat);
-    ray.position.set(rfr.pos.x+9,rfr.pos.y+24,rfr.pos.z-6);
-    ray.rotation.z=0.32;ray.rotation.x=-0.14;
-    ray.renderOrder=4;worldGroup.add(ray);
+    if(rfr.pos.y>-12)continue; /* only where the water is deep */
+    var rayH=-2-(rfr.pos.y-5),rayR=11+((rs/72)%3)*2.5;
+    var ray=new THREE.Mesh(rayGeo,rayMat);
+    ray.scale.set(rayR,rayH,rayR);
+    ray.position.set(rfr.pos.x+10,rfr.pos.y-5+rayH/2,rfr.pos.z-7);
+    ray.rotation.z=0.17;ray.rotation.x=-0.08;
+    ray.renderOrder=3;worldGroup.add(ray);
   }
   /* eerie teal-green light strips along the walls and crown */
   var stripMat=new THREE.MeshStandardMaterial({color:0xa8ffe0,
@@ -5188,6 +5339,31 @@ function buildAquaTunnel(st,mats){
   var caustic=sweepProfile(st.f0,st.f1,[[-ROAD_HALF,0.07],[ROAD_HALF,0.07]],
     causticMat,true,false);
   caustic.castShadow=false;caustic.renderOrder=3;
+  /* the same caustic light draped over the seabed either side of
+     the glass, following the terrain (clamped below the surface
+     so it never shimmers on dry land near the portals), so the
+     light plays over the rocks and coral beds outside too */
+  var bedCausticMat=new THREE.MeshBasicMaterial({map:causticTex,
+    transparent:true,color:0x6fc8ae,opacity:0.32,
+    blending:THREE.AdditiveBlending,depthWrite:false,
+    side:THREE.DoubleSide});
+  nightOpacityMats.push({mat:bedCausticMat,day:0.32,night:0.13,world:1});
+  [-1,1].forEach(function(side){
+    var inRow=[],outRow=[];
+    for(var cs=st.f0*trackLen;cs<=st.f1*trackLen;cs+=16){
+      var cfr=frameAt(cs,newFrame());
+      var ix=cfr.pos.x+cfr.right.x*side*17.5,
+          iz=cfr.pos.z+cfr.right.z*side*17.5;
+      var ox=cfr.pos.x+cfr.right.x*side*60,
+          oz=cfr.pos.z+cfr.right.z*side*60;
+      inRow.push(new THREE.Vector3(ix,
+        Math.min(terrainHeight(ix,iz)+0.45,-2.6),iz));
+      outRow.push(new THREE.Vector3(ox,
+        Math.min(terrainHeight(ox,oz)+0.45,-2.6),oz));
+    }
+    var bed=stripMesh(inRow,outRow,bedCausticMat,34);
+    bed.castShadow=false;bed.receiveShadow=false;bed.renderOrder=2.5;
+  });
   if(!animLagoon)animLagoon={fish:null,fishData:[],bubbles:null,
     bubbleData:[],caustics:[],seaTex:null};
   animLagoon.caustics.push(causticTex);
@@ -5284,11 +5460,11 @@ function buildLagoonScenery(){
   }
   worldGroup.add(fish);
   /* bubbles rising off the seabed beside the glass */
-  var bubCount=SOFTWARE_GL?140:300;
+  var bubCount=SOFTWARE_GL?190:430;
   var bubPos=new Float32Array(bubCount*3);
   animLagoon.bubbleData=[];
   for(var bi=0;bi<bubCount;bi++){
-    var bp=seaSpot(19,34);
+    var bp=seaSpot(18,32);
     var bx=bp?bp.x:0,bz=bp?bp.z:0,by0=bp?bp.y+0.4:-14;
     var by=by0+rnd()*Math.max(1,-2.4-by0);
     animLagoon.bubbleData.push({x:bx,z:bz,y:by,y0:by0,
@@ -5297,29 +5473,38 @@ function buildLagoonScenery(){
   }
   var bubGeo=new THREE.BufferGeometry();
   bubGeo.setAttribute('position',new THREE.BufferAttribute(bubPos,3));
-  var bubbles=new THREE.Points(bubGeo,new THREE.PointsMaterial({size:0.34,
-    map:glowTex,color:0xcfeeff,transparent:true,opacity:0.55,
+  var bubbles=new THREE.Points(bubGeo,new THREE.PointsMaterial({size:0.52,
+    map:glowTex,color:0xcfeeff,transparent:true,opacity:0.85,
     depthWrite:false,sizeAttenuation:true}));
-  bubbles.frustumCulled=false;bubbles.renderOrder=4;
+  bubbles.frustumCulled=false;bubbles.renderOrder=5;
   animLagoon.bubbles=bubbles;
   worldGroup.add(bubbles);
-  /* plankton snow drifting through the deep sections */
-  var plCount=SOFTWARE_GL?160:340,plPos=new Float32Array(plCount*3);
-  for(var pli=0;pli<plCount;pli++){
-    var psmp=aquaSamples[(rnd()*aquaSamples.length)|0];
-    var pside=rnd()<0.5?-1:1,poff=19+rnd()*38;
-    plPos[pli*3]=psmp.pos.x+psmp.right.x*pside*poff+(rnd()-0.5)*14;
-    plPos[pli*3+1]=clamp(psmp.pos.y+rnd()*13,-31,-3);
-    plPos[pli*3+2]=psmp.pos.z+psmp.right.z*pside*poff+(rnd()-0.5)*14;
-  }
-  var plGeo=new THREE.BufferGeometry();
-  plGeo.setAttribute('position',new THREE.BufferAttribute(plPos,3));
-  var plankton=new THREE.Points(plGeo,new THREE.PointsMaterial({size:0.27,
-    map:glowTex,color:0x9fe8c8,transparent:true,opacity:0.62,
-    depthWrite:false,sizeAttenuation:true}));
-  plankton.frustumCulled=false;plankton.renderOrder=4;
-  animLagoon.plankton=plankton;
-  worldGroup.add(plankton);
+  /* marine snow: two layers of drifting particulate, a near layer
+     just outside the glass and a farther one, so the water between
+     you and the scenery has visible depth and parallax */
+  animLagoon.snow=[];
+  [[SOFTWARE_GL?150:340,18.5,27,0.17,0.9],
+   [SOFTWARE_GL?170:420,26,58,0.44,0.55]].forEach(function(layer){
+    var count=layer[0],pos=new Float32Array(count*3),data=[];
+    for(var i=0;i<count;i++){
+      var smp=aquaSamples[(rnd()*aquaSamples.length)|0];
+      var side=rnd()<0.5?-1:1;
+      var off=layer[1]+Math.pow(rnd(),1.5)*(layer[2]-layer[1]);
+      var d={x:smp.pos.x+smp.right.x*side*off+(rnd()-0.5)*12,
+        y:clamp(smp.pos.y-2+rnd()*16,-32,-3.4),
+        z:smp.pos.z+smp.right.z*side*off+(rnd()-0.5)*12,
+        phase:rnd()*Math.PI*2,sink:0.14+rnd()*0.34};
+      data.push(d);pos.set([d.x,d.y,d.z],i*3);
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    var pts=new THREE.Points(geo,new THREE.PointsMaterial({
+      size:layer[3],map:glowTex,color:0xcdf2e2,transparent:true,
+      opacity:layer[4],depthWrite:false,sizeAttenuation:true}));
+    pts.frustumCulled=false;pts.renderOrder=5;
+    worldGroup.add(pts);
+    animLagoon.snow.push({points:pts,data:data});
+  });
   /* ---- the ominous deep: black rock spires looming out of the
      murk, pulsing jellyfish, pairs of glowing eyes watching from
      the dark, and big shark silhouettes circling the glass ---- */
@@ -5356,7 +5541,7 @@ function buildLagoonScenery(){
     new THREE.MeshStandardMaterial({transparent:true,opacity:0.5,
       roughness:0.3,emissive:0xffffff,emissiveIntensity:0.55,
       side:THREE.DoubleSide,depthWrite:false}),jellyCount);
-  jellies.frustumCulled=false;jellies.renderOrder=4;
+  jellies.frustumCulled=false;jellies.renderOrder=5;
   animLagoon.jellies=jellies;animLagoon.jellyData=[];
   for(var ji=0;ji<jellyCount;ji++){
     var jsmp=aquaSamples[(rnd()*aquaSamples.length)|0];
@@ -5387,7 +5572,7 @@ function buildLagoonScenery(){
     color:0x7dffd4,transparent:true,opacity:0.85,depthWrite:false,
     blending:THREE.AdditiveBlending,sizeAttenuation:true});
   var eyes=new THREE.Points(eyeGeo,eyeMat);
-  eyes.frustumCulled=false;eyes.renderOrder=4;
+  eyes.frustumCulled=false;eyes.renderOrder=5;
   animLagoon.eyeMat=eyeMat;
   worldGroup.add(eyes);
   /* big sharks circling outside the glass — silhouettes, not pets */
@@ -9780,7 +9965,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v2.7';
+var GAME_VERSION='v2.8';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -11809,10 +11994,16 @@ function updateVisuals(dt){
       });
       bubAttr.needsUpdate=true;
     }
-    if(animLagoon.plankton){
-      animLagoon.plankton.position.x=Math.sin(elapsed*0.07)*2.2;
-      animLagoon.plankton.position.y=Math.sin(elapsed*0.11)*0.8;
-    }
+    (animLagoon.snow||[]).forEach(function(layer){
+      var attr=layer.points.geometry.attributes.position;
+      layer.data.forEach(function(d,i){
+        /* slow sink wrapping inside a 14 m band, gentle sway */
+        var y=d.y+7-((elapsed*d.sink+d.phase*2.23)%14);
+        attr.setXYZ(i,d.x+Math.sin(elapsed*0.23+d.phase)*1.1,y,
+          d.z+Math.cos(elapsed*0.19+d.phase*1.7)*1.1);
+      });
+      attr.needsUpdate=true;
+    });
     /* jellyfish pulse and drift; the watching eyes fade in and out;
        the big sharks circle the glass, slow and patient */
     if(animLagoon.jellies){
@@ -11841,17 +12032,38 @@ function updateVisuals(dt){
       sh2.mesh.rotation.z=Math.sin(elapsed*1.15+sh2.phase*5)*0.06;
     });
     /* underwater fog deepens with the tunnel: the deeper the road,
-       the darker and closer the murk closes in */
+       the darker and closer the murk closes in. Far 195 (was 295)
+       so the scenery outside the glass actually takes the tint. */
     var inAqua=playerFrame&&playerFrame.struct==='aqua';
-    var aquaTarget=inAqua?clamp(-playerFrame.pos.y/19,0.45,1):0;
-    aquaBlend+=(aquaTarget-aquaBlend)*Math.min(1,dt*1.8);
+    var aquaTarget=inAqua?clamp(-playerFrame.pos.y/17,0.5,1):0;
+    aquaBlend+=(aquaTarget-aquaBlend)*Math.min(1,dt*2.1);
+    lagoonU.uTime.value=elapsed;
+    lagoonU.uNight.value=envBlend;
+    lagoonU.uDeep.value=aquaBlend;
     if(curDef&&curDef.fogDay){
       var FD=curDef.fogDay,FN=curDef.fogNight;
       scene.fog.color.copy(FD.col).lerp(FN.col,envBlend)
-        .lerp(updateVisuals._aquaCol||(updateVisuals._aquaCol=new THREE.Color(0x03222e)),
-          aquaBlend*0.88);
-      scene.fog.near=lerp(lerp(FD.near,FN.near,envBlend),17,aquaBlend);
-      scene.fog.far=lerp(lerp(FD.far,FN.far,envBlend),295,aquaBlend);
+        .lerp(updateVisuals._aquaCol||(updateVisuals._aquaCol=new THREE.Color(0x04303c)),
+          aquaBlend*0.94);
+      scene.fog.near=lerp(lerp(FD.near,FN.near,envBlend),11,aquaBlend);
+      scene.fog.far=lerp(lerp(FD.far,FN.far,envBlend),195,aquaBlend);
+      /* sunlight dies with depth and shifts blue-green; the tunnel
+         light strips and point lights keep the bore itself
+         readable. Recomputed from the same base applyEnvBlend
+         uses, so it restores exactly as you climb back out. */
+      sun.intensity=lerp(ENV_DAY.sunInt*curDef.sunMul,ENV_NIGHT.sunInt,envBlend)
+        *(1-0.55*aquaBlend);
+      sun.color.copy(curDef.sunCol||ENV_DAY.sunCol)
+        .lerp(ENV_NIGHT.sunCol,envBlend)
+        .lerp(updateVisuals._aquaSun||(updateVisuals._aquaSun=new THREE.Color(0x6fd3c2)),
+          aquaBlend*0.55);
+      hemi.intensity=lerp(ENV_DAY.hemiInt*curDef.hemiMul,ENV_NIGHT.hemiInt,envBlend)
+        *(1-0.38*aquaBlend);
+      hemi.color.copy(ENV_DAY.hemiSky).lerp(ENV_NIGHT.hemiSky,envBlend)
+        .lerp(updateVisuals._aquaHemi||(updateVisuals._aquaHemi=new THREE.Color(0x2e7d8c)),
+          aquaBlend*0.55);
+      fill.intensity=lerp(ENV_DAY.fillInt,ENV_NIGHT.fillInt,envBlend)
+        *(1-0.5*aquaBlend);
     }
   }
   /* arena dressing: LED ribbons scrolling against each other, the
