@@ -699,7 +699,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v5.0 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v5.1 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -12572,7 +12572,14 @@ function buildBoostPads(){
       new THREE.MeshBasicMaterial({map:padTex,transparent:true,opacity:0.95,
         depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
         polygonOffsetUnits:-2}));
-    pad.rotation.x=-Math.PI/2;pad.position.y=0.06;holder.add(pad);
+    /* chevron apexes sit at the canvas top (= plane +Y); laying the
+       plane flat with rotation.x alone points them down holder -Z,
+       i.e. back towards oncoming cars, since placeOnTrack puts
+       holder +Z along the direction of travel (the spline itself is
+       reversed for reverse races, so +Z is race-forward either way).
+       rotation.z=PI spins the pad in its own plane so the chevrons
+       point forward, the way you're driving (v5.1 fix). */
+    pad.rotation.set(-Math.PI/2,0,Math.PI);pad.position.y=0.06;holder.add(pad);
     placeOnTrack(holder,ps,plat);worldGroup.add(holder);
     pads.push({s:ps,lat:plat,cool:0});
   }
@@ -14000,7 +14007,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v5.0';
+var GAME_VERSION='v5.1';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
