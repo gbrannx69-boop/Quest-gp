@@ -699,7 +699,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v4.9 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v5.0 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -799,9 +799,9 @@
       <p class="stepIntro">Pick the AI difficulty and grid size, then tap NEXT.</p>
       <div class="setupLab">AI DIFFICULTY <em>&middot; YOUR CAR: 590 HP</em></div>
       <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
-        <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 555 HP<small>Down on power, still sharp &mdash; beatable</small><span class="powerBar"><i style="width:82%"></i></span></button>
-        <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 615 HP<small>More power than you &mdash; save the nitro</small><span class="powerBar"><i style="width:90%"></i></span></button>
-        <button class="modeBtn bigChoice diffBtn" id="diff2" aria-pressed="false">ACE &middot; 680 HP<small>Brutal pace, late on the brakes</small><span class="powerBar"><i style="width:100%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 570 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 640 HP<small>More power than you &mdash; they draft and defend</small><span class="powerBar"><i style="width:90%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff2" aria-pressed="false">ACE &middot; 710 HP<small>Brutal pace, late brakes, ruthless overtakes</small><span class="powerBar"><i style="width:100%"></i></span></button>
       </div>
       <div class="setupLab">GRID SIZE</div>
       <div class="setupRow" role="group" aria-label="Choose how many cars on track, up to a maximum of ten">
@@ -832,7 +832,7 @@
           <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer 2048px shadows and full-resolution VR, all at the steady 72Hz the game is tuned for</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
-          <b>AI POWER</b><span>Club 555 HP &middot; Pro 615 HP &middot; Ace 680 HP &mdash; set on the race setup screen, or from pause</span>
+          <b>AI POWER</b><span>Club 570 HP &middot; Pro 640 HP &middot; Ace 710 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>6, 8 or a maximum of 10 cars on track &mdash; set on the race setup screen</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
@@ -983,7 +983,7 @@
     <p>Race held. Resume when ready, or quit back to race setup or the main menu.
       Day or night is set before the race and stays fixed until the finish.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9654; RESUME RACE &mdash; Y BUTTON</button>
-    <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 615 HP</button>
+    <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 640 HP</button>
     <div class="btnRow">
       <button class="bigBtn ghostBtn" id="btnPauseRestart">RESTART RACE</button>
       <button class="bigBtn ghostBtn" id="btnPauseOptions">QUIT &mdash; RACE SETUP</button>
@@ -1102,7 +1102,7 @@ function applyGraphics(){
         sun.shadow.mapSize.set(sm,sm);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
       }
-      sun.shadow.radius=GFX_ULTRA?4:2;
+      sun.shadow.radius=GFX_ULTRA?3:2;
     }
     /* full headset resolution in Ultra; takes effect on the next
        VR entry (the framebuffer is fixed while presenting), while
@@ -1117,7 +1117,13 @@ function applyGraphics(){
       obj.visible=GFX_ULTRA&&!SOFTWARE_GL;
   });
   /* material response: richer reflections and deeper bump in Ultra,
-     exact v3.8 values in Classic */
+     exact v3.8 values in Classic. v5.0 pulled the Ultra values back
+     a notch where they sparkled: Gordon saw white flashes crawling
+     along trackside edges from the car, which is specular aliasing
+     on the shiniest surfaces (guardrail, paint, wet-look asphalt)
+     plus alpha-card fringes shimmering at a low alphaTest. Slightly
+     rougher, dimmer reflections and a firmer alpha cut keep the
+     Ultra look without the flashing edges. */
   function tune(mat,classic,ultra){
     if(!mat)return;
     var v=GFX_ULTRA?ultra:classic;
@@ -1125,9 +1131,9 @@ function applyGraphics(){
   }
   if(typeof asphaltMat!=='undefined'){
     tune(asphaltMat,{roughness:0.94,envMapIntensity:0.35,bumpScale:0.85},
-                    {roughness:0.88,envMapIntensity:0.55,bumpScale:1.15});
+                    {roughness:0.9,envMapIntensity:0.45,bumpScale:0.9});
     tune(kerbMat,{roughness:0.84,envMapIntensity:0.4,bumpScale:0.35},
-                 {roughness:0.78,envMapIntensity:0.55,bumpScale:0.5});
+                 {roughness:0.8,envMapIntensity:0.45,bumpScale:0.45});
     tune(grassMat,{envMapIntensity:0.25,bumpScale:0.5},
                   {envMapIntensity:0.38,bumpScale:0.72});
     tune(forestFloorMat,{envMapIntensity:0.18,bumpScale:0.55},
@@ -1143,7 +1149,7 @@ function applyGraphics(){
     tune(runoffMat,{roughness:0.8,envMapIntensity:0.4},
                    {roughness:0.72,envMapIntensity:0.55});
     tune(railMat,{roughness:0.36,envMapIntensity:0.9,bumpScale:0.5},
-                 {roughness:0.27,envMapIntensity:1.2,bumpScale:0.65});
+                 {roughness:0.4,envMapIntensity:0.95,bumpScale:0.45});
     tune(barkMat,{bumpScale:1.1},{bumpScale:1.5});
     tune(birchMat,{bumpScale:0.35},{bumpScale:0.55});
     tune(palmBarkMat,{bumpScale:0.7},{bumpScale:1.0});
@@ -1152,24 +1158,24 @@ function applyGraphics(){
     tune(leafMat,{envMapIntensity:0.3,bumpScale:0.5},
                  {envMapIntensity:0.44,bumpScale:0.75});
     tune(leafCardMat,{alphaTest:0.36,envMapIntensity:0.3},
-                     {alphaTest:0.27,envMapIntensity:0.44});
+                     {alphaTest:0.4,envMapIntensity:0.36});
     tune(needleCardMat,{alphaTest:0.36,envMapIntensity:0.28},
-                       {alphaTest:0.27,envMapIntensity:0.42});
+                       {alphaTest:0.4,envMapIntensity:0.35});
     tune(frondMat,{alphaTest:0.42,envMapIntensity:0.3},
-                  {alphaTest:0.32,envMapIntensity:0.45});
+                  {alphaTest:0.44,envMapIntensity:0.38});
     tune(fernMat,{alphaTest:0.4,envMapIntensity:0.2},
-                 {alphaTest:0.3,envMapIntensity:0.34});
+                 {alphaTest:0.42,envMapIntensity:0.28});
     tune(ocean.material,{roughness:0.16,envMapIntensity:1.15,bumpScale:0.7},
-                        {roughness:0.08,envMapIntensity:1.55,bumpScale:0.95});
+                        {roughness:0.12,envMapIntensity:1.35,bumpScale:0.85});
     tune(glassMat,{envMapIntensity:1.7,clearcoatRoughness:0.05},
-                  {envMapIntensity:2.0,clearcoatRoughness:0.03});
+                  {envMapIntensity:1.8,clearcoatRoughness:0.05});
     tune(carbonMat,{envMapIntensity:1.1,clearcoatRoughness:0.25},
-                   {envMapIntensity:1.35,clearcoatRoughness:0.18});
+                   {envMapIntensity:1.2,clearcoatRoughness:0.2});
     tune(hubMat,{envMapIntensity:1,roughness:0.32},
-                {envMapIntensity:1.35,roughness:0.24});
+                {envMapIntensity:1.15,roughness:0.32});
     CAR_PAINT_MATS.forEach(function(paint){
       tune(paint,{roughness:0.21,clearcoatRoughness:0.07,envMapIntensity:1.5},
-                 {roughness:0.16,clearcoatRoughness:0.04,envMapIntensity:1.9});
+                 {roughness:0.18,clearcoatRoughness:0.07,envMapIntensity:1.65});
     });
   }
   if(typeof applyEnvBlend==='function'&&typeof envBlend!=='undefined')
@@ -1212,7 +1218,14 @@ try{
 
 var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xf2a56b,420,2500);
-var camera=new THREE.PerspectiveCamera(68,window.innerWidth/window.innerHeight,0.08,6500);
+/* v5.0 depth precision: near 0.08 with far 6500 starved the depth
+   buffer, so near-coplanar trackside surfaces (decals, contact
+   shadows, rail bands at a grazing angle from the car) z-fought
+   and flashed white along their edges. Near 0.16 is still well
+   inside the closest cockpit trim, and far 5200 still covers the
+   sky dome and mountain rings from anywhere on a circuit — the
+   pair roughly triples depth precision where the car sits. */
+var camera=new THREE.PerspectiveCamera(68,window.innerWidth/window.innerHeight,0.16,5200);
 var rig=new THREE.Group();scene.add(rig);rig.add(camera);
 camera.position.set(0,1.25,0);
 
@@ -1225,8 +1238,8 @@ sun.castShadow=true;
    has to give. */
 sun.shadow.mapSize.set(GFX_ULTRA?2048:1536,GFX_ULTRA?2048:1536);
 sun.shadow.camera.left=-64;sun.shadow.camera.right=64;sun.shadow.camera.top=64;sun.shadow.camera.bottom=-64;
-sun.shadow.radius=GFX_ULTRA?4:2;sun.shadow.normalBias=0.03;
-sun.shadow.camera.near=5;sun.shadow.camera.far=320;sun.shadow.bias=-0.0006;
+sun.shadow.radius=GFX_ULTRA?3:2;sun.shadow.normalBias=0.055;
+sun.shadow.camera.near=5;sun.shadow.camera.far=320;sun.shadow.bias=-0.0004;
 scene.add(sun);scene.add(sun.target);
 var fill=new THREE.DirectionalLight(0x7dd3fc,0.5);fill.position.set(-60,80,-40);scene.add(fill);
 
@@ -1268,6 +1281,7 @@ var nightColorMats=[]; /* {mat,day:Color,night:Color} -> mat.color */
 var nightOpacityMats=[];/* {mat,day,night} -> opacity */
 var playerSpots=[];    /* the player's real headlight spotlights */
 var shaftMat=null,dappleMat=null,dustMat=null,waterfallTex=null; /* per-track atmosphere */
+var animDustMotes=null; /* cached at build: no per-frame scene search */
 
 var skyU={
   uTime:{value:0},uNight:{value:0},uUltra:{value:GFX_ULTRA?1:0},
@@ -3509,12 +3523,12 @@ var leafCardMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:leafCardTe
 var needleCardMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:needleCardTex,alphaTest:0.36,side:THREE.DoubleSide,roughness:1,vertexColors:true,envMapIntensity:0.28,emissive:0x21451c,emissiveMap:SOFTWARE_GL?null:needleCardTex,emissiveIntensity:0})),'0.08','height');
 var frondMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:frondTex,alphaTest:0.42,side:THREE.DoubleSide,roughness:0.95,vertexColors:true,envMapIntensity:0.3,emissive:0x2c5422,emissiveMap:SOFTWARE_GL?null:frondTex,emissiveIntensity:0})),'0.15','height');
 var fernMat=addWind(sharedMat(new THREE.MeshStandardMaterial({map:fernTex,alphaTest:0.4,side:THREE.DoubleSide,roughness:1,envMapIntensity:0.2,emissive:0x24471c,emissiveMap:SOFTWARE_GL?null:fernTex,emissiveIntensity:0})),'0.06','uv');
-nightGlowMats.push({mat:needleMat,day:0.1,night:0.012,gfx:1});
-nightGlowMats.push({mat:leafMat,day:0.11,night:0.012,gfx:1});
-nightGlowMats.push({mat:leafCardMat,day:0.16,night:0.015,gfx:1});
-nightGlowMats.push({mat:needleCardMat,day:0.15,night:0.015,gfx:1});
-nightGlowMats.push({mat:frondMat,day:0.16,night:0.015,gfx:1});
-nightGlowMats.push({mat:fernMat,day:0.12,night:0.012,gfx:1});
+nightGlowMats.push({mat:needleMat,day:0.08,night:0.012,gfx:1});
+nightGlowMats.push({mat:leafMat,day:0.09,night:0.012,gfx:1});
+nightGlowMats.push({mat:leafCardMat,day:0.1,night:0.015,gfx:1});
+nightGlowMats.push({mat:needleCardMat,day:0.09,night:0.015,gfx:1});
+nightGlowMats.push({mat:frondMat,day:0.1,night:0.015,gfx:1});
+nightGlowMats.push({mat:fernMat,day:0.08,night:0.012,gfx:1});
 /* alpha-aware shadow depth so palm fronds cast frond-shaped shadows.
    Leaf/needle cards do not cast: the dark core casts the crown shadow,
    which keeps the shadow pass inside the 72Hz budget. */
@@ -4723,10 +4737,10 @@ var grassTuftTex=canvasTex(256,256,function(g,w,h){
   }
 },0,0,true);
 var grassTuftMat=addWind(sharedMat(new THREE.MeshStandardMaterial({
-  map:grassTuftTex,alphaTest:0.32,side:THREE.DoubleSide,roughness:1,
+  map:grassTuftTex,alphaTest:0.4,side:THREE.DoubleSide,roughness:1,
   envMapIntensity:0.3,emissive:0x24471c,emissiveMap:SOFTWARE_GL?null:grassTuftTex,
   emissiveIntensity:0})),'0.07','uv');
-nightGlowMats.push({mat:grassTuftMat,day:0.13,night:0.012,gfx:1});
+nightGlowMats.push({mat:grassTuftMat,day:0.09,night:0.012,gfx:1});
 var GRASS_TUFT_GEO=(function(){
   var parts=[];
   for(var f=0;f<3;f++){
@@ -4747,7 +4761,8 @@ function buildUltraGrounding(spots){
     var discGeo=new THREE.CircleGeometry(1,20);
     discGeo.rotateX(-Math.PI/2);
     var discMat=new THREE.MeshBasicMaterial({map:contactTex,transparent:true,
-      opacity:0.36,depthWrite:false});
+      opacity:0.36,depthWrite:false,polygonOffset:true,
+      polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     nightOpacityMats.push({mat:discMat,day:0.36,night:0.14,world:1});
     var discs=markUltra(new THREE.InstancedMesh(discGeo,discMat,spots.length));
     spots.forEach(function(sp,i){
@@ -10785,6 +10800,7 @@ function buildSunShafts(){
   var motes=new THREE.Points(mg,dustMat);
   motes.frustumCulled=false;motes.renderOrder=7;
   motes.name='dustMotes';
+  animDustMotes=motes;
   worldGroup.add(motes);
 }
 
@@ -11353,6 +11369,11 @@ function makeCar(color,accent,isPlayer,number){
    wiper are hidden in the in-car views too (see makeCar). */
 var clusterCanvas=document.createElement('canvas');clusterCanvas.width=1024;clusterCanvas.height=512;
 var clusterTex=new THREE.CanvasTexture(clusterCanvas);clusterTex.colorSpace=THREE.SRGBColorSpace;
+/* no mipmaps on the live canvases (dash + VR panel): they are redrawn
+   and re-uploaded while driving, and regenerating a full mip chain
+   on every upload is a classic short-freeze source on Quest. Both
+   are read close-up, so plain linear filtering loses nothing. */
+clusterTex.generateMipmaps=false;clusterTex.minFilter=THREE.LinearFilter;
 clusterTex.anisotropy=MAX_ANISO;
 function buildCockpit(car,paint,accentMat){
   var ck=new THREE.Group();ck.visible=false;car.add(ck);
@@ -11634,7 +11655,8 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
   function needle(cx,cy,r,frac,col){
     var a=Math.PI*0.78+(Math.PI*2.22-Math.PI*0.78)*clamp(frac,0,1);
     c.save();c.translate(cx,cy);c.rotate(a);
-    c.shadowColor=col;c.shadowBlur=16;
+    /* no canvas shadowBlur: it is redrawn several times a second in
+       the cockpit and is notoriously slow on mobile GPUs */
     c.fillStyle=col;
     c.beginPath();c.moveTo(-34,-7);c.lineTo(r-30,0);c.lineTo(-34,7);c.closePath();c.fill();
     c.restore();
@@ -11681,6 +11703,7 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
    it, so you can still see where you are aiming on the panel. */
 var vrCanvas=document.createElement('canvas');vrCanvas.width=1024;vrCanvas.height=512;
 var vrTex=new THREE.CanvasTexture(vrCanvas);vrTex.colorSpace=THREE.SRGBColorSpace;
+vrTex.generateMipmaps=false;vrTex.minFilter=THREE.LinearFilter; /* see clusterTex */
 var vrPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.35),
   new THREE.MeshBasicMaterial({map:vrTex,transparent:true,side:THREE.DoubleSide,
     depthTest:false,depthWrite:false}));
@@ -11714,23 +11737,31 @@ function drawVRPanel(title,lines,big){
 }
 
 /* ---------- AI difficulty: three rival power levels ----------
-   Every level is a step up from the old single pace, and the step is
-   mostly power: Club cars make 555 hp, Pro 615 hp (the default) and
-   Ace 680 hp, against your 590. Power is matched by top speed,
-   cornering commitment, traction, braking points and how cleanly
-   they hold a line; rubber-banding eases off as the level rises, so
-   Ace pace is earned, not gifted. Individual rivals keep their own
-   skill spread inside each level. */
+   v5.0 step up (Gordon: "the AI drivers need to be upgraded a bit
+   for more of a challenge"): Club cars make 570 hp, Pro 640 hp
+   (the default) and Ace 710 hp, against your 590. The extra pace
+   is mostly real — top speed, cornering commitment, traction and
+   later braking — and the racecraft fields (aggr/defend/draft)
+   drive the new behaviour in stepRival: committed overtakes
+   instead of dithering behind traffic, covering the inside when
+   you close in, and using the slipstream to attack. Rubber-
+   banding is weaker than before, especially the part that slowed
+   a leader down for you (rubberMin), so a rival ahead has to be
+   caught properly. Individual rivals keep their own skill spread
+   inside each level. */
 var AI_DIFFICULTIES=[
-  {name:'CLUB',hp:555,power:0.94,top:65.8,corner:0.012,traction:0.66,
-   brake:11.5,skillAdd:0,lane:0.95,wander:1.2,rubberMin:-3,rubberMax:4.5,
-   blurb:'sharper than before, still beatable'},
-  {name:'PRO',hp:615,power:1.04,top:67.8,corner:0.032,traction:0.69,
-   brake:12.5,skillAdd:0.008,lane:1.05,wander:0.9,rubberMin:-2.5,rubberMax:3.5,
-   blurb:'more power than you — use the nitro'},
-  {name:'ACE',hp:680,power:1.15,top:69.8,corner:0.055,traction:0.72,
-   brake:13.5,skillAdd:0.016,lane:1.15,wander:0.6,rubberMin:-2,rubberMax:2.5,
-   blurb:'680 hp and late on the brakes — good luck'}
+  {name:'CLUB',hp:570,power:0.966,top:67.2,corner:0.022,traction:0.68,
+   brake:12.2,skillAdd:0.004,lane:1.0,wander:1.0,rubberMin:-2.2,rubberMax:4.2,
+   aggr:0.15,defend:0.12,draft:0.7,
+   blurb:'sharp racecraft, still beatable'},
+  {name:'PRO',hp:640,power:1.085,top:69.4,corner:0.045,traction:0.715,
+   brake:13.2,skillAdd:0.013,lane:1.12,wander:0.7,rubberMin:-1.7,rubberMax:3.2,
+   aggr:0.55,defend:0.3,draft:1.0,
+   blurb:'they draft, defend and commit — use the nitro'},
+  {name:'ACE',hp:710,power:1.203,top:71.6,corner:0.07,traction:0.745,
+   brake:14.2,skillAdd:0.022,lane:1.22,wander:0.45,rubberMin:-1.2,rubberMax:2.2,
+   aggr:1.0,defend:0.45,draft:1.25,
+   blurb:'710 hp, late brakes, ruthless overtakes'}
 ];
 var aiDifficulty=1; /* PRO by default: the step up Gordon asked for */
 function aiDiff(){return AI_DIFFICULTIES[aiDifficulty];}
@@ -12538,7 +12569,9 @@ function buildBoostPads(){
     for(var guard=0;guard<40&&frameAt(ps,newFrame()).struct;guard++)ps+=28;
     var holder=new THREE.Group();
     var pad=new THREE.Mesh(new THREE.PlaneGeometry(5.8,9.5),
-      new THREE.MeshBasicMaterial({map:padTex,transparent:true,opacity:0.95}));
+      new THREE.MeshBasicMaterial({map:padTex,transparent:true,opacity:0.95,
+        depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
+        polygonOffsetUnits:-2}));
     pad.rotation.x=-Math.PI/2;pad.position.y=0.06;holder.add(pad);
     placeOnTrack(holder,ps,plat);worldGroup.add(holder);
     pads.push({s:ps,lat:plat,cool:0});
@@ -12569,16 +12602,23 @@ function emit(pos,vel,life,colorHex,spread){
   pLife[i]=life;
 }
 function updateParticles(dt){
+  var anyAlive=false;
   for(var i=0;i<PMAX;i++){
     if(pLife[i]<=0)continue;
+    anyAlive=true;
     pLife[i]-=dt;
     if(pLife[i]<=0){pPos[i*3+1]=-50;continue;}
     pVel[i].y-=2.2*dt;pVel[i].multiplyScalar(1-1.6*dt);
     pPos[i*3]+=pVel[i].x*dt;pPos[i*3+1]+=pVel[i].y*dt;pPos[i*3+2]+=pVel[i].z*dt;
     if(pPos[i*3+1]<0.06)pPos[i*3+1]=0.06;
   }
-  pGeo.attributes.position.needsUpdate=true;
-  pGeo.attributes.color.needsUpdate=true;
+  /* only re-upload the buffers while sparks/smoke are actually
+     alive (plus one final upload to park the last dead particle) */
+  if(anyAlive||updateParticles._wasAlive){
+    pGeo.attributes.position.needsUpdate=true;
+    pGeo.attributes.color.needsUpdate=true;
+  }
+  updateParticles._wasAlive=anyAlive;
 }
 
 /* ---------- suspension state ----------
@@ -12631,9 +12671,9 @@ var RIVAL_DEFS=[
 var player={
   mesh:makeCar(0x06b6d4,0xfacc15,true,7),isPlayer:true,name:'YOU',
   dist:GRID_SLOTS[PLAYER_SLOT].dist,lat:0,latVel:0,speed:0,steerVis:0,nitro:1,boost:0,lap:1,finished:false,
-  beta:0,psi:0,delta:0,gear:0,shiftT:0,aLong:0,aLat:0,driftAmt:0,slip:0,
+  beta:0,psi:0,delta:0,gear:0,shiftT:0,aLong:0,aLat:0,driftAmt:0,slip:0,draft:0,
   steerInput:0,rpmN:0.18,wheelspin:false,braking:false,onKerb:false,
-  susp:newSusp(),bumpCool:0,scrapeSide:0,
+  susp:newSusp(),bumpCool:0,scrapeSide:0,rubSide:0,rubAmt:0,
   airY:0,airVy:0,airPitch:0,airborne:false,airCool:0,airT:0,airPrevS:0
 };
 scene.add(player.mesh);
@@ -12641,7 +12681,8 @@ var rivalPool=RIVAL_DEFS.map(function(d,i){
   var r={mesh:makeCar(d.color,d.accent,false,d.number),name:d.name,skill:d.skill,
     dist:GRID_SLOTS[RIVAL_SLOT[i]].dist,lat:GRID_SLOTS[RIVAL_SLOT[i]].lat,
     latTarget:0,speed:0,steerVis:0,phase:i*2.1,laneTimer:2+i,finished:false,
-    aLong:0,aLat:0,latVel:0,beta:0,psi:0,susp:newSusp(),bumpCool:0,
+    aLong:0,aLat:0,latVel:0,beta:0,psi:0,susp:newSusp(),bumpCool:0,draft:0,
+    commitT:0,commitLat:0,defendT:0,defendLat:0,defendCool:0,
     airY:0,airVy:0,airPitch:0,airborne:false,airCool:0,airT:0,airPrevS:0};
   r.latTarget=r.lat;scene.add(r.mesh);return r;
 });
@@ -12663,12 +12704,13 @@ function racePosition(){
 function resetGrid(){
   player.dist=GRID_SLOTS[PLAYER_SLOT].dist;player.lat=GRID_SLOTS[PLAYER_SLOT].lat;player.latVel=0;player.speed=0;player.nitro=1;player.boost=0;player.finished=false;player.lap=1;
   player.beta=0;player.psi=0;player.delta=0;player.gear=0;player.shiftT=0;
-  player.aLong=0;player.aLat=0;player.driftAmt=0;player.slip=0;player.steerInput=0;
-  player.bumpCool=0;player.scrapeSide=0;resetSusp(player);
+  player.aLong=0;player.aLat=0;player.driftAmt=0;player.slip=0;player.draft=0;player.steerInput=0;
+  player.bumpCool=0;player.scrapeSide=0;player.rubSide=0;player.rubAmt=0;resetSusp(player);
   player.airY=0;player.airVy=0;player.airPitch=0;player.airborne=false;player.airCool=0;player.airT=0;player.airPrevS=racerPos(player);
   rivals.forEach(function(r,i){
     r.dist=GRID_SLOTS[RIVAL_SLOT[i]].dist;r.lat=GRID_SLOTS[RIVAL_SLOT[i]].lat;r.latTarget=r.lat;
     r.speed=0;r.finished=false;r.laneTimer=2+i*1.7;r.aLong=0;r.aLat=0;r.latVel=0;r.beta=0;r.psi=0;
+    r.draft=0;r.commitT=0;r.defendT=0;r.defendCool=0;
     r.bumpCool=0;resetSusp(r);
     r.airY=0;r.airVy=0;r.airPitch=0;r.airborne=false;r.airCool=0;r.airT=0;r.airPrevS=racerPos(r);
     r.bestLap=Infinity;r.lapStart=null;r.prevDist=r.dist;
@@ -12688,7 +12730,11 @@ function resetGrid(){
    a faint supercharger whine, overrun crackle from long-tube headers,
    tyre scrub, kerb rumble, wind, and the rivals passing with
    Doppler shift and stereo position. The tunnel gets real reverb; the
-   cockpit hears more intake and machinery, the chase cam more exhaust. */
+   cockpit hears more intake and machinery, the chase cam more exhaust.
+   v5.0 contact audio: a true tyre-squeal voice driven by slip,
+   a continuous panned metal-scrape voice for grinding and rubbing,
+   and layered crash synthesis (thump, crunch, panel ring, debris,
+   settling rattles) scaled by impact severity. */
 var AC=null,soundOn=true,AU=null;
 function engineWave(kind){
   /* harmonic recipe for one voice; index n = multiple of the fundamental */
@@ -12824,6 +12870,48 @@ function initAudio(){
     AU.scrubFilt=filt('bandpass',520,0.7);AU.scrubGain=gainNode(0);
     scrub.connect(AU.scrubFilt);AU.scrubFilt.connect(AU.scrubGain);AU.scrubGain.connect(AU.master);
     scrub.start();
+    /* --- tyre squeal (v5.0): a real skid voice, not just scrub.
+       A narrowband noise howl plus a sawtooth partial through a
+       tracking bandpass, with a slow wobble so it sings and
+       flutters like rubber at the limit instead of holding a
+       test tone. Driven from slip/beta/wheelspin in updateAudio:
+       lateral slides squeal high, wheelspin howls lower, a locked
+       brake chirps in between. --- */
+    var skidN=noiseSrc(white,1.3);
+    AU.skidFilt=filt('bandpass',950,7);AU.skidGain=gainNode(0);
+    skidN.connect(AU.skidFilt);AU.skidFilt.connect(AU.skidGain);
+    AU.skidGain.connect(AU.master);AU.skidGain.connect(AU.revIn);
+    skidN.start();
+    AU.skidOsc=AC.createOscillator();AU.skidOsc.type='sawtooth';
+    AU.skidOsc.frequency.value=475;
+    AU.skidOscFilt=filt('bandpass',950,4.5);AU.skidOscGain=gainNode(0);
+    AU.skidOsc.connect(AU.skidOscFilt);AU.skidOscFilt.connect(AU.skidOscGain);
+    AU.skidOscGain.connect(AU.master);
+    AU.skidOsc.start();
+    AU.skidLfo=AC.createOscillator();AU.skidLfo.type='sine';
+    AU.skidLfo.frequency.value=6.3;
+    AU.skidLfoDepth=gainNode(0);
+    AU.skidLfo.connect(AU.skidLfoDepth);
+    AU.skidLfoDepth.connect(AU.skidFilt.frequency);
+    AU.skidLfoDepth.connect(AU.skidOscFilt.frequency);
+    AU.skidLfo.start();
+    /* --- continuous metal scrape (v5.0): grinding along the rail
+       or rubbing doors is one sustained voice — harsh bandpassed
+       noise with a ringing partial — panned to the contact side,
+       instead of a burst retriggered several times a second. --- */
+    var scrapeN=noiseSrc(white,1.1);
+    AU.scrapeFilt=filt('bandpass',2100,1.1);AU.scrapeGain=gainNode(0);
+    AU.scrapePan=makePanner();
+    scrapeN.connect(AU.scrapeFilt);AU.scrapeFilt.connect(AU.scrapeGain);
+    AU.scrapeGain.connect(AU.scrapePan);AU.scrapePan.connect(AU.master);
+    AU.scrapePan.connect(AU.revIn);
+    scrapeN.start();
+    AU.scrapeRing=AC.createOscillator();AU.scrapeRing.type='triangle';
+    AU.scrapeRing.frequency.value=2870;
+    AU.scrapeRingGain=gainNode(0);
+    AU.scrapeRing.connect(AU.scrapeRingGain);
+    AU.scrapeRingGain.connect(AU.scrapePan);
+    AU.scrapeRing.start();
     var kerb=noiseSrc(pink,0.8);
     AU.kerbFilt=filt('bandpass',200,0.9);AU.kerbGain=gainNode(0);
     AU.kerbOsc=AC.createOscillator();AU.kerbOsc.type='square';AU.kerbOsc.frequency.value=24;
@@ -12856,10 +12944,12 @@ function rpmHz(rpmN){ /* normalised revs -> crank rpm -> fundamental (2 per rev)
   var rpm=680+clamp((rpmN-0.18)/0.82,0,1.09)*5720; /* lumpy 680 idle, 6,400 redline */
   return rpm/30; /* (rpm/60)*2 */
 }
-function burst(dur,type,f0,f1,q,vol,pan){
-  /* one-shot filtered noise: pops, scrapes, blow-off, crashes */
+function burst(dur,type,f0,f1,q,vol,pan,delay){
+  /* one-shot filtered noise: pops, scrapes, blow-off, crashes;
+     delay (seconds) lets a crash layer its debris and rattles
+     after the main hit without timers */
   if(!AC||!soundOn)return;
-  var t=AC.currentTime,s=noiseSrc(AU.white,0.85+Math.random()*0.4);
+  var t=AC.currentTime+(delay||0),s=noiseSrc(AU.white,0.85+Math.random()*0.4);
   var f=filt(type,f0,q||1),g=gainNode(0),out=g;
   g.gain.setValueAtTime(0,t);
   g.gain.linearRampToValueAtTime(vol,t+0.006);
@@ -12870,15 +12960,20 @@ function burst(dur,type,f0,f1,q,vol,pan){
   out.connect(AU.master);out.connect(AU.revIn);
   s.start(t);s.stop(t+dur+0.05);
 }
-function toneDrop(f0,f1,dur,vol,type){
+function toneDrop(f0,f1,dur,vol,type,pan,delay){
   if(!AC||!soundOn)return;
-  var t=AC.currentTime,o=AC.createOscillator(),g=gainNode(0);
+  var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=gainNode(0),out=g;
   o.type=type||'sine';
   o.frequency.setValueAtTime(f0,t);
   o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
   g.gain.setValueAtTime(vol,t);
   g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
-  o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+dur+0.05);
+  o.connect(g);
+  if(pan!==undefined&&pan!==null){
+    var p=makePanner();p.pan.value=clamp(pan,-0.9,0.9);g.connect(p);out=p;
+  }
+  out.connect(AU.master);out.connect(AU.revIn);
+  o.start(t);o.stop(t+dur+0.05);
 }
 function popSound(intensity,big){
   /* unburnt fuel lighting off in a hot exhaust */
@@ -12894,10 +12989,13 @@ function bovSound(boost){
   burst(0.3,'bandpass',3800,1500,5,0.04*boost+0.01);
 }
 function scrapeSound(vol,pan){
+  /* the first bite of metal on metal; sustained grinding is the
+     continuous scrape voice in updateAudio */
   var v=vol===undefined?1:vol;
-  burst(0.42,'bandpass',1900,820,1.6,0.11*v,pan);
-  burst(0.3,'highpass',3200,1800,0.8,0.035*v,pan);
-  burst(0.18,'bandpass',640,300,2.2,0.05*v,pan); /* bodywork groan */
+  burst(0.42,'bandpass',2100,760,1.4,0.13*v,pan);
+  burst(0.3,'highpass',3400,1700,0.8,0.04*v,pan);
+  burst(0.22,'bandpass',620,280,2.2,0.06*v,pan); /* bodywork groan */
+  toneDrop(2600+Math.random()*700,1900,0.16,0.018*v,'triangle',pan);
 }
 function whooshSound(relSpeed,pan){
   /* a rival flashing past: air displaced, panned to their side */
@@ -12936,16 +13034,51 @@ function beep(freq,dur,type,vol,when){
   o.connect(g);o2.connect(g2);g.connect(AU.master);g2.connect(AU.master);
   o.start(t);o.stop(t+dur+0.02);o2.start(t);o2.stop(t+dur+0.02);
 }
-function thud(vol){
-  /* bodywork contact: thump, crunch and a ring of bent metal */
+function thud(vol,pan,kind){
+  /* v5.0 crash/bump synthesis, layered like a real impact and
+     scaled nonlinearly by severity (vol 0..~0.9), panned to the
+     contact side. kind: 'car' (panel crunch + debris), 'rail'
+     (metal tear along the Armco) or 'land' (suspension thump,
+     no debris). A light bump is a dull knock; a hard hit gets
+     the sub thump, a longer crunch, ringing bent panels, a spray
+     of debris and the loose-trim rattles as things settle. */
   if(!AC||!soundOn)return;
-  var v=vol||0.4;
-  toneDrop(118,38,0.26,v*0.85);
-  burst(0.24,'lowpass',980,130,0.7,v*0.5);
-  burst(0.12,'bandpass',2400,1100,2,v*0.16);
-  [523,1244,2093].forEach(function(fr,i){
-    toneDrop(fr*(0.94+Math.random()*0.12),fr*0.9,0.16-i*0.03,v*0.05/(i+1),'triangle');
-  });
+  var v=clamp(vol||0.4,0.03,0.95);
+  var hard=clamp((v-0.32)/0.55,0,1);       /* 0 = knock, 1 = big hit */
+  var land=kind==='land';
+  /* chest thump: pitch and length grow with the hit */
+  toneDrop(land?96:128,32,0.24+hard*0.22,v*(land?0.62:0.55),'sine',pan);
+  toneDrop(210,74,0.13+hard*0.08,v*0.2,'triangle',pan);
+  /* body crunch: broadband noise collapsing downward */
+  burst(0.16+hard*0.3,'lowpass',1500+hard*900,110,0.7,v*0.42,pan);
+  burst(0.1+hard*0.16,'bandpass',900,320,1.1,v*0.2,pan);
+  if(!land){
+    /* metal tear / panel scrape across the contact */
+    burst(0.12+hard*0.24,kind==='rail'?'bandpass':'highpass',
+      kind==='rail'?2300:3200,700,1.3,v*(0.1+hard*0.14),pan);
+    /* bent-panel ring: inharmonic partials, randomised per hit
+       so no two crashes sound like the same sample */
+    var base=380+Math.random()*160;
+    [1,2.39,3.91,5.43].forEach(function(m,i){
+      toneDrop(base*m,base*m*0.92,0.2+hard*0.22-i*0.03,
+        v*(0.055+hard*0.05)/(i+1),'triangle',pan,0.004*i);
+    });
+  }else{
+    /* suspension and tyre slap on landing */
+    burst(0.14,'bandpass',480,180,1.4,v*0.24,pan);
+    burst(0.08,'lowpass',700,220,0.8,v*0.18,pan,0.03);
+  }
+  if(hard>0.25&&!land){
+    /* debris spray, then settling rattles */
+    burst(0.3,'highpass',4200,2600,0.7,v*0.07*hard,pan,0.02);
+    for(var d=0;d<3;d++){
+      var dl=0.07+d*0.09+Math.random()*0.05;
+      burst(0.05,'bandpass',1400+Math.random()*1600,700,2.4,
+        v*0.06*hard/(d+1),pan,dl);
+      toneDrop(900+Math.random()*1500,620,0.06,
+        v*0.025*hard/(d+1),'triangle',pan,dl+0.01);
+    }
+  }
 }
 function chirpSound(){
   /* a distant bird on the menu screens (day) or crickets (night) */
@@ -13085,16 +13218,64 @@ function updateAudio(){
   AU.gearOsc.frequency.setTargetAtTime(180+av*24+rpmN*170,now,0.07);
   AU.gearGain.gain.setTargetAtTime(AU.on*(0.0018+speedFrac*0.0045)*mix.mech*demoMul,now,0.1);
   /* --- wind, tyres, kerbs, nitro hiss --- */
-  var windLevel=soundOn&&!paused&&!menu?Math.pow(speedFrac,2)*0.17*mix.wind*(inTunnel?0.35:1):0;
-  AU.windGain.gain.setTargetAtTime(windLevel,now,0.14);
-  AU.buffetDepth.gain.setTargetAtTime(windLevel*0.22,now,0.2);
-  AU.windFilt.frequency.setTargetAtTime(340+speedFrac*2000,now,0.15);
   var driving=(state==='racing'||state==='demo'||state==='finished')&&!paused;
+  /* in a slipstream the wind drops but buffets harder (v5.0) */
+  var draftAmt=driving?(player.draft||0):0;
+  var windLevel=soundOn&&!paused&&!menu?Math.pow(speedFrac,2)*0.17*mix.wind
+    *(inTunnel?0.35:1)*(1-draftAmt*0.3):0;
+  AU.windGain.gain.setTargetAtTime(windLevel,now,0.14);
+  AU.buffetDepth.gain.setTargetAtTime(windLevel*(0.22+draftAmt*0.85),now,0.2);
+  AU.buffetOsc.frequency.setTargetAtTime(0.85+draftAmt*2.6,now,0.2);
+  AU.windFilt.frequency.setTargetAtTime(340+speedFrac*2000,now,0.15);
   var latLoad=clamp(Math.abs(player.aLat)/15,0,1);
   var scrubLevel=driving?speedFrac*0.05*(0.4+latLoad*0.95)*(inTunnel?1.25:1)
     +(player.scrapeSide?0.02:0):0;
   AU.scrubGain.gain.setTargetAtTime(scrubLevel,now,0.1);
   AU.scrubFilt.frequency.setTargetAtTime(430+av*7+latLoad*260,now,0.12);
+  /* --- tyre squeal (v5.0): pitch and level follow what the
+     rubber is actually doing. A lateral slide (beta/drift) sings
+     highest, wheelspin howls lower and rougher, hard braking at
+     the limit chirps between the two; kerbs and the air mute it.
+     slip already blends saturation, drift, slide and spin, so it
+     gates the level while beta picks the pitch. --- */
+  var slideAmt=driving?clamp(Math.abs(player.beta)*2.1
+    +player.driftAmt*0.45,0,1):0;
+  var spinAmt=driving&&player.wheelspin?clamp(1-av/30,0.25,1):0;
+  var lockAmt=driving&&player.braking&&latLoad>0.55
+    ?clamp((latLoad-0.55)*1.8,0,0.8):0;
+  var skidAmt=driving&&av>5&&!player.airborne
+    ?clamp(Math.max(slideAmt,spinAmt*0.85,lockAmt)
+      *clamp((player.slip-0.16)/0.6,0,1)
+      *clamp(av/16,0.2,1),0,1):0;
+  if(player.onKerb)skidAmt*=0.45; /* painted kerb: less song, more rumble */
+  var skidFreq=620+slideAmt*620+lockAmt*260-spinAmt*170
+    +clamp(av-14,0,46)*4.5;
+  skidFreq=clamp(skidFreq,420,1680);
+  AU.skidFilt.frequency.setTargetAtTime(skidFreq,now,0.05);
+  AU.skidOscFilt.frequency.setTargetAtTime(skidFreq,now,0.05);
+  AU.skidOsc.frequency.setTargetAtTime(skidFreq*0.5,now,0.05);
+  AU.skidLfo.frequency.setTargetAtTime(5+skidAmt*4.5,now,0.15);
+  AU.skidLfoDepth.gain.setTargetAtTime(skidFreq*0.055*skidAmt,now,0.1);
+  AU.skidGain.gain.setTargetAtTime(
+    skidAmt*0.052*(inTunnel?1.3:1)*demoMul,now,0.045);
+  AU.skidOscGain.gain.setTargetAtTime(skidAmt*0.02*demoMul,now,0.045);
+  /* --- continuous scrape (v5.0): rail grind or door rubbing,
+     level by contact speed, panned to the side taking the hit,
+     pitch climbing as the metal heats and tears --- */
+  var scrapeAmt=0,scrapePan=0;
+  if(driving&&player.scrapeSide&&av>5){
+    scrapeAmt=clamp(av/42,0.18,1);scrapePan=player.scrapeSide*0.65;
+  }
+  if(driving&&(player.rubAmt||0)>scrapeAmt){
+    scrapeAmt=player.rubAmt;scrapePan=(player.rubSide||0)*0.6;
+  }
+  AU.scrapeGain.gain.setTargetAtTime(scrapeAmt*0.075*demoMul,now,0.05);
+  AU.scrapeRingGain.gain.setTargetAtTime(scrapeAmt*0.012*demoMul,now,0.06);
+  AU.scrapeFilt.frequency.setTargetAtTime(
+    1500+scrapeAmt*1300+av*9,now,0.07);
+  AU.scrapeRing.frequency.setTargetAtTime(
+    2400+scrapeAmt*1100+Math.sin(now*13)*160*scrapeAmt,now,0.07);
+  AU.scrapePan.pan.setTargetAtTime(scrapePan,now,0.05);
   var kerbLevel=driving&&player.onKerb&&av>6?0.055*clamp(av/30,0.25,1):0;
   AU.kerbGain.gain.setTargetAtTime(kerbLevel*0.55,now,0.04);
   AU.kerbDepth.gain.setTargetAtTime(kerbLevel*0.5,now,0.04);
@@ -13614,6 +13795,22 @@ function hideLoadUI(){
 }
 function finishWorldLoad(){
   worldLoading=false;worldReady=true;loadPct=100;
+  /* pre-warm every shader program and texture upload now, while the
+     loading screen is still up, instead of paying for each one the
+     first time its material scrolls into view mid-race — those
+     first-sight compiles were a prime suspect for the couple of
+     short freezes Gordon felt in the headset (v5.0). Headset only:
+     on a flat/software renderer the compile pass itself blocks the
+     main thread for far too long (it hung the attract demo), and
+     the freezes being fixed are a VR problem. */
+  if(!SOFTWARE_GL&&renderer.xr.isPresenting){
+    try{
+      if(renderer.compileAsync){
+        var pw=renderer.compileAsync(scene,camera);
+        if(pw&&pw.catch)pw.catch(function(){});
+      }else if(renderer.compile)renderer.compile(scene,camera);
+    }catch(e){}
+  }
   hideLoadUI();
   errBox.style.display='none'; /* a good load clears any old error */
   var cbs=loadCallbacks;loadCallbacks=[];
@@ -13679,7 +13876,7 @@ function buildWorld(idx,onDone,sync,silent){
   tropicalPonds=null;
   if(typeof playerFrame!=='undefined')playerFrame.struct=null;
   gantryLights=[];pads=[];finishFlags=[];ferris=null;
-  shaftMat=null;dappleMat=null;dustMat=null;waterfallTex=null;
+  shaftMat=null;dappleMat=null;dustMat=null;waterfallTex=null;animDustMotes=null;
   exclusionZones=[];pendingTreeSpots=[];canopyGates=null;
   ROAD_HALF=curDef.roadHalf;
   DAY_SUN_DIR=curDef.sunDir.clone();
@@ -13803,7 +14000,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v4.9';
+var GAME_VERSION='v5.0';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -14480,14 +14677,14 @@ function applyVRFrameRate(session){
   if(!session||vrRateIdx>=vrRateLadder.length)return;
   var rate=vrRateLadder[vrRateIdx];
   vrDisplayRate=rate;
-  vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
+  vrFrameEma=0;vrMissT=0;vrRateWarmup=4;
   try{
     if(typeof session.updateTargetFrameRate==='function'){
       var p=session.updateTargetFrameRate(rate);
       if(p&&p.then)p.then(function(){
         /* report the rate the headset actually settled on */
         try{if(session.frameRate)vrDisplayRate=session.frameRate;}catch(e){}
-        vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
+        vrFrameEma=0;vrMissT=0;vrRateWarmup=4;
         if(paused||isMenuState())drawVRForScreen();
       },function(){
         /* the headset refused that rate: step down the ladder */
@@ -14510,7 +14707,7 @@ function setupVRFrameRate(session){
      under 72Hz), or 0 when the browser exposes no rate
      control at all. */
   vrRateLadder=[];vrRateIdx=0;vrDisplayRate=0;
-  vrFrameEma=0;vrMissT=0;vrRateWarmup=2.5;
+  vrFrameEma=0;vrMissT=0;vrRateWarmup=4;
   resetVRQuality();
   try{
     var rates=session&&session.supportedFrameRates;
@@ -14550,15 +14747,22 @@ function monitorVRFrameRate(rawDt){
   if(vrRateWarmup>0){vrRateWarmup-=rawDt;vrFrameEma=0;return;}
   vrFrameEma=vrFrameEma?vrFrameEma*0.94+rawDt*0.06:rawDt;
   var budget=1/vrDisplayRate;
-  if(vrFrameEma>budget*1.16){
+  /* v5.0: deliberately hard to trigger. Resizing the shadow map
+     reallocates its render target, which is itself a visible
+     freeze — stepping down twice in the first seconds of a race
+     (the old 1.16x / 2.2s trigger) matched the couple of short
+     freezes Gordon reported. Now it takes a sustained, serious
+     miss (30% over budget for 5s, after a 4s warmup) before the
+     first step, and that step goes straight to 1280px so one
+     reallocation buys real headroom instead of two small ones. */
+  if(vrFrameEma>budget*1.3){
     vrMissT+=rawDt;
-    if(vrMissT>2.2){
-      vrMissT=0;vrFrameEma=0;vrRateWarmup=2.5;
+    if(vrMissT>5){
+      vrMissT=0;vrFrameEma=0;vrRateWarmup=4;
       var session=renderer.xr.getSession();
-      if(vrQualityStep===0&&sun.shadow.mapSize.x>1536){
-        /* Ultra's first sacrifice: back to the v3.8 shadow size */
+      if(vrQualityStep===0&&sun.shadow.mapSize.x>1280){
         vrQualityStep=1;
-        sun.shadow.mapSize.set(1536,1536);
+        sun.shadow.mapSize.set(1280,1280);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
       }else if(vrQualityStep<2&&sun.shadow.mapSize.x>1024){
         /* next: shadow resolution again, keep the refresh rate */
@@ -15318,7 +15522,7 @@ function stepAir(r,dt,fr){
     if(impact>3.4){
       r.speed*=1-clamp((impact-3.4)*0.008,0,0.07);
       if(r.isPlayer){
-        thud(clamp(0.22+impact*0.05,0,0.85));
+        thud(clamp(0.22+impact*0.05,0,0.85),0,'land');
         if(!reduced)shake=Math.max(shake,Math.min(0.5,impact*0.045));
         var dp=r.mesh.position.clone();dp.y+=0.25;
         for(var k=0;k<14;k++)
@@ -15393,7 +15597,7 @@ function stepPlayer(dt){
       if(allow<target)target=allow;
     }
     var lineFr=frameAt(racerPos(player)+Math.max(30,v*1.1),stepPlayer._l||(stepPlayer._l=newFrame()));
-    var desiredLat=clamp(lineFr.curv*360,-(ROAD_HALF-3.5),ROAD_HALF-3.5);
+    var desiredLat=clamp(lineFr.curv*430,-(ROAD_HALF-3.2),ROAD_HALF-3.2);
     rivals.forEach(function(r){
       var dd=r.dist-player.dist;
       if(dd>0&&dd<11&&Math.abs(r.lat-player.lat)<3){
@@ -15461,6 +15665,23 @@ function stepPlayer(dt){
   var torqueF=0.55+0.75*player.rpmN-0.35*player.rpmN*player.rpmN;
   var revLimit=nitroActive?1.2:1; /* nitro raises the ceiling: a real top-speed gain */
   if(player.rpmN>revLimit)torqueF*=clamp(1-(player.rpmN-revLimit)*7,0,1); /* rev limiter */
+  /* --- slipstream (v5.0): tuck in behind a rival and the tow
+     takes a share of the aero drag away — the same physics the
+     rivals use to attack you, so a well-judged draft is now a
+     real overtaking tool against the stronger AI. Buffeting wind
+     in the audio mix tells you when you are in the tow. --- */
+  var draftF=0;
+  if(v>22&&!player.airborne){
+    for(var di=0;di<rivals.length;di++){
+      var rdd=rivals[di].dist-player.dist;
+      if(rdd>3.5&&rdd<22){
+        var towP=clamp(1-(rdd-3.5)/18.5,0,1)
+          *clamp(1-Math.abs(rivals[di].lat-player.lat)/2.6,0,1);
+        if(towP>draftF)draftF=towP;
+      }
+    }
+  }
+  player.draft=lerp(player.draft||0,draftF,Math.min(1,dt*5));
   /* --- longitudinal forces --- */
   var gripCircleLong=Math.sqrt(Math.max(grip*grip-Math.pow(0.85*aLatTire,2),
     Math.pow(0.25*grip,2)));
@@ -15488,7 +15709,7 @@ function stepPlayer(dt){
     if(gas>0)aLong+=9*gas;
     if(brake>0)aLong-=4.6*brake;
   }
-  aLong-=0.00062*(nitroActive?0.58:1)*v*Math.abs(v); /* aero drag; nitro punches through it */
+  aLong-=0.00062*(nitroActive?0.58:1)*(1-0.42*player.draft)*v*Math.abs(v); /* aero drag; nitro and the slipstream punch through it */
   if(Math.abs(v)>0.3)aLong-=Math.sign(v)*(0.12+(player.onKerb?0.4:0));
   aLong-=GRAV*fr.slope;                          /* gravity on the hills */
   if(saturated)aLong-=0.7;                       /* scrubbing front tyres */
@@ -15549,17 +15770,18 @@ function stepPlayer(dt){
       if(!reduced)shake=Math.max(shake,Math.min(0.6,impact*0.075));
       if(scrapeCool<=0){
         scrapeCool=0.28;
-        thud(clamp(0.14+impact*0.055,0,0.8));
+        thud(clamp(0.16+impact*0.06,0,0.88),side*0.6,'rail');
         scrapeSound(clamp(0.4+impact*0.09,0,1.2),side*0.65);
         var sp=player.mesh.position.clone().addScaledVector(fr.right,side*halfLat);sp.y+=0.5;
         for(var k=0;k<18;k++)emit(sp,fr.right.clone().multiplyScalar(-side*4)
           .addScaledVector(fr.tan,-player.speed*0.12),0.5,0xfbbf24,5);
       }
     }else if(hit.grind){
-      /* grinding along the rail: drag already applied, sparks and scrape */
+      /* grinding along the rail: drag already applied, sparks fly;
+         the scrape itself is the continuous voice in updateAudio,
+         driven by scrapeSide — no retriggered bursts */
       if(scrapeCool<=0){
         scrapeCool=0.22;
-        scrapeSound(0.55,side*0.65);
         var gp2=player.mesh.position.clone().addScaledVector(fr.right,side*halfLat);gp2.y+=0.45;
         for(var k2=0;k2<9;k2++)emit(gp2,fr.right.clone().multiplyScalar(-side*3)
           .addScaledVector(fr.tan,-player.speed*0.15),0.42,0xfbbf24,4);
@@ -15650,10 +15872,18 @@ function stepRival(r,dt){
      alongside or right behind freezes their wander, so they hold
      their line instead of drifting into you. */
   var avoidLat=null,avoidUrgency=0,trafficCap=Infinity,holdLine=false;
+  var draftF=0,aheadDD=Infinity,aheadClosing=0;
   allRacers.forEach(function(o){
     if(o===r)return;
     var dd=o.dist-r.dist,latDiff=o.lat-r.lat,closing=v-o.speed;
     if(dd>-7&&dd<1&&Math.abs(latDiff)<3.4)holdLine=true;
+    /* slipstream (v5.0): tucked in behind a car ahead, the tow
+       builds with alignment and closeness — rivals use it to
+       attack, exactly as the player now can */
+    if(dd>3.5&&dd<22&&v>22){
+      var tow=clamp(1-(dd-3.5)/18.5,0,1)*clamp(1-Math.abs(latDiff)/2.6,0,1);
+      if(tow>draftF)draftF=tow;
+    }
     if(dd<=0||dd>48)return;
     var horizon=clamp(14+Math.max(0,closing)*1.8,14,48);
     if(dd>horizon)return;
@@ -15668,6 +15898,7 @@ function stepRival(r,dt){
       }
       return;
     }
+    if(dd<aheadDD){aheadDD=dd;aheadClosing=closing;}
     var urgency=clamp(overlap/3.15*0.65+clamp(1-dd/horizon,0,1)*0.75,0,1.4);
     var best=null,bestScore=-1e9;
     [-1,1].forEach(function(side){
@@ -15685,36 +15916,80 @@ function stepRival(r,dt){
     });
     if(urgency>avoidUrgency){avoidUrgency=urgency;avoidLat=best;}
     /* brake for the gap: the tighter the escape slot, the earlier
-       they lift; anticipate the car ahead accelerating away */
+       they lift; anticipate the car ahead accelerating away.
+       Higher levels (aggr) accept a smaller gap and a faster
+       closing speed, and the slipstream lets them arrive with
+       real momentum instead of lifting early and queueing. */
     var escapeClear=Math.abs(best-predLat);
-    var safeGap=escapeClear>3.2?6.5:9.5;
-    var allowedClosing=Math.max(0,(dd-safeGap)*0.55);
+    var safeGap=escapeClear>3.2?6.5-diff.aggr*1.4:9.5-diff.aggr*1.8;
+    var allowedClosing=Math.max(0,(dd-safeGap)
+      *(0.55+diff.aggr*0.3+draftF*0.3*diff.draft));
     trafficCap=Math.min(trafficCap,
       o.speed+allowedClosing+clamp(o.aLong||0,0,8)*0.35);
   });
+  r.draft=draftF;
+  target+=draftF*2.1*diff.draft; /* the tow raises their ceiling */
   if(trafficCap<target)target=trafficCap;
-  /* racing line: wide on entry, clip the apex, wide on exit */
+  /* racing line: wide on entry, clip the apex, wide on exit —
+     v5.0 uses more of the road (gain 430, wider clamp) */
   r.laneTimer-=dt;
-  if(r.laneTimer<=0){r.laneTimer=2.4+Math.random()*2.8;r.phase+=1.3;}
+  if(r.laneTimer<=0){r.laneTimer=3.2+Math.random()*3.4;r.phase+=1.3;}
   var lineFrame=frameAt(racerPos(r)+Math.max(30,v*1.1),stepRival._l||(stepRival._l=newFrame()));
-  var desiredLat=avoidLat!==null?avoidLat
-    :holdLine?clamp(r.lat,-(ROAD_HALF-2.6),ROAD_HALF-2.6)
-    :clamp(lineFrame.curv*360+Math.sin(r.phase)*diff.wander,-(ROAD_HALF-3.5),ROAD_HALF-3.5);
+  var racingLat=clamp(lineFrame.curv*430+Math.sin(r.phase)*diff.wander,
+    -(ROAD_HALF-3.2),ROAD_HALF-3.2);
+  /* overtake commitment (v5.0): once a rival picks an escape lane
+     with real closing speed, they stay with it for a second or so
+     instead of flip-flopping between sides and lifting — the move
+     gets finished. A car alongside still freezes the lane change
+     (holdLine) so commitment never becomes a sideswipe. */
+  if(r.commitT>0)r.commitT-=dt;
+  if(r.defendT>0)r.defendT-=dt;
+  if(r.defendCool>0)r.defendCool-=dt;
+  if(avoidLat!==null&&avoidUrgency>0.5&&aheadClosing>0.8&&aheadDD<26){
+    if(r.commitT<=0)r.commitLat=avoidLat;
+    r.commitT=Math.max(r.commitT,0.9+diff.aggr*0.7);
+  }
+  /* defending (v5.0): when you close in behind, a rival makes one
+     covering move toward your side of the road and holds it —
+     capped in size, on a cooldown, so it reads as racecraft and
+     never as weaving or a block at the last moment. Club barely
+     bothers; Ace covers properly. */
+  if(state==='racing'&&!holdLine&&avoidLat===null&&r.commitT<=0&&
+     r.defendT<=0&&r.defendCool<=0&&v>18){
+    var pd=player.dist-r.dist;
+    if(pd<-6&&pd>-22&&player.speed>r.speed+0.8){
+      var coverTo=clamp(player.lat,-(ROAD_HALF-3),ROAD_HALF-3);
+      var cover=clamp(racingLat+(coverTo-racingLat)*diff.defend*1.6,
+        racingLat-3,racingLat+3);
+      cover=clamp(cover,-(ROAD_HALF-2.8),ROAD_HALF-2.8);
+      if(Math.abs(cover-racingLat)>0.7){
+        r.defendLat=cover;r.defendT=2.2;r.defendCool=5.5;
+      }
+    }
+  }
+  var desiredLat=holdLine?clamp(r.lat,-(ROAD_HALF-2.6),ROAD_HALF-2.6)
+    :(r.commitT>0&&aheadDD<30)?r.commitLat
+    :avoidLat!==null?avoidLat
+    :r.defendT>0?r.defendLat
+    :racingLat;
   r.latTarget=lerp(r.latTarget,desiredLat,
-    Math.min(1,dt*(avoidLat!==null?2.2+avoidUrgency*2.6:0.75)*diff.lane));
-  /* longitudinal: the level's engine power (555 / 615 / 680 hp against
+    Math.min(1,dt*((avoidLat!==null||r.commitT>0)?2.2+avoidUrgency*2.6
+      :r.defendT>0?1.5:0.75)*diff.lane));
+  /* longitudinal: the level's engine power (570 / 640 / 710 hp against
      your 590), with traction to match, through the same drag and
-     brake limits as the player */
+     brake limits as the player — minus the slipstream's share of
+     the drag while they are in a tow */
   var aLong;
   if(target>v+0.3){
-    var aEng=ENGINE_POWER*0.9*diff.power*(0.86+skill*0.14)/CAR_MASS/Math.max(v,6);
+    var aEng=ENGINE_POWER*0.9*diff.power*(0.86+skill*0.14)
+      *(1+draftF*0.1*diff.draft)/CAR_MASS/Math.max(v,6);
     aLong=Math.min(aEng,diff.traction*gripAccel(v)*skill);
   }else if(target<v-0.3){
     aLong=-Math.min(0.95*gripAccel(v),16.5)*clamp((v-target)/(7-avoidUrgency*2.5),0.3,1.15);
   }else{
     aLong=(target-v)*0.8;
   }
-  aLong-=0.00062*v*Math.abs(v)+0.12+GRAV*fr.slope;
+  aLong-=0.00062*v*Math.abs(v)*(1-0.42*draftF*diff.draft)+0.12+GRAV*fr.slope;
   if(r.airborne)aLong*=0.18; /* no drive or braking in the air */
   r.aLong=lerp(r.aLong,aLong,Math.min(1,dt*8));
   r.speed=clamp(v+aLong*dt,0,80);
@@ -15884,6 +16159,7 @@ function resolveCarContact(a,b,dt){
 function checkBumps(dt){
   if(state!=='racing'&&state!=='demo'&&state!=='finished')return;
   if(bumpCool>0)bumpCool-=dt;
+  player.rubAmt=0; /* door-to-door rubbing, for the scrape voice */
   rivals.forEach(function(r){
     if(r.bumpCool>0)r.bumpCool-=dt;
     if(Math.abs((player.airY||0)-(r.airY||0))>1.15)return; /* flying over/under */
@@ -15891,13 +16167,21 @@ function checkBumps(dt){
     if(!res)return;
     player._prevPsi=player.psi; /* contact yaw is not steering yaw rate */
     var severity=res.severity,vt=res.vt;
+    if(Math.abs(vt)>2){
+      var rub=clamp(Math.abs(vt)/15,0,1);
+      if(rub>player.rubAmt){
+        player.rubAmt=rub;
+        player.rubSide=r.lat>=player.lat?1:-1;
+      }
+    }
     /* sound, sparks and shake scaled by how hard the hit was; gentle
        rubbing scrapes instead of thudding every physics step */
     var hard=severity>1.6;
     if((hard&&r.bumpCool<=0)||(!hard&&Math.abs(vt)>3.5&&scrapeCool<=0)){
       if(hard)r.bumpCool=0.4;
       if(!hard)scrapeCool=0.24;
-      thud(clamp(0.12+severity*0.075,0,0.85));
+      thud(clamp(0.14+severity*0.08,0,0.9),
+        clamp((r.lat-player.lat)/7,-0.75,0.75),'car');
       if(Math.abs(vt)>3)scrapeSound(clamp(0.3+Math.abs(vt)*0.05,0,1),
         clamp((r.lat-player.lat)/6,-0.8,0.8));
       if(!reduced)shake=Math.max(shake,clamp(0.08+severity*0.045,0,0.55));
@@ -15962,6 +16246,8 @@ var vrTmpQ=new THREE.Quaternion(),vrTmpV=new THREE.Vector3(),vrTmpE=new THREE.Eu
    with the lag bounded to a few degrees so it still breathes in corners. */
 var extCamYaw=0,extCamPitch=0,extCamReady=false;
 var extTmpFwd=new THREE.Vector3(),extTmpLook=new THREE.Vector3();
+var sunTmpF=new THREE.Vector3(),sunTmpR=new THREE.Vector3(),
+    sunTmpU=new THREE.Vector3(),sunTmpP=new THREE.Vector3();
 function updateCarVisual(r,dt){
   /* the nose points along psi (heading), which can differ from the direction
      of travel when sliding — negative yaw swings the nose to the driver's
@@ -16525,8 +16811,10 @@ function updateVisuals(dt){
     }
   }
   if(waterfallTex)waterfallTex.offset.y-=dt*0.85;
-  var motes=worldGroup?worldGroup.getObjectByName('dustMotes'):null;
-  if(motes){motes.position.x=Math.sin(elapsed*0.11)*1.6;motes.position.y=Math.sin(elapsed*0.17)*0.5;}
+  /* cached reference: getObjectByName here walked the whole world
+     graph (thousands of nodes) on every single frame */
+  if(animDustMotes){animDustMotes.position.x=Math.sin(elapsed*0.11)*1.6;
+    animDustMotes.position.y=Math.sin(elapsed*0.17)*0.5;}
   animRotors.forEach(function(t){t.rotor.rotation.z+=dt*t.speed;});
   animBalloons.forEach(function(b){
     b.grp.position.x=b.x+Math.sin(elapsed*0.045+b.phase)*26;
@@ -16575,7 +16863,7 @@ function updateVisuals(dt){
   if(state==='title'&&!paused){
     if(renderer.xr.isPresenting){
       vrTitleFlagT+=dt;
-      if(vrTitleFlagT>=0.04){vrTitleFlagT=0;drawVRMenu();}
+      if(vrTitleFlagT>=0.08){vrTitleFlagT=0;drawVRMenu();}
     }else drawTitleFlag();
   }
   updateParticles(dt);
@@ -16771,9 +17059,24 @@ function updateVisuals(dt){
       camera.updateProjectionMatrix();
     }
   }
-  /* sun + shadows follow the player */
-  sun.position.copy(player.mesh.position).addScaledVector(sunDir,120);
-  sun.target.position.copy(player.mesh.position);
+  /* sun + shadows follow the player, snapped to the shadow map's
+     texel grid (v5.0): an unsnapped follow makes every shadow edge
+     crawl and shimmer as the car moves, which reads as flashing
+     along trackside items from the low in-car view. Snapping the
+     target in light space keeps the shadow texels locked to the
+     world, so edges sit still between texel steps. */
+  var shTexel=(sun.shadow.camera.right-sun.shadow.camera.left)
+    /Math.max(1,sun.shadow.mapSize.x);
+  sunTmpF.copy(sunDir).multiplyScalar(-1).normalize();
+  sunTmpR.set(0,1,0).cross(sunTmpF);
+  if(sunTmpR.lengthSq()<0.001)sunTmpR.set(1,0,0);else sunTmpR.normalize();
+  sunTmpU.copy(sunTmpF).cross(sunTmpR);
+  sunTmpP.copy(player.mesh.position);
+  var shR=sunTmpP.dot(sunTmpR),shU=sunTmpP.dot(sunTmpU);
+  sunTmpP.addScaledVector(sunTmpR,Math.round(shR/shTexel)*shTexel-shR)
+         .addScaledVector(sunTmpU,Math.round(shU/shTexel)*shTexel-shU);
+  sun.target.position.copy(sunTmpP);
+  sun.position.copy(sunTmpP).addScaledVector(sunDir,120);
   sun.target.updateMatrixWorld();
   /* HUD (write only on change) */
   var hudPos=racePosition(),hudLap=state==='demo'?1:currentLap(player),
@@ -16790,7 +17093,7 @@ function updateVisuals(dt){
   if(updateVisuals._hudGear!==hudGear){updateVisuals._hudGear=hudGear;$('gearNum').textContent=hudGear;}
   dashTimer-=dt;
   if(dashTimer<=0){
-    dashTimer=0.12;
+    dashTimer=0.18;
     /* the dash canvas is only visible from the cockpit; redrawing and
        re-uploading it in other views wastes frame budget at 72Hz */
     if(camMode===2){
