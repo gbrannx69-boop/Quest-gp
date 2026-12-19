@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v5.4): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v5.5): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='5.4';
+  var CURRENT='5.5';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v5.4 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v5.5 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -4551,21 +4551,32 @@ function buildWeather(){
     _d:new THREE.Vector3(),_dummy:new THREE.Object3D()};
 }
 
-/* Distance culling (v5.4 smarter trim): tree instancing is split
-   into 180m spatial chunks so whole chunks beyond ~720m from the
+/* Distance culling (v5.4 smarter trim, v5.5 chunk fix): tree
+   instancing is split into 320m spatial chunks so whole chunks
+   beyond ~720m from the
    camera (deep in fog on every track) skip both the colour pass and
    the shadow pass, instead of every tree on the circuit being
    vertex-processed every frame. Near scenery is untouched. */
-var CULL_MESHES=[],cullTick=0,cullCamPos=null;
+var CULL_MESHES=[],cullTick=0,cullCamPos=null,cullCamDir=null;
 function updateDistanceCulling(){
   if(!CULL_MESHES.length)return;
   if(++cullTick%6)return; /* ~12x/sec at 72Hz is plenty */
-  if(!cullCamPos)cullCamPos=new THREE.Vector3();
+  if(!cullCamPos){cullCamPos=new THREE.Vector3();cullCamDir=new THREE.Vector3();}
   camera.getWorldPosition(cullCamPos);
+  camera.getWorldDirection(cullCamDir);
   for(var i=0;i<CULL_MESHES.length;i++){
     var m=CULL_MESHES[i],dx=m.userData.cullX-cullCamPos.x,dz=m.userData.cullZ-cullCamPos.z;
-    var lim=720+m.userData.cullR;
-    m.visible=(dx*dx+dz*dz)<lim*lim;
+    var d2=dx*dx+dz*dz,lim=720+m.userData.cullR;
+    if(d2>=lim*lim){m.visible=false;continue;}
+    /* v5.5: also drop chunks well behind the view (generous cone,
+       near chunks always shown) — v5.4 drew every chunk in range,
+       and its many small chunks cost more draw calls than they saved */
+    if(d2>32400){
+      var d=Math.sqrt(d2);
+      var dot=(dx*cullCamDir.x+dz*cullCamDir.z)/d;
+      if(dot<-0.45){m.visible=false;continue;}
+    }
+    m.visible=true;
   }
 }
 function buildTrees(){
@@ -4727,7 +4738,7 @@ function buildTrees(){
         /* v5.4: split into 180m chunks for distance culling */
         var cells={};
         list.forEach(function(e){
-          var key=Math.floor(e.x/180)+','+Math.floor(e.z/180);
+          var key=Math.floor(e.x/320)+','+Math.floor(e.z/320);
           (cells[key]=cells[key]||[]).push(e);
         });
         Object.keys(cells).forEach(function(key){
@@ -4743,8 +4754,8 @@ function buildTrees(){
           });
           mesh.userData.cullX=cx/group.length;
           mesh.userData.cullZ=cz/group.length;
-          mesh.userData.cullR=140;
-          mesh.frustumCulled=false; /* distance culling replaces it */
+          mesh.userData.cullR=240;
+  mesh.frustumCulled=false; /* v5.5: manual distance+direction culling below */
           if(ultra)markUltra(mesh);
           CULL_MESHES.push(mesh);
           worldGroup.add(mesh);
@@ -14088,7 +14099,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v5.4';
+var GAME_VERSION='v5.5';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
