@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v5.7): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v5.8): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='5.7';
+  var CURRENT='5.8';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v5.7 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v5.8 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -856,7 +856,7 @@
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
           <b>VR PAUSE</b><span>The Y button (left controller) pauses and resumes &mdash; not the left controller menu button, which the headset keeps for itself</span>
-          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer 2048px shadows and full-resolution VR, all at the steady 72Hz the game is tuned for</span>
+          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at the steady 72Hz the game is tuned for</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 570 HP &middot; Pro 640 HP &middot; Ace 710 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
@@ -1124,7 +1124,7 @@ function applyGraphics(){
     renderer.shadowMap.enabled=true;
     if(typeof sun!=='undefined'){
       sun.castShadow=true;
-      var sm=GFX_ULTRA?2048:1536;
+      var sm=1536 /* v5.8 silky trim */;
       if(sun.shadow.mapSize.x!==sm){
         sun.shadow.mapSize.set(sm,sm);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
@@ -1134,7 +1134,7 @@ function applyGraphics(){
     /* full headset resolution in Ultra; takes effect on the next
        VR entry (the framebuffer is fixed while presenting), while
        everything else here applies the moment you tap */
-    try{renderer.xr.setFramebufferScaleFactor(GFX_ULTRA?1.0:0.92);}catch(e){}
+    try{renderer.xr.setFramebufferScaleFactor(0.92) /* v5.8 silky trim */;}catch(e){}
     if(typeof vrQualityStep!=='undefined')vrQualityStep=0;
   }
   /* the Ultra layer itself: extra foliage shells, grass, contact
@@ -1228,7 +1228,7 @@ try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
    (itself supersampled above panel resolution) for the sharpest
    picture. If it ever judders, the auto quality ladder sheds
    shadow resolution before the fixed 72Hz rate can wobble. */
-try{renderer.xr.setFramebufferScaleFactor(GFX_ULTRA?1.0:0.92);}catch(e){}
+try{renderer.xr.setFramebufferScaleFactor(0.92) /* v5.8 silky trim */;}catch(e){}
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
    resolution and no shadow pass, so the game stays playable everywhere */
@@ -1263,7 +1263,7 @@ sun.castShadow=true;
    softer-edged tree shadows across the tarmac. The auto ladder can
    drop it further if frames are missed, so the locked 72Hz never
    has to give. */
-sun.shadow.mapSize.set(GFX_ULTRA?2048:1536,GFX_ULTRA?2048:1536);
+sun.shadow.mapSize.set(1536 /* v5.8 silky trim */,1536 /* v5.8 silky trim */);
 sun.shadow.camera.left=-64;sun.shadow.camera.right=64;sun.shadow.camera.top=64;sun.shadow.camera.bottom=-64;
 sun.shadow.radius=GFX_ULTRA?3:2;sun.shadow.normalBias=0.055;
 sun.shadow.camera.near=5;sun.shadow.camera.far=320;sun.shadow.bias=-0.0004;
@@ -4397,8 +4397,8 @@ function buildFallingLeaves(){
     g.strokeStyle='rgba(60,80,30,.55)';g.lineWidth=3;
     g.beginPath();g.moveTo(w/2,h-8);g.lineTo(w/2,10);g.stroke();
   });
-  var canopyCount=SOFTWARE_GL?72:140; /* 70 per canopy stretch */
-  var lapCount=SOFTWARE_GL?92:180;    /* spread round the whole lap */
+  var canopyCount=SOFTWARE_GL?72:85; /* 70 per canopy stretch */
+  var lapCount=SOFTWARE_GL?92:105;    /* spread round the whole lap */
   var count=canopyCount+lapCount;
   var geo=new THREE.PlaneGeometry(0.36,0.64);
   var mat=new THREE.MeshStandardMaterial({map:leafFallTex,
@@ -4461,16 +4461,16 @@ function buildFallingLeaves(){
    in updateVisuals via animWeather. */
 function buildWeather(){
   var cfg=null;
-  if(curDef.id==='arena')cfg={kind:'confetti',count:320,box:[88,38,88],
+  if(curDef.id==='arena')cfg={kind:'confetti',count:190,box:[88,38,88],
     fall:[0.9,1.9],wind:[0.55,0.22],sway:1.7,swayF:0.9,bob:0.35,
     size:[0.15,0.28],opacity:1,nightDim:0.72};
-  else if(curDef.id==='mountain')cfg={kind:'snow',count:540,box:[92,44,92],
+  else if(curDef.id==='mountain')cfg={kind:'snow',count:320,box:[92,44,92],
     fall:[1.5,3.1],wind:[1.15,0.4],sway:1.35,swayF:0.7,bob:0.12,
     size:[0.13,0.3],opacity:0.92,nightDim:0.5,tunnelFade:true};
-  else if(curDef.id==='highland')cfg={kind:'rain',count:560,box:[84,42,84],
+  else if(curDef.id==='highland')cfg={kind:'rain',count:340,box:[84,42,84],
     fall:[16,23],wind:[2.7,0.85],sway:0.12,swayF:1.4,bob:0,
     size:[0.8,1.3],opacity:0.48,nightDim:0.55};
-  else if(curDef.id==='hills')cfg={kind:'spores',count:340,box:[80,28,80],
+  else if(curDef.id==='hills')cfg={kind:'spores',count:200,box:[80,28,80],
     fall:[0.16,0.52],wind:[0.95,0.35],sway:2.3,swayF:0.42,bob:0.55,
     size:[0.2,0.38],opacity:0.85,nightDim:0.45};
   if(!cfg)return;
@@ -7117,7 +7117,7 @@ function buildLagoonScenery(){
   /* coral gardens: heads clustered in beds along the tunnels —
      muted deep-water colours with a faint sick glow, bigger and
      denser than before so they read through the murk */
-  var coralCount=SOFTWARE_GL?190:420;
+  var coralCount=SOFTWARE_GL?190:260;
   var coral=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
     new THREE.MeshStandardMaterial({roughness:0.9,flatShading:true,
       emissive:0x0a2e26,emissiveIntensity:0.55}),coralCount);
@@ -7214,7 +7214,7 @@ function buildLagoonScenery(){
       ].join('\n'));
   };
   weedMat.customProgramCacheKey=function(){return 'lagoon-seaweed';};
-  var weedCount=SOFTWARE_GL?300:640;
+  var weedCount=SOFTWARE_GL?300:360;
   var seaweed=new THREE.InstancedMesh(weedGeo,weedMat,weedCount);
   seaweed.frustumCulled=false;
   var wi=0;
@@ -7257,7 +7257,7 @@ function buildLagoonScenery(){
     }catch(e){}
   }
   if(!fishGeo){fishGeo=new THREE.ConeGeometry(0.3,1.6,8);fishGeo.rotateX(Math.PI/2);}
-  var fishCount=SOFTWARE_GL?150:310;
+  var fishCount=SOFTWARE_GL?150:190;
   var fish=new THREE.InstancedMesh(fishGeo,
     new THREE.MeshStandardMaterial({roughness:0.38,metalness:0.38,
       emissive:0x1c2f42,emissiveIntensity:0.5}),fishCount);
@@ -7307,7 +7307,7 @@ function buildLagoonScenery(){
   }
   worldGroup.add(fish);
   /* bubbles rising off the seabed beside the glass */
-  var bubCount=SOFTWARE_GL?190:430;
+  var bubCount=SOFTWARE_GL?190:240;
   var bubPos=new Float32Array(bubCount*3);
   animLagoon.bubbleData=[];
   for(var bi=0;bi<bubCount;bi++){
@@ -7330,8 +7330,8 @@ function buildLagoonScenery(){
      just outside the glass and a farther one, so the water between
      you and the scenery has visible depth and parallax */
   animLagoon.snow=[];
-  [[SOFTWARE_GL?150:340,18.5,27,0.17,0.9],
-   [SOFTWARE_GL?170:420,26,58,0.44,0.55]].forEach(function(layer){
+  [[SOFTWARE_GL?150:200,18.5,27,0.17,0.9],
+   [SOFTWARE_GL?170:240,26,58,0.44,0.55]].forEach(function(layer){
     var count=layer[0],pos=new Float32Array(count*3),data=[];
     for(var i=0;i<count;i++){
       var smp=aquaSamples[(rnd()*aquaSamples.length)|0];
@@ -7462,7 +7462,7 @@ function buildLagoonScenery(){
     }catch(e){}
   }
   if(!jellyGeo)jellyGeo=new THREE.SphereGeometry(1,12,8);
-  var jellyCount=SOFTWARE_GL?22:44;
+  var jellyCount=SOFTWARE_GL?22:28;
   var jellies=new THREE.InstancedMesh(jellyGeo,
     new THREE.MeshStandardMaterial({transparent:true,opacity:0.5,
       roughness:0.3,emissive:0xffffff,emissiveIntensity:0.55,
@@ -8360,7 +8360,7 @@ function buildDesertScenery(){
   }
   /* campfire smoke: one shader Points cloud for every fire,
      puffs rising, drifting and thinning with distance */
-  var puffsPer=SOFTWARE_GL?9:16;
+  var puffsPer=SOFTWARE_GL?9:10;
   var puffCount=smokeOrigins.length*puffsPer;
   var smPos=new Float32Array(puffCount*3);
   var smSeed=new Float32Array(puffCount);
@@ -8429,7 +8429,7 @@ function buildDesertScenery(){
       g.stroke();
     }
   });
-  var sandCount=SOFTWARE_GL?70:150;
+  var sandCount=SOFTWARE_GL?70:90;
   var sandMat=new THREE.MeshBasicMaterial({map:sandTex2,
     color:0xe9d09c,transparent:true,opacity:0.55,
     depthWrite:false,side:THREE.DoubleSide});
@@ -9563,7 +9563,7 @@ function buildArena(){
     ring(rB-0.6,rB-0.6,yB-1.6,yB,fasciaMat);
   }
   /* waving flags all round the tiers + a sea of phone lights */
-  var flagCount=SOFTWARE_GL?180:360;
+  var flagCount=SOFTWARE_GL?180:220;
   var crowdFlags=new THREE.InstancedMesh(new THREE.PlaneGeometry(3.2,2.0),
     new THREE.MeshStandardMaterial({roughness:0.85,side:THREE.DoubleSide,
       emissive:0xffffff,emissiveIntensity:0.18}),flagCount);
@@ -9584,7 +9584,7 @@ function buildArena(){
   }
   animArena.crowdFlags=crowdFlags;
   worldGroup.add(crowdFlags);
-  var phoneCount=SOFTWARE_GL?320:720;
+  var phoneCount=SOFTWARE_GL?320:420;
   var phonePos=new Float32Array(phoneCount*3);
   for(var phi=0;phi<phoneCount;phi++){
     var pha=rnd()*Math.PI*2,phTier=(rnd()*6)|0;
@@ -9909,7 +9909,7 @@ function buildArena(){
   var holo2=new THREE.Mesh(new THREE.TorusGeometry(11,0.26,10,56),holo2Mat);
   holo2.position.set(190,28,35);holo2.rotation.x=1.15;holo2.renderOrder=4;
   worldGroup.add(holo2);animArena.holo2=holo2;
-  var confCount=SOFTWARE_GL?200:420;
+  var confCount=SOFTWARE_GL?200:240;
   var confPos=new Float32Array(confCount*3),confCol=new Float32Array(confCount*3);
   var confPalette=[[0.13,0.83,0.93],[0.98,0.8,0.08],[0.96,0.45,0.71],
     [0.29,0.87,0.5],[0.97,0.44,0.53],[0.97,0.98,0.99]];
@@ -10860,7 +10860,7 @@ function buildSunShafts(){
   pools.frustumCulled=false;pools.renderOrder=4;
   worldGroup.add(pools);
   /* dust motes / pollen hanging in the beams */
-  var moteCount=SOFTWARE_GL?260:640;
+  var moteCount=SOFTWARE_GL?260:360;
   var motePos=new Float32Array(moteCount*3);
   for(var mi=0;mi<moteCount;mi++){
     frameAt(rnd()*trackLen,fr);
@@ -14102,7 +14102,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v5.7';
+var GAME_VERSION='v5.8';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -14888,7 +14888,7 @@ function monitorVRFrameRate(rawDt){
 function resetVRQuality(){
   vrQualityStep=0;
   if(!sun.castShadow)sun.castShadow=true;
-  var sm=GFX_ULTRA?2048:1536;
+  var sm=1536 /* v5.8 silky trim */;
   if(sun.shadow.mapSize.x!==sm){
     sun.shadow.mapSize.set(sm,sm);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
@@ -16457,7 +16457,7 @@ function updateVisuals(dt){
        rivals far from the player, where it is a few pixels at most */
     var dd=((r.dist-player.dist)%trackLen+trackLen)%trackLen;
     if(dd>trackLen/2)dd-=trackLen;
-    var far=Math.abs(dd)>65;
+    var far=Math.abs(dd)>45; /* v5.8: rival detail drops sooner */
     if(r._farDetail!==far){
       r._farDetail=far;
       (r.mesh.userData.detailParts||[]).forEach(function(m){m.visible=!far;});
