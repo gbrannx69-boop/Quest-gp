@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v8.2): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v8.3): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='8.2';
+  var CURRENT='8.3';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v8.2 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v8.3 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -11222,26 +11222,26 @@ function makeCar(color,accent,isPlayer,number){
     g.translate(0,0,-depth/2);return g;
   }
   [-1,1].forEach(function(s){
-    /* round headlamp faired flush into the nose: painted
-       surround ring blending into the bodywork, black housing,
-       domed round lens with an LED ring inside */
+    /* headlamp: painted ellipsoid with the front cut off,
+       sunk into the nose so it grows out of the bodywork;
+       glowing bulb recessed inside the opening */
     var unit=new THREE.Group();
-    unit.position.set(s*0.52,0.52,2.20);unit.rotation.y=-s*0.22;unit.rotation.x=0.10;
-    /* painted cone tapering back into the bodywork */
-    var coneMat=paint.clone();coneMat.side=THREE.DoubleSide;
-    var surround=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.22,0.38,36,1,true),coneMat);
-    surround.rotation.x=Math.PI/2;surround.scale.set(1.25,1,1);
-    surround.position.z=-0.14;surround.castShadow=true;unit.add(surround);
-    var rim=new THREE.Mesh(new THREE.TorusGeometry(0.11,0.016,12,36),paint);
-    rim.scale.set(1.25,1,0.8);rim.position.z=0.05;unit.add(rim);
-    var housing=new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.115,0.07,32),blackMat);
-    housing.rotation.x=Math.PI/2;housing.scale.set(1.25,1,1);housing.position.z=-0.03;unit.add(housing);
-    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.045,20,14),headMat);
-    bulb.scale.set(1.25,1,0.8);bulb.position.z=-0.16;unit.add(bulb);noseLights.push(bulb);
-    var brow=ellipsoidMesh(paint,0.30,0.055,0.22,s*0.52,0.615,2.12,0.18,-s*0.22,0);
-    car.add(brow);detailParts.push(brow);
-    var cheek=ellipsoidMesh(paint,0.10,0.09,0.24,s*0.76,0.50,2.10,0,-s*0.3,0);
-    car.add(cheek);detailParts.push(cheek);
+    unit.position.set(s*0.52,0.52,2.16);unit.rotation.y=-s*0.22;unit.rotation.x=0.10;
+    var shellGeo=new THREE.SphereGeometry(1,36,24);
+    var pos=shellGeo.attributes.position;
+    for(var vi=0;vi<pos.count;vi++){
+      var vz=pos.getZ(vi);
+      if(vz>0.30)pos.setZ(vi,0.30+(vz-0.30)*0.06); /* front cut off */
+    }
+    shellGeo.computeVertexNormals();
+    var shellMat=paint.clone();shellMat.side=THREE.DoubleSide;
+    var shell=new THREE.Mesh(shellGeo,shellMat);
+    shell.scale.set(0.175,0.135,0.27);shell.castShadow=true;unit.add(shell);
+    var inner=new THREE.Mesh(new THREE.SphereGeometry(0.92,32,20),
+      new THREE.MeshStandardMaterial({color:0x11151c,roughness:0.6,metalness:0.3,side:THREE.DoubleSide}));
+    inner.scale.set(0.165,0.125,0.25);inner.position.z=0.012;unit.add(inner);
+    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.05,20,14),headMat);
+    bulb.scale.set(1.3,1,0.8);bulb.position.z=0.045;unit.add(bulb);noseLights.push(bulb);
     car.add(unit);detailParts.push(unit);
   });
   /* full-width tail light bar with rounded ends (brightens under braking) */
@@ -14465,7 +14465,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v8.2';
+var GAME_VERSION='v8.3';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
