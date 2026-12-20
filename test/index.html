@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v6.9): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v7.0): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='6.9';
+  var CURRENT='7.0';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v6.9 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v7.0 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -11677,8 +11677,8 @@ function buildCockpit(car,paint,accentMat){
       (function(){
         var pts=[[s*0.815,0.72,0.83],[s*0.76,0.88,0.69],[s*0.65,0.99,0.58],
                  [s*0.525,1.03,0.50],[s*0.545,1.085,0.32],[s*0.575,1.115,0.08],
-                 [s*0.585,1.125,-0.18]];
-        var radii=[0.04,0.037,0.034,0.03,0.024,0.017,0.01];
+                 [s*0.585,1.125,-0.18],[s*0.585,1.125,0.02]];
+        var radii=[0.04,0.037,0.034,0.03,0.023,0.015,0.008,0.003];
         var curve=new THREE.CatmullRomCurve3(pts.map(function(q){
           return new THREE.Vector3(q[0],q[1],q[2]);}));
         var frames=curve.computeFrenetFrames(40,false),pos=[],idx=[],ring=12;
@@ -11705,8 +11705,8 @@ function buildCockpit(car,paint,accentMat){
       (function(){
         var pts=[[s*0.82,0.72,-1.49],[s*0.75,0.85,-1.42],[s*0.60,0.97,-1.34],
                  [s*0.45,1.005,-1.28],[s*0.50,1.06,-1.05],[s*0.545,1.10,-0.82],
-                 [s*0.575,1.12,-0.58]];
-        var radii=[0.042,0.039,0.036,0.031,0.024,0.017,0.01];
+                 [s*0.575,1.12,-0.58],[s*0.585,1.125,-0.38]];
+        var radii=[0.042,0.039,0.036,0.031,0.023,0.015,0.008,0.003];
         var curve=new THREE.CatmullRomCurve3(pts.map(function(q){
           return new THREE.Vector3(q[0],q[1],q[2]);}));
         var frames=curve.computeFrenetFrames(40,false),pos=[],idx=[],ring=12;
@@ -11910,9 +11910,27 @@ function buildCockpit(car,paint,accentMat){
       geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
       geo.setIndex(idx);geo.computeVertexNormals();
       var shell=new THREE.Mesh(geo,doorMat);shell.receiveShadow=true;ck.add(shell);
-      /* seal wall behind the shell: no slit can show the track */
-      var seal=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.85),sealMat);
-      seal.position.set(s*0.90,0.42,-0.32);seal.rotation.y=Math.PI/2;ck.add(seal);
+      /* seal layer behind the shell, cut to the door's own
+         profile so its top edge follows the door height and
+         bonnet slope instead of showing as a black rectangle */
+      (function(){
+        var sp=[],si=[],SNZ=40,SNY=8;
+        for(var iz2=0;iz2<=SNZ;iz2++){
+          var z2=1.10-(1.10+1.56)*iz2/SNZ,ty2=topY(z2)-0.015;
+          for(var iy2=0;iy2<=SNY;iy2++){
+            var t2=iy2/SNY;
+            var x2=0.885+(z2>0.75?(z2-0.75)*0.42:0);
+            sp.push(s*x2,0.05+(ty2-0.05)*t2,z2);
+          }
+        }
+        for(var jz2=0;jz2<SNZ;jz2++)for(var jy2=0;jy2<SNY;jy2++){
+          var a3=jz2*(SNY+1)+jy2,b3=a3+SNY+1;si.push(a3,b3,a3+1,a3+1,b3,b3+1);
+        }
+        var sg=new THREE.BufferGeometry();
+        sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+        sg.setIndex(si);sg.computeVertexNormals();
+        ck.add(new THREE.Mesh(sg,sealMat));
+      })();
       /* body-colour waist rail as one swept tube on the shell top */
       var railPts=[];
       for(var rz=1.08;rz>=-1.54;rz-=0.3)railPts.push(new THREE.Vector3(s*(rz>0.75?0.80+(rz-0.75)*0.42:0.80),topY(rz)+(rz>0.75?0.0:0.012),rz));
@@ -14421,7 +14439,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v6.9';
+var GAME_VERSION='v7.0';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
