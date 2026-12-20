@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v13.1): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v13.2): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='13.1';
+  var CURRENT='13.2';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v13.1 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v13.2 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -14633,7 +14633,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v13.1';
+var GAME_VERSION='v13.2';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -17875,8 +17875,11 @@ function tick(now){
         fpsCtx.clearRect(0,0,256,80);
         fpsCtx.fillStyle='rgba(0,0,0,0.55)';fpsCtx.fillRect(0,0,256,80);
         fpsCtx.font='bold 30px monospace';fpsCtx.fillStyle=fps>=85?'#4ade80':(fps>=60?'#facc15':'#f87171');
-        var vis=0;scene.traverse(function(o){if(o.visible&&(o.isMesh||o.isSprite||o.isPoints||o.isLine))vis++;});
-    fpsCtx.fillText(fps+' '+(renderer.info.render.calls||0)+'dc '+vis+'o',10,50);fpsTex.needsUpdate=true;
+        var vis=0,parts=[];
+    scene.children.forEach(function(c){var n=0;c.traverse(function(o){if(o.visible&&(o.isMesh||o.isSprite||o.isPoints||o.isLine))n++;});if(n)parts.push(n);vis+=n;});
+    parts.sort(function(a,b){return b-a;});
+    fpsCtx.fillText(fps+' '+(renderer.info.render.calls||0)+'dc '+vis+'o',10,34);
+    fpsCtx.fillText(parts.slice(0,6).join('/'),10,66);fpsTex.needsUpdate=true;
       }
     }
     var rawDt=Math.max(0,(now-lastT)/1000);
