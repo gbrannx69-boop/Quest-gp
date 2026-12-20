@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v9.0): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v9.1): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='9.0';
+  var CURRENT='9.1';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v9.0 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v9.1 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -11249,6 +11249,9 @@ function makeCar(color,accent,isPlayer,number){
     inner.scale.set(0.165,0.125,0.25);inner.position.z=0.012;unit.add(inner);
     var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.062,20,14),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d0,emissiveIntensity:2.4}));
     bulb.scale.set(1.35,1,0.75);bulb.position.z=0.075;unit.add(bulb);noseLights.push(bulb);
+    var rim=new THREE.Mesh(new THREE.TorusGeometry(1,0.07,10,40),
+      new THREE.MeshStandardMaterial({color:0x0b0e13,roughness:0.45,metalness:0.35}));
+    rim.scale.set(0.167,0.129,0.16);rim.position.z=0.081;unit.add(rim);
     car.add(unit);detailParts.push(unit);
   });
   /* full-width tail light bar with rounded ends (brightens under braking) */
@@ -14472,7 +14475,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v9.0';
+var GAME_VERSION='v9.1';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -17399,7 +17402,7 @@ function updateVisuals(dt){
          the low roof — bonnet sits back and low over the nose, just above
          the windscreen base (rig origin is the floor, so the eye rests
          ~1.25m above these offsets) */
-      vrTmpV.set(0,camMode===2?-0.81:-0.05,camMode===2?-0.45:0.92); /* cams dropped 15cm v8.8 */
+      vrTmpV.set(0,camMode===2?-0.36:-0.05,camMode===2?-0.45:0.92); /* cams dropped 15cm v8.8 */
       rig.position.copy(player.mesh.localToWorld(vrTmpV));
       rig.quaternion.copy(player.mesh.quaternion).multiply(VR_FLIP_Q);
       vrChaseReady=false;
@@ -17485,7 +17488,7 @@ function updateVisuals(dt){
          lowered roof). Bonnet: back and low over the nose, just above
          the windscreen base, looking down the stripe with the bonnet
          filling the lower frame */
-      var local=camMode===3?new THREE.Vector3(0,1.25,0.92):new THREE.Vector3(0,0.43,-0.55); /* bonnet raised + back (v7.8) */
+      var local=camMode===3?new THREE.Vector3(0,1.25,0.92):new THREE.Vector3(0,0.88,-0.55); /* bonnet raised + back (v7.8) */
       camera.position.copy(player.mesh.localToWorld(local.clone()));
       if(shake>0&&!reduced){
         camera.position.x+=(Math.random()-0.5)*shake*0.22;
