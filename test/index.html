@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v6.6): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v6.7): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='6.6';
+  var CURRENT='6.7';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v6.6 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v6.7 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -11596,16 +11596,6 @@ function buildCockpit(car,paint,accentMat){
        pull, speaker and an ambient light line. The window opening
        above the waist stays open, framed by the A-pillar, side
        rail and C-pillar, so the view out to both sides is clear. */
-    ell('leather',0.07,0.27,1.02,s*0.84,0.46,-0.22);          /* door panel */
-    ell('leather',0.065,0.24,0.30,s*0.84,0.45,0.60);          /* door front, meets the dash end */
-    ell('leather',0.065,0.24,0.30,s*0.84,0.45,-1.04);         /* door rear */
-    ell('paint',0.075,0.05,1.06,s*0.85,0.72,-0.22);           /* waist rail, body colour */
-    ell('carbon',0.02,0.055,0.62,s*0.775,0.50,-0.28);         /* door insert */
-    ell('leatherDark',0.045,0.035,0.52,s*0.765,0.575,-0.30);  /* armrest */
-    box('ambient',0.012,0.012,1.15,s*0.77,0.655,-0.22);       /* door light line */
-    ell('leatherDark',0.025,0.03,0.14,s*0.76,0.63,0.28);      /* door pull */
-    ell('carbon',0.02,0.09,0.09,s*0.77,0.32,0.45);            /* speaker */
-    ell('leatherDark',0.08,0.30,0.55,s*0.84,0.42,-1.18);      /* rear quarter panel */
   });
 
   /* ---------- low roof, swept aero pillars (v6.6) ----------
@@ -11799,6 +11789,96 @@ function buildCockpit(car,paint,accentMat){
         leatherDarkMat);
       pillar.receiveShadow=true;ck.add(pillar);
     });
+  })();
+
+  /* ---------- solid door cards + sealed cabin (v6.7) ----------
+     Each door is now one continuous sculpted shell from the
+     dash end to the rear quarter, floor to waist rail, with
+     the armrest bulge formed in the surface and seams,
+     stitching and speaker grille in its texture — replacing
+     the chain of ellipsoids whose joins let the track show
+     through. A dark seal wall behind each shell and a full
+     rear bulkhead panel close every remaining slit, so looking
+     down, sideways or back shows interior, never road. A
+     handful of small meshes, cockpit only; the old merged
+     ellipsoid parts they replace cost about the same. */
+  (function(){
+    var doorTex=canvasTex(1024,512,function(g,w,h){
+      g.fillStyle='#262a33';g.fillRect(0,0,w,h);
+      for(var i=0;i<9000;i++){
+        g.fillStyle=Math.random()>0.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.12)';
+        g.fillRect(Math.random()*w,Math.random()*h,2,2);
+      }
+      /* panel seams + stitching */
+      g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=5;
+      [0.30,0.58,0.82].forEach(function(t){
+        g.beginPath();g.moveTo(0,h*t);g.bezierCurveTo(w*0.3,h*(t-0.03),w*0.7,h*(t+0.03),w,h*t);g.stroke();});
+      g.strokeStyle='rgba(220,225,235,.5)';g.lineWidth=2;g.setLineDash([9,7]);
+      [0.335,0.615].forEach(function(t){
+        g.beginPath();g.moveTo(0,h*t);g.bezierCurveTo(w*0.3,h*(t-0.03),w*0.7,h*(t+0.03),w,h*t);g.stroke();});
+      g.setLineDash([]);
+      /* speaker grille, front lower corner */
+      g.fillStyle='rgba(0,0,0,.5)';
+      for(var r=0;r<5;r++)for(var c=0;c<9;c++){
+        g.beginPath();g.arc(w*0.10+c*17,h*0.78+r*17,4.5,0,Math.PI*2);g.fill();}
+      /* door pull recess shading */
+      var grd=g.createLinearGradient(0,h*0.16,0,h*0.30);
+      grd.addColorStop(0,'rgba(0,0,0,.45)');grd.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=grd;g.fillRect(w*0.62,h*0.16,w*0.26,h*0.14);
+    });
+    var doorMat=new THREE.MeshStandardMaterial({map:doorTex,bumpMap:doorTex,
+      bumpScale:0.35,roughness:0.82,envMapIntensity:0.5,side:THREE.DoubleSide});
+    var sealMat=new THREE.MeshStandardMaterial({color:0x14171c,roughness:0.95,
+      side:THREE.DoubleSide});
+    function topY(z){ /* waist line: dash height, rising to rear quarter */
+      return z>0.2?0.755:(z>-0.9?0.74:0.74+(-0.9-z)*0.09);
+    }
+    [-1,1].forEach(function(s){
+      var NZ=40,NY=16,pos=[],uv=[],idx=[];
+      for(var iz=0;iz<=NZ;iz++){
+        var z=0.92-(0.92+1.56)*iz/NZ,ty=topY(z);
+        for(var iy=0;iy<=NY;iy++){
+          var t=iy/NY,y=0.08+(ty-0.08)*t;
+          var x=0.815-Math.sin(t*Math.PI)*0.02;            /* gentle crown */
+          var arm=Math.exp(-Math.pow((y-0.57)/0.075,2))*
+                  Math.exp(-Math.pow((z+0.32)/0.55,2));
+          x-=arm*0.055;                                    /* armrest bulge */
+          if(t>0.9)x-=(t-0.9)*0.35;                        /* top roll-in */
+          if(z>0.75)x+=(z-0.75)*0.25;                      /* flare to dash end */
+          pos.push(s*x,y,z);uv.push(iz/NZ,1-t);
+        }
+      }
+      for(var jz=0;jz<NZ;jz++)for(var jy=0;jy<NY;jy++){
+        var a=jz*(NY+1)+jy,b=a+NY+1;idx.push(a,b,a+1,a+1,b,b+1);
+      }
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      geo.setIndex(idx);geo.computeVertexNormals();
+      var shell=new THREE.Mesh(geo,doorMat);shell.receiveShadow=true;ck.add(shell);
+      /* seal wall behind the shell: no slit can show the track */
+      var seal=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.85),sealMat);
+      seal.position.set(s*0.90,0.42,-0.32);seal.rotation.y=Math.PI/2;ck.add(seal);
+      /* body-colour waist rail as one swept tube on the shell top */
+      var railPts=[];
+      for(var rz=0.9;rz>=-1.54;rz-=0.3)railPts.push(new THREE.Vector3(s*0.80,topY(rz)+0.012,rz));
+      var rail=new THREE.Mesh(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(railPts),32,0.032,12,false),paint);
+      rail.receiveShadow=true;ck.add(rail);
+      /* ambient light line under the rail */
+      var linePts=railPts.map(function(q){return new THREE.Vector3(s*0.775,q.y-0.075,q.z);});
+      var line=new THREE.Mesh(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(linePts),32,0.006,8,false),ambientMat);
+      ck.add(line);
+      /* door pull */
+      var pull=ellipsoidMesh(carbonMat2,0.02,0.022,0.13,s*0.765,0.665,0.30);
+      ck.add(pull);
+    });
+    /* full rear bulkhead + parcel shelf closing the back */
+    var bulk=new THREE.Mesh(new THREE.PlaneGeometry(1.78,1.05),sealMat);
+    bulk.position.set(0,0.55,-1.54);ck.add(bulk);
+    var shelf=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.04,0.5),leatherDarkMat);
+    shelf.position.set(0,0.80,-1.32);shelf.rotation.x=0.18;ck.add(shelf);
   })();
 
   /* ---------- plain seat ---------- */
@@ -14270,7 +14350,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v6.6';
+var GAME_VERSION='v6.7';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
