@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.21): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.22): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.21';
+  var CURRENT='18.22';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.21 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.22 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -4660,7 +4660,7 @@ function buildTrees(){
   }
   function pickType(){
     var k=rnd();
-    if(def.id==='forest')return k<0.52?'spruce':(k<0.78?'round':(k<0.92?'birch':'pine'));
+    if(def.id==='forest')return 'pine'; /* v18.22 Pinewood pines only, canopy kept */
     if(def.id==='mountain')return k<0.44?'spruce':(k<0.72?'pine':(k<0.86?'round':'snag'));
     if(def.id==='desert')return 'cactus'; /* v18.8 cacti only */
     if(def.id==='highland')return k<0.42?'pine':(k<0.68?'spruce':(k<0.86?'round':'snag'));
@@ -14726,7 +14726,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.21';
+var GAME_VERSION='v18.22';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
