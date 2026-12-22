@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.4): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.5): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.4';
+  var CURRENT='18.5';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.4 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.5 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1248,7 +1248,7 @@ scene.fog=new THREE.Fog(0xf2a56b,700,1180);
    pair roughly triples depth precision where the car sits. */
 var camera=new THREE.PerspectiveCamera(68,window.innerWidth/window.innerHeight,0.16,1200) /* v14.1 far plane */;
 var rig=new THREE.Group();scene.add(rig);rig.add(camera);
-camera.position.set(0,1.25,0); if(Math.abs(a.position.x)<900&&Math.abs(a.position.z)<900)a.position.x+=(a.position.x>=0?1000:-1000);
+camera.position.set(0,1.25,0);
 
 var hemi=new THREE.HemisphereLight(0xbfd9ff,0x8a5a3a,0.85);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffd9a0,2.6);
@@ -5207,7 +5207,7 @@ function planetTex(base,bands,spots){
   var rockMat=new THREE.MeshStandardMaterial({map:rockTex,bumpMap:rockTex,bumpScale:2.5,roughness:1,flatShading:true});
   for(var i=0;i<26;i++){
     var a=new THREE.Mesh(new THREE.DodecahedronGeometry(4+Math.random()*11,0),rockMat);
-    var ang=Math.random()*Math.PI*2,dist=260+Math.random()*650;
+    var ang=Math.random()*Math.PI*2,dist=950+Math.random()*700; /* v18.5 outside track */
     a.position.set(Math.cos(ang)*dist,-60+Math.random()*260,Math.sin(ang)*dist);
     a.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
     a.userData.noMerge=1;worldGroup.add(a);
@@ -14720,7 +14720,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.4';
+var GAME_VERSION='v18.5';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
