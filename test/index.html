@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.37): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.38): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.37';
+  var CURRENT='18.38';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.37 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.38 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1899,7 +1899,7 @@ var TRACKS=[
   sunCol:new THREE.Color(0xfff1d6),hemiGround:new THREE.Color(0x5f7a48),
   fogDay:{col:new THREE.Color(0xcfe0d8),near:440,far:3100},
   fogNight:{col:new THREE.Color(0x0a141e),near:210,far:1400},
-  mtnInner:1050,mtnWidth:680,mtnH:430,snowLine:285,treeLine:110,trees:860,rocks:240,bushes:460,billboardStep:140,
+  mtnInner:1050,mtnWidth:680,mtnH:430,snowLine:285,treeLine:110,trees:0,rocks:240 /* v18.38 Hills no trees */,bushes:460,billboardStep:140,
   structures:[{type:'overpass',f0:0.058,f1:0.122,signTitle:'OVERPASS',signSub:'the return road below'},
               {type:'jump',f0:0.188,f1:0.228,style:'crest'},
               {type:'overpass',f0:0.625,f1:0.705,signTitle:'OVERPASS',signSub:'high over the start straight'},
@@ -10238,7 +10238,7 @@ function buildCabins(){
     [-1,1].forEach(function(rs){
       var roof=new THREE.Mesh(new THREE.BoxGeometry(8.6,0.28,4.4),roofMat);
       roof.position.set(0,7.7,rs*1.72);
-      roof.rotation.x=(curDef.id==='highland'?rs:-rs)*0.62; /* v18.34 Highland roofs fixed */
+      roof.rotation.x=((curDef.id==='highland'||curDef.id==='hills')?rs:-rs)*0.62; /* v18.38 Hills roofs */ /* v18.34 Highland roofs fixed */
       roof.castShadow=true;cab.add(roof);
       var gable=new THREE.Mesh(new THREE.CylinderGeometry(0.01,3.1,2.0,3,1),wallMat);
       gable.rotation.set(0,0,Math.PI/2); /* v18.35 gable aligned */
@@ -14713,7 +14713,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.37';
+var GAME_VERSION='v18.38';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
