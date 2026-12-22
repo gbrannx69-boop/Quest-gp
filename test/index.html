@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.7): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.8): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.7';
+  var CURRENT='18.8';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.7 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.8 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1778,7 +1778,7 @@ function applyEnvBlend(t){
 var TRACKS=[
  {id:'island',name:'ISLAND GP',short:'ISLAND GP',banner:'QUEST GP',tagline:'wide and fast by the sea',
   desc:'Three laps of a 3.3 km island figure-eight against a full grid of rivals — long flowing esses, a banked climb that bridges clean over the return straight on the overpass, then a plunge back underneath it. Snow-capped peaks across the water, by day or by headlights.',
-  roadHalf:13.3,seed:1234567,bankK:9,bankMax:0.19,ocean:true,buildings:true,ferris:true,shafts:false,
+  roadHalf:13.3,seed:1234567,bankK:9,bankMax:0.19,ocean:true,buildings:false,ferris:true,shafts:false,
   sunDir:new THREE.Vector3(-0.52,0.92,-0.62).normalize(),sunMul:1,hemiMul:1,
   fogDay:{col:new THREE.Color(0xcfe2f0),near:460,far:3200},
   fogNight:{col:new THREE.Color(0x0a1224),near:220,far:1500},
@@ -1800,7 +1800,7 @@ var TRACKS=[
   sunCol:new THREE.Color(0xffe3ae),hemiGround:new THREE.Color(0x3d5a34),
   fogDay:{col:new THREE.Color(0xc4d8b8),near:190,far:2650},
   fogNight:{col:new THREE.Color(0x08130e),near:110,far:980},
-  mtnInner:990,mtnWidth:580,mtnH:530,snowLine:174,treeLine:104,trees:1520,rocks:260,bushes:430,billboardStep:152,
+  mtnInner:720,mtnWidth:520,mtnH:300,snowLine:999,treeLine:260 /* v18.8 green hills enclose Pinewood */,trees:1520,rocks:260,bushes:430,billboardStep:152,
   ctrl:[
    [-168,3,468],[-60,3,468],[48,3,468],[156,5,456],[288,8,413],
    [422,13,324],[442,18,221],[461,23,72],[337,27,-35],[384,28,-139],
@@ -4661,9 +4661,9 @@ function buildTrees(){
     var k=rnd();
     if(def.id==='forest')return k<0.52?'spruce':(k<0.78?'round':(k<0.92?'birch':'pine'));
     if(def.id==='mountain')return k<0.44?'spruce':(k<0.72?'pine':(k<0.86?'round':'snag'));
-    if(def.id==='desert')return k<0.72?'cactus':(k<0.88?'snag':'round');
+    if(def.id==='desert')return 'cactus'; /* v18.8 cacti only */
     if(def.id==='highland')return k<0.42?'pine':(k<0.68?'spruce':(k<0.86?'round':'snag'));
-    if(def.id==='tropical')return k<0.6?'palm':(k<0.88?'round':'pine');
+    if(def.id==='tropical')return 'palm'; /* v18.8 palms only */
     if(def.id==='lagoon')return k<0.55?'palm':(k<0.85?'round':'pine');
     if(def.id==='hills')return k<0.46?'round':(k<0.68?'pine':(k<0.86?'birch':'spruce'));
     return k<0.32?'palm':(k<0.68?'spruce':(k<0.88?'round':'pine'));
@@ -4677,7 +4677,7 @@ function buildTrees(){
         var offI=ROAD_HALF+7.5+rnd()*10;
         var xI=frI.pos.x+frI.right.x*side*offI+(rnd()-0.5)*5;
         var zI=frI.pos.z+frI.right.z*side*offI+(rnd()-0.5)*5;
-        var typeI=def.id==='tropical'||def.id==='lagoon'?(rnd()<0.72?'palm':'round'):(rnd()<0.42?'palm':(rnd()<0.62?'spruce':'round'));
+        var typeI=def.id==='tropical'?'palm':def.id==='lagoon'?(rnd()<0.72?'palm':'round'):(rnd()<0.42?'palm':(rnd()<0.62?'spruce':'round'));
         trySpot(xI,zI,typeI,0.95+rnd()*0.7,1.0+rnd()*0.35);
       });
     }
@@ -14720,7 +14720,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.7';
+var GAME_VERSION='v18.8';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
