@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.14): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.15): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.14';
+  var CURRENT='18.15';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.14 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.15 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -2137,7 +2137,7 @@ function placeOnTrack(obj,s,lat,yawExtra,yOff){
   var pitch=-Math.asin(clamp(fr.tan.y,-1,1));
   /* roll with the banking: positive bank (right turn) drops the car's right side */
   obj.rotation.order='YXZ';obj.rotation.set(pitch,yaw,fr.bank);
-  if(true){var m=new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(fr.up,fr.tan),fr.up,fr.tan); /* v17.0 right-handed basis */
+  if(true){var m=new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(fr.tan,fr.up) /* v18.15 match sample right */,fr.up,fr.tan); /* v17.0 right-handed basis */
     obj.quaternion.setFromRotationMatrix(m);
     if(yawExtra)obj.rotateY(yawExtra);}
   return fr;
@@ -6175,7 +6175,7 @@ function sweepProfile(f0,f1,profile,mat,banked,closed){
           fr.pos.y+fr.right.y*lat*Math.cos(fr.bank)+fr.up.y*(yOff-lat*Math.sin(fr.bank)),
           fr.pos.z+fr.right.z*lat*Math.cos(fr.bank)+fr.up.z*(yOff-lat*Math.sin(fr.bank)));
       }else{ /* v18.13 orthonormal basis from up/tangent */
-        var rx=fr.up.y*fr.tan.z-fr.up.z*fr.tan.y,ry=fr.up.z*fr.tan.x-fr.up.x*fr.tan.z,rz=fr.up.x*fr.tan.y-fr.up.y*fr.tan.x;
+        var rx=fr.tan.y*fr.up.z-fr.tan.z*fr.up.y,ry=fr.tan.z*fr.up.x-fr.tan.x*fr.up.z,rz=fr.tan.x*fr.up.y-fr.tan.y*fr.up.x;
         var rl=Math.hypot(rx,ry,rz)||1;rx/=rl;ry/=rl;rz/=rl;
         posA.push(fr.pos.x+rx*lat+fr.up.x*yOff,fr.pos.y+ry*lat+fr.up.y*yOff,fr.pos.z+rz*lat+fr.up.z*yOff);
       }
@@ -14722,7 +14722,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.14';
+var GAME_VERSION='v18.15';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
