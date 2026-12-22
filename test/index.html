@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.22): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.23): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.22';
+  var CURRENT='18.23';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.22 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.23 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -4698,19 +4698,13 @@ function buildTrees(){
           var goff=ROAD_HALF+3.4+rnd()*3.4;
           var gx=fr.pos.x+fr.right.x*side*goff+(rnd()-0.5)*3;
           var gz=fr.pos.z+fr.right.z*side*goff+(rnd()-0.5)*3;
-          var gtype=rnd()<0.52?'spruce':(rnd()<0.62?'round':'pine');
+          var gtype='pine'; /* v18.23 canopy pines only */
           /* lean toward the road centre: direction is -side * right */
           trySpot(gx,gz,gtype,1.85+rnd()*0.65,1.08+rnd()*0.3,{
             giant:true,lean:0.07+rnd()*0.1,
             leanDx:-side*fr.right.x,leanDz:-side*fr.right.z,
             roadY:roadY(fr,side*goff)});
-        }else{
-          var off=ROAD_HALF+4.4+rnd()*5.5;
-          var x=fr.pos.x+fr.right.x*side*off+(rnd()-0.5)*4;
-          var z=fr.pos.z+fr.right.z*side*off+(rnd()-0.5)*4;
-          var type=rnd()<0.58?'spruce':(rnd()<0.6?'round':'birch');
-          trySpot(x,z,type,1.15+rnd()*0.75,1.25+rnd()*0.55);
-        }
+        } /* v18.23 non-canopy avenue trees removed */
       });
     }
   }
@@ -14726,7 +14720,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.22';
+var GAME_VERSION='v18.23';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
