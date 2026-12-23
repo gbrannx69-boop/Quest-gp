@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.55): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.56): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.55';
+  var CURRENT='18.56';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.55 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.56 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -826,9 +826,9 @@
       <p class="stepIntro">Pick the AI difficulty, then tap NEXT. Every race runs 6 cars.</p>
       <div class="setupLab">AI DIFFICULTY <em>&middot; YOUR CAR: 590 HP</em></div>
       <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
-        <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 610 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
-        <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 690 HP<small>More power than you &mdash; they draft and defend</small><span class="powerBar"><i style="width:90%"></i></span></button>
-        <button class="modeBtn bigChoice diffBtn" id="diff2" aria-pressed="false">ACE &middot; 770 HP<small>Brutal pace, late brakes, ruthless overtakes</small><span class="powerBar"><i style="width:100%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 650 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 740 HP<small>More power than you &mdash; they draft and defend</small><span class="powerBar"><i style="width:90%"></i></span></button>
+        <button class="modeBtn bigChoice diffBtn" id="diff2" aria-pressed="false">ACE &middot; 830 HP<small>Brutal pace, late brakes, ruthless overtakes</small><span class="powerBar"><i style="width:100%"></i></span></button>
       </div>
     </div>
 
@@ -853,7 +853,7 @@
           <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at the steady 72Hz the game is tuned for</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
-          <b>AI POWER</b><span>Club 610 HP &middot; Pro 690 HP &middot; Ace 770 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
+          <b>AI POWER</b><span>Club 650 HP &middot; Pro 740 HP &middot; Ace 830 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Every race runs 6 cars &mdash; you plus five rivals, starting P4</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
@@ -1004,7 +1004,7 @@
     <p>Race held. Resume when ready, or quit back to race setup or the main menu.
       Day or night is set before the race and stays fixed until the finish.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9654; RESUME RACE &mdash; Y BUTTON</button>
-    <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 690 HP</button>
+    <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 740 HP</button>
     <div class="btnRow">
       <button class="bigBtn ghostBtn" id="btnPauseRestart">RESTART RACE</button>
       <button class="bigBtn ghostBtn" id="btnPauseOptions">QUIT &mdash; RACE SETUP</button>
@@ -12353,18 +12353,18 @@ function drawVRPanel(title,lines,big){
    caught properly. Individual rivals keep their own skill spread
    inside each level. */
 var AI_DIFFICULTIES=[
-  {name:'CLUB',hp:610,power:1.034,top:68.4,corner:0.022,traction:0.68,
+  {name:'CLUB',hp:650,power:1.102,top:69.6,corner:0.022,traction:0.68,
    brake:12.2,skillAdd:0.004,lane:1.0,wander:1.0,rubberMin:-2.2,rubberMax:4.2,
    aggr:0.15,defend:0.12,draft:0.7,
    blurb:'sharp racecraft, still beatable'},
-  {name:'PRO',hp:690,power:1.17,top:70.8,corner:0.045,traction:0.715,
+  {name:'PRO',hp:740,power:1.254,top:72.2,corner:0.045,traction:0.715,
    brake:13.2,skillAdd:0.013,lane:1.12,wander:0.7,rubberMin:-1.7,rubberMax:3.2,
    aggr:0.55,defend:0.3,draft:1.0,
    blurb:'they draft, defend and commit — use the nitro'},
-  {name:'ACE',hp:770,power:1.305,top:73.2,corner:0.07,traction:0.745,
+  {name:'ACE',hp:830,power:1.407,top:74.8,corner:0.07,traction:0.745,
    brake:14.2,skillAdd:0.022,lane:1.22,wander:0.45,rubberMin:-1.2,rubberMax:2.2,
    aggr:1.0,defend:0.45,draft:1.25,
-   blurb:'770 hp, late brakes, ruthless overtakes'}
+   blurb:'830 hp, late brakes, ruthless overtakes'}
 ];
 var aiDifficulty=1; /* PRO by default: the step up Gordon asked for */
 function aiDiff(){return AI_DIFFICULTIES[aiDifficulty];}
@@ -13969,7 +13969,7 @@ function updateAudio(){
   AU.kerbGain.gain.setTargetAtTime(kerbLevel*0.55,now,0.04);
   AU.kerbDepth.gain.setTargetAtTime(kerbLevel*0.5,now,0.04);
   AU.kerbOsc.frequency.setTargetAtTime(clamp(av/0.85,9,48),now,0.05);
-  AU.hissGain.gain.setTargetAtTime(driving&&(nitroActive||player.boost>0)?0.11:0,now,0.09);
+  AU.hissGain.gain.setTargetAtTime(driving&&(nitroActive||player.boost>0)?0.2:0,now,0.09);
   AU.hissFilt.frequency.setTargetAtTime(nitroActive?2600:1800,now,0.1);
   /* --- reverb: open air, forest, or the tunnel walls --- */
   var wet=inTunnel?0.52:(curDef&&curDef.id==='forest'?0.17:(curDef&&curDef.id==='mountain'?0.13:0.1));
@@ -14714,7 +14714,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.55';
+var GAME_VERSION='v18.56';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -17042,7 +17042,7 @@ function updateCarVisual(r,dt){
     r.mesh.rotateZ(susp.roll);
   }else{
     r.mesh.rotation.z=fr.bank+susp.roll;
-    r.mesh.rotation.x+=susp.pitch+(r.airPitch||0);
+    r.mesh.rotation.x+=susp.pitch+(r.airPitch||0)+((r.isPlayer&&(nitroActive||player.boost>0))?-0.045:0); /* v18.56 nitro tilt */
   }
   r.mesh.position.y+=susp.heave+(r.airY||0);
   /* per-wheel travel: outer wheels compress and inner wheels droop in a
