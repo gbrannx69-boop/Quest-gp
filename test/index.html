@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.80): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.81): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.80';
+  var CURRENT='18.81';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.80 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.81 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -12832,7 +12832,7 @@ function drawVROptionsCards(g,w,h,menu,sel){
       boxes.push({x:110,y:172+i*118,w:804,h:104});
   }else{
     for(i=0;i<cardCount;i++)
-      boxes.push(cardCount>6?{x:110,y:160+i*24,w:804,h:22}:{x:110,y:166+i*80,w:804,h:70}); /* v18.80 fit 10 */
+      boxes.push(cardCount>6?{x:110,y:158+i*27,w:804,h:24}:{x:110,y:166+i*80,w:804,h:70}); /* v18.80 fit 10 */
   }
   for(i=0;i<cardCount;i++){
     item=items[i];var b=boxes[i],on=i===sel,accent=item.accent||'#22d3ee';
@@ -12969,7 +12969,7 @@ function drawVRMenu(){
   g.fill();
   var prize=kind==='finish'?(PRIZES[finishPrize]||PRIZES.gold):null;
   g.strokeStyle=prize?prize.main:'#22d3ee';g.lineWidth=prize?8:6;g.stroke();
-  if(prize)drawVRPrize(g,w,h);
+  /* v18.81 no confetti look */
   g.textAlign='center';
   g.fillStyle=prize?prize.main:'#facc15';g.font='700 30px Rajdhani, Arial';
   g.fillText(prize
@@ -14711,7 +14711,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.80';
+var GAME_VERSION='v18.81';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
