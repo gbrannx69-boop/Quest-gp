@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.64): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.65): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.64';
+  var CURRENT='18.65';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.64 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.65 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -974,7 +974,7 @@
             <div id="hiNameBox" aria-live="polite" aria-label="Your hi-score name">
               <span id="hiNameText" class="empty">YOUR NAME</span><span class="hiCursor" aria-hidden="true">&#9612;</span>
             </div>
-            <div id="hiNameCount">0 / 12</div>
+            <div id="hiNameCount">0 / 5</div>
             <div class="hiKeyboard" id="hiKeyboard" role="group" aria-label="On-screen keyboard — tap letters to spell your name"></div>
             <p class="hiHint">Tap the keyboard, or just type your name. &#9003; deletes.
               Leaving this screen saves the name shown &mdash; SKIP discards the score.</p>
@@ -14714,7 +14714,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.64';
+var GAME_VERSION='v18.65';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -14896,7 +14896,7 @@ var lapBoard=[
    and the last one entered is remembered for next time. */
 var HI_PAR_LAP={island:88.9,forest:108.5,mountain:114.2,desert:92.4,
   highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6};
-var HI_NAME_MAX=12;
+var HI_NAME_MAX=5; /* v18.65 */
 var HI_KEY_ROWS=[
   '1234567890'.split(''),
   'QWERTYUIOP'.split(''),
@@ -15161,11 +15161,17 @@ function gpStandings(){
     return {name:r.name,points:gp.points[r.name]||0,wins:gp.wins[r.name]||0};
   }).sort(function(a,b){return b.points-a.points||b.wins-a.wins;});
 }
+function helmetHTML(name){var c=name==='YOU'?'#06b6d4':'#888';RIVAL_DEFS.forEach(function(d){if(d.name===name)c='#'+d.color.toString(16).padStart(6,'0');});
+ return '<span style="display:inline-block;width:22px;height:22px;border-radius:50% 50% 45% 45%;background:'+c+';border:2px solid #fff;vertical-align:-5px;margin-right:8px;box-shadow:inset -4px -3px 0 rgba(0,0,0,.35)"></span>';}
+function podiumHTML(){var t=gpStandings().slice(0,3);var order=[t[1],t[0],t[2]];var h=[70,105,50];
+ return '<div style="display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:14px 0 6px">'+order.map(function(e,i){
+  return e?'<div style="text-align:center;width:110px"><div style="font-size:34px">'+helmetHTML(e.name)+'</div><div style="font-weight:900">'+e.name+'</div><div style="height:'+h[i]+'px;background:linear-gradient(#facc15,#b45309);border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#111">'+(i===1?1:i===0?2:3)+'</div></div>':'';
+ }).join('')+'</div><div style="text-align:center;font-weight:900;letter-spacing:.2em">🏆 PODIUM CELEBRATION 🏆</div>';}
 function standingsHTML(){
   return '<div class="trackLab">CHAMPIONSHIP STANDINGS</div>'+
     gpStandings().map(function(e,i){
-      return scoreRow(i+1,e.name,e.points+' PTS',e.wins?(e.wins+(e.wins===1?' win':' wins')):'');
-    }).join('');
+      return scoreRow(i+1,helmetHTML(e.name)+e.name,e.points+' PTS',e.wins?(e.wins+(e.wins===1?' win':' wins')):'');
+    }).join('')+(gp.raceIndex>=2?podiumHTML():'');
 }
 
 /* ---------- screens ---------- */
