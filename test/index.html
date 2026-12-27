@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.08): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.09): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.08';
+  var CURRENT='19.09';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.08 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.09 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1736,7 +1736,7 @@ function applyEnvBlend(t){
   /* v19.00 aggressive distance LOD: fog closes at 660m outdoors so
      distant chunks can cull behind it; arena/space keep the old range */
   var fogExempt=(typeof curDef!=='undefined'&&curDef&&(curDef.id==='arena'||curDef.id==='lagoon'));
-  scene.fog.far=fogExempt?1180:660;scene.fog.near=fogExempt?700:340;
+  scene.fog.far=fogExempt?1180:950;scene.fog.near=fogExempt?700:520; /* v19.09 fog pushed back */
   hemi.color.copy(A.hemiSky).lerp(B.hemiSky,t);
   hemi.groundColor.copy((typeof curDef!=='undefined'&&curDef&&curDef.hemiGround)?curDef.hemiGround:A.hemiGround).lerp(B.hemiGround,t);
   hemi.intensity=lerp(A.hemiInt*((typeof curDef!=='undefined'&&curDef)?curDef.hemiMul:1),B.hemiInt,t);
@@ -1755,6 +1755,7 @@ function applyEnvBlend(t){
   cloudU.uLit.value.copy(A.cloudLit).lerp(B.cloudLit,t);
   cloudU.uShadow.value.copy(A.cloudShadow).lerp(B.cloudShadow,t);
   if(typeof curDef!=='undefined'&&curDef&&curDef.id==='highland')cloudU.uShadow.value.setRGB(0.42,0.46,0.52).lerp(B.cloudShadow,t);
+  if(typeof curDef!=='undefined'&&curDef&&curDef.id==='mountain'){cloudU.uShadow.value.setRGB(0.36,0.40,0.46).lerp(B.cloudShadow,t);cloudU.uLit.value.lerp(new THREE.Color(0.72,0.75,0.80),0.55*(1-t));} /* v19.09 grey summit clouds */
   cloudU.uWarm.value.copy(A.cloudWarm).lerp(B.cloudWarm,t);
   cloudU.uHaze.value.copy(A.cloudHaze).lerp(B.cloudHaze,t);
   cloudU.uNight.value=t;
@@ -8453,6 +8454,24 @@ function buildArena(){
   /* v19.06 stripped: no bowl/roof/stands/jumbotron/confetti;
      ferris wheel, big top, festival tents and string lights only
      (track floodlights are built separately for every track) */
+  /* v19.09 basic arena background: plain elliptical hoarding, tier
+     bands, wall and roof dome — no crowd/stands detail. Radii follow
+     the old bowl clearance (hoarding r=520 clear of the road). */
+  (function(){
+    var ES=575/510,BZ=64;
+    function band(rB,rT,yB,yT,col){
+      var m=new THREE.Mesh(new THREE.CylinderGeometry(rT,rB,yT-yB,40,1,true),
+        new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide}));
+      m.scale.set(1,1,ES);m.position.set(0,(yB+yT)/2,BZ);
+      m.frustumCulled=false;m.userData.noMerge=1;worldGroup.add(m);
+    }
+    band(520,520,0,7,0x4c1d95);      /* hoarding */
+    band(522,548,7,27,0x334155);     /* lower tier */
+    band(550,580,27,47,0x3b4a63);    /* mid tier */
+    band(582,612,47,65,0x46587a);    /* upper tier */
+    band(640,640,65,97,0x2c3648);    /* outer wall */
+    band(640,90,97,133,0x1d2536);    /* roof dome to oculus */
+  })();
   buildFairground(new THREE.MeshStandardMaterial({color:0x8a96a8,roughness:0.42,
     metalness:0.75,envMapIntensity:0.8}));
   return;
@@ -13707,7 +13726,7 @@ function buildWorld(idx,onDone,sync,silent){
     /* the indoor arena has its own roof: no sky, clouds or sea */
     sky.visible=curDef.id!=='arena';
     clouds.visible=curDef.id!=='arena'&&curDef.id!=='lagoon'; /* v19.08 clouds restored; none in arena/space */
-    clouds.count=curDef.id==='highland'?72:(SOFTWARE_GL?40:44); /* v19.05 fewer cloud layers */
+    clouds.count=(curDef.id==='highland'||curDef.id==='mountain')?96:(SOFTWARE_GL?56:64); /* v19.09 more clouds, extra on summit/highland */
     scene.background=curDef.id==='arena'?new THREE.Color(0x141c2c):null;
     ocean.visible=curDef.ocean&&curDef.id!=='lagoon';
     /* v15.5 space: no ocean */ /* sea with portal slots */
@@ -13809,7 +13828,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.08';
+var GAME_VERSION='v19.09';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
