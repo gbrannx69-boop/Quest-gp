@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.05): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.06): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.05';
+  var CURRENT='19.06';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.05 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.06 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -5283,22 +5283,6 @@ function planetTex(base,bands,spots){
     new THREE.MeshBasicMaterial({map:ringTex(),transparent:true,opacity:0.95,side:THREE.DoubleSide,fog:false}));
   ring.position.set(-1500,420,-1800);ring.rotation.x=Math.PI/2.6;ring.userData.noMerge=1;worldGroup.add(ring);
 
-  var nebMat=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,color:0x8899bb});
-  (function(){var img=new Image();img.crossOrigin='anonymous';
-    img.onload=function(){var c=document.createElement('canvas');c.width=4096;c.height=2048;
-      var g=c.getContext('2d');
-      g.drawImage(img,0,0,2048,2048);g.save();g.translate(4096,0);g.scale(-1,1);
-      g.drawImage(img,0,0,2048,2048);g.restore();
-      var gr=g.createLinearGradient(0,0,0,2048);
-      gr.addColorStop(0,'rgba(0,0,5,0.85)');gr.addColorStop(0.25,'rgba(0,0,5,0)');
-      gr.addColorStop(0.75,'rgba(0,0,5,0)');gr.addColorStop(1,'rgba(0,0,5,0.85)');
-      g.fillStyle=gr;g.fillRect(0,0,4096,2048);
-      var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-      nebMat.map=t;nebMat.color.set(0xffffff);nebMat.needsUpdate=true;};
-    img.src='https://images.pexels.com/photos/6498998/pexels-photo-6498998.jpeg?auto=compress&cs=tinysrgb&w=4096';})();
-  var neb=new THREE.Mesh(new THREE.SphereGeometry(8000,16,10) /* v19.05 */,
-    nebMat);
-  neb.renderOrder=-10;neb.userData.noMerge=1;worldGroup.add(neb);
   animAsteroids=[];
   var rockTex=canvasTex(512,512,function(g,w,h){g.fillStyle='#6e6258';g.fillRect(0,0,w,h);
     for(var i=0;i<9000;i++){var v=70+Math.random()*110;
@@ -5801,353 +5785,7 @@ function buildFinishFlags(){
 
 /* ---------- roadside scenery (the speed cues) ---------- */
 var animRotors=[],animBalloons=[],animFlags=[],animBeam=null;
-function buildRoadside(){
-  var fr=newFrame(),dummy=new THREE.Object3D(),icol=new THREE.Color();
-  /* delineator posts with red reflectors, both sides, every 16 m */
-  var postTex=canvasTex(128,256,function(g,w,h){
-    g.fillStyle='#eef2f5';g.fillRect(0,0,w,h);
-    g.fillStyle='#dc2626';g.fillRect(0,26,w,52);
-    g.fillStyle='rgba(255,255,255,.9)';g.fillRect(0,42,w,18);
-    g.fillStyle='#fff7cc';g.beginPath();g.arc(w/2,51,10,0,Math.PI*2);g.fill();
-    g.fillStyle='rgba(120,110,96,.5)';
-    for(var gr=0;gr<160;gr++)g.fillRect(Math.random()*w,Math.random()*h,2.4,2.4);
-    g.fillStyle='rgba(70,64,54,.35)';g.fillRect(0,h-42,w,42);
-  });
-  var postSpacing=curDef.id==='mountain'?11:14;
-  var postCount=Math.floor(trackLen/postSpacing)*2+4;
-  var posts=new THREE.InstancedMesh(new THREE.BoxGeometry(0.17,1.06,0.17),
-    new THREE.MeshStandardMaterial({map:postTex,roughness:0.7}),postCount);
-  var pidx=0;
-  for(var s=7;s<trackLen;s+=postSpacing){
-    frameAt(s,fr);
-    if(fr.struct==='aqua')continue; /* keep the glass clear */
-    [-1,1].forEach(function(side){
-      var lat=side*(ROAD_HALF+2.95);
-      dummy.position.set(fr.pos.x+fr.right.x*lat,roadY(fr,lat)+0.5,fr.pos.z+fr.right.z*lat);
-      dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z),0);
-      dummy.scale.set(1,1,1);dummy.updateMatrix();
-      if(pidx<postCount)posts.setMatrixAt(pidx++,dummy.matrix);
-    });
-  }
-  posts.count=pidx;worldGroup.add(posts);
-
-  /* tyre stacks guarding the outside of corners */
-  var stackSpots=[],lastStackS=-99;
-  for(var si=0;si<N;si+=4){
-    var smp=samples[si],ss=si/N*trackLen;
-    if(Math.abs(smp.curv)>0.0105&&ss-lastStackS>13&&smp.struct!=='aqua'){
-      lastStackS=ss;
-      stackSpots.push({s:ss,lat:-Math.sign(smp.curv)*(ROAD_HALF+3.6)});
-    }
-  }
-  var tyres=new THREE.InstancedMesh(new THREE.TorusGeometry(0.44,0.2,5,8) /* v19.05 */ /* v19.04 tyre stacks */,
-    new THREE.MeshStandardMaterial({roughness:0.92}),Math.max(1,stackSpots.length*4));
-  var tidx=0;
-  stackSpots.forEach(function(sp,spi){
-    frameAt(sp.s,fr);
-    var bx=fr.pos.x+fr.right.x*sp.lat,bz=fr.pos.z+fr.right.z*sp.lat,by=roadY(fr,sp.lat);
-    for(var lvl=0;lvl<4;lvl++){
-      dummy.position.set(bx,by+0.2+lvl*0.37,bz);
-      dummy.rotation.set(Math.PI/2,0,(spi+lvl)*0.7);
-      dummy.scale.set(1,1,1);dummy.updateMatrix();
-      tyres.setMatrixAt(tidx,dummy.matrix);
-      tyres.setColorAt(tidx,icol.setHex((spi+lvl)%2?0xf1f5f9:0xdc2626));
-      tidx++;
-    }
-  });
-  tyres.count=tidx;worldGroup.add(tyres);
-
-  /* chevron boards on the sharpest corners */
-  function chevronTex(dir){
-    return canvasTex(256,128,function(g,w,h){
-      g.fillStyle='#facc15';g.fillRect(0,0,w,h);
-      g.strokeStyle='#111827';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);
-      g.fillStyle='#111827';
-      for(var k=0;k<3;k++){
-        var cx=44+k*72;
-        g.beginPath();
-        if(dir>0){g.moveTo(cx,22);g.lineTo(cx+44,h/2);g.lineTo(cx,h-22);g.lineTo(cx+20,h/2);}
-        else{g.moveTo(cx+44,22);g.lineTo(cx,h/2);g.lineTo(cx+44,h-22);g.lineTo(cx+24,h/2);}
-        g.closePath();g.fill();
-      }
-    });
-  }
-  var chevSpots={left:[],right:[]},lastChevS=-99;
-  for(var ci=0;ci<N;ci+=4){
-    var cs=samples[ci],css=ci/N*trackLen;
-    if(Math.abs(cs.curv)>0.0155&&css-lastChevS>21&&cs.struct!=='tunnel'&&cs.struct!=='aqua'){
-      lastChevS=css;
-      var spot={s:css,lat:-Math.sign(cs.curv)*(ROAD_HALF+4.6)};
-      (cs.curv>0?chevSpots.right:chevSpots.left).push(spot);
-    }
-  }
-  [['right',1],['left',-1]].forEach(function(pair){
-    var spots=chevSpots[pair[0]];
-    if(!spots.length)return;
-    var boards=new THREE.InstancedMesh(new THREE.PlaneGeometry(3.3,1.65),
-      new THREE.MeshStandardMaterial({map:chevronTex(pair[1]),roughness:0.6,side:THREE.DoubleSide}),spots.length);
-    var legs=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06,0.06,1.7,6),
-      new THREE.MeshStandardMaterial({color:0x475569,metalness:0.6,roughness:0.5}),spots.length);
-    spots.forEach(function(sp,i){
-      frameAt(sp.s,fr);
-      var bx=fr.pos.x+fr.right.x*sp.lat,bz=fr.pos.z+fr.right.z*sp.lat,by=roadY(fr,sp.lat);
-      var yaw=Math.atan2(fr.tan.x,fr.tan.z)+Math.PI;
-      dummy.position.set(bx,by+1.78,bz);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);
-      dummy.updateMatrix();boards.setMatrixAt(i,dummy.matrix);
-      dummy.position.y=by+0.8;dummy.updateMatrix();legs.setMatrixAt(i,dummy.matrix);
-    });
-    worldGroup.add(boards);worldGroup.add(legs);
-  });
-
-  /* cones marking corner apexes */
-  var coneSpots=[],lastConeS=-99;
-  for(var ki=0;ki<N;ki+=3){
-    var ks=samples[ki],kss=ki/N*trackLen;
-    if(Math.abs(ks.curv)>0.0135&&kss-lastConeS>8.5){
-      lastConeS=kss;
-      coneSpots.push({s:kss,lat:Math.sign(ks.curv)*(ROAD_HALF+0.55)});
-    }
-  }
-  var coneTex=canvasTex(64,128,function(g,w,h){
-    g.fillStyle='#ea580c';g.fillRect(0,0,w,h);
-    g.fillStyle='#f8fafc';g.fillRect(0,h*0.42,w,h*0.2);
-  },3,1);
-  var coneGeo=new THREE.ConeGeometry(0.3,0.78,8); /* v19.05 */ /* v19.04 cones */
-  if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries){
-    try{
-      var coneBase=new THREE.BoxGeometry(0.62,0.07,0.62);coneBase.translate(0,-0.36,0);
-      coneGeo=THREE.BufferGeometryUtils.mergeGeometries([coneGeo,coneBase]);
-    }catch(e){}
-  }
-  var cones=new THREE.InstancedMesh(coneGeo,
-    new THREE.MeshStandardMaterial({map:coneTex,roughness:0.75}),Math.max(1,coneSpots.length));
-  coneSpots.forEach(function(sp,i){
-    frameAt(sp.s,fr);
-    dummy.position.set(fr.pos.x+fr.right.x*sp.lat,roadY(fr,sp.lat)+0.39,fr.pos.z+fr.right.z*sp.lat);
-    dummy.rotation.set(0,i*1.3,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
-    cones.setMatrixAt(i,dummy.matrix);
-  });
-  cones.count=coneSpots.length;worldGroup.add(cones);
-
-  /* advertising billboards */
-  var adDefs=[
-    ['NITRO+','#082f49','#22d3ee'],['APEX TYRES','#1c1917','#facc15'],
-    ['TURBO COLA','#7f1d1d','#ffffff'],['QUEST GP','#0b1026','#facc15'],
-    ['SLIPSTREAM','#14532d','#bbf7d0'],['OCTANE 99','#581c87','#f5d0fe']
-  ];
-  var adMats=adDefs.map(function(ad){
-    return new THREE.MeshBasicMaterial({map:canvasTex(512,160,function(g,w,h){
-      g.fillStyle=ad[1];g.fillRect(0,0,w,h);
-      g.save();g.globalAlpha=0.22;g.fillStyle=ad[2];
-      for(var stripe=-2;stripe<7;stripe++){
-        g.beginPath();
-        g.moveTo(stripe*110,h);g.lineTo(stripe*110+58,h);g.lineTo(stripe*110+150,0);g.lineTo(stripe*110+92,0);
-        g.closePath();g.fill();
-      }
-      g.restore();
-      g.fillStyle=ad[2];g.fillRect(0,h-16,w,16);
-      g.font='900 italic 74px Orbitron, Arial';g.textAlign='center';g.textBaseline='middle';
-      g.fillText(ad[0],w/2,h/2-8);
-    })});
-  });
-  adMats.forEach(function(m){nightDimMats.push({mat:m,day:1,night:0.78,world:1});});
-  var postMat=new THREE.MeshStandardMaterial({color:0x475569,metalness:0.65,roughness:0.45});
-  var adIdx=0;
-  for(var bs=55;bs<trackLen&&curDef.id!=='arena';bs+=curDef.billboardStep){
-    frameAt(bs,fr);
-    if(fr.struct)continue; /* no billboards in the tunnel or on the decks */
-    var side=Math.abs(fr.curv)>0.004?-Math.sign(fr.curv):(adIdx%2?1:-1);
-    var blat=side*(ROAD_HALF+11.5+rnd()*3);
-    var bx=fr.pos.x+fr.right.x*blat,bz=fr.pos.z+fr.right.z*blat;
-    /* the 13.5 m board reaches 6.75 m either side of its centre, so
-       the centre must clear every stretch of road by that much more */
-    if(!clearOfTrack(bx,bz,ROAD_HALF+10.5))continue;
-    /* the Pinewood canopy stretches own their 200 m: no board
-       stands among the mega trunks and companions (v3.6) */
-    if(curDef.id==='forest'&&[0.35,0.65].some(function(cf){
-      return Math.abs(bs-cf*trackLen)<118;})){adIdx++;continue;}
-    var by=terrainHeight(bx,bz);
-    var board=new THREE.Group();
-    var face=new THREE.Mesh(new THREE.BoxGeometry(13.5,3.9,0.3),
-      [postMat,postMat,postMat,postMat,adMats[adIdx%adMats.length],adMats[(adIdx+3)%adMats.length]]);
-    face.position.y=4.9;face.castShadow=true;board.add(face);
-    [-4.2,4.2].forEach(function(px){
-      var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.2,4.4,8),postMat);
-      leg.position.set(px,2.0,0);board.add(leg);
-    });
-    board.position.set(bx,by,bz);
-    board.rotation.y=Math.atan2(fr.tan.x,fr.tan.z)+Math.PI-side*0.32;
-    worldGroup.add(board);adIdx++;
-    exclusionZones.push({x:bx,z:bz,r:9});
-  }
-
-  /* rocks and bushes scattered over the island */
-  var rockTex=canvasTex(256,256,function(g,w,h){
-    g.fillStyle='#8d8578';g.fillRect(0,0,w,h);
-    for(var k=0;k<5200;k++){
-      var v=86+Math.random()*110|0;
-      g.fillStyle='rgba('+v+','+(v-6)+','+(v-18)+','+(0.2+Math.random()*0.5)+')';
-      g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*9,1.6+Math.random()*6,Math.random()*3,0,Math.PI*2);g.fill();
-    }
-    g.strokeStyle='rgba(52,48,42,.6)';g.lineCap='round';
-    for(var cr=0;cr<22;cr++){
-      g.lineWidth=1.2+Math.random()*2;
-      var cx=Math.random()*w,cy=Math.random()*h;
-      g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+(Math.random()-0.5)*90,cy+(Math.random()-0.5)*90);g.stroke();
-    }
-    for(var mo=0;mo<60;mo++){
-      g.fillStyle='rgba(96,128,66,'+(0.12+Math.random()*0.3)+')';
-      g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,5+Math.random()*16,3+Math.random()*9,Math.random()*3,0,Math.PI*2);g.fill();
-    }
-  },2,2,true);
-  var rockGeo=new THREE.DodecahedronGeometry(1,0);
-  (function(){
-    var pa=rockGeo.attributes.position,v=new THREE.Vector3();
-    for(var vi=0;vi<pa.count;vi++){
-      v.fromBufferAttribute(pa,vi);
-      var n=1+Math.sin(v.x*3.1+v.y*2.2)*0.13+Math.sin(v.z*2.6-v.x*1.8)*0.11;
-      v.multiplyScalar(n);pa.setXYZ(vi,v.x,v.y,v.z);
-    }
-    rockGeo.computeVertexNormals();
-  })();
-  var rockCount=Math.round(curDef.rocks*(SOFTWARE_GL?0.45:1));
-  var rocks=new THREE.InstancedMesh(rockGeo,
-    new THREE.MeshStandardMaterial({map:rockTex,bumpMap:rockTex,bumpScale:0.8,roughness:1,flatShading:true}),rockCount);
-  var ridx=0,rtries=0;
-  while(ridx<rockCount&&rtries<rockCount*14){
-    rtries++;
-    var rx,rz;
-    if(curDef.id==='mountain'&&rnd()<0.62){ /* boulders strewn along the drops */
-      var rsmp=samples[(rnd()*N)|0],rside=rnd()<0.5?-1:1;
-      var roff=ROAD_HALF+4+rnd()*34;
-      rx=rsmp.pos.x+rsmp.right.x*rside*roff+(rnd()-0.5)*8;
-      rz=rsmp.pos.z+rsmp.right.z*rside*roff+(rnd()-0.5)*8;
-    }else{
-      var ra=rnd()*Math.PI*2,rd=30+rnd()*680;
-      rx=Math.cos(ra)*rd;rz=Math.sin(ra)*rd;
-    }
-    if(!clearOfTrack(rx,rz,ROAD_HALF+8.8))continue;
-    if(tropicalPonds&&inExclusionZone(rx,rz))continue;
-    var ry=terrainHeight(rx,rz);
-    if(curDef.id==='lagoon'?(ry<-36||ry>-1.2&&ry<0.2):ry<-0.6)continue;
-    var rs=(curDef.id==='mountain'?0.5:0.35)+rnd()*(curDef.id==='mountain'?3.1:1.9);
-    dummy.position.set(rx,ry+rs*0.32,rz);
-    dummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);
-    dummy.scale.set(rs,rs*(0.6+rnd()*0.5),rs);dummy.updateMatrix();
-    rocks.setMatrixAt(ridx,dummy.matrix);
-    rocks.setColorAt(ridx,curDef.id==='desert'?icol.setHSL(0.05+rnd()*0.03,0.34+rnd()*0.18,0.5+rnd()*0.28):(curDef.id==='lagoon'&&ry<-2?icol.setHSL(0.45+rnd()*0.1,0.3,0.5+rnd()*0.3):icol.setHSL(0.08+rnd()*0.04,0.12+rnd()*0.12,0.55+rnd()*0.3)));
-    ridx++;
-  }
-  rocks.count=ridx;rocks.name='scatterRocks';worldGroup.add(rocks);
-
-  var bushGeo=new THREE.IcosahedronGeometry(0.86,0); /* dark core under leaf cards */
-  (function(){
-    var pa=bushGeo.attributes.position,v=new THREE.Vector3();
-    for(var vi=0;vi<pa.count;vi++){
-      v.fromBufferAttribute(pa,vi);
-      v.multiplyScalar(1+Math.sin(v.x*4.2+v.y*3.1)*0.1+Math.sin(v.z*3.7)*0.08);
-      pa.setXYZ(vi,v.x,v.y,v.z);
-    }
-    bushGeo.computeVertexNormals();
-  })();
-  var bushCount=Math.round(curDef.bushes*(SOFTWARE_GL?0.45:1));
-  var bushMat=new THREE.MeshStandardMaterial({map:foliageTex,bumpMap:foliageTex,bumpScale:0.6,roughness:1,flatShading:true});
-  var bushEntries=[],bushCardEntries=[],bushCard2Entries=[];
-  var bidx=0,btries=0;
-  while(bidx<bushCount&&btries<bushCount*16){
-    btries++;
-    var bx2,bz2;
-    if(rnd()<0.65){
-      var bsmp=samples[(rnd()*N)|0],bside=rnd()<0.5?-1:1,boff=ROAD_HALF+9.2+rnd()*30;
-      bx2=bsmp.pos.x+bsmp.right.x*bside*boff+(rnd()-0.5)*8;
-      bz2=bsmp.pos.z+bsmp.right.z*bside*boff+(rnd()-0.5)*8;
-    }else{
-      var ba=rnd()*Math.PI*2,bd=40+rnd()*640;
-      bx2=Math.cos(ba)*bd;bz2=Math.sin(ba)*bd;
-    }
-    if(Math.hypot(bx2,bz2)>800||!clearOfTrack(bx2,bz2,ROAD_HALF+7.7))continue;
-    if(tropicalPonds&&inExclusionZone(bx2,bz2))continue;
-    var byy=terrainHeight(bx2,bz2);
-    if(byy<0.3)continue;
-    var bsc=0.55+rnd()*1.25;
-    dummy.position.set(bx2,byy+bsc*0.55,bz2);
-    dummy.rotation.set(0,rnd()*Math.PI*2,0);
-    dummy.scale.set(bsc,bsc*0.72,bsc);dummy.updateMatrix();
-    var bushCol=(curDef.id==='desert'?icol.setHSL(0.13+rnd()*0.05,0.32,0.42+rnd()*0.24)
-      :(curDef.id==='highland'&&rnd()<0.45)?icol.setHSL(0.82+rnd()*0.05,0.3,0.5+rnd()*0.26)
-      :icol.setHSL(0.27+rnd()*0.09,0.4,0.5+rnd()*0.3)).clone();
-    var bushM=dummy.matrix.clone();
-    bushEntries.push({m:bushM,c:bushCol,x:bx2,z:bz2});
-    bushCardEntries.push({m:bushM,c:bushCol.clone().multiplyScalar(1.6),x:bx2,z:bz2});
-    bushCard2Entries.push({m:bushM,c:bushCol.clone().multiplyScalar(1.6),x:bx2,z:bz2});
-    bidx++;
-  }
-  /* v18.99: bush cores keep the 720m cull, leaf-card shells drop
-     out at 200m / 160m (ultra) — core silhouette remains */
-  addDetailChunks(bushGeo,bushMat,bushEntries,
-    {lodFar:430,name:'scatterBushes'}); /* v19.00 bush cores */
-  addDetailChunks(BUSH_CARD_GEO,leafCardMat,bushCardEntries,
-    {lodFar:125,name:'scatterBushCards'}); /* v19.00 bush cards */
-  addDetailChunks(BUSH_CARD_GEO_ULTRA,leafCardMat,bushCard2Entries,
-    {lodFar:100,ultra:1}); /* v19.00 bush ultra shell */
-
-  /* pennant flags along the start straight */
-  var flagCols=[0x22d3ee,0xfacc15,0xef4444,0x4ade80,0xa78bfa,0xf8fafc];
-  for(var fs=-70;fs<=80;fs+=19){
-    [-1,1].forEach(function(side,fi){
-      frameAt(fs,fr);
-      var flat=side*(ROAD_HALF+4.4);
-      var fx=fr.pos.x+fr.right.x*flat,fz=fr.pos.z+fr.right.z*flat,fy=roadY(fr,flat);
-      var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,7.2,10),postMat);
-      pole.position.set(fx,fy+2.8,fz);worldGroup.add(pole);
-      var flagGeo=new THREE.PlaneGeometry(1.9,0.95,7,3) /* v19.05 */;
-      (function(){
-        var pa=flagGeo.attributes.position;
-        for(var vi=0;vi<pa.count;vi++){
-          var fx2=pa.getX(vi);
-          pa.setZ(vi,Math.sin((fx2+0.95)*3.4)*0.09*((fx2+0.95)/1.9));
-        }
-        flagGeo.computeVertexNormals();
-      })();
-      var flag=new THREE.Mesh(flagGeo,
-        new THREE.MeshStandardMaterial({color:flagCols[(fi+((fs+70)/19|0))%flagCols.length],
-          roughness:0.85,side:THREE.DoubleSide}));
-      flag.position.set(fx,fy+5.05,fz);
-      flag.rotation.y=Math.atan2(fr.tan.x,fr.tan.z)+Math.PI/2;
-      worldGroup.add(flag);
-      animFlags.push({mesh:flag,base:flag.rotation.y,phase:fs*0.13+fi*2.1});
-    });
-  }
-
-  /* wind turbines on the hills (island only) */
-  if(curDef.id==='island')[[300,18],[-300,-330],[110,-380]].forEach(function(tp,ti){
-    exclusionZones.push({x:tp[0],z:tp[1],r:32});
-    var ty=terrainHeight(tp[0],tp[1]);
-    var turbine=new THREE.Group();
-    var tower=new THREE.Mesh(new THREE.CylinderGeometry(0.55,1.15,34,12) /* v19.05 */,
-      new THREE.MeshStandardMaterial({color:0xe8edf3,roughness:0.5,metalness:0.3}));
-    tower.position.y=17;tower.castShadow=true;turbine.add(tower);
-    var nacelle=new THREE.Mesh(THREE.RoundedBoxGeometry?new THREE.RoundedBoxGeometry(1.5,1.5,4.4,3,0.4):new THREE.BoxGeometry(1.5,1.5,4.4),
-      new THREE.MeshStandardMaterial({color:0xdde4ec,roughness:0.5,metalness:0.3}));
-    nacelle.position.set(0,34.4,0);turbine.add(nacelle);
-    var rotor=new THREE.Group();rotor.position.set(0,34.4,2.5);turbine.add(rotor);
-    var hub=new THREE.Mesh(new THREE.SphereGeometry(0.85,12,10) /* v19.05 */,
-      new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:0.45}));
-    rotor.add(hub);
-    for(var bl=0;bl<3;bl++){
-      var blade=new THREE.Mesh(new THREE.ConeGeometry(0.46,12.5,7) /* v19.05 */,
-        new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:0.45}));
-      blade.scale.z=0.32;
-      blade.position.y=6.4;
-      var holder=new THREE.Group();holder.rotation.z=bl*Math.PI*2/3;
-      blade.rotation.y=0.28;holder.add(blade);rotor.add(holder);
-    }
-    turbine.position.set(tp[0],ty,tp[1]);
-    turbine.rotation.y=0.7+ti*0.9;
-    worldGroup.add(turbine);
-    animRotors.push({rotor:rotor,speed:0.55+ti*0.14});
-  });
-
+function buildRoadside(){ /* v19.06 stripped: lighthouse only */
   /* lighthouse on the south-east shore (island only) */
   if(curDef.id==='island')(function(){
     var lx=640,lz=405,ly=terrainHeight(lx,lz);
@@ -6181,79 +5819,6 @@ function buildRoadside(){
     lh.position.set(lx,Math.max(ly,-0.4),lz);
     worldGroup.add(lh);
   })();
-
-  /* hot-air balloons drifting over the island */
-  var balloonCols=[['#ef4444','#f8fafc'],['#22d3ee','#facc15'],['#a78bfa','#fbcfe8'],['#f59e0b','#dc2626']];
-  if(curDef.id!=='forest'&&curDef.id!=='arena'&&curDef.id!=='lagoon')balloonCols.forEach(function(pair,bi){
-    var tex=canvasTex(256,128,function(g,w,h){
-      for(var b=0;b<10;b++){g.fillStyle=b%2?pair[0]:pair[1];g.fillRect(b*w/10,0,w/10,h);}
-      g.fillStyle='rgba(0,0,0,.16)';g.fillRect(0,h*0.78,w,h*0.22);
-    });
-    var balloon=new THREE.Group();
-    var envelope=new THREE.Mesh(new THREE.SphereGeometry(6.4,18,12) /* v19.05 */,
-      new THREE.MeshStandardMaterial({map:tex,roughness:0.65}));
-    envelope.scale.y=1.14;balloon.add(envelope);
-    var basketTex=canvasTex(128,128,function(g,w,h){
-      g.fillStyle='#8a5a33';g.fillRect(0,0,w,h);
-      for(var wy=0;wy<h;wy+=12)for(var wx=0;wx<w;wx+=16){
-        g.fillStyle=((wx+wy)/4)%2?'rgba(60,38,18,.55)':'rgba(196,144,88,.5)';
-        g.fillRect(wx,wy,15,11);
-      }
-    },3,2);
-    var basket=new THREE.Mesh(new THREE.BoxGeometry(2.0,1.7,2.0),
-      new THREE.MeshStandardMaterial({map:basketTex,roughness:0.95}));
-    basket.position.y=-9.2;balloon.add(basket);
-    [-0.8,0.8].forEach(function(rx){
-      var rope=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,3.6,6),
-        new THREE.MeshStandardMaterial({color:0x44403c,roughness:1}));
-      rope.position.set(rx,-6.9,0);rope.rotation.z=rx>0?-0.22:0.22;balloon.add(rope);
-    });
-    var ba=bi*1.75+0.5,bd=330+bi*85;
-    balloon.position.set(Math.cos(ba)*bd,(curDef.id==='mountain'?185:150)+bi*24,Math.sin(ba)*bd);
-    worldGroup.add(balloon);
-    animBalloons.push({grp:balloon,x:balloon.position.x,y:balloon.position.y,phase:bi*2.3});
-  });
-
-  /* braking boards: 150 / 100 / 50 m before each slow corner, on the outside.
-     Corner apexes are found from the same grip model the physics uses. */
-  var apexes=[],lastApexS=-999;
-  for(var ai=0;ai<N;ai+=4){
-    var av=cornerSpeed(samples[ai].curv,samples[ai].bank,1);
-    var avPrev=cornerSpeed(samples[(ai-24+N)%N].curv,samples[(ai-24+N)%N].bank,1);
-    var avNext=cornerSpeed(samples[(ai+24)%N].curv,samples[(ai+24)%N].bank,1);
-    var as=ai/N*trackLen;
-    if(av<33&&av<=avPrev&&av<=avNext&&as-lastApexS>170){
-      lastApexS=as;
-      apexes.push({s:as,curv:samples[ai].curv});
-    }
-  }
-  [150,100,50].forEach(function(dist){
-    var boardTex=canvasTex(256,192,function(g,w,h){
-      g.fillStyle='#111827';g.fillRect(0,0,w,h);
-      g.strokeStyle='#f8fafc';g.lineWidth=10;g.strokeRect(8,8,w-16,h-16);
-      g.fillStyle='#facc15';g.fillRect(8,h-34,w-16,12);
-      g.fillStyle='#ffffff';g.font='900 104px Orbitron, Arial';
-      g.textAlign='center';g.textBaseline='middle';
-      g.fillText(String(dist),w/2,h/2-12);
-    });
-    var boardMat=new THREE.MeshStandardMaterial({map:boardTex,roughness:0.55,side:THREE.DoubleSide});
-    var boards=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.3,1.7),boardMat,Math.max(1,apexes.length));
-    var legs=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07,0.07,1.9,8),postMat,Math.max(1,apexes.length));
-    apexes.forEach(function(ap,ai2){
-      frameAt(ap.s-dist,fr);
-      if(fr.struct==='aqua')return; /* no boards inside the glass */
-      var blat=-Math.sign(ap.curv||1)*(ROAD_HALF+3.6);
-      var bx=fr.pos.x+fr.right.x*blat,bz=fr.pos.z+fr.right.z*blat,by=roadY(fr,blat);
-      dummy.position.set(bx,by+1.75,bz);
-      dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z)+Math.PI,0);
-      dummy.scale.set(1,1,1);dummy.updateMatrix();
-      boards.setMatrixAt(ai2,dummy.matrix);
-      dummy.position.y=by+0.85;dummy.updateMatrix();
-      legs.setMatrixAt(ai2,dummy.matrix);
-    });
-    boards.count=apexes.length;legs.count=apexes.length;
-    worldGroup.add(boards);worldGroup.add(legs);
-  });
 }
 
 
@@ -6655,20 +6220,10 @@ function buildStructures(){
       buildDeck(st,mats);
       if(st.type==='suspension'){
         buildSuspension(st,mats);
-      }else if(st.type==='bridge'){
-        var bf=frameAt((st.f0-0.012)*trackLen,newFrame());
-        buildSign((st.f0-0.02)*trackLen,-bf.cliffSide*(ROAD_HALF+5.5),
-          'GORGE BRIDGE',raceReverse?'waterfall on your left':'waterfall on your right');
-      }else{
-        buildSign((st.f0-0.02)*trackLen,ROAD_HALF+5.5,
-          st.signTitle||'OVERPASS',st.signSub||'mind the drop');
-      }
+      } /* v19.06 structure signs removed */
     }
   });
   if(def.cliff){
-    var cf=frameAt(def.cliff.f0*trackLen,newFrame());
-    buildSign((def.cliff.f0-0.022)*trackLen,-cf.cliffSide*(ROAD_HALF+5.5),
-      'CLIFF EDGE','next 1.4 km — mind the drop');
     /* red-and-white marker blocks along the very lip of the cliff */
     var count=Math.floor((def.cliff.f1-def.cliff.f0)*trackLen/18);
     var blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(0.55,0.72,1.7),
@@ -8199,64 +7754,6 @@ function buildDesertScenery(){
     footprints.push({x:p.x,z:p.z,r:p.base*0.74+7});
     exclusionZones.push({x:p.x,z:p.z,r:p.base*0.74+9});
   });
-  /* ---- the sphinx, facing the start straight ---- */
-  (function(){
-    var sp=spec.sphinx,gr=groundRange(sp.x,sp.z,22);
-    var baseY=gr.max+0.3;
-    var sm=mat4(sp.x,baseY,sp.z,sp.yaw);
-    function sput(bucket,geo,lx,ly,lz,yaw,sx,sy,sz,rx,rz,tint){
-      var lm=mat4(lx,ly,lz,yaw,sx,sy,sz,rx,rz);
-      lm.premultiply(sm);
-      put(bucket,geo,lm,tint==null?0xd3af76:tint);
-    }
-    sput('stone',new THREE.BoxGeometry(17,2.6,44),0,0.4,0,0,1,1,1,0,0,0xb28c55);
-    /* lion body, chest and haunches */
-    sput('stone',new THREE.SphereGeometry(1,14,10),0,5.6,-3,0,5.6,4.6,13.5);
-    sput('stone',new THREE.SphereGeometry(1,14,10),0,6.4,7.5,0,5.2,5.4,6.5);
-    sput('stone',new THREE.SphereGeometry(1,12,9),-4.4,4.6,-11,0,3.2,3.8,6);
-    sput('stone',new THREE.SphereGeometry(1,12,9),4.4,4.6,-11,0,3.2,3.8,6);
-    /* outstretched front paws with toe grooves */
-    [-3.1,3.1].forEach(function(px){
-      sput('stone',new THREE.BoxGeometry(3.6,2.6,17),px,2.6,13.5);
-      for(var ti=0;ti<3;ti++)
-        sput('dark',new THREE.BoxGeometry(0.34,1.7,0.5),
-          px-1.05+ti*1.05,2.2,22.05,0,1,1,1,0,0,0x4a3820);
-    });
-    /* head with nemes headdress, brow band and weathered nose */
-    sput('stone',new THREE.BoxGeometry(6.4,7.6,6.2),0,13.6,8.6);
-    sput('stone',new THREE.CylinderGeometry(3.1,6.4,8.6,4,1),
-      0,13.2,6.4,Math.PI/4,1.06,1,0.82,0.1,0,0xc7a266);
-    sput('stone',new THREE.BoxGeometry(7.0,1.5,6.8),0,17.2,8.4,0,1,1,1,0,0,0xe2c88f);
-    sput('stone',new THREE.BoxGeometry(1.5,2.6,1.6),0,12.6,12.2);
-    sput('dark',new THREE.BoxGeometry(4.6,0.55,0.4),0,15.1,11.75,0,1,1,1,0,0,0x4a3820);
-    sput('dark',new THREE.BoxGeometry(2.6,0.45,0.4),0,10.6,11.75,0,1,1,1,0,0,0x4a3820);
-    [-4.1,4.1].forEach(function(ex2){
-      sput('stone',new THREE.SphereGeometry(1,8,6) /* v19.05 */,ex2,13.8,8.8,0,1.1,2.0,1.5);
-    });
-    /* ceremonial beard, broken at the tip */
-    sput('stone',new THREE.BoxGeometry(1.7,4.6,1.4),0,8.6,11.2,0,1,1,1,0.12,0,0xc7a266);
-    footprints.push({x:sp.x,z:sp.z,r:25});
-    exclusionZones.push({x:sp.x,z:sp.z,r:27});
-    /* palms shading the sphinx court */
-    [[-26,16],[25,13],[-20,34],[27,36]].forEach(function(po,poi){
-      var wx=sp.x+po[0],wz=sp.z+po[1];
-      pendingTreeSpots.push({x:wx,z:wz,y:terrainHeight(wx,wz),
-        s:1.25+hash2(poi*7.7,sp.x)*0.35,ys:1.1,r:hash2(poi,sp.z)*6.28,
-        type:'palm'});
-    });
-  })();
-  /* ---- causeway from the sphinx toward the road ---- */
-  (function(){
-    var cw=spec.causeway,slabs=7;
-    for(var si=0;si<slabs;si++){
-      var cz=cw.z-cw.len/2+(si+0.5)*cw.len/slabs;
-      var cy=terrainHeight(cw.x,cz);
-      box('stone',cw.w,1.6,cw.len/slabs+0.6,
-        mat4(cw.x,cy-0.45,cz,0),0xbd975e);
-      footprints.push({x:cw.x,z:cz,r:8});
-    }
-    exclusionZones.push({x:cw.x,z:cw.z,r:cw.len/2+6});
-  })();
   /* ---- desert camps ---- */
   var flames=[],smokeOrigins=[],lanternPts=[];
   var tentTints=[0xe6d3ac,0xc98a5a,0xa8a06a,0xd9b98a,0xb57a52,0xe0cfa8];
@@ -8395,16 +7892,6 @@ function buildDesertScenery(){
       tent(-1.5,-11.5+jz,0.08,0.68,tentTints[(ci+4)%6]);
       tent(12.2,-0.8,-0.7,0.55,tentTints[(ci+1)%6]);
       tent(-13.2,1.8,0.75,0.82,tentTints[(ci+3)%6]);
-      cput('rug',new THREE.PlaneGeometry(6.2,4.2),0,0.07,0.6,
-        (hash2(cs.seed,3)-0.5)*0.3,1,1,1,-Math.PI/2,0);
-      cbox('wood',1.2,1.2,1.2,3.4,0.6,1.6,0.3);
-      cbox('wood',0.95,0.95,0.95,3.2,1.68,1.5,-0.2);
-      [[-4.2,2.2],[-3.1,1.7]].forEach(function(bp){
-        cput('wood',new THREE.CylinderGeometry(0.5,0.5,1.2,12),
-          bp[0],0.6,bp[1],0,1,1,1,0,0);
-        cput('dark',new THREE.CylinderGeometry(0.525,0.525,0.09,12),
-          bp[0],0.95,bp[1],0,1,1,1,0,0);
-      });
       beam('wood',0.4,0,3.4,0.4,3.2,3.4,0.06);
       beam('wood',0.4,3.15,3.4,1.25,3.15,3.4,0.045);
       cbox('dark',0.34,0.1,0.34,1.25,2.96,3.4,0);
@@ -8413,13 +7900,6 @@ function buildDesertScenery(){
       cbox('dark',0.3,0.08,0.3,1.25,2.46,3.4,0);
       var lwp=localWorld(1.25,3.4);
       lanternPts.push([lwp[0],terrainHeight(lwp[0],lwp[1])+2.7,lwp[1]]);
-      [[-14.5,-9.5],[14.8,-9.0]].forEach(function(po,poi){
-        var wp2=localWorld(po[0],po[1]);
-        pendingTreeSpots.push({x:wp2[0],z:wp2[1],
-          y:terrainHeight(wp2[0],wp2[1]),
-          s:1.2+hash2(cs.seed+poi*3.3,poi)*0.4,ys:1.12,
-          r:hash2(poi,cs.seed)*6.28,type:'palm'});
-      });
       footprints.push({x:cx,z:cz,r:16.5});
       exclusionZones.push({x:cx,z:cz,r:18.5});
       return;
@@ -8433,37 +7913,6 @@ function buildDesertScenery(){
     tent(12.2,-10.2,-0.45,0.58,tentTints[(ci+3)%6]);
     tent(0.8,-14.6,0.1,0.74,tentTints[(ci+5)%6]);
     tent(13.8,-3.4,-0.85,0.9,tentTints[(ci+2)%6]);
-    camel(8.0,-0.6,-1.15,1.12,false,ci%2?0x9c3324:0x2c4a7e);
-    camel(9.4,-5.0,-0.55,1.02,true,ci%2?0x2c4a7e:0x9c3324);
-    /* hitching rail the camels stand by */
-    beam('wood',6.4,1.15,1.3,10.2,1.15,1.3,0.06);
-    [6.4,10.2].forEach(function(px){
-      beam('wood',px,0,1.3,px,1.2,1.3,0.07);
-    });
-    /* rug, crates, barrels, sacks and clay jars */
-    cput('rug',new THREE.PlaneGeometry(5.2,3.6),0,0.07,4.9,
-      (hash2(cs.seed,3)-0.5)*0.3,1,1,1,-Math.PI/2,0);
-    cbox('wood',1.25,1.25,1.25,-8.3,0.63,0.6,0.3);
-    cbox('wood',1.05,1.05,1.05,-8.1,1.78,0.5,-0.15);
-    cbox('wood',1.15,1.15,1.15,-6.9,0.58,1.9,0.7);
-    [[-7.2,3.6],[-6.1,3.1]].forEach(function(bp){
-      cput('wood',new THREE.CylinderGeometry(0.52,0.52,1.25,12),
-        bp[0],0.63,bp[1],0,1,1,1,0,0);
-      [0.25,1.0].forEach(function(by){
-        cput('dark',new THREE.CylinderGeometry(0.545,0.545,0.09,12),
-          bp[0],by,bp[1],0,1,1,1,0,0);
-      });
-    });
-    [[-8.8,-2.4],[-7.9,-3.1],[-8.5,-1.5]].forEach(function(sp2,si2){
-      cput('canvas',new THREE.SphereGeometry(0.55,9,7),
-        sp2[0],0.42,sp2[1],si2,1,0.82,1,0,0,0xcbb489);
-    });
-    [[6.3,3.6,0.62],[7.2,3.0,0.5],[6.7,4.4,0.44]].forEach(function(jp){
-      cput('canvas',new THREE.SphereGeometry(jp[2],10,8),
-        jp[0],jp[2]*0.92,jp[1],0,0.82,1.08,0.82,0,0,0xa85f38);
-      cput('canvas',new THREE.CylinderGeometry(jp[2]*0.34,jp[2]*0.44,0.42,9),
-        jp[0],jp[2]*1.95,jp[1],0,1,1,1,0,0,0x96522f);
-    });
     /* lantern poles flanking the fire, plus one on the crates */
     [[-3.5,3.9],[3.7,3.7]].forEach(function(lp){
       beam('wood',lp[0],0,lp[1],lp[0],3.1,lp[1],0.06);
@@ -8476,69 +7925,8 @@ function buildDesertScenery(){
       var wp=localWorld(lx,lp[1]);
       lanternPts.push([wp[0],terrainHeight(wp[0],wp[1])+2.6,wp[1]]);
     });
-    cput('glow',new THREE.CylinderGeometry(0.14,0.16,0.4,8),
-      -8.1,2.55,0.5,0,1,1,1,0,0);
-    /* campfire: stone ring, logs, embers, tripod and pot */
-    for(var sti=0;sti<9;sti++){
-      var sa=sti/9*Math.PI*2;
-      cput('stone',new THREE.DodecahedronGeometry(0.34,0),
-        Math.cos(sa)*1.08,0.2,1.5+Math.sin(sa)*1.08,sa,1,0.75,1,0,0,0x8a7a66);
-    }
-    for(var lgi=0;lgi<5;lgi++){
-      var la=lgi/5*Math.PI*2+0.4;
-      beam('dark',Math.cos(la)*0.75,0.14,1.5+Math.sin(la)*0.75,
-        Math.cos(la)*0.12,0.52,1.5+Math.sin(la)*0.12,0.09);
-    }
-    cput('glow',new THREE.CircleGeometry(0.72,14),0,0.16,1.5,
-      0,1,1,1,-Math.PI/2,0);
-    [[-1.15,0.5],[1.15,0.5],[0,2.75]].forEach(function(tp){
-      beam('wood',tp[0],0,tp[1],0,1.85,1.5,0.05);
-    });
-    cput('dark',new THREE.SphereGeometry(0.42,10,8),0,1.02,1.5,
-      0,1,0.82,1,0,0);
-    /* seating logs either side of the fire */
-    [[-2.6,1.5,0],[2.6,1.5,0]].forEach(function(sl){
-      cput('wood',new THREE.CylinderGeometry(0.3,0.34,2.6,9),
-        sl[0],0.32,sl[1],0,1,1,1,Math.PI/2,0);
-    });
-    var fireWp=localWorld(0,1.5);
-    var fireY=terrainHeight(fireWp[0],fireWp[1]);
-    flames.push({x:fireWp[0],y:fireY+0.25,z:fireWp[1],
-      phase:cs.seed*2.7});
-    smokeOrigins.push([fireWp[0],fireY+1.5,fireWp[1]]);
-    /* palms shading the camp */
-    [[-10.2,-7.2],[10.6,-8.6]].forEach(function(po,poi){
-      var wp=localWorld(po[0],po[1]);
-      pendingTreeSpots.push({x:wp[0],z:wp[1],y:terrainHeight(wp[0],wp[1]),
-        s:1.2+hash2(cs.seed+poi*3.3,poi)*0.4,ys:1.12,
-        r:hash2(poi,cs.seed)*6.28,type:'palm'});
-    });
     footprints.push({x:cx,z:cz,r:22});
     exclusionZones.push({x:cx,z:cz,r:23});
-  });
-  /* clear scattered rocks and scrub out of every footprint */
-  /* v18.99: bushes/cards are distance-LOD chunks sharing one name,
-     so clear every matching chunk, not just the first */
-  ['scatterRocks','scatterBushes','scatterBushCards'].forEach(function(nm){
-    var meshes=[];
-    worldGroup.traverse(function(o){
-      if(o.name===nm&&o.isInstancedMesh)meshes.push(o);
-    });
-    meshes.forEach(function(mesh){
-      var m4=new THREE.Matrix4(),pv=new THREE.Vector3();
-      var zero=new THREE.Matrix4().makeScale(0,0,0);
-      for(var ii=0;ii<mesh.count;ii++){
-        mesh.getMatrixAt(ii,m4);
-        pv.setFromMatrixPosition(m4);
-        for(var fi3=0;fi3<footprints.length;fi3++){
-          var fp=footprints[fi3];
-          if(Math.hypot(pv.x-fp.x,pv.z-fp.z)<fp.r){
-            mesh.setMatrixAt(ii,zero);break;
-          }
-        }
-      }
-      mesh.instanceMatrix.needsUpdate=true;
-    });
   });
   /* merge the buckets into one mesh per material */
   var bucketMats={stone:stoneMat,canvas:canvasMat,wood:woodMat,
@@ -8551,27 +7939,6 @@ function buildDesertScenery(){
       ||bk==='camel');
     mesh.receiveShadow=(bk==='rug'||bk==='stone');
     worldGroup.add(mesh);
-  });
-  /* animated flames, one small group per fire */
-  var flameMat=new THREE.MeshStandardMaterial({color:0xff8a2a,
-    emissive:0xff6a00,emissiveIntensity:1.5,transparent:true,
-    opacity:0.82,depthWrite:false});
-  nightGlowMats.push({mat:flameMat,day:1.5,night:2.8,world:1});
-  var flameCoreMat=new THREE.MeshStandardMaterial({color:0xffd76a,
-    emissive:0xffc233,emissiveIntensity:2.0,transparent:true,
-    opacity:0.9,depthWrite:false});
-  nightGlowMats.push({mat:flameCoreMat,day:2.0,night:3.4,world:1});
-  var flameGroups=flames.map(function(fl){
-    var grp=new THREE.Group();
-    var outer=new THREE.Mesh(new THREE.ConeGeometry(0.46,1.35,9),
-      flameMat);
-    outer.position.y=0.62;grp.add(outer);
-    var inner=new THREE.Mesh(new THREE.ConeGeometry(0.26,0.9,8),
-      flameCoreMat);
-    inner.position.y=0.45;grp.add(inner);
-    grp.position.set(fl.x,fl.y,fl.z);
-    worldGroup.add(grp);
-    return{grp:grp,phase:fl.phase};
   });
   /* lantern halos, brightest after dark */
   if(lanternPts.length){
@@ -8590,103 +7957,7 @@ function buildDesertScenery(){
     lpPoints.frustumCulled=false;lpPoints.renderOrder=7;
     worldGroup.add(lpPoints);
   }
-  /* campfire smoke: one shader Points cloud for every fire,
-     puffs rising, drifting and thinning with distance */
-  var puffsPer=SOFTWARE_GL?9:10;
-  var puffCount=smokeOrigins.length*puffsPer;
-  var smPos=new Float32Array(puffCount*3);
-  var smSeed=new Float32Array(puffCount);
-  var smi=0;
-  smokeOrigins.forEach(function(o,oi){
-    for(var pi2=0;pi2<puffsPer;pi2++){
-      smPos[smi*3]=o[0];smPos[smi*3+1]=o[1];smPos[smi*3+2]=o[2];
-      smSeed[smi]=hash2(oi*13.7+pi2*3.1,pi2*7.9);
-      smi++;
-    }
-  });
-  var smGeo=new THREE.BufferGeometry();
-  smGeo.setAttribute('position',new THREE.BufferAttribute(smPos,3));
-  smGeo.setAttribute('aSeed',new THREE.BufferAttribute(smSeed,1));
-  var smokeMat=new THREE.ShaderMaterial({
-    uniforms:{uTime:{value:0},uNight:{value:0}},
-    transparent:true,depthWrite:false,
-    vertexShader:[
-      'attribute float aSeed;uniform float uTime;',
-      'varying float vT;varying float vDist;',
-      'void main(){',
-      ' float t=fract(uTime*0.055+aSeed);vT=t;',
-      ' vec3 p=position;',
-      ' p.y+=t*15.0;',
-      ' p.x+=sin(aSeed*40.0+t*5.0)*0.7+t*t*7.0;',
-      ' p.z+=cos(aSeed*31.0+t*4.0)*0.7+t*t*3.0;',
-      ' vec4 wp=modelMatrix*vec4(p,1.0);',
-      ' vDist=distance(wp.xyz,cameraPosition);',
-      ' vec4 mv=viewMatrix*wp;',
-      ' gl_PointSize=(26.0+t*150.0)*(140.0/max(1.0,-mv.z));',
-      ' gl_Position=projectionMatrix*mv;gl_Position.z=gl_Position.w*0.99999;}'
-    ].join('\n'),
-    fragmentShader:[
-      'uniform float uNight;varying float vT;varying float vDist;',
-      'void main(){',
-      ' float d=length(gl_PointCoord-0.5)*2.0;',
-      ' float a=smoothstep(1.0,0.25,d)*(1.0-vT)*0.34',
-      '   *smoothstep(300.0,150.0,vDist)*smoothstep(3.0,14.0,vDist);',
-      ' vec3 col=mix(vec3(0.82,0.80,0.78),vec3(0.30,0.30,0.36),uNight);',
-      ' gl_FragColor=vec4(col,a);}'
-    ].join('\n')});
-  var smoke=new THREE.Points(smGeo,smokeMat);
-  smoke.frustumCulled=false;smoke.renderOrder=8;
-  worldGroup.add(smoke);
-  /* sand blowing across the track (v3.6): instanced soft streaks
-     gusting from one verge to the other the whole way round the
-     lap, low over the tarmac. Each streak crosses in a few
-     seconds, then rests, so the wind comes in gusts rather than
-     a constant sheet. Updated in updateVisuals via animDesert. */
-  var sandTex2=canvasTex(256,64,function(g,w,h){
-    g.clearRect(0,0,w,h);
-    for(var k=0;k<46;k++){
-      var y=h*0.5+(hash2(k*3.7,1)-0.5)*h*0.72;
-      var len=w*(0.35+hash2(k*5.1,2)*0.6);
-      var x=(w-len)/2+(hash2(k*7.3,3)-0.5)*w*0.16;
-      var grad=g.createLinearGradient(x,0,x+len,0);
-      var a=0.10+hash2(k*9.7,4)*0.30;
-      grad.addColorStop(0,'rgba(255,244,214,0)');
-      grad.addColorStop(0.5,'rgba(255,244,214,'+a+')');
-      grad.addColorStop(1,'rgba(255,244,214,0)');
-      g.strokeStyle=grad;
-      g.lineWidth=1.4+hash2(k*11.3,5)*3.6;
-      g.lineCap='round';
-      g.beginPath();g.moveTo(x,y);
-      g.quadraticCurveTo(x+len/2,y+(hash2(k*13.9,6)-0.5)*7,x+len,y);
-      g.stroke();
-    }
-  });
-  var sandCount=SOFTWARE_GL?70:90;
-  var sandMat=new THREE.MeshBasicMaterial({map:sandTex2,
-    color:0xe9d09c,transparent:true,opacity:0.55,
-    depthWrite:false,side:THREE.DoubleSide});
-  nightOpacityMats.push({mat:sandMat,day:0.55,night:0.2,world:1});
-  var sandMesh=new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(4.2,0.62),sandMat,sandCount);
-  sandMesh.frustumCulled=false;sandMesh.renderOrder=6;
-  var sandData=[],scol=new THREE.Color();
-  for(var si3=0;si3<sandCount;si3++){
-    var ssd=si3*9.17+3.3;
-    sandData.push({
-      s0:hash2(ssd,1)*trackLen,
-      dur:4.2+hash2(ssd,2)*3.6,phase:hash2(ssd,3),
-      h:0.25+hash2(ssd,4)*1.5,
-      alongDrift:5+hash2(ssd,5)*10,
-      lenScale:0.7+hash2(ssd,6)*1.15,
-      hScale:0.7+hash2(ssd,7)*1.1,
-      bob:hash2(ssd,8)*Math.PI*2});
-    scol.setHSL(0.11+hash2(ssd,9)*0.02,0.5,0.72+hash2(ssd,10)*0.2);
-    sandMesh.setColorAt(si3,scol);
-  }
-  if(sandMesh.instanceColor)sandMesh.instanceColor.needsUpdate=true;
-  worldGroup.add(sandMesh);
-  animDesert={flames:flameGroups,smokeMat:smokeMat,
-    sand:{mesh:sandMesh,data:sandData}};
+  animDesert={flames:[],smokeMat:{uniforms:{uTime:{value:0},uNight:{value:0}}},sand:null}; /* v19.06 */
 }
 /* one table-top jump: painted ramp face, side walls, landing
    chevrons, edge lights and a JUMP sign on posts */
@@ -8750,35 +8021,7 @@ function buildJump(st,mats){
       [[side*(ROAD_HALF+1.15),0.16],[side*(ROAD_HALF+1.5),0.16]],
       stripMat2,true,false).castShadow=false;
   });
-  /* hay bales guarding a crest jump's landing (hills) */
-  if(crest){
-    var baleMat=new THREE.MeshStandardMaterial({color:0xd9b968,roughness:0.95});
-    [-1,1].forEach(function(side){
-      for(var hb=0;hb<4;hb++){
-        var hfr=frameAt(lipS+18+hb*16,newFrame());
-        var hlat=side*(ROAD_HALF+3.4);
-        var bale=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,1.55,9) /* v19.05 */,baleMat);
-        bale.rotation.z=Math.PI/2;bale.rotation.y=hb*0.7;
-        bale.position.set(hfr.pos.x+hfr.right.x*hlat,
-          roadY(hfr,hlat)+0.95,hfr.pos.z+hfr.right.z*hlat);
-        bale.castShadow=true;worldGroup.add(bale);
-      }
-    });
-  }
-  /* JUMP sign on posts before the ramp */
-  var signS=lipS-bump.ramp-30;
-  structureSign(signS,7.6,crest?'JUMP CREST!':'JUMP!',
-    crest?'carry the speed — fly':'land it straight',true);
-  var sfr=frameAt(signS,newFrame());
-  [-1,1].forEach(function(side){
-    var lat=side*(ROAD_HALF+2.2);
-    var post=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,7.6,10),
-      mats.girder);
-    post.position.set(sfr.pos.x+sfr.right.x*lat,
-      roadY(sfr,lat)+3.6,sfr.pos.z+sfr.right.z*lat);
-    post.castShadow=true;worldGroup.add(post);
-  });
-}
+} /* v19.06 jump bales/sign removed */
 /* ---------- arena fairground + ceiling dressing (v3.0, ceiling raised v3.1) ----------
    The three infields of the new layout each hold a fairground
    centrepiece — circus big top west, carousel/dodgems/tents centre,
@@ -8985,17 +8228,6 @@ function buildFairground(steelMat){
     animArena.ferris={wheel:wheel,angle:0,R:R,
       cabinMeshes:cabinMeshes,cabinAngles:cabinAngles};
     updateFerrisCabins(animArena.ferris);
-    /* ticket booth */
-    var booth=new THREE.Group();booth.position.set(266,terrainHeight(266,46),46);
-    booth.rotation.y=2.45;worldGroup.add(booth);
-    var bbody=new THREE.Mesh(new THREE.BoxGeometry(9,5.2,6.5),
-      new THREE.MeshStandardMaterial({color:0x0e7490,roughness:0.7}));
-    bbody.position.y=2.6;bbody.castShadow=true;booth.add(bbody);
-    var broof=new THREE.Mesh(new THREE.ConeGeometry(7.2,3,4),
-      new THREE.MeshStandardMaterial({map:stripeTex('#dc2626','#f8fafc',8,2),roughness:0.8}));
-    broof.position.y=6.7;broof.rotation.y=Math.PI/4;booth.add(broof);
-    var bsign=signPlane(8.4,2.1,'FERRIS','#0b1026','#22d3ee');
-    bsign.position.set(0,4.1,3.32);booth.add(bsign);
   })();
 
   /* ---------- circus big top, west infield ---------- */
@@ -9072,184 +8304,6 @@ function buildFairground(steelMat){
     }
   })();
 
-  /* ---------- helter-skelter (west) and swing ride (east) ---------- */
-  (function(){
-    var cx=-372,cz=102,baseY=terrainHeight(cx,cz);
-    carpet(cx,cz,21,0x713f12);
-    var tower=new THREE.Mesh(new THREE.ConeGeometry(13,30,16,1,true) /* v19.05 */,
-      new THREE.MeshStandardMaterial({map:stripeTex('#f59e0b','#f8fafc',2,10),
-        roughness:0.85,side:THREE.DoubleSide}));
-    tower.position.set(cx,baseY+14,cz);tower.castShadow=true;worldGroup.add(tower);
-    var pts=[];
-    for(var i=0;i<=90;i++){
-      var t=i/90,a=t*Math.PI*2*2.6+0.6,r=lerp(14.6,10.8,t);
-      pts.push(new THREE.Vector3(cx+Math.cos(a)*r,lerp(baseY+25.5,baseY+2.2,t),
-        cz+Math.sin(a)*r));
-    }
-    var slide=new THREE.Mesh(new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(pts),140,1.15,8),
-      new THREE.MeshStandardMaterial({color:0xdc2626,roughness:0.5,
-        emissive:0x7f1d1d,emissiveIntensity:0.25}));
-    slide.castShadow=true;worldGroup.add(slide);
-    var top=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,3.4,11) /* v19.05 */,
-      new THREE.MeshStandardMaterial({color:0x991b1b,roughness:0.8}));
-    top.position.set(cx,baseY+29.6,cz);worldGroup.add(top);
-    var hsign=signPlane(11,2.75,'HELTER','#713f12','#fde68a');
-    hsign.position.set(cx+13.4,baseY+6,cz);hsign.rotation.y=Math.PI/2;
-    worldGroup.add(hsign);
-  })();
-  (function(){
-    var cx=370,cz=-92,baseY=terrainHeight(cx,cz);
-    carpet(cx,cz,24,0x164e63);
-    var plat=new THREE.Mesh(new THREE.CylinderGeometry(17,18,1.6,18) /* v19.05 */,
-      new THREE.MeshStandardMaterial({color:0x334155,roughness:0.85}));
-    plat.position.set(cx,baseY+0.2,cz);plat.receiveShadow=true;worldGroup.add(plat);
-    var tower=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2.4,26,10) /* v19.05 */,
-      new THREE.MeshStandardMaterial({map:stripeTex('#06b6d4','#f8fafc',2,6),roughness:0.7}));
-    tower.position.set(cx,baseY+13,cz);tower.castShadow=true;worldGroup.add(tower);
-    var crown=new THREE.Group();crown.position.set(cx,baseY+25.5,cz);
-    worldGroup.add(crown);
-    var disc=new THREE.Mesh(new THREE.CylinderGeometry(8.6,8.6,1.5,16) /* v19.05 */,
-      new THREE.MeshStandardMaterial({color:0x0e7490,roughness:0.6,
-        emissive:0x155e75,emissiveIntensity:0.3}));
-    disc.castShadow=true;crown.add(disc);
-    var cap=new THREE.Mesh(new THREE.ConeGeometry(9.6,5,16) /* v19.05 */,
-      new THREE.MeshStandardMaterial({map:stripeTex('#ec4899','#f8fafc',2,10),roughness:0.8}));
-    cap.position.y=3.2;crown.add(cap);
-    for(var bi=0;bi<20;bi++){
-      var ba=bi/20*Math.PI*2;
-      addBulb(cx+Math.cos(ba)*8.8,baseY+24.6,cz+Math.sin(ba)*8.8,
-        palette[bi%palette.length],1.0);
-    }
-    /* chairs are instanced and placed each frame from the crown
-       angle, with line chains — 3 draws instead of 40 meshes */
-    var seatMat=new THREE.MeshStandardMaterial({roughness:0.55,
-      emissive:0x222222,emissiveIntensity:0.3});
-    nightGlowMats.push({mat:seatMat,day:0.3,night:1.0,world:1});
-    var seats=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,0.5,2.6),seatMat,8);
-    var backs=new THREE.InstancedMesh(new THREE.BoxGeometry(0.45,2.2,2.6),seatMat,8);
-    seats.frustumCulled=false;backs.frustumCulled=false;
-    seats.castShadow=true;
-    var swingAngles=[];
-    for(var ci=0;ci<8;ci++){
-      swingAngles.push(ci/8*Math.PI*2);
-      seats.setColorAt(ci,icol.setHex(palette[ci%palette.length]));
-      backs.setColorAt(ci,icol.setHex(palette[ci%palette.length]));
-    }
-    worldGroup.add(seats);worldGroup.add(backs);
-    var chainGeo=new THREE.BufferGeometry();
-    chainGeo.setAttribute('position',
-      new THREE.BufferAttribute(new Float32Array(8*3*2*3),3));
-    var chains=new THREE.LineSegments(chainGeo,
-      new THREE.LineBasicMaterial({color:0x334155,transparent:true,opacity:0.9}));
-    chains.frustumCulled=false;worldGroup.add(chains);
-    animArena.swing={crown:crown,angle:0,cx:cx,cz:cz,baseY:baseY,
-      seats:seats,backs:backs,chainGeo:chainGeo,angles:swingAngles};
-    updateSwingChairs(animArena.swing,0);
-  })();
-
-  /* ---------- carousel and dodgems, centre lobe ---------- */
-  (function(){
-    var cx=0,cz=195,baseY=terrainHeight(cx,cz);
-    carpet(cx,cz,34,0x581c87);
-    var base=new THREE.Mesh(new THREE.CylinderGeometry(25,26,1.8,20) /* v19.05 */,
-      new THREE.MeshStandardMaterial({color:0x4c1d95,roughness:0.8}));
-    base.position.set(cx,baseY+0.3,cz);base.receiveShadow=true;worldGroup.add(base);
-    var spin=new THREE.Group();spin.position.set(cx,baseY,cz);worldGroup.add(spin);
-    var column=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,14,12) /* v19.05 */,
-      new THREE.MeshStandardMaterial({map:stripeTex('#a855f7','#f8fafc',2,8),
-        roughness:0.7,emissive:0x581c87,emissiveIntensity:0.25}));
-    column.position.y=8;spin.add(column);
-    var roof=new THREE.Mesh(new THREE.ConeGeometry(27.5,9,20,1,true) /* v19.05 */,
-      new THREE.MeshStandardMaterial({map:stripeTex('#7c3aed','#f8fafc',2,14),
-        roughness:0.85,side:THREE.DoubleSide}));
-    roof.position.y=19;roof.castShadow=true;spin.add(roof);
-    var rim=new THREE.Mesh(new THREE.TorusGeometry(26.4,0.5,6,32) /* v19.05 */,
-      new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xf59e0b,
-        emissiveIntensity:0.45,roughness:0.45}));
-    nightGlowMats.push({mat:rim.material,day:0.45,night:1.7,world:1});
-    rim.rotation.x=Math.PI/2;rim.position.y=14.8;spin.add(rim);
-    var finial=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,7) /* v19.05 */,rim.material);
-    finial.position.y=24.2;spin.add(finial);
-    var poleGeo=new THREE.CylinderGeometry(0.14,0.14,12.6,7);
-    var poles=new THREE.InstancedMesh(poleGeo,steelMat,10);
-    var horseGeo=new THREE.BoxGeometry(3.4,1.5,1.15);
-    var headGeo=new THREE.BoxGeometry(1.15,1.7,0.85);
-    var horseMat=new THREE.MeshStandardMaterial({roughness:0.5});
-    var horses=new THREE.InstancedMesh(horseGeo,horseMat,10);
-    var heads=new THREE.InstancedMesh(headGeo,horseMat,10);
-    horses.castShadow=true;
-    var data=[];
-    for(var hi=0;hi<10;hi++){
-      var ha=hi/10*Math.PI*2;
-      data.push({a:ha,phase:hi*1.26});
-      dummy.position.set(Math.cos(ha)*19,7.6,Math.sin(ha)*19);
-      dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
-      poles.setMatrixAt(hi,dummy.matrix);
-      horses.setColorAt(hi,icol.setHex(palette[hi%palette.length]));
-      heads.setColorAt(hi,icol.setHex(palette[hi%palette.length]));
-    }
-    spin.add(poles);spin.add(horses);spin.add(heads);
-    animArena.carousel={spin:spin,horses:horses,heads:heads,data:data};
-    for(var bi=0;bi<32;bi++){
-      var ba=bi/32*Math.PI*2;
-      addBulb(cx+Math.cos(ba)*26.4,baseY+14.1,cz+Math.sin(ba)*26.4,
-        palette[bi%palette.length],1.05);
-    }
-  })();
-  (function(){
-    var cx=0,cz=92,baseY=terrainHeight(cx,cz);
-    var plat=new THREE.Mesh(new THREE.BoxGeometry(47,1.4,33),
-      new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.6,metalness:0.3}));
-    plat.position.set(cx,baseY+0.1,cz);plat.receiveShadow=true;worldGroup.add(plat);
-    var band=new THREE.Mesh(new THREE.BoxGeometry(49,2.6,35),
-      new THREE.MeshStandardMaterial({map:stripeTex('#2563eb','#f8fafc',12,3),roughness:0.8}));
-    band.position.set(cx,baseY+11.4,cz);band.castShadow=true;worldGroup.add(band);
-    var roof=new THREE.Mesh(new THREE.BoxGeometry(50,0.9,36),
-      new THREE.MeshStandardMaterial({color:0x1d4ed8,roughness:0.75}));
-    roof.position.set(cx,baseY+13.1,cz);roof.castShadow=true;worldGroup.add(roof);
-    [[-23,-16],[23,-16],[-23,16],[23,16]].forEach(function(lp){
-      var post=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,11,10),steelMat);
-      post.position.set(cx+lp[0],baseY+5.8,cz+lp[1]);worldGroup.add(post);
-    });
-    [-1,1].forEach(function(side){
-      var sign=signPlane(24,4.4,'DODGEMS','#0b1026','#38bdf8');
-      sign.position.set(cx,baseY+11.4,cz+side*17.62);
-      if(side<0)sign.rotation.y=Math.PI;
-      worldGroup.add(sign);
-    });
-    var carGeo=new THREE.BoxGeometry(3.6,1.05,2.2);
-    var seatGeo=new THREE.BoxGeometry(1.5,1.15,1.9);
-    var carMat=new THREE.MeshStandardMaterial({roughness:0.4,metalness:0.25});
-    var cars=new THREE.InstancedMesh(carGeo,carMat,11);
-    var seats=new THREE.InstancedMesh(seatGeo,
-      new THREE.MeshStandardMaterial({color:0x111827,roughness:0.9}),11);
-    cars.castShadow=true;
-    for(var ci=0;ci<11;ci++){
-      var px=cx+(rnd()-0.5)*38,pz=cz+(rnd()-0.5)*24,pyaw=rnd()*Math.PI*2;
-      dummy.position.set(px,baseY+1.35,pz);dummy.rotation.set(0,pyaw,0);
-      dummy.scale.set(1,1,1);dummy.updateMatrix();
-      cars.setMatrixAt(ci,dummy.matrix);
-      cars.setColorAt(ci,icol.setHex(palette[ci%palette.length]));
-      dummy.position.set(px-Math.sin(pyaw)*0.7,baseY+2.2,pz-Math.cos(pyaw)*0.7);
-      dummy.updateMatrix();seats.setMatrixAt(ci,dummy.matrix);
-      var poleTop=new THREE.Vector3(px-Math.sin(pyaw)*1.6,baseY+10.2,
-        pz-Math.cos(pyaw)*1.6);
-      linePos.push(px-Math.sin(pyaw)*1.2,baseY+2.4,pz-Math.cos(pyaw)*1.2,
-        poleTop.x,poleTop.y,poleTop.z);
-    }
-    worldGroup.add(cars);worldGroup.add(seats);
-    for(var bi=0;bi<40;bi++){
-      var t=bi/40,per=t*4,sideI=Math.floor(per),ft=per-sideI;
-      var bx,bz;
-      if(sideI===0){bx=cx-24.5+ft*49;bz=cz-17.6;}
-      else if(sideI===1){bx=cx+24.5;bz=cz-17.6+ft*35.2;}
-      else if(sideI===2){bx=cx+24.5-ft*49;bz=cz+17.6;}
-      else{bx=cx-24.5;bz=cz+17.6-ft*35.2;}
-      addBulb(bx,baseY+9.9,bz,palette[bi%palette.length],1.0);
-    }
-  })();
-
   /* ---------- festival tents (instanced) ---------- */
   var tents=[
     [-370,-92,19,0xdc2626],[370,102,19,0x2563eb],[0,-185,29,0x7c3aed],
@@ -9312,87 +8366,6 @@ function buildFairground(steelMat){
     animArena.tentFlags=flags;
   })();
 
-  /* ---------- market stalls, barrels, crates, balloons ---------- */
-  var stalls=[
-    [-58,88,1.57],[58,88,-1.57],[-58,-52,1.57],[58,-52,-1.57],
-    [-305,98,3.14],[305,-82,0],
-    [0,518,3.14],[-95,515,3.14],[95,515,3.14],
-    [-95,-392,0],[95,-392,0],
-    [-245,-330,0.79],[245,-330,-0.79],[-272,438,2.36],[272,438,-2.36]
-  ];
-  (function(){
-    var bodyGeo=new THREE.BoxGeometry(8,3.4,5);
-    var bodies=new THREE.InstancedMesh(bodyGeo,
-      new THREE.MeshStandardMaterial({roughness:0.8}),stalls.length);
-    bodies.castShadow=true;
-    var awnGeo=new THREE.BoxGeometry(8.8,0.28,6.2);
-    var awnings=new THREE.InstancedMesh(awnGeo,new THREE.MeshStandardMaterial({
-      map:stripeTex('#ffffff','#aeb9c6',8,1),roughness:0.85}),stalls.length);
-    awnings.castShadow=true;
-    var counterGeo=new THREE.BoxGeometry(8.2,1.15,1.1);
-    var counters=new THREE.InstancedMesh(counterGeo,
-      new THREE.MeshStandardMaterial({color:0x8a5a33,roughness:0.9}),stalls.length);
-    var barrelGeo=new THREE.CylinderGeometry(0.85,0.85,2.1,8) /* v19.05 */;
-    var barrels=new THREE.InstancedMesh(barrelGeo,
-      new THREE.MeshStandardMaterial({roughness:0.8}),stalls.length*2);
-    var crateGeo=new THREE.BoxGeometry(1.9,1.9,1.9);
-    var crates=new THREE.InstancedMesh(crateGeo,
-      new THREE.MeshStandardMaterial({color:0xa97c50,roughness:0.95}),stalls.length*2);
-    stalls.forEach(function(st,si){
-      var x=st[0],z=st[1],yaw=st[2],baseY=terrainHeight(x,z);
-      var fx=Math.sin(yaw),fz=Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-      dummy.position.set(x,baseY+1.7,z);dummy.rotation.set(0,yaw,0);
-      dummy.scale.set(1,1,1);dummy.updateMatrix();
-      bodies.setMatrixAt(si,dummy.matrix);
-      bodies.setColorAt(si,icol.setHex(palette[si%palette.length])
-        .multiplyScalar(0.55));
-      dummy.position.set(x+fx*0.5,baseY+4.35,z+fz*0.5);
-      dummy.rotation.set(-0.30,yaw,0);dummy.updateMatrix();
-      awnings.setMatrixAt(si,dummy.matrix);
-      awnings.setColorAt(si,icol.setHex(palette[(si+3)%palette.length]));
-      dummy.position.set(x+fx*2.9,baseY+1.15,z+fz*2.9);
-      dummy.rotation.set(0,yaw,0);dummy.updateMatrix();
-      counters.setMatrixAt(si,dummy.matrix);
-      for(var bi=0;bi<5;bi++){
-        var off=-3.6+bi*1.8;
-        addBulb(x+fx*3.4+rx*off,baseY+3.75,z+fz*3.4+rz*off,
-          palette[(bi+si)%palette.length],0.85);
-      }
-      for(var ki=0;ki<2;ki++){
-        var side=ki?1:-1;
-        dummy.position.set(x+rx*side*5.3+fx*1.6,baseY+1.05,z+rz*side*5.3+fz*1.6);
-        dummy.rotation.set(0,yaw+ki,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
-        barrels.setMatrixAt(si*2+ki,dummy.matrix);
-        barrels.setColorAt(si*2+ki,icol.setHex(palette[(si+ki*4)%palette.length]));
-        dummy.position.set(x+rx*side*5.4-fx*1.8,baseY+0.95,z+rz*side*5.4-fz*1.8);
-        dummy.rotation.set(0,yaw+0.5+ki*0.8,0);dummy.updateMatrix();
-        crates.setMatrixAt(si*2+ki,dummy.matrix);
-      }
-      if(si%2===0){ /* a bunch of balloons tied to the stall corner */
-        var bx=x+rx*4.4+fx*3.0,bz=z+rz*4.4+fz*3.0;
-        linePos.push(bx,baseY+3.6,bz,bx,baseY+6.4,bz);
-        for(var gi=0;gi<5;gi++){
-          animArena.balloonData.push({
-            x:bx+(rnd()-0.5)*2.2,y:baseY+7.3+rnd()*1.6,z:bz+(rnd()-0.5)*2.2,
-            phase:rnd()*Math.PI*2,col:palette[(si+gi)%palette.length]});
-        }
-      }
-    });
-    worldGroup.add(bodies);worldGroup.add(awnings);worldGroup.add(counters);
-    worldGroup.add(barrels);worldGroup.add(crates);
-    var balloonGeo=new THREE.SphereGeometry(0.95,9,7) /* v19.05 */;
-    balloonGeo.scale(1,1.22,1);
-    var balloons=new THREE.InstancedMesh(balloonGeo,
-      new THREE.MeshStandardMaterial({roughness:0.35,
-        emissive:0xffffff,emissiveIntensity:0.06}),animArena.balloonData.length);
-    balloons.frustumCulled=false;
-    animArena.balloonData.forEach(function(bd,bi){
-      balloons.setColorAt(bi,icol.setHex(bd.col));
-    });
-    worldGroup.add(balloons);
-    animArena.balloons=balloons;
-  })();
-
   /* ---------- ground bunting between poles ---------- */
   (function(){
     var polePts=[[-258,-8],[-238,54],[258,-8],[238,54],
@@ -9428,97 +8401,6 @@ function buildFairground(steelMat){
       var a=polePts[pair[0]],b=polePts[pair[1]];
       stringLights(V(a[0],a[2],a[1]),V(b[0],b[2],b[1]),2.8,20,1,true);
     });
-  })();
-
-  /* ---------- ceiling: festoons, pennant ring, lanterns, banners ---------- */
-  (function(){
-    function ringPoint(r,a,y){
-      return new THREE.Vector3(Math.cos(a)*r,y,BOWL_Z+Math.sin(a)*r*ellipseScale);
-    }
-    var radialN=SOFTWARE_GL?8:12;
-    for(var ri=0;ri<radialN;ri++){
-      var ra=ri/radialN*Math.PI*2+0.13;
-      stringLights(ringPoint(150,ra,118),ringPoint(460,ra,88),8,
-        SOFTWARE_GL?16:24,1.55,false);
-    }
-    var segN=SOFTWARE_GL?12:16;
-    for(var si=0;si<segN;si++){
-      var a0=si/segN*Math.PI*2,a1=(si+1)/segN*Math.PI*2;
-      stringLights(ringPoint(360,a0,84),ringPoint(360,a1,84),6,
-        SOFTWARE_GL?10:14,1.7,true);
-    }
-    /* hanging lanterns on their own ring cable */
-    var cablePts=[];
-    for(var ci=0;ci<48;ci++)cablePts.push(ringPoint(250,ci/48*Math.PI*2,102));
-    var cable=new THREE.Mesh(new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(cablePts,true),96,0.12,6),steelMat);
-    worldGroup.add(cable);
-    var lanternN=SOFTWARE_GL?24:40;
-    var lanternGeo=new THREE.SphereGeometry(0.95,9,7) /* v19.05 */;
-    lanternGeo.scale(1,1.28,1);
-    var lanternMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0.94});
-    animArena.lanternMat=lanternMat;
-    var lanterns=new THREE.InstancedMesh(lanternGeo,lanternMat,lanternN);
-    lanterns.frustumCulled=false;
-    for(var li=0;li<lanternN;li++){
-      var la=li/lanternN*Math.PI*2+0.08;
-      var lp=ringPoint(250,la,0);
-      var ly=76+((li*37)%12);
-      dummy.position.set(lp.x,ly,lp.z);dummy.rotation.set(0,0,0);
-      dummy.scale.set(1.25,1.25,1.25);dummy.updateMatrix();
-      lanterns.setMatrixAt(li,dummy.matrix);
-      lanterns.setColorAt(li,icol.setHex(palette[li%palette.length]));
-      linePos.push(lp.x,102,lp.z,lp.x,ly+1.4,lp.z);
-    }
-    worldGroup.add(lanterns);
-    /* long festival banners hanging from the inner truss ring */
-    var bannerWords=[['FESTIVAL','#facc15'],['CIRCUS','#fb7185'],
-      ['FERRIS','#22d3ee'],['BIG TOP','#f472b6'],['CAROUSEL','#a78bfa'],
-      ['DODGEMS','#38bdf8']];
-    var bannerMats=bannerWords.map(function(bw){
-      var tex=canvasTex(256,640,function(g,w,h){
-        g.fillStyle='#10182e';g.fillRect(0,0,w,h);
-        g.fillStyle=bw[1];g.fillRect(0,0,w,26);g.fillRect(0,h-26,w,26);
-        g.save();g.translate(w/2,h/2);g.rotate(-Math.PI/2);
-        g.fillStyle=bw[1];g.font='900 italic 92px Orbitron, Arial';
-        g.textAlign='center';g.textBaseline='middle';
-        g.fillText(bw[0],0,4);g.restore();
-        g.fillStyle=bw[1];g.font='900 64px Arial';g.textAlign='center';
-        g.fillText('★',w/2,86);g.fillText('★',w/2,h-70);
-      });
-      var mat=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});
-      nightDimMats.push({mat:mat,day:1,night:0.95,world:1});
-      return mat;
-    });
-    var bannerN=SOFTWARE_GL?8:12;
-    for(var bi2=0;bi2<bannerN;bi2++){
-      var ba2=bi2/bannerN*Math.PI*2+0.39;
-      var bp=ringPoint(300,ba2,80);
-      var banner=new THREE.Mesh(new THREE.PlaneGeometry(7.5,19),
-        bannerMats[bi2%bannerMats.length]);
-      banner.position.copy(bp);
-      banner.rotation.y=-ba2+Math.PI/2;
-      worldGroup.add(banner);
-      animArena.banners.push({mesh:banner,phase:bi2*1.13+2.4});
-      var drop=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,24,6),steelMat);
-      drop.position.set(bp.x,101.5,bp.z);worldGroup.add(drop);
-    }
-  })();
-
-  /* ---------- painted festival carpets on the floor ---------- */
-  (function(){
-    var geo=new THREE.CircleGeometry(1,36);geo.rotateX(-Math.PI/2);
-    var mat=new THREE.MeshStandardMaterial({roughness:0.95,
-      polygonOffset:true,polygonOffsetFactor:-1});
-    var discs=new THREE.InstancedMesh(geo,mat,carpets.length);
-    discs.receiveShadow=true;
-    carpets.forEach(function(cp,ci){
-      dummy.position.set(cp[0],-0.66,cp[1]);dummy.rotation.set(0,0,0);
-      dummy.scale.set(cp[2],1,cp[2]);dummy.updateMatrix();
-      discs.setMatrixAt(ci,dummy.matrix);
-      discs.setColorAt(ci,icol.setHex(cp[3]).multiplyScalar(0.5));
-    });
-    worldGroup.add(discs);
   })();
 
   /* ---------- build the instanced bulbs, pennants and string lines ---------- */
@@ -9568,6 +8450,12 @@ function buildArena(){
     ferris:null,carousel:null,swing:null,bulbMat:null,lanternMat:null,
     tentFlags:null,tentFlagData:[],bigTopFlag:null,balloons:null,balloonData:[],
     apronFlags:null,apronFlagData:[]};
+  /* v19.06 stripped: no bowl/roof/stands/jumbotron/confetti;
+     ferris wheel, big top, festival tents and string lights only
+     (track floodlights are built separately for every track) */
+  buildFairground(new THREE.MeshStandardMaterial({color:0x8a96a8,roughness:0.42,
+    metalness:0.75,envMapIntensity:0.8}));
+  return;
   /* v3.1: the bowl is pushed well back from the circuit. Measured
      against the old inner ring (r=472), the road's outer edge reached
      a normalised radius of 1.05 on both north corners (about 20% and
@@ -14814,12 +13702,11 @@ function buildWorld(idx,onDone,sync,silent){
   var steps=[];
   steps.push(function(){buildTrackSpline(curDef);});
   steps.push(function(){buildRoad();});
-  steps.push(function(){reserveTropical();});
   steps=steps.concat(buildTerrainSteps());
   steps.push(function(){
     /* the indoor arena has its own roof: no sky, clouds or sea */
     sky.visible=curDef.id!=='arena';
-    clouds.visible=curDef.id!=='lagoon'&&curDef.id!=='arena';
+    clouds.visible=false; /* v19.06 objects stripped */
     clouds.count=curDef.id==='highland'?72:(SOFTWARE_GL?40:44); /* v19.05 fewer cloud layers */
     scene.background=curDef.id==='arena'?new THREE.Color(0x141c2c):null;
     ocean.visible=curDef.ocean&&curDef.id!=='lagoon';
@@ -14837,31 +13724,20 @@ function buildWorld(idx,onDone,sync,silent){
     }
   });
   /* v14.0 no background mountains/hills (fog cropping) */
-  if(curDef.id!=='arena')steps.push(function(){buildFloodlights();}); /* arena rigs are in the roof */
-  if(curDef.buildings)steps.push(function(){buildBuildings();});
+  steps.push(function(){buildFloodlights();}); /* v19.06 lights kept, incl. arena */
   /* the arena bowl is the grandstand there — the trackside stand
      alongside the grid only blocked the countdown view */
-  if(curDef.id==='lagoon')steps.push(function(){buildSpaceScenery();});
-  else if(curDef.id!=='arena')steps.push(function(){buildGrandstand();});
+  if(curDef.id==='lagoon')steps.push(function(){buildSpaceScenery();}); /* v19.06 grandstand removed */
   if(curDef.ferris)steps.push(function(){buildFerris();});
   steps.push(function(){buildGantry();});
   /* v18.50 marshals removed */
   steps.push(function(){buildRoadside();});
   steps.push(function(){buildStructures();});
   /* v15.7 space: no fish/particles/scenery */
-  if(curDef.id==='hills')steps.push(function(){buildHillsScenery();});
   if(curDef.id==='desert')steps.push(function(){buildDesertScenery();});
   if(curDef.id==='arena')steps.push(function(){buildArena();});
-  if(curDef.id!=='island'&&curDef.id!=='desert'&&curDef.id!=='lagoon'
-     &&curDef.id!=='arena')steps.push(function(){buildCabins();});
-  steps.push(function(){buildTrackSigns();});
-  steps.push(function(){buildWaterfall();});
   steps.push(function(){reserveCanopyGates();});
-  steps.push(function(){buildTrees();});
-  steps.push(function(){buildSunShafts();});
-  steps.push(function(){buildCanopyGates();});
-  steps.push(function(){buildTropicalScenery();});
-  steps.push(function(){buildWeather();});
+  steps.push(function(){buildCanopyGates();}); /* v19.06 Pinewood canopy kept; trees/shafts/tropical/weather removed */
   steps.push(function(){buildBoostPads();});
   steps.push(function(){buildMinimap();});
   steps.push(function(){
@@ -14933,7 +13809,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.05';
+var GAME_VERSION='v19.06';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
