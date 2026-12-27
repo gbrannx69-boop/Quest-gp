@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.13): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.14): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.13';
+  var CURRENT='19.14';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.13 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.14 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1961,15 +1961,15 @@ var TRACKS=[
    [18,16,-128],[-78,18,-190],[-198,19,-155],[-300,19,-82],[-385,19,-34],
    [-462,19,-27],[-518,16,55],[-500,12,155],[-452,8,240],[-382,4,305],
    [-270,3,375],[-140,3,408],[-20,3,412]]},
- {id:'lagoon',name:'SPACE TRAK',short:'SPACE',banner:'SPACE TRAK',tagline:'banked corners and steep hills in deep space',
-  desc:'Three laps of a figure-eight in deep space: steep banked corners, rising and falling hills, a chicane, and a crossing where the track passes over itself, with planets and rolling asteroids all around.',
-  roadHalf:11.8,seed:777001,bankK:14,bankMax:0.55,ocean:true,buildings:false,ferris:false,shafts:false,
+ {id:'lagoon',name:'SPACE TRAK',short:'SPACE',banner:'SPACE TRAK',tagline:'banked corners and steep hills on the moon',
+  desc:'Three laps of a figure-eight on the moon: steep banked corners, rising and falling hills, a chicane, and a crossing where the track passes over itself, across grey cratered regolith with planets and rolling asteroids all around.',
+  roadHalf:11.8,seed:777001,bankK:14,bankMax:0.55,ocean:false,buildings:false,ferris:false,shafts:false, /* v19.14 moon surface */
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
-  sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x4e7d6a),
-  fogDay:{col:new THREE.Color(0xbfe6f2),near:460,far:3200},
-  fogNight:{col:new THREE.Color(0x081626),near:220,far:1500},
+  sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x55565c),
+  fogDay:{col:new THREE.Color(0x05070c),near:2600,far:9000},
+  fogNight:{col:new THREE.Color(0x05070c),near:2600,far:9000},
   mtnInner:1150,mtnWidth:620,mtnH:175,snowLine:999,treeLine:70,trees:0,rocks:0,bushes:0,billboardStep:9999, /* v15.2 lagoon bare */
-  structures:[{type:'aqua',f0:0.0,f1:1.0,underpassF:0.122}], /* v14.2 whole Lagoon underwater */
+  structures:[], /* v19.14 glass tunnel removed: open moon surface */
   /* figure-eight: the deep diagonal (ctrl 4, 24 m under the sea)
      passes UNDER the surface causeway diagonal (ctrl 19, +7 m) at
      the shared crossing point (6,81); east lobe is the deep tunnel,
@@ -2547,6 +2547,33 @@ var metalPanelTex=canvasTex(512,512,function(g,w,h){
   }
 },1,1,true);
 var metalPanelMat=sharedMat(new THREE.MeshStandardMaterial({map:metalPanelTex,bumpMap:metalPanelTex,bumpScale:0.25,roughness:0.45,metalness:0.75,envMapIntensity:0.8}));
+/* v19.14 lunar regolith: grey dust, speckle, small crater bowls with
+   lit rims; big craters are carved into the terrain heightfield */
+var moonTex=canvasTex(1024,1024,function(g,w,h){
+  g.fillStyle='#8b8b90';g.fillRect(0,0,w,h);
+  for(var p=0;p<150;p++){
+    var v=118+Math.random()*44|0;
+    g.fillStyle='rgba('+v+','+v+','+(v+4)+',.5)';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,40+Math.random()*180,24+Math.random()*90,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+  for(var c=0;c<90;c++){ /* small craters: dark bowl, pale rim offset to the sun */
+    var cx=Math.random()*w,cy=Math.random()*h,cr=6+Math.random()*42;
+    g.fillStyle='rgba(52,52,58,.5)';
+    g.beginPath();g.arc(cx,cy,cr,0,Math.PI*2);g.fill();
+    g.fillStyle='rgba(96,96,102,.55)';
+    g.beginPath();g.arc(cx-cr*0.14,cy-cr*0.14,cr*0.82,0,Math.PI*2);g.fill();
+    g.strokeStyle='rgba(196,196,204,.65)';g.lineWidth=Math.max(1.6,cr*0.12);
+    g.beginPath();g.arc(cx,cy,cr,Math.PI*0.9,Math.PI*1.75);g.stroke();
+    g.strokeStyle='rgba(40,40,46,.55)';
+    g.beginPath();g.arc(cx,cy,cr,Math.PI*-0.1,Math.PI*0.75);g.stroke();
+  }
+  for(var k=0;k<16000;k++){ /* dust grains and pebbles */
+    var gv=86+Math.random()*110|0;
+    g.fillStyle='rgba('+gv+','+gv+','+(gv+5)+','+(0.3+Math.random()*0.5)+')';
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,1.2+Math.random()*3.6,1+Math.random()*2.6,Math.random()*3,0,Math.PI*2);g.fill();
+  }
+},1,1,true);
+var moonMat=sharedMat(new THREE.MeshLambertMaterial({map:moonTex})); /* v19.14 */
 /* highland moor: heather, bracken and rough grass */
 var moorTex=canvasTex(1024,1024,function(g,w,h){
   g.fillStyle='#5a5c38';g.fillRect(0,0,w,h);
@@ -2806,7 +2833,7 @@ function buildRoad(){
   ribbon(-ROAD_HALF,ROAD_HALF,0.02,asphaltMat,13.3,5,0.07); /* v19.05 */
   ribbon(-ROAD_HALF-1.3,-ROAD_HALF,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
   ribbon(ROAD_HALF,ROAD_HALF+1.3,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
-  var verge=curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:(curDef.id==='lagoon'?metalPanelMat:(curDef.id==='desert'||curDef.id==='tropical'?sandMat:(curDef.id==='highland'?moorMat:(curDef.id==='arena'?runoffMat:grassMat)))));
+  var verge=curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:(curDef.id==='lagoon'?moonMat:(curDef.id==='desert'||curDef.id==='tropical'?sandMat:(curDef.id==='highland'?moorMat:(curDef.id==='arena'?runoffMat:grassMat)))));
   ribbon(-ROAD_HALF-8.6,-ROAD_HALF-1.25,-0.04,verge,7.4,3,0); /* v19.05 */
   ribbon(ROAD_HALF+1.25,ROAD_HALF+8.6,-0.04,verge,7.4,3,0); /* v19.05 */
   rail(-1);rail(1);
@@ -2830,6 +2857,26 @@ function fbm2(x,y,oct){
   return sum/norm;
 }
 function ridged2(x,y,oct){return 1-Math.abs(2*fbm2(x,y,oct||4)-1);}
+/* v19.14 big lunar craters: deterministic grid of bowls with raised
+   rims, carved into the Space Trak plain (faded out near the road by
+   the terrain blend, so the circuit itself is untouched) */
+function moonCraterH(x,z){
+  var cell=210,cx=Math.floor(x/cell),cz=Math.floor(z/cell),h=0;
+  for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++){
+    var gx=cx+i,gz=cz+j;
+    if(hash2(gx*3+11,gz*5+7)<0.42)continue;
+    var px=(gx+0.2+0.6*hash2(gx+31,gz+17))*cell;
+    var pz=(gz+0.2+0.6*hash2(gx+47,gz+23))*cell;
+    var rad=34+58*hash2(gx+59,gz+41);
+    var dep=2.6+4.2*hash2(gx+71,gz+53);
+    var d=Math.hypot(x-px,z-pz)/rad;
+    if(d<1.35){
+      h-=dep*(1-smoothstep(0.55,1.0,d));
+      h+=dep*0.38*Math.exp(-Math.pow((d-1.0)/0.16,2));
+    }
+  }
+  return h;
+}
 function baseHeight(x,z){
   var r=Math.hypot(x,z);
   if(curDef.id==='forest'){
@@ -2863,14 +2910,13 @@ function baseHeight(x,z){
     return hh;
   }
   if(curDef.id==='lagoon'){
-    /* deep seabed (the tunnels run 24-27 m down), with a shore
-       behind the start straight and headlands rising out of the
-       water beyond the east and west dives */
-    var lh=-28.5+(fbm2(x*0.003+71,z*0.003+13,4)-0.5)*8;
-    lh+=38*Math.exp(-((x+80)*(x+80)+(z-720)*(z-720))/(2*280*280));
-    lh+=32*Math.exp(-((x-760)*(x-760)+(z+40)*(z+40))/(2*250*250));
-    lh+=32*Math.exp(-((x+760)*(x+760)+(z-60)*(z-60))/(2*250*250));
-    lh+=26*Math.exp(-((x-120)*(x-120)+(z+700)*(z+700))/(2*290*290));
+    /* v19.14 lunar plain: grey regolith about 42 m below datum (the
+       low lobe runs just above it), gentle undulation, big crater
+       bowls with rims, and cratered hills rising at the horizon */
+    var lh=-42+(fbm2(x*0.0028+71,z*0.0028+13,4)-0.5)*7
+           +(fbm2(x*0.016+5,z*0.016+9,3)-0.5)*1.6;
+    lh+=moonCraterH(x,z);
+    lh+=smoothstep(760,1150,r)*(10+16*fbm2(x*0.0016+19,z*0.0016+43,3));
     return lh;
   }
   if(curDef.id==='hills'){
@@ -2959,19 +3005,22 @@ function terrainHeight(x,z,tp){
     return lerp(tp.y-0.6,-0.8,smoothstep(24,64,tp.dist));
   }
   var hh2=lerp(tp.y-0.6,baseHeight(x,z),smoothstep(26,125,tp.dist));
-  if(curDef.id==='lagoon'&&aquaSamples.length){
-    /* carve a seabed trench along each glass tunnel so the terrain
-       sheet can never slice through the tube or bury it */
-    var ad=1e12,ay=1e12;
-    for(var ai3=0;ai3<aquaSamples.length;ai3++){
-      var ap=aquaSamples[ai3].pos,adx=ap.x-x,adz=ap.z-z,add=adx*adx+adz*adz;
-      if(add<ad)ad=add;
-      if(add<4096&&ap.y<ay)ay=ap.y; /* v14.8 lowest branch wins at crossing */
+  if(curDef.id==='lagoon'){
+    /* v19.14 crossing guard: where the figure-eight passes over
+       itself (68 m apart), ground built for the upper branch must
+       never bury the lower road. If a much lower stretch of circuit
+       is within 48 m in plan, cap the ground below it near that
+       stretch, fading out with distance from the centreline. */
+    var ld=1e12,ly=1e12;
+    for(var li=0;li<N;li+=4){
+      var lp=samples[li].pos,ldx=lp.x-x,ldz=lp.z-z,ld2=ldx*ldx+ldz*ldz;
+      if(ld2<ld)ld=ld2;
+      if(ld2<2304&&lp.y<ly)ly=lp.y;
     }
-    ad=Math.sqrt(ad);
-    if(ad<64&&ay<1e11){
-      var trench=Math.min(hh2,ay-7.5+(fbm2(x*0.01+3,z*0.01+8,3)-0.5)*1.6);
-      hh2=lerp(trench,hh2,smoothstep(20,52,ad));
+    ld=Math.sqrt(ld);
+    if(ly<1e11&&tp.y-ly>30&&hh2>ly-1.5){
+      var cap=ly-1.5+(fbm2(x*0.01+3,z*0.01+8,3)-0.5)*1.2;
+      hh2=lerp(cap,hh2,smoothstep(18,46,ld));
     }
   }
   if(curDef.id==='hills'){
@@ -3039,7 +3088,7 @@ function buildTerrainSteps(){
   if(curDef.id==='desert'){cGrass.setHex(0xf4e3ba);cDry.setHex(0xe0b878);cRock.setHex(0xa9714a);cSand.setHex(0xf7e8c4);}
   if(curDef.id==='highland'){cGrass.setHex(0xb0ac84);cDry.setHex(0x9a8a5e);cRock.setHex(0x847e74);cSand.setHex(0xa79a7e);}
   if(curDef.id==='tropical'){cGrass.setHex(0xbfe8a8);cDry.setHex(0xd8c98a);cRock.setHex(0x8d8578);cSand.setHex(0xf7ecc8);}
-  if(curDef.id==='lagoon'){cGrass.setHex(0xa8d8a0);cDry.setHex(0xd8c98a);cRock.setHex(0x7d8478);cSand.setHex(0xf2e4bc);}
+  if(curDef.id==='lagoon'){cGrass.setHex(0x9c9ca2);cDry.setHex(0x8a8a90);cRock.setHex(0x6e6e74);cSand.setHex(0x5d5d63);} /* v19.14 regolith */
   if(curDef.id==='hills'){cGrass.setHex(0xc4e2a4);cDry.setHex(0xe0cc8e);cRock.setHex(0x8d8578);cSand.setHex(0xd8c98a);}
   if(curDef.id==='arena'){cGrass.setHex(0x9aa4b8);cDry.setHex(0x8a94a8);cRock.setHex(0x6a7488);cSand.setHex(0xaab4c8);}
   var cSnow=new THREE.Color(0xf4f7fb),cForest=new THREE.Color(0x5d7d4e);
@@ -3131,13 +3180,12 @@ function buildTerrainSteps(){
                 }
               }
             }else if(curDef.id==='lagoon'){
-              /* pale seabed sand deepening through teal to deep blue
-                 in the tunnel trenches, grass on the shores */
-              tmpC.lerp(cTeal,smoothstep(-4,-18,h2)*0.8);
-              tmpC.lerp(cDeep,smoothstep(-18,-30,h2)*0.7);
-              tmpC.lerp(cSand,smoothstep(2.2,-1.2,h2)*(1-smoothstep(-6,-16,h2)*0.6));
-              tmpC.lerp(cJungle,smoothstep(1.5,5,h2)*0.45);
-              tmpC.lerp(cRock,smoothstep(0.5,0.95,slope)*0.65);
+              /* v19.14 regolith: darker crater floors and steeps,
+                 pale dust on the high embankments */
+              tmpC.lerp(cDry,0.3+0.45*fbm2(x*0.008+17,z*0.008+5,3));
+              tmpC.lerp(cSand,smoothstep(-38,-47,h2)*0.75);
+              tmpC.lerp(cRock,smoothstep(0.45,0.95,slope)*0.8);
+              tmpC.lerp(cSnow,smoothstep(8,55,h2)*0.16);
             }else if(curDef.id==='hills'){
               /* patchwork fields: each big cell its own green, gold,
                  rape-yellow or ploughed brown, hedgerow-dark at the
@@ -3180,11 +3228,12 @@ function buildTerrainSteps(){
     tg.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
     tg.setAttribute('color',new THREE.Float32BufferAttribute(colA,3));
     tg.setIndex(idxA);tg.computeVertexNormals();
-    var tTex=curDef.id==='forest'?forestFloorTex:(curDef.id==='mountain'?alpineTex:(curDef.id==='desert'||curDef.id==='lagoon'?sandTex:(curDef.id==='highland'?moorTex:(curDef.id==='arena'?arenaFloorTex:grassTex))));
+    var tTex=curDef.id==='forest'?forestFloorTex:(curDef.id==='mountain'?alpineTex:(curDef.id==='lagoon'?moonTex:(curDef.id==='desert'?sandTex:(curDef.id==='highland'?moorTex:(curDef.id==='arena'?arenaFloorTex:grassTex)))));
     var terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({map:tTex,vertexColors:true})); /* v19.05 */
     terrain.receiveShadow=true;
     terrain.castShadow=curDef.id!=='island'&&curDef.id!=='tropical'&&curDef.id!=='lagoon'&&curDef.id!=='arena'; /* hillsides shade the road in cuttings */
-    if(curDef.id!=='lagoon')worldGroup.add(terrain); /* v15.2 no ground in lagoon */
+    if(curDef.id==='lagoon')terrain.userData.noMerge=1; /* v19.14 keep regolith vertex colours */
+    worldGroup.add(terrain); /* v19.14 moon surface under Space Trak */
   });
   return steps;
 }
@@ -3234,6 +3283,8 @@ var groundDiscNight={mat:forestGround.material,day:new THREE.Color(0x5c6e4e),nig
 nightColorMats.push(groundDiscNight);
 var sandDiscTex=sandTex.clone();sandDiscTex.wrapS=sandDiscTex.wrapT=THREE.RepeatWrapping;
 sandDiscTex.repeat.set(220,220);sandDiscTex.needsUpdate=true;
+var moonDiscTex=moonTex.clone();moonDiscTex.wrapS=moonDiscTex.wrapT=THREE.RepeatWrapping;
+moonDiscTex.repeat.set(260,260);moonDiscTex.needsUpdate=true; /* v19.14 */
 /* ---------- realistic mountain ranges ----------
    Two encircling ranges built as displaced ridge rings: a nearer, greener
    foothill ring and the main snow-capped range behind it. Peak heights vary
@@ -5250,7 +5301,8 @@ function buildFloodlights(){
     var side=i%2?1:-1;frameAt(i/count*trackLen,fr);
     if(fr.struct==='tunnel'||fr.struct==='aqua')continue; /* tunnels have their own lights */
     var lat=side*(ROAD_HALF+3.1);
-    var x=fr.pos.x+fr.right.x*lat,z=fr.pos.z+fr.right.z*lat,baseY=roadY(fr,lat);
+    var x=fr.pos.x+fr.right.x*lat,z=fr.pos.z+fr.right.z*lat,
+        baseY=fr.pt?fr.pos.y+fr.right.y*lat:roadY(fr,lat); /* v19.14 banked frame */
     dummy.position.set(x,baseY+3.4,z);dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z),0);dummy.scale.set(1,1,1);
     dummy.updateMatrix();poles.setMatrixAt(placed,dummy.matrix);
     var hx=x-fr.right.x*side*0.8,hz=z-fr.right.z*side*0.8;
@@ -5374,7 +5426,7 @@ function planetTex(base,bands,spots){
     var a=new THREE.Mesh(new THREE.DodecahedronGeometry(8+Math.random()*18,0),rockMat);
     a.scale.set(1,0.75+Math.random()*0.5,0.8+Math.random()*0.4);
     var ang=Math.random()*Math.PI*2,dist=950+Math.random()*700; /* v18.5 outside track */
-    a.position.set(Math.cos(ang)*dist,-60+Math.random()*260,Math.sin(ang)*dist);
+    a.position.set(Math.cos(ang)*dist,25+Math.random()*220,Math.sin(ang)*dist); /* v19.14 above the moon surface */
     a.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
     a.userData.noMerge=1;worldGroup.add(a);
     animAsteroids.push({m:a,rx:(Math.random()-0.5)*0.4,ry:(Math.random()-0.5)*0.4,ph:Math.random()*7});
@@ -13903,7 +13955,8 @@ function buildWorld(idx,onDone,sync,silent){
     scene.background=curDef.id==='arena'?new THREE.Color(0x141c2c):null;
     ocean.visible=curDef.ocean&&curDef.id!=='lagoon';
     /* v15.5 space: no ocean */ /* sea with portal slots */
-    forestGround.visible=curDef.id==='forest'||curDef.id==='desert'||curDef.id==='hills';
+    forestGround.visible=curDef.id==='forest'||curDef.id==='desert'||curDef.id==='hills'||curDef.id==='lagoon'; /* v19.14 */
+    forestGround.position.y=curDef.id==='lagoon'?-47:-0.9; /* v19.14 lunar plain level */
     if(curDef.id==='desert'){
       forestGround.material.map=sandDiscTex;forestGround.material.needsUpdate=true;
       groundDiscNight.day.setHex(0xd9b878);groundDiscNight.night.setHex(0x3a2f22);
@@ -13913,6 +13966,9 @@ function buildWorld(idx,onDone,sync,silent){
     }else if(curDef.id==='hills'){
       forestGround.material.map=grassTex;forestGround.material.needsUpdate=true;
       groundDiscNight.day.setHex(0x6f9c52);groundDiscNight.night.setHex(0x22301e);
+    }else if(curDef.id==='lagoon'){ /* v19.14 regolith to the horizon */
+      forestGround.material.map=moonDiscTex;forestGround.material.needsUpdate=true;
+      groundDiscNight.day.setHex(0x8f8f95);groundDiscNight.night.setHex(0x2c2c31);
     }
   });
   /* v14.0 no background mountains/hills (fog cropping) */
@@ -14001,7 +14057,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.13';
+var GAME_VERSION='v19.14';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16442,6 +16498,16 @@ function updateVisuals(dt){
   cloudU.uTime.value=elapsed;
   WIND.uTime.value=elapsed; /* foliage sway (amplitude gated by mode) */
   oceanTex.offset.x+=dt*0.0035;oceanTex.offset.y+=dt*0.0016;
+  /* v19.14 Space Trak on the moon: starfield sky, no atmosphere fog,
+     far plane out to the planets (was inside the tunnel block) */
+  if(curDef&&curDef.id==='lagoon'){
+    skyU.uNight.value=1;
+    scene.fog.color.setHex(0x05070c);
+    scene.fog.near=2600;scene.fog.far=9000;
+    if(Math.abs(camera.far-9000)>5){camera.far=9000;camera.updateProjectionMatrix();}
+  }else if(Math.abs(camera.far-1200)>5){
+    camera.far=1200;camera.updateProjectionMatrix();
+  }
   /* lagoon life: fish patrolling the tunnels, bubbles rising, light
      caustics crawling over the tunnel road, and the blue underwater
      fog that fades in while you are inside a glass tunnel */
