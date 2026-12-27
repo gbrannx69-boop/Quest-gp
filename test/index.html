@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.01): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.02): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.01';
+  var CURRENT='19.02';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.01 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.02 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1118,7 +1118,7 @@ function applyGraphics(){
     renderer.shadowMap.enabled=true;
     if(typeof sun!=='undefined'){
       sun.castShadow=true;
-      var sm=1024;
+      var sm=512; /* v19.02 */
       if(sun.shadow.mapSize.x!==sm){
         sun.shadow.mapSize.set(sm,sm);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
@@ -1213,6 +1213,8 @@ var SOFTWARE_GL=false;
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate=false; /* v19.02: refreshed every 2nd frame in tick */
+renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
@@ -1257,7 +1259,7 @@ sun.castShadow=true;
    softer-edged tree shadows across the tarmac. The auto ladder can
    drop it further if frames are missed, so the locked 72Hz never
    has to give. */
-sun.shadow.mapSize.set(1024,1024);sun.castShadow=true; /* v18.1 shadows on */
+sun.shadow.mapSize.set(512,512);sun.castShadow=true; /* v19.02 shadow diet */
 sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48; /* v19.00 */
 sun.shadow.radius=GFX_ULTRA?3:2;sun.shadow.normalBias=0.055;
 sun.shadow.camera.near=5;sun.shadow.camera.far=230; /* v19.00 */sun.shadow.bias=-0.0004;
@@ -4634,7 +4636,7 @@ function updateDistanceCulling(){
    same matrices, colours and materials, just chunked. */
 function addDetailChunks(geo,mat,entries,opts){
   opts=opts||{};
-  var cell=opts.cell||160,cells={};
+  var cell=opts.cell||320,cells={}; /* v19.02 */
   entries.forEach(function(e){
     var key=Math.floor(e.x/cell)+','+Math.floor(e.z/cell);
     (cells[key]=cells[key]||[]).push(e);
@@ -4704,8 +4706,8 @@ function splitStaticInstancedForLOD(root){
     var size=(o.geometry.boundingSphere?o.geometry.boundingSphere.radius:1)*maxScale;
     var lodFar=o.userData.lodFar||(size>12?600:size>5?480:size>2?380:290);
     root.remove(o);
-    addDetailChunks(o.geometry,o.material,entries,{lodFar:lodFar,cell:160,
-      castShadow:o.castShadow,receiveShadow:o.receiveShadow,name:o.name,
+    addDetailChunks(o.geometry,o.material,entries,{lodFar:lodFar,cell:320, /* v19.02 */
+      castShadow:false,receiveShadow:o.receiveShadow,name:o.name, /* v19.02 */
       ultra:o.userData.ultraOnly,renderOrder:o.renderOrder,
       customDepthMaterial:o.customDepthMaterial});
     if(o.dispose)o.dispose();
@@ -4869,7 +4871,7 @@ function buildTrees(){
         /* v5.4: split into 180m chunks for distance culling */
         var cells={};
         list.forEach(function(e){
-          var key=Math.floor(e.x/320)+','+Math.floor(e.z/320);
+          var key=Math.floor(e.x/480)+','+Math.floor(e.z/480); /* v19.02 */
           (cells[key]=cells[key]||[]).push(e);
         });
         Object.keys(cells).forEach(function(key){
@@ -11440,7 +11442,7 @@ function mergeStaticByMaterial(root,exclude,allowTransparent,chunk){
     geo.setIndex(g.idx);
     geo.computeBoundingSphere();
     var mesh=new THREE.Mesh(geo,g.mat);
-    mesh.castShadow=chunk?g.cast:true;
+    mesh.castShadow=chunk?false:true; /* v19.02 merged world never casts; trees+cars only */
     if(g.ultra)mesh.userData.ultraOnly=1;
     root.add(mesh);
     if(chunk&&typeof CULL_MESHES!=='undefined'){
@@ -14843,7 +14845,7 @@ function buildWorld(idx,onDone,sync,silent){
       if(btn)btn.setAttribute('aria-pressed',ti===idx);
     }
     splitStaticInstancedForLOD(worldGroup); /* v19.00 */
-    mergeStaticByMaterial(worldGroup,[],true,200); /* v19.00 triangle-chunked world merge + distance cull */
+    mergeStaticByMaterial(worldGroup,[],true,400); /* v19.02 400m cells: fewer draw calls (was 200m v19.00) */
     applyEnvBlend(envBlend); /* settle the new world's materials */
   });
   loadIdx=idx;loadSteps=steps;loadTotal=steps.length;loadDoneCount=0;
@@ -14906,7 +14908,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.01';
+var GAME_VERSION='v19.02';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15677,22 +15679,24 @@ function monitorVRFrameRate(rawDt){
     if(vrMissT>5){
       vrMissT=0;vrFrameEma=0;vrRateWarmup=4;
       var session=renderer.xr.getSession();
-      if(vrQualityStep===0&&sun.shadow.mapSize.x>1280){
+      /* v19.02 ladder order fixed: shadows shed first (512->384->256
+         ->off), refresh rate only drops after that. The old thresholds
+         (>1280/>1024) never fired from a 1024 start, so the rate fell
+         to 72Hz before shadows were touched. */
+      if(vrQualityStep===0&&sun.shadow.mapSize.x>384){
         vrQualityStep=1;
-        sun.shadow.mapSize.set(1280,1280);
+        sun.shadow.mapSize.set(384,384);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
-      }else if(vrQualityStep<2&&sun.shadow.mapSize.x>1024){
-        /* next: shadow resolution again, keep the refresh rate */
+      }else if(vrQualityStep<2&&sun.shadow.mapSize.x>256){
         vrQualityStep=2;
-        sun.shadow.mapSize.set(1024,1024);sun.castShadow=true; /* v18.1 shadows on */
+        sun.shadow.mapSize.set(256,256);sun.castShadow=true;
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }else if(vrQualityStep<3){
+        vrQualityStep=3;
+        sun.castShadow=false;
       }else if(vrRateIdx<vrRateLadder.length-1){
         vrRateIdx++;
         applyVRFrameRate(session);
-      }else if(vrQualityStep<3){
-        /* last resort at the lowest rate: shadows off beats judder */
-        vrQualityStep=3;
-        sun.castShadow=false;
       }
       if(paused||isMenuState())drawVRForScreen();
     }
@@ -15703,7 +15707,7 @@ function monitorVRFrameRate(rawDt){
 function resetVRQuality(){
   vrQualityStep=0;
   if(!sun.castShadow)sun.castShadow=true;
-  var sm=1024;
+  var sm=512; /* v19.02 */
   if(sun.shadow.mapSize.x!==sm){
     sun.shadow.mapSize.set(sm,sm);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
@@ -18228,7 +18232,11 @@ function tick(now){
     catch(err){showErr(err&&err.message?err.message:String(err));}
     /* software rasterisers: cap the render rate so a slow frame never
        starves input, menus or the rest of the page */
-    if(!SOFTWARE_GL||now-lastRenderT>=50){lastRenderT=now;renderer.render(scene,camera);}
+    if(!SOFTWARE_GL||now-lastRenderT>=50){lastRenderT=now;
+      /* v19.02 shadow map every 2nd frame: sun follow is texel-snapped,
+         so a one-frame-old map is invisible, half the shadow-pass cost */
+      tick._sh=(tick._sh||0)+1;renderer.shadowMap.needsUpdate=(tick._sh%2===0);
+      renderer.render(scene,camera);}
   }catch(err){
     showErr(err&&err.message?err.message:String(err));
   }
