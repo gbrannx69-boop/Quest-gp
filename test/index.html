@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.46): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.47): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.46';
+  var CURRENT='19.47';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.46 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.47 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -3496,42 +3496,73 @@ var SUMMIT_BACKDROP_DAY='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
    adjacent columns, joint invisible in tiled check), embedded so it
    needs no network fetch in the headset. */
 var HIGHLAND_BACKDROP_DAY=null; /* data URI in highland-backdrop.txt beside page (publish size limit); copy txt to root on promotion */
-function buildPhotoBackdrop(){
-  if(curDef.id!=='island'&&curDef.id!=='mountain'&&curDef.id!=='highland')return; /* v19.38 Island, v19.42 Summit, v19.45 Highland */
-  var summit=curDef.id==='mountain',highland=curDef.id==='highland';
-  if(highland&&!HIGHLAND_BACKDROP_DAY){fetch('highland-backdrop.txt').then(function(r){return r.text();}).then(function(t){HIGHLAND_BACKDROP_DAY=t.trim();if(curDef.id==='highland')buildPhotoBackdrop();});return;}
-  var night=(typeof raceMode!=='undefined'&&raceMode==='night');
-  var tex=new THREE.TextureLoader().load(highland?HIGHLAND_BACKDROP_DAY:(summit?SUMMIT_BACKDROP_DAY:(night?
-    'https://images.pexels.com/photos/'+BACKDROP_NIGHT.island+'/pexels-photo-'+BACKDROP_NIGHT.island+'.jpeg?auto=compress&cs=tinysrgb&w=4096'
-    :ISLAND_BACKDROP_DAY)));
-  if(night&&!summit&&!highland){tex.wrapS=THREE.MirroredRepeatWrapping;tex.repeat.set(4,1);}
-  else{tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(2,1);} /* seamless loop x2, no joints */
+/* v19.47 (Gordon): Golden Bridge city skyline backdrop (day Chicago
+   skyline over Lake Michigan, Pexels photo 29240338 by Jim; night NYC
+   skyline panorama, Pexels photo 618403 by Usman Khan; both Pexels free
+   licence) plus night-time versions of the existing backdrops: Island
+   starry sea/Milky Way (Pexels 11564062, Alicia Zinn), Summit snow range
+   under stars (Pexels 572897, eberhard grossgasteiger), Highland aurora
+   over mountain silhouette (Pexels 11685288, Robert Pugner). All cropped
+   and edge-crossfaded offline to seamless loops (no joints), stored as
+   data URIs in *-backdrop*.txt files beside the page (publish size
+   limit) - on promotion to main those txt files must be copied to the
+   repo root too. All at 2400m radius, fog:false, day/night swap. */
+var BACKDROP_FILES={island:{night:'island-backdrop-night.txt'},
+  mountain:{night:'summit-backdrop-night.txt'},
+  highland:{day:'highland-backdrop.txt',night:'highland-backdrop-night.txt'},
+  tropical:{day:'golden-backdrop-day.txt',night:'golden-backdrop-night.txt'}};
+var backdropCache={};
+function backdropFileFor(id,night){
+  var f=BACKDROP_FILES[id];return f?(night?f.night:f.day):null;
+}
+function backdropSource(id,night){
+  if(id==='island'&&!night)return ISLAND_BACKDROP_DAY;
+  if(id==='mountain'&&!night)return SUMMIT_BACKDROP_DAY;
+  var f=backdropFileFor(id,night);
+  return f?(backdropCache[f]||null):null;
+}
+function applyBackdropTexture(){
+  if(!backdropMat||typeof curDef==='undefined'||!curDef)return;
+  var id=curDef.id,night=(typeof raceMode!=='undefined'&&raceMode==='night');
+  if(!BACKDROP_FILES[id])return;
+  var src=backdropSource(id,night);
+  if(!src){
+    var f=backdropFileFor(id,night);
+    if(f&&!backdropCache[f+'_loading']){
+      backdropCache[f+'_loading']=1;
+      fetch(f).then(function(r){return r.text();}).then(function(t){
+        backdropCache[f]=t.trim();delete backdropCache[f+'_loading'];
+        if(curDef&&curDef.id===id)applyBackdropTexture();
+      }).catch(function(){delete backdropCache[f+'_loading'];});
+    }
+    return;
+  }
+  var tex=new THREE.TextureLoader().load(src);
+  tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(2,1); /* seamless loop x2, no joints */
   if('colorSpace' in tex)tex.colorSpace=THREE.SRGBColorSpace;
+  backdropMat.map=tex;backdropMat.color.setHex(0xffffff);backdropMat.needsUpdate=true;
+}
+function buildPhotoBackdrop(){
+  var id=curDef.id;
+  if(!BACKDROP_FILES[id])return; /* Island, Summit, Highland, Golden Bridge */
+  var summit=id==='mountain',highland=id==='highland',golden=id==='tropical';
   var ac=document.createElement('canvas');ac.width=4;ac.height=256;
   var ag=ac.getContext('2d'),grd=ag.createLinearGradient(0,0,0,256);
-  grd.addColorStop(0,'#000');grd.addColorStop((summit||highland)?0.10:0.32,'#fff');
-  grd.addColorStop((summit||highland)?0.82:0.78,'#fff');grd.addColorStop(1,'#000');
+  grd.addColorStop(0,'#000');grd.addColorStop(id==='island'?0.32:0.10,'#fff');
+  grd.addColorStop(id==='island'?0.78:0.88,'#fff');grd.addColorStop(1,'#000');
   ag.fillStyle=grd;ag.fillRect(0,0,4,256);
   var alphaTex=new THREE.CanvasTexture(ac);
-  var mat=new THREE.MeshBasicMaterial({map:tex,alphaMap:alphaTex,transparent:true,
-    depthWrite:false,side:THREE.BackSide,fog:false}); /* sky gradients in top and bottom */
-  /* v19.39 (Gordon): backdrop right back at 2400m (was 580m, inside the
-     circuit's own extent). Height/centre scaled so the photo's sea
-     horizon (~18% up the image) stays at sea level: bottom -115m,
-     top 525m. Material fog:false above, so scene fog affects the
-     track/scenery only and never washes the background out. */
-  /* v19.42 Summit: same 2400m right-back radius, taller 1000m cylinder
-     centred y=300 (bottom -200m, top 800m) so the snow peaks stand
-     well above the 132m summit road; fog:false above, so scene fog
-     affects the track/scenery only, never the background. At night
-     the snow range dims to moonlit instead of swapping photos. */
-  /* v19.45 Highland: same 2400m right-back radius, 800m cylinder
-     centred y=250 (bottom -150m, top 650m) so the Glencoe peaks
-     stand above the ~100m highland road; fog:false above, scene fog
-     affects track/scenery only. Night dims to moonlit like Summit. */
-  var cyl=new THREE.Mesh(new THREE.CylinderGeometry(2400,2400,summit?1000:(highland?800:640),64,1,true),mat);
-  cyl.position.y=summit?300:(highland?250:205);cyl.frustumCulled=false;cyl.userData.noMerge=true;worldGroup.add(cyl);backdropMat=mat;
-  if(summit||highland)nightDimMats.push({mat:mat,day:1,night:0.32,world:1});
+  var mat=new THREE.MeshBasicMaterial({color:0x000000,alphaMap:alphaTex,transparent:true,
+    depthWrite:false,side:THREE.BackSide,fog:false}); /* fog: track only, never background */
+  /* Backdrop right back at 2400m on all four tracks. Heights/centres
+     keep each photo horizon near ground/sea level: Island 640m/y205,
+     Summit 1000m/y300, Highland 800m/y250, Golden Bridge 700m/y294
+     (skyline waterline ~8% up the image sits near y=0). */
+  var cyl=new THREE.Mesh(new THREE.CylinderGeometry(2400,2400,
+    summit?1000:(highland?800:(golden?700:640)),64,1,true),mat);
+  cyl.position.y=summit?300:(highland?250:(golden?294:205));
+  cyl.frustumCulled=false;cyl.userData.noMerge=true;worldGroup.add(cyl);backdropMat=mat;
+  applyBackdropTexture();
 }
 function buildMountainsSteps(){
   var d=curDef;
@@ -14784,7 +14815,7 @@ function buildWorld(idx,onDone,sync,silent){
   steps.push(function(){buildRoadside();});
   /* v19.18 Island tents removed at Gordon's request */
   steps.push(function(){buildStructures();});
-  if(curDef.id==='island'||curDef.id==='mountain'||curDef.id==='highland')steps.push(function(){buildPhotoBackdrop();}); /* v19.38 Island, v19.42 Summit, v19.45 Highland seamless backdrops */
+  if(BACKDROP_FILES[curDef.id])steps.push(function(){buildPhotoBackdrop();}); /* v19.38-v19.47 seamless backdrops: Island, Summit, Highland, Golden Bridge */
   if(curDef.id==='island')steps.push(function(){buildCheapBushes();}); /* v19.23 low-cost bush volume test, Island only */
   /* v15.7 space: no fish/particles/scenery */
   if(curDef.id==='desert')steps.push(function(){buildDesertScenery();});
@@ -14867,7 +14898,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.46';
+var GAME_VERSION='v19.47';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -14896,16 +14927,7 @@ function setRaceMode(mode,announce){
   /* v19.05: pre-enable headlight spots in the menu so the shader
      recompile happens before the race, not at dusk mid-countdown */
   if(raceMode==='night')playerSpots.forEach(function(sp){sp.visible=true;});
-  if(typeof backdropMat!=='undefined'&&backdropMat&&typeof curDef!=='undefined'&&curDef&&curDef.id==='island'){
-    var bid=BACKDROP_NIGHT.island;
-    {var bt=new THREE.TextureLoader().load(raceMode==='night'?
-      'https://images.pexels.com/photos/'+bid+'/pexels-photo-'+bid+'.jpeg?auto=compress&cs=tinysrgb&w=4096'
-      :ISLAND_BACKDROP_DAY);
-      if(raceMode==='night'){bt.wrapS=THREE.MirroredRepeatWrapping;bt.repeat.set(4,1);}
-      else{bt.wrapS=THREE.RepeatWrapping;bt.repeat.set(2,1);}
-      if('colorSpace' in bt)bt.colorSpace=THREE.SRGBColorSpace;
-      backdropMat.map=bt;backdropMat.needsUpdate=true;}
-  }
+  if(typeof backdropMat!=='undefined'&&backdropMat)applyBackdropTexture(); /* v19.47 day/night backdrop swap, all backdrop tracks */
   if(!SOFTWARE_GL)scene.environment=raceMode==='night'?envTexNight:envTexDay;
   refreshOptions();
   if(isMenuState()||paused)drawVRForScreen();
@@ -17325,7 +17347,7 @@ function updateVisuals(dt){
   }else{
     /* v19.39/v19.42: Island/Summit backdrops at 2400m need the far
        plane out to 3600m; every other track keeps 1200m. */
-    var farTarget=(curDef&&(curDef.id==='island'||curDef.id==='mountain'||curDef.id==='highland'))?3600:1200;
+    var farTarget=(curDef&&BACKDROP_FILES[curDef.id])?3600:1200; /* v19.47 incl. Golden Bridge */
     if(Math.abs(camera.far-farTarget)>5){camera.far=farTarget;camera.updateProjectionMatrix();}
   }
   /* lagoon life: fish patrolling the tunnels, bubbles rising, light
