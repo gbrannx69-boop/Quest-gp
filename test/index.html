@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.33): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.34): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.33';
+  var CURRENT='19.34';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.33 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.34 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -4527,6 +4527,148 @@ function buildSummitStartPlanting(){
     {lodFar:460,cell:320,castShadow:true,name:'summitStartTrees'});
   addDetailChunks(CHEAP_BUSH_GEO,cheapBushMat,bushes,
     {lodFar:340,cell:320,castShadow:true,name:'summitStartBushes'});
+  seed=savedSeed;
+}
+
+/* v19.34 (Gordon): low-cost Golden Bridge buildings, same recipe as
+   the v19.23 bushes / v19.30 trees — one merged geometry, opaque,
+   instanced at volume, shadow-casting near the track, solid soft
+   edge. A city block tower (12 tris) plus a parapet roof slab
+   (12 tris) = 24 triangles per building, unit footprint 20x20m and
+   30m tall before instance scale. The facade is a painted canvas
+   texture (window grid, floor bands) with a matching emissive map
+   so lit windows glow at night; baked vertex colours darken the
+   roof and foot. Variety is instance scale (footprint and height
+   independently, so low blocks and towers from one geometry), yaw
+   (snapped near roadside rows so streets read planned) and tint. */
+var cheapFacadeTex=canvasTex(256,512,function(g,w,h){
+  g.fillStyle='#cfc8ba';g.fillRect(0,0,w,h);
+  /* subtle concrete panel variation */
+  for(var k=0;k<900*PAINT_K;k++){
+    g.fillStyle='rgba('+(150+Math.random()*70|0)+','+(145+Math.random()*60|0)+','+(130+Math.random()*50|0)+',.18)';
+    g.fillRect(Math.random()*w,Math.random()*h,18,10);
+  }
+  /* window grid: 8 across, 16 floors */
+  for(var fy=0;fy<16;fy++){
+    g.fillStyle='rgba(90,84,72,.55)';g.fillRect(0,fy*32+28,w,3); /* floor band */
+    for(var fx=0;fx<8;fx++){
+      var lit=Math.random()<0.22;
+      g.fillStyle=lit?'#e8b96a':(Math.random()<0.5?'#33424f':'#42566a');
+      g.fillRect(fx*32+7,fy*32+6,18,20);
+      g.fillStyle='rgba(255,255,255,.28)';
+      g.fillRect(fx*32+7,fy*32+6,18,4); /* sky glint */
+    }
+  }
+  /* ground floor: darker lobby band */
+  g.fillStyle='#6d6557';g.fillRect(0,h-26,w,26);
+  g.fillStyle='#2c3844';g.fillRect(0,h-22,w,16);
+},0,0,true);
+var cheapFacadeGlowTex=canvasTex(256,512,function(g,w,h){
+  g.fillStyle='#000';g.fillRect(0,0,w,h);
+  for(var fy=0;fy<16;fy++)for(var fx=0;fx<8;fx++){
+    if(Math.random()<0.3){
+      g.fillStyle=Math.random()<0.8?'#ffb45e':'#cfe4ff';
+      g.fillRect(fx*32+7,fy*32+6,18,20);
+    }
+  }
+},0,0,true);
+var CHEAP_BUILDING_GEO=(function(){
+  var parts=[];
+  var tower=new THREE.BoxGeometry(20,30,20); /* 12 tris */
+  tower.translate(0,15,0);
+  parts.push(tower);
+  var roof=new THREE.BoxGeometry(21.2,1.6,21.2); /* parapet slab, 12 tris */
+  roof.translate(0,30.4,0);
+  parts.push(roof);
+  var g=mergedGeo(parts,parts[0]);
+  paintGeo(g,function(x,y,z,c){
+    if(y>29.5){c.setRGB(0.32,0.31,0.3);} /* dark roof */
+    else{
+      var v=0.72+0.3*clamp(y/30,0,1); /* shaded foot, lit top */
+      c.setRGB(v,v*0.99,v*0.96);
+    }
+  });
+  g.userData.shared=1;
+  return g;
+})();
+var cheapBuildingMat=sharedMat(new THREE.MeshLambertMaterial({map:cheapFacadeTex,vertexColors:true,emissive:0xffa050,emissiveMap:SOFTWARE_GL?null:cheapFacadeGlowTex,emissiveIntensity:0}));
+/* solid soft edge, as the v19.25 bush: fresnel rim lightening,
+   no discard, no see-through; gentler than foliage so blocks
+   stay crisp but the silhouette loses its hard CG edge */
+cheapBuildingMat.onBeforeCompile=function(sh){
+  sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',[
+    '#include <normal_fragment_begin>',
+    'float bldFres=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),2.0);',
+    'float bldFade=smoothstep(0.45,0.96,bldFres);',
+    'vec3 bldHaze=vec3(dot(diffuseColor.rgb,vec3(0.33,0.5,0.17)))*vec3(0.95,1.02,1.1)+vec3(0.05,0.06,0.08);',
+    'diffuseColor.rgb=mix(diffuseColor.rgb,bldHaze,bldFade*0.45);'
+  ].join('\n'));
+};
+cheapBuildingMat.customProgramCacheKey=function(){return 'cheapbuilding-edge-solid';};
+nightGlowMats.push({mat:cheapBuildingMat,day:0.02,night:0.85,gfx:1});
+/* Golden Bridge city planting: clustered roadside rows both sides
+   plus infield scatter, taller toward the island centre. Plan
+   clearance is checked against every track sample, so buildings
+   stay clear of the road, the suspension bridge and the flyover
+   alike; sea and steep slopes are rejected, foot sunk 1m. Near
+   buildings cast shadows, far ones don't, as bushes/trees. */
+function buildCheapGoldenBuildings(){
+  var savedSeed=seed;seed=864209; /* own RNG: don't shift other scenery */
+  var entries=[],placed=[],dummy=new THREE.Object3D(),col=new THREE.Color();
+  function tryBuilding(x,z,yaw){
+    var sx=0.7+rnd()*0.9,sz=0.7+rnd()*0.9;
+    var centreBoost=clamp(1-Math.hypot(x,z+40)/620,0,1);
+    var sy=0.45+rnd()*0.75+centreBoost*rnd()*1.15; /* 14-70m tall */
+    var reach=15.2*Math.max(sx,sz); /* half diagonal incl. parapet */
+    if(!clearOfTrack(x,z,ROAD_HALF+4+reach))return false;
+    if(inExclusionZone(x,z))return false;
+    for(var i=0;i<placed.length;i++){
+      var dx=x-placed[i][0],dz=z-placed[i][1];
+      if(dx*dx+dz*dz<34*34)return false; /* no overlapping blocks */
+    }
+    var y=terrainHeight(x,z);
+    if(y<1.2)return false; /* keep out of the sea/lagoon */
+    var slope=Math.abs(terrainHeight(x+6,z)-y)+Math.abs(terrainHeight(x,z+6)-y);
+    if(slope>7)return false; /* not on cliff faces */
+    dummy.position.set(x,y-1,z); /* sunk foot, no floating */
+    dummy.rotation.set(0,yaw+(rnd()-0.5)*0.14,0);
+    dummy.scale.set(sx,sy,sz);
+    dummy.updateMatrix();
+    /* warm city tints: cream, sand, pale rose, cool grey */
+    var pick=rnd();
+    if(pick<0.4)col.setHSL(0.09+rnd()*0.03,0.28,0.78+rnd()*0.16);
+    else if(pick<0.65)col.setHSL(0.05+rnd()*0.03,0.34,0.72+rnd()*0.16);
+    else if(pick<0.85)col.setHSL(0.6,0.1,0.74+rnd()*0.16);
+    else col.setHSL(0.13,0.18,0.66+rnd()*0.14);
+    placed.push([x,z]);
+    entries.push({m:dummy.matrix.clone(),c:col.clone(),x:x,z:z,
+      cast:!clearOfTrack(x,z,95)}); /* shadow only where visible */
+    return true;
+  }
+  /* roadside rows both sides, clustered, facades facing the road */
+  for(var s=0;s<trackLen;s+=26){
+    var fr=frameAt(s,newFrame());
+    if(fr.struct)continue; /* not on bridge/flyover sections */
+    for(var side=-1;side<=1;side+=2){
+      var cluster=0.5+0.5*Math.sin(s*0.006+side*2.4);
+      if(rnd()>0.2+0.7*cluster)continue;
+      var off=ROAD_HALF+30+Math.pow(rnd(),1.4)*95;
+      tryBuilding(fr.pos.x+fr.right.x*side*off+(rnd()-0.5)*14,
+                  fr.pos.z+fr.right.z*side*off+(rnd()-0.5)*14,
+                  Math.atan2(fr.right.x*side,fr.right.z*side));
+    }
+  }
+  /* infield / outer scatter for a skyline behind the rows */
+  for(var t=0;t<1600&&entries.length<240;t++){
+    tryBuilding((rnd()-0.5)*1250,-40+(rnd()-0.5)*950,
+                (rnd()<0.7?0:Math.PI/2)+(rnd()-0.5)*0.2);
+  }
+  var casters=entries.filter(function(e){return e.cast;});
+  var far=entries.filter(function(e){return !e.cast;});
+  addDetailChunks(CHEAP_BUILDING_GEO,cheapBuildingMat,casters,
+    {lodFar:760,cell:320,castShadow:true,name:'goldenBuildingsCast'});
+  addDetailChunks(CHEAP_BUILDING_GEO,cheapBuildingMat,far,
+    {lodFar:760,cell:480,name:'goldenBuildings'});
   seed=savedSeed;
 }
 
@@ -14554,6 +14696,7 @@ function buildWorld(idx,onDone,sync,silent){
   steps.push(function(){buildCanopyGates();}); /* v19.06 Pinewood canopy kept; trees/tropical/weather removed */
   if(curDef.id==='forest')steps.push(function(){buildCheapPinewoodTrees();}); /* v19.30 low-cost trees at volume in Pinewood, canopy/light kept */
   if(curDef.id==='mountain')steps.push(function(){buildSummitStartPlanting();}); /* v19.33 few trees+bushes left of Summit start */
+  if(curDef.id==='tropical')steps.push(function(){buildCheapGoldenBuildings();}); /* v19.34 low-cost buildings, Golden Bridge */
   steps.push(function(){buildBoostPads();});
   steps.push(function(){buildMinimap();});
   steps.push(function(){
@@ -14625,7 +14768,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.33';
+var GAME_VERSION='v19.34';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
