@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.34): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.35): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.34';
+  var CURRENT='19.35';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.34 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.35 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -4610,8 +4610,9 @@ nightGlowMats.push({mat:cheapBuildingMat,day:0.02,night:0.85,gfx:1});
    plus infield scatter, taller toward the island centre. Plan
    clearance is checked against every track sample, so buildings
    stay clear of the road, the suspension bridge and the flyover
-   alike; sea and steep slopes are rejected, foot sunk 1m. Near
-   buildings cast shadows, far ones don't, as bushes/trees. */
+   alike. v19.35 (Gordon): no buildings on hills, and fewer of
+   them — flat, low ground only (see tryBuilding), cap 240 -> 180.
+   Near buildings cast shadows, far ones don't, as bushes/trees. */
 function buildCheapGoldenBuildings(){
   var savedSeed=seed;seed=864209; /* own RNG: don't shift other scenery */
   var entries=[],placed=[],dummy=new THREE.Object3D(),col=new THREE.Color();
@@ -4627,10 +4628,23 @@ function buildCheapGoldenBuildings(){
       if(dx*dx+dz*dz<34*34)return false; /* no overlapping blocks */
     }
     var y=terrainHeight(x,z);
-    if(y<1.2)return false; /* keep out of the sea/lagoon */
-    var slope=Math.abs(terrainHeight(x+6,z)-y)+Math.abs(terrainHeight(x,z+6)-y);
-    if(slope>7)return false; /* not on cliff faces */
-    dummy.position.set(x,y-1,z); /* sunk foot, no floating */
+    if(y<1.2||y>9)return false; /* low ground only: out of the
+      sea/lagoon, and not up on the hills/embankments (the old
+      filter let blocks sit as high as y26 beside the raised road) */
+    /* flat across the whole footprint, not just at the centre:
+       sample the ground round the block's edge and reject if it
+       rises/falls more than 1.6m, so no block straddles a hillside
+       with one corner buried and the opposite corner floating */
+    var minH=y,maxH=y,fr=reach*0.75;
+    for(var fi=0;fi<8;fi++){
+      var fa=fi*Math.PI/4;
+      var fh=terrainHeight(x+Math.cos(fa)*fr,z+Math.sin(fa)*fr);
+      if(fh<minH)minH=fh;
+      if(fh>maxH)maxH=fh;
+    }
+    if(maxH-minH>1.6)return false; /* hillside: reject */
+    dummy.position.set(x,minH-0.6,z); /* foot sunk below the
+      lowest corner, so no edge floats on the gentle ground left */
     dummy.rotation.set(0,yaw+(rnd()-0.5)*0.14,0);
     dummy.scale.set(sx,sy,sz);
     dummy.updateMatrix();
@@ -4658,8 +4672,10 @@ function buildCheapGoldenBuildings(){
                   Math.atan2(fr.right.x*side,fr.right.z*side));
     }
   }
-  /* infield / outer scatter for a skyline behind the rows */
-  for(var t=0;t<1600&&entries.length<240;t++){
+  /* infield / outer scatter for a skyline behind the rows;
+     v19.35: cap 180 (fewer buildings), more attempts because the
+     flat/low-ground filter rejects most hillside spots */
+  for(var t=0;t<4000&&entries.length<180;t++){
     tryBuilding((rnd()-0.5)*1250,-40+(rnd()-0.5)*950,
                 (rnd()<0.7?0:Math.PI/2)+(rnd()-0.5)*0.2);
   }
@@ -14768,7 +14784,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.34';
+var GAME_VERSION='v19.35';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
