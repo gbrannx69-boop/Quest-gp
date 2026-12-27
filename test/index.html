@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.21): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.22): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.21';
+  var CURRENT='19.22';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.21 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.22 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1936,7 +1936,7 @@ var TRACKS=[
   ctrl:[
    [-294,6,721],[-132,6,721],[31,9,721],[194,14,698],[372,27,620],[535,42,488],[465,58,318],[612,68,163],[666,79,-39],[527,89,-178],[589,100,-364],[465,94,-542],[271,84,-496],[147,74,-643],[-39,68,-721],[-240,61,-659],[-364,53,-496],[-232,42,-349],[-411,35,-209],[-651,27,-294],[-721,19,-93],[-604,14,85],[-698,11,287],[-566,9,473],[-450,6,643]]},
  {id:'tropical',name:'GOLDEN BRIDGE',short:'GOLDEN BRIDGE',banner:'GOLDEN BRIDGE',tagline:'palms, flowers and the great bridge',
-  desc:'Three laps of a 5.0 km tropical island: around the east and north coast, down the west hills to duck underneath the great Golden Bridge, sweep back through the infield and climb across the island to cross high over the lagoon on the bridge itself. Off the bridge the road runs straight, swings right in a long elevated loop, then flies back over the island on a flyover whose jump is centred right over the great bridge itself, before diving back to the finish line.',
+  desc:'Three laps of a 5.0 km tropical island: around the east and north coast, down the west hills to duck underneath the great Golden Bridge, sweep back through the infield and climb across the island to cross high over the lagoon on the bridge itself. Off the bridge the road runs straight, swings right in a long elevated loop, then flies back over the island on a flyover whose jump is centred right under the great bridge itself, before diving back to the finish line.',
   roadHalf:11.8,seed:112233,bankK:8,bankMax:0.17,ocean:true,buildings:true,ferris:false,shafts:false, /* v18.33 Golden no shafts/pools */
   sunDir:new THREE.Vector3(-0.35,1.0,-0.4).normalize(),sunMul:1.12,hemiMul:1.02,
   sunCol:new THREE.Color(0xfff6e0),hemiGround:new THREE.Color(0x6f9c5a),
@@ -1944,9 +1944,9 @@ var TRACKS=[
   fogNight:{col:new THREE.Color(0x0a1626),near:220,far:1500},
   mtnInner:1120,mtnWidth:600,mtnH:380,snowLine:999,treeLine:120,trees:800,rocks:85,bushes:150 /* v19.05 */ /* v19.04 */,billboardStep:110,
   structures:[{type:'suspension',f0:0.647,f1:0.691}, /* v19.19 fractions for the 4.96 km lap, same physical span */
-              {type:'overpass',f0:0.785,f1:0.965,signTitle:'FLYOVER',signSub:'jump over the bridge'},
+              {type:'overpass',f0:0.785,f1:0.965,signTitle:'FLYOVER',signSub:'jump under the bridge'},
               {type:'jump',f0:0.843,f1:0.883}],
-  bumps:[{lip:0.863,height:5,ramp:48,land:90}], /* v19.19 jump lip centred over the suspension bridge span */
+  bumps:[{lip:0.863,height:5,ramp:48,land:90}], /* v19.22 jump lip centred under the raised suspension bridge span */
   /* the bridge is met twice: coast road east, north and west to
      duck UNDER the orange suspension bridge at (-392,-32), about
      40% of the lap, then a broad sweep east through the infield
@@ -1957,26 +1957,31 @@ var TRACKS=[
      line as the deck, ~190 m), then turns RIGHT in a long
      elevated loop west of the island (ctrl 33-36, R~82 m), onto
      a FLYOVER (ctrl 37-42) that swings back east and crosses
-     the suspension bridge at the CENTRE of its span (ctrl 39,
-     16 m above the deck, 32 m above the road underneath, jump
-     lip right over the middle), then crosses the infield sweep
-     (15 m) and dives south-east back to the finish line.
-     Lap 4.96 km; checked numerically: flyover passes 0.6 m
-     from the bridge-span centre point, crossings clear, no
-     corner tightened (tightest still the R~82 m loop), max
-     slope 0.084. v19.19 (Gordon): flyover/jump centralised
-     over the bridge. */
+     UNDER the suspension bridge at the CENTRE of its span
+     (ctrl 39, jump lip right under the middle), then crosses
+     the infield sweep and dives south-east to the finish.
+     v19.22 (Gordon): bridge RAISED (deck y19 -> y38, approach
+     ctrl 25-32 lifted to match) and flyover LOWERED (ctrl
+     33-43, lip base y35 -> y18) so the jump passes beneath
+     the bridge instead of over it. Checked numerically
+     (centripetal spline + bump, calibrated to the v19.19 lap
+     4956 m / crossings): bridge 35 m over the underpass road,
+     jump lip 15 m below the deck (deck underside ~5.7 m clear
+     of an airborne car at peak), flyover 18 m over the
+     underpass and 8.3 m over the infield sweep, lap still
+     4.96 km, plan geometry unchanged so no corner tightened,
+     max slope excl. jump ramp 0.065 (was 0.084). */
   ctrl:[
    [95,3,405],[200,4,385],[300,7,315],[380,11,215],[395,14,100],
    [320,13,5],[320,11,-115],[395,9,-215],[365,8,-320],[255,8,-385],
    [130,9,-365],[25,11,-325],[-80,13,-365],[-185,14,-395],[-285,12,-350],
    [-360,8,-270],[-405,4,-170],[-392,3,-72],[-390,3,32],[-358,4,112],
    [-278,6,168],[-160,8,188],[-42,10,168],[32,12,95],[50,14,-18],
-   [18,16,-128],[-78,18,-190],[-198,19,-155],[-300,19,-82],[-385,19,-34],
-   [-462,19,8],[-545,18,52],[-630,17,98],[-705,17,70],[-735,18,-30],
-   [-700,22,-140],[-620,27,-180],[-545,31,-138],[-460,34,-85],
-   [-378,35,-34],[-296,33,28],[-215,29,95],[-150,24,175],
-   [-95,16,260],[-40,8,345],[5,4,395]]},
+   [18,20,-128],[-78,26,-190],[-198,31,-155],[-300,35,-82],[-385,38,-34],
+   [-462,38,8],[-545,35,52],[-630,30,98],[-705,25,70],[-735,22,-30],
+   [-700,20,-140],[-620,19,-180],[-545,18,-138],[-460,18,-85],
+   [-378,18,-34],[-296,17,28],[-215,16,95],[-150,17,175],
+   [-95,13,260],[-40,8,345],[5,4,395]]},
  {id:'lagoon',name:'SPACE TRAK',short:'SPACE',banner:'SPACE TRAK',tagline:'banked corners and steep hills on the moon',
   desc:'Three laps of a figure-eight on the moon: steep banked corners, rising and falling hills, a chicane, and a crossing where the track passes over itself, across grey cratered regolith with planets and rolling asteroids all around.',
   roadHalf:11.8,seed:777001,bankK:14,bankMax:0.55,ocean:false,buildings:false,ferris:false,shafts:false, /* v19.14 moon surface */
@@ -14240,7 +14245,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.21';
+var GAME_VERSION='v19.22';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
