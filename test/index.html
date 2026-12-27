@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.25): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.26): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.25';
+  var CURRENT='19.26';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.25 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.26 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1998,23 +1998,29 @@ var TRACKS=[
   ctrl:[
    [620,-14,0], [604,-30,-165], [559,-38,-297], [485,-40,-315], [387,-39,-425], [269,-37,-257], [138,-36,-165], [0,-34,-0], [-138,-31,165], [-269,-24,297], [-387,-14,370], [-485,-2,370], [-559,9,297], [-604,15,165], [-620,14,0], [-604,7,-165], [-559,-2,-297], [-485,-10,-370], [-387,-11,-370], [-269,-3,-297], [-138,13,-165], [-0,34,-0], [138,53,165], [269,65,297], [387,65,370], [485,53,370], [559,32,297], [604,8,165]]},
  {id:'hills',name:'ROLLING HILLS',short:'HILLS',banner:'ROLLING HILLS',tagline:'two overpasses, two flights',
-  desc:'Three laps over a longer 5.0 km of rolling farmland downs: a climbing diagonal bridges clean over the return road, the east summit at 72 metres throws the car into the air off a jump crest, and after the north-west downs a second overpass carries you high over the start straight itself before the south fields and one last jump on the run home. Patchwork fields, hedgerows, barns and sheep throughout, with dandelion spores floating over the downs on the breeze.',
+  desc:'Three laps over a longer 5.2 km of rolling farmland downs: a climbing diagonal bridges clean over the return road, the east summit at 72 metres throws the car into the air off a jump crest, and after the north-west downs a second overpass carries you high over the start straight itself before the south fields and one last jump on the run home. Patchwork fields, hedgerows, barns and sheep throughout, with dandelion spores floating over the downs on the breeze.',
   roadHalf:11.2,seed:246802,bankK:8.5,bankMax:0.18,ocean:false,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(-0.55,0.75,-0.45).normalize(),sunMul:1.08,hemiMul:0.98,
   sunCol:new THREE.Color(0xfff1d6),hemiGround:new THREE.Color(0x5f7a48),
   fogDay:{col:new THREE.Color(0xcfe0d8),near:440,far:3100},
   fogNight:{col:new THREE.Color(0x0a141e),near:210,far:1400},
   mtnInner:1050,mtnWidth:680,mtnH:430,snowLine:285,treeLine:110,trees:0,rocks:85 /* v19.05 */,bushes:160 /* v19.04 */,billboardStep:140,
-  structures:[{type:'overpass',f0:0.058,f1:0.122,signTitle:'OVERPASS',signSub:'the return road below'},
-              {type:'jump',f0:0.188,f1:0.228,style:'crest'},
-              {type:'overpass',f0:0.625,f1:0.705,signTitle:'OVERPASS',signSub:'high over the start straight'},
-              {type:'jump',f0:0.868,f1:0.908,style:'crest'}],
+  structures:[{type:'overpass',f0:0.056,f1:0.118,signTitle:'OVERPASS',signSub:'the return road below'},
+              {type:'jump',f0:0.182,f1:0.221,style:'crest'},
+              {type:'overpass',f0:0.605,f1:0.683,signTitle:'OVERPASS',signSub:'high over the start straight'},
+              {type:'jump',f0:0.867,f1:0.907,style:'crest'}], /* v19.26 fractions remapped for 5.17 km lap, same physical spans */
   /* two crossings: the climbing diagonal (ctrl 4, +36 m) bridges the
      return diagonal (ctrl 19, +12 m) at (5,49), and the west descent
      (ctrl 28-29, +25 m) bridges the start straight at (-286,362).
      Table-top crest jumps sit on the summit descent and the south
-     straight; the bump profile is stamped onto the spline. */
-  bumps:[{lip:0.205,height:5.5,ramp:46,land:85},{lip:0.885,height:6,ramp:50,land:90}],
+     straight; the bump profile is stamped onto the spline.
+     v19.26 (Gordon): hairpin before the end jump widened — entry
+     and exit straights spread apart (ctrl 29-33), apex pushed east.
+     Checked numerically (centripetal spline + curvature smoothing):
+     hairpin radius ~44 m -> ~61 m, lap 5004 -> 5168 m, no other
+     corner tightened (next tightest still ~66 m at the west tip),
+     both overpass crossings keep ~17/24 m vertical separation. */
+  bumps:[{lip:0.198,height:5.5,ramp:46,land:85},{lip:0.884,height:6,ramp:50,land:90}], /* v19.26 lips at same physical spots */
   ctrl:[
    [-262,8,360],[-157,9,356],[-84,14,261],[-33,24,155],[5,36,49],
    [50,44,-57],[117,54,-148],[201,64,-205],[274,72,-261],
@@ -2022,8 +2028,8 @@ var TRACKS=[
    [436,38,177],[357,32,261],[279,28,323],[206,24,290],
    [134,20,247],[67,16,155],[5,12,49],[-61,16,-49],[-134,24,-141],
    [-218,34,-198],[-296,44,-252],[-373,44,-205],[-469,38,-135],
-   [-513,32,-7],[-479,28,162],[-354,26,304],[-153,23,456],
-   [38,18,561],[201,13,608],[38,10,689],[-249,8,665],[-469,8,518],
+   [-513,32,-7],[-479,28,162],[-354,26,304],[-153,23,420],
+   [35,18,490],[255,13,628],[35,10,760],[-249,8,710],[-469,8,518],
    [-503,8,399]]},
  {id:'arena',name:'INDOOR ARENA',short:'ARENA',banner:'INDOOR ARENA',tagline:'two overpasses, ferris wheel and big top',
   desc:'Three laps of a longer 4.5 km indoor stadium circuit under a high trussed roof, the six-tier grandstand bowl pushed well back clear of the road, woven into three lobes with two overpasses: from the south start straight you dive under the first deck, loop the west lobe past the circus big top and its helter-skelter, launch off the west jump, then climb over that same road on the first overpass. Across the north arc, under the second deck, round the east lobe and its turning ferris wheel, off the east jump — and up over the road again before the run back to the start. Festival tents, a carousel, dodgems and stalls fill every infield, with festoon lights, pennants and banners strung across the ceiling and confetti drifting down through the lights all race long.',
@@ -4268,6 +4274,68 @@ function buildCheapBushes(){
     {lodFar:340,cell:320,castShadow:true,name:'cheapBushesCast'}); /* v19.24 */
   addDetailChunks(CHEAP_BUSH_GEO,cheapBushMat,far,
     {lodFar:340,cell:480,name:'cheapBushes'}); /* v19.23 */
+  seed=savedSeed;
+}
+
+/* v19.26 (Gordon): same low-cost bush on Desert, sandy-coloured,
+   planted around the OUTER side of the track only. Sand texture
+   instead of leaf, dry-scrub instance tints, sandy rim haze. */
+var cheapBushSandMat=sharedMat(new THREE.MeshLambertMaterial({map:sandTex,vertexColors:true,emissive:0x4a3517,emissiveMap:SOFTWARE_GL?null:sandTex,emissiveIntensity:0}));
+cheapBushSandMat.onBeforeCompile=function(sh){
+  sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',[
+    '#include <normal_fragment_begin>',
+    'float bushFres=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),2.0);',
+    'float bushFade=smoothstep(0.38,0.94,bushFres);',
+    'vec3 bushHaze=vec3(dot(diffuseColor.rgb,vec3(0.4,0.4,0.2)))*vec3(1.08,0.94,0.7)+vec3(0.08,0.06,0.03);',
+    'diffuseColor.rgb=mix(diffuseColor.rgb,bushHaze,bushFade*0.62);'
+  ].join('\n'));
+};
+cheapBushSandMat.customProgramCacheKey=function(){return 'cheapbush-sand-edge-solid';};
+nightGlowMats.push({mat:cheapBushSandMat,day:0.14,night:0.012,gfx:1});
+function buildDesertBushes(){
+  var savedSeed=seed;seed=246813; /* own RNG: don't shift other scenery */
+  var entries=[],dummy=new THREE.Object3D(),col=new THREE.Color();
+  function tryBush(x,z,scale){
+    var reach=1.45*scale;
+    if(!clearOfTrack(x,z,ROAD_HALF+2.2+reach))return false;
+    if(inExclusionZone(x,z))return false; /* pyramids/camps, built before this */
+    var y=terrainHeight(x,z);
+    var slope=Math.abs(terrainHeight(x+3,z)-y)+Math.abs(terrainHeight(x,z+3)-y);
+    if(slope>5)return false;
+    dummy.position.set(x,y-0.18*scale,z);
+    dummy.rotation.set((rnd()-0.5)*0.06,rnd()*Math.PI*2,(rnd()-0.5)*0.06);
+    dummy.scale.set(scale*(0.85+rnd()*0.5),scale*(0.7+rnd()*0.5),scale*(0.85+rnd()*0.5));
+    dummy.updateMatrix();
+    if(rnd()<0.12)col.setHSL(0.16+rnd()*0.04,0.32,0.5+rnd()*0.22); /* odd olive scrub */
+    else col.setHSL(0.09+rnd()*0.035,0.48,0.58+rnd()*0.28); /* sandy dry scrub */
+    entries.push({m:dummy.matrix.clone(),c:col.clone(),x:x,z:z,
+      cast:!clearOfTrack(x,z,80)}); /* shadow only where visible, as Island */
+    return true;
+  }
+  /* outer side only: side away from the circuit centre */
+  for(var s=0;s<trackLen;s+=5){
+    var fr=frameAt(s,newFrame());
+    if(fr.struct)continue;
+    var side=(fr.right.x*fr.pos.x+fr.right.z*fr.pos.z)>=0?1:-1;
+    var cluster=0.5+0.5*Math.sin(s*0.013+1.7);
+    if(rnd()>0.3+0.65*cluster)continue;
+    var off=ROAD_HALF+5+Math.pow(rnd(),1.5)*52;
+    tryBush(fr.pos.x+fr.right.x*side*off+(rnd()-0.5)*6,
+            fr.pos.z+fr.right.z*side*off+(rnd()-0.5)*6,
+            1.2+rnd()*2.0);
+    if(rnd()<0.55){ /* second, bigger row further out */
+      var off2=ROAD_HALF+34+rnd()*70;
+      tryBush(fr.pos.x+fr.right.x*side*off2+(rnd()-0.5)*10,
+              fr.pos.z+fr.right.z*side*off2+(rnd()-0.5)*10,
+              1.8+rnd()*2.4);
+    }
+  }
+  var casters=entries.filter(function(e){return e.cast;});
+  var far=entries.filter(function(e){return !e.cast;});
+  addDetailChunks(CHEAP_BUSH_GEO,cheapBushSandMat,casters,
+    {lodFar:340,cell:320,castShadow:true,name:'desertBushesCast'});
+  addDetailChunks(CHEAP_BUSH_GEO,cheapBushSandMat,far,
+    {lodFar:340,cell:480,name:'desertBushes'});
   seed=savedSeed;
 }
 
@@ -14288,6 +14356,7 @@ function buildWorld(idx,onDone,sync,silent){
   if(curDef.id==='island')steps.push(function(){buildCheapBushes();}); /* v19.23 low-cost bush volume test, Island only */
   /* v15.7 space: no fish/particles/scenery */
   if(curDef.id==='desert')steps.push(function(){buildDesertScenery();});
+  if(curDef.id==='desert')steps.push(function(){buildDesertBushes();}); /* v19.26 sandy outer bushes, after scenery so exclusion zones exist */
   if(curDef.id==='arena')steps.push(function(){buildArena();});
   steps.push(function(){reserveCanopyGates();});
   steps.push(function(){buildSunShafts();}); /* v19.17 light through Pinewood canopy back (shafts+dapple under canopy gates; lap-wide layers stay off) */
@@ -14363,7 +14432,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.25';
+var GAME_VERSION='v19.26';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
