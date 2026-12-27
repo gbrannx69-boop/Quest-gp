@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.12): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.13): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.12';
+  var CURRENT='19.13';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.12 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.13 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -5370,8 +5370,9 @@ function planetTex(base,bands,spots){
       g.beginPath();g.arc(Math.random()*w,Math.random()*h,3+Math.random()*16,0,7);g.fill();}});
   rockTex.wrapS=rockTex.wrapT=THREE.MirroredRepeatWrapping;
   var rockMat=new THREE.MeshLambertMaterial({map:rockTex,flatShading:true}); /* v19.05 */
-  for(var i=0;i<26;i++){
-    var a=new THREE.Mesh(new THREE.DodecahedronGeometry(4+Math.random()*11,0),rockMat);
+  for(var i=0;i<13;i++){ /* v19.13 half the asteroids, larger */
+    var a=new THREE.Mesh(new THREE.DodecahedronGeometry(8+Math.random()*18,0),rockMat);
+    a.scale.set(1,0.75+Math.random()*0.5,0.8+Math.random()*0.4);
     var ang=Math.random()*Math.PI*2,dist=950+Math.random()*700; /* v18.5 outside track */
     a.position.set(Math.cos(ang)*dist,-60+Math.random()*260,Math.sin(ang)*dist);
     a.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
@@ -6715,7 +6716,7 @@ function buildAquaTunnel(st,mats){
   var ribGeo=new THREE.TubeGeometry(ribCurve,18,0.22,6) /* v19.05 */;
   var ribMat=new THREE.MeshStandardMaterial({color:0x0a4557,roughness:0.42,
     metalness:0.7,envMapIntensity:0.8});
-  var len=(st.f1-st.f0)*trackLen,count=Math.floor(len/34);
+  var len=(st.f1-st.f0)*trackLen,count=Math.floor(len/68); /* v19.13 half the tunnel ribs */
   var ribs=new THREE.InstancedMesh(ribGeo,ribMat,count);
   var dummy=new THREE.Object3D(),fr=newFrame();
   for(var i=0;i<count;i++){
@@ -8345,7 +8346,7 @@ function buildFairground(steelMat){
     var flagGeo=new THREE.PlaneGeometry(6.4,3.2);flagGeo.translate(3.2,0,0);
     var flag=new THREE.Mesh(flagGeo,new THREE.MeshBasicMaterial({map:flagTex,
       side:THREE.DoubleSide}));
-    flag.position.set(cx,baseY+41.2,cz);worldGroup.add(flag);
+    flag.position.set(cx,baseY+41.2,cz);flag.rotation.y=0.4; /* v19.13 flag static */worldGroup.add(flag);
     animArena.bigTopFlag=flag;
     /* entrance porch facing the centre lobe */
     var porch=new THREE.Group();porch.position.set(cx+47,baseY,cz);
@@ -8383,14 +8384,10 @@ function buildFairground(steelMat){
   })();
 
   /* ---------- festival tents (instanced) ---------- */
-  var tents=[
+  var tents=[ /* v19.13 fewer festival tents (15 -> 7) */
     [-370,-92,19,0xdc2626],[370,102,19,0x2563eb],[0,-185,29,0x7c3aed],
-    [-62,-118,15,0x0d9488],[62,-118,15,0xd97706],
     [-300,-295,22,0xdb2777],[300,-295,22,0x0891b2],
-    [-335,395,22,0x65a30d],[335,395,22,0xea580c],
-    [-185,512,20,0x2563eb],[185,512,20,0xdc2626],
-    [-190,-388,18,0xf59e0b],[190,-388,18,0x7c3aed],
-    [-62,302,16,0xdb2777],[62,302,16,0x0d9488]
+    [-335,395,22,0x65a30d],[335,395,22,0xea580c]
   ];
   (function(){
     var tentMat=new THREE.MeshStandardMaterial({
@@ -8431,6 +8428,8 @@ function buildFairground(steelMat){
       dummy.scale.set(1,1,1);dummy.updateMatrix();
       poles.setMatrixAt(ti,dummy.matrix);
       animArena.tentFlagData.push({x:x,y:apexY+3.4,z:z,phase:ti*1.37});
+      dummy.position.set(x,apexY+3.4,z);dummy.rotation.set(0,ti*1.37,0); /* v19.13 flags static */
+      dummy.scale.set(1,1,1);dummy.updateMatrix();flags.setMatrixAt(ti,dummy.matrix);
       flags.setColorAt(ti,icol.setHex(palette[ti%palette.length]));
       var eaveN=Math.max(10,Math.round(r*0.8));
       for(var ei=0;ei<eaveN;ei++){
@@ -8535,19 +8534,113 @@ function buildArena(){
      bands, wall and roof dome — no crowd/stands detail. Radii follow
      the old bowl clearance (hoarding r=520 clear of the road). */
   (function(){
+    /* v19.13 improved low-poly background: painted canvas bands —
+       sponsor hoarding, seat-row tiers, lit wall, ribbed roof —
+       still just a handful of 56-seg cylinder bands. Negative
+       repeat.x so hoarding text reads correctly from inside. */
     var ES=575/510,BZ=64;
-    function band(rB,rT,yB,yT,col){
-      var m=new THREE.Mesh(new THREE.CylinderGeometry(rT,rB,yT-yB,40,1,true),
-        new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide}));
+    function band(rB,rT,yB,yT,mat){
+      var m=new THREE.Mesh(new THREE.CylinderGeometry(rT,rB,yT-yB,56,1,true),mat);
       m.scale.set(1,1,ES);m.position.set(0,(yB+yT)/2,BZ);
       m.frustumCulled=false;m.userData.noMerge=1;worldGroup.add(m);
     }
-    band(520,520,0,7,0x4c1d95);      /* hoarding */
-    band(522,548,7,27,0x334155);     /* lower tier */
-    band(550,580,27,47,0x3b4a63);    /* mid tier */
-    band(582,612,47,65,0x46587a);    /* upper tier */
-    band(640,640,65,97,0x2c3648);    /* outer wall */
-    band(640,90,97,133,0x1d2536);    /* roof dome to oculus */
+    function lam(tex,col,glow){
+      return new THREE.MeshLambertMaterial({map:tex,color:col,
+        emissive:0xffffff,emissiveMap:tex,emissiveIntensity:glow,
+        side:THREE.DoubleSide});
+    }
+    var hoardTex=canvasTex(2048,128,function(g,w,h){
+      var ads=[['QUEST GP','#2e1065','#facc15'],['GP 3','#111827','#f8fafc'],
+        ['NITRO+','#082f49','#22d3ee'],['BIG TOP','#500724','#fda4af'],
+        ['APEX TYRES','#1c1917','#facc15'],['ARENA','#052e16','#4ade80'],
+        ['TURBO COLA','#7f1d1d','#ffffff'],['FERRIS','#2e1065','#f0abfc']];
+      ads.forEach(function(ad,i){
+        g.fillStyle=ad[1];g.fillRect(i*w/8,0,w/8,h);
+        g.strokeStyle=ad[2];g.lineWidth=5;g.strokeRect(i*w/8+5,5,w/8-10,h-10);
+        g.fillStyle=ad[2];g.font='900 italic 46px Orbitron, Arial';
+        g.textAlign='center';g.textBaseline='middle';
+        g.fillText(ad[0],i*w/8+w/16,h/2+2);
+      });
+    },-3,1);
+    var tierTex=canvasTex(1024,256,function(g,w,h){
+      g.fillStyle='#232f47';g.fillRect(0,0,w,h);
+      var seatCols=['#7c3aed','#dc2626','#2563eb','#0d9488','#d97706',
+        '#db2777','#0891b2','#65a30d'];
+      for(var sb=0;sb<8;sb++){g.fillStyle=seatCols[sb];g.globalAlpha=0.30;
+        g.fillRect(sb*w/8,0,w/8,h);}
+      g.globalAlpha=1;
+      var cc=['#f8fafc','#facc15','#38bdf8','#f87171','#4ade80','#fbcfe8',
+        '#fb923c','#a78bfa','#e2e8f0','#fde68a'];
+      for(var row=0;row<10;row++){
+        var ry=14+row*24;
+        g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,ry+10,w,9);
+        for(var px=6+(row%2)*7;px<w;px+=14){
+          if(Math.random()<0.10)continue;
+          g.fillStyle=cc[(Math.random()*cc.length)|0];
+          g.globalAlpha=0.55+Math.random()*0.45;
+          g.fillRect(px-4,ry,8,10);
+          g.fillStyle='#e8c39a';g.fillRect(px-2.4,ry-5,4.8,4.8);
+        }
+      }
+      g.globalAlpha=1;
+      for(var ai=0;ai<4;ai++){var ax=ai*w/4+w/8-16;
+        g.fillStyle='#0d1526';g.fillRect(ax,0,32,h);
+        g.fillStyle='rgba(250,204,21,.55)';g.fillRect(ax,0,3,h);
+        g.fillRect(ax+29,0,3,h);}
+      var shade=g.createLinearGradient(0,0,0,h);
+      shade.addColorStop(0,'rgba(4,8,18,.45)');
+      shade.addColorStop(0.4,'rgba(4,8,18,0)');
+      shade.addColorStop(1,'rgba(255,244,214,.12)');
+      g.fillStyle=shade;g.fillRect(0,0,w,h);
+    },18,1);
+    var wallTex2=canvasTex(1024,256,function(g,w,h){
+      var grad=g.createLinearGradient(0,0,0,h);
+      grad.addColorStop(0,'#3a465e');grad.addColorStop(1,'#1d2536');
+      g.fillStyle=grad;g.fillRect(0,0,w,h);
+      for(var x=0;x<w;x+=64){
+        g.fillStyle='rgba(255,255,255,.06)';g.fillRect(x,0,30,h);
+        g.fillStyle='rgba(0,0,0,.32)';g.fillRect(x+60,0,4,h);
+      }
+      for(var wx=12;wx<w-40;wx+=64){
+        var lit=Math.random();
+        g.fillStyle=lit<0.55?'#fde68a':(lit<0.85?'#bae6fd':'#24314a');
+        g.fillRect(wx,34,40,44);
+        g.fillStyle='rgba(20,28,44,.85)';
+        g.fillRect(wx+18,34,4,44);g.fillRect(wx,54,40,4);
+      }
+      g.fillStyle='rgba(165,243,252,.6)';g.fillRect(0,108,w,5);
+      g.fillStyle='rgba(250,204,21,.4)';g.fillRect(0,196,w,4);
+    },14,1);
+    var roofTex=canvasTex(1024,256,function(g,w,h){
+      var grad=g.createLinearGradient(0,0,0,h);
+      grad.addColorStop(0,'#111827');grad.addColorStop(1,'#2c3648');
+      g.fillStyle=grad;g.fillRect(0,0,w,h);
+      for(var x=0;x<w;x+=64){ /* radial ribs */
+        g.fillStyle='rgba(255,255,255,.10)';g.fillRect(x,0,5,h);
+        g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+5,0,4,h);
+      }
+      [52,116,180,232].forEach(function(ry){ /* ring trusses + lights */
+        g.fillStyle='rgba(148,163,184,.5)';g.fillRect(0,ry,w,4);
+        for(var lx=16;lx<w;lx+=64){
+          g.fillStyle='#fde68a';g.beginPath();
+          g.arc(lx,ry+10,4,0,Math.PI*2);g.fill();
+        }
+      });
+    },14,1);
+    band(520,520,0,7,lam(hoardTex,0xffffff,0.28));        /* hoarding */
+    band(521,523,7,9.5,new THREE.MeshBasicMaterial({color:0x22d3ee,
+      side:THREE.DoubleSide}));                            /* LED ribbon */
+    band(522,548,9.5,27,lam(tierTex,0xb9c4d8,0.16));     /* lower tier */
+    band(549,551,27,28.6,new THREE.MeshBasicMaterial({color:0xfacc15,
+      side:THREE.DoubleSide}));                            /* gold trim */
+    band(550,580,28.6,47,lam(tierTex,0xd3dcee,0.16));    /* mid tier */
+    band(581,583,47,48.6,new THREE.MeshBasicMaterial({color:0xa78bfa,
+      side:THREE.DoubleSide}));                            /* violet trim */
+    band(582,612,48.6,65,lam(tierTex,0xffffff,0.16));    /* upper tier */
+    band(640,640,65,97,lam(wallTex2,0xffffff,0.22));     /* outer wall */
+    band(640,90,97,133,lam(roofTex,0xffffff,0.18));      /* roof dome */
+    band(92,92,131,134,new THREE.MeshBasicMaterial({color:0xfde68a,
+      side:THREE.DoubleSide}));                            /* oculus ring */
   })();
   buildFairground(new THREE.MeshStandardMaterial({color:0x8a96a8,roughness:0.42,
     metalness:0.75,envMapIntensity:0.8}));
@@ -13908,7 +14001,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.12';
+var GAME_VERSION='v19.13';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16620,22 +16713,7 @@ function updateVisuals(dt){
       animArena.swing.crown.rotation.y=animArena.swing.angle;
       updateSwingChairs(animArena.swing,elapsed);
     }
-    if(animArena.bigTopFlag){
-      animArena.bigTopFlag.rotation.y=Math.sin(elapsed*1.6)*0.55+0.4;
-      animArena.bigTopFlag.rotation.z=Math.sin(elapsed*2.7)*0.09;
-    }
-    if(animArena.tentFlags){
-      var fDummy=updateVisuals._tentFlagDummy
-        ||(updateVisuals._tentFlagDummy=new THREE.Object3D());
-      animArena.tentFlagData.forEach(function(fd,fi){
-        fDummy.position.set(fd.x,fd.y,fd.z);
-        fDummy.rotation.set(0,Math.sin(elapsed*1.9+fd.phase)*0.7+fd.phase,
-          Math.sin(elapsed*3.3+fd.phase)*0.12);
-        fDummy.scale.set(1,1,1);fDummy.updateMatrix();
-        animArena.tentFlags.setMatrixAt(fi,fDummy.matrix);
-      });
-      animArena.tentFlags.instanceMatrix.needsUpdate=true;
-    }
+    /* v19.13 arena flags are static — no per-frame flag animation */
     if(animArena.balloons){
       var bDummy=updateVisuals._balloonDummy
         ||(updateVisuals._balloonDummy=new THREE.Object3D());
