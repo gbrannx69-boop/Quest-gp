@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v18.95): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v18.96): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='18.95';
+  var CURRENT='18.96';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v18.95 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v18.96 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -13316,11 +13316,13 @@ function resetGrid(){
   player.beta=0;player.psi=0;player.delta=0;player.gear=0;player.shiftT=0;
   player.aLong=0;player.aLat=0;player.driftAmt=0;player.slip=0;player.draft=0;player.steerInput=0;
   player.bumpCool=0;player.scrapeSide=0;player.rubSide=0;player.rubAmt=0;resetSusp(player);
+  player.steerVis=0;player.boostTilt=0;player.stagger=0;player.yawKick=0; /* v18.96 no carry-over tilt/stagger */
   player.airY=0;player.airVy=0;player.airPitch=0;player.airborne=false;player.airCool=0;player.airT=0;player.airPrevS=racerPos(player);
   rivals.forEach(function(r,i){
     r.dist=GRID_SLOTS[RIVAL_SLOT[i]].dist;r.lat=GRID_SLOTS[RIVAL_SLOT[i]].lat;r.latTarget=r.lat;
     r.speed=0;r.finished=false;r.laneTimer=2+i*1.7;r.aLong=0;r.aLat=0;r.latVel=0;r.beta=0;r.psi=0;
     r.draft=0;r.commitT=0;r.defendT=0;r.defendCool=0;
+    r.stagger=0;r.yawKick=0;r.steerVis=0;r.commitLat=0;r.defendLat=0;r.boostTilt=0; /* v18.96 */
     r.bumpCool=0;resetSusp(r);
     r.airY=0;r.airVy=0;r.airPitch=0;r.airborne=false;r.airCool=0;r.airT=0;r.airPrevS=racerPos(r);
     r.bestLap=Infinity;r.lapStart=null;r.prevDist=r.dist;
@@ -14031,6 +14033,18 @@ bindHold('btnNitro','nitro');bindHold('btnDrift','drift');
 var keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
   ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',
   ShiftLeft:'nitro',ShiftRight:'nitro',Space:'drift'};
+var keysDown={}; /* v18.96 per-code tracking: paired keys share one input flag */
+function refreshKeyInput(prop){
+  input[prop]=Object.keys(keysDown).some(function(c){return keyMap[c]===prop;});
+}
+function clearHeldInput(){
+  keysDown={};
+  input.left=input.right=input.gas=input.brake=input.nitro=input.drift=false;
+}
+window.addEventListener('blur',clearHeldInput);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)clearHeldInput();
+});
 window.addEventListener('keydown',function(e){
   if(state==='demo'){e.preventDefault();initAudio();endDemo();return;}
   noteInteraction();
@@ -14060,7 +14074,8 @@ window.addEventListener('keydown',function(e){
       initAudio();commitHiScore();e.preventDefault();return;
     }
   }
-  if(keyMap[e.code]){input[keyMap[e.code]]=true;e.preventDefault();initAudio();}
+  if(keyMap[e.code]){keysDown[e.code]=true;refreshKeyInput(keyMap[e.code]);e.preventDefault();initAudio();}
+  if(e.repeat)return; /* v18.96 one-shot keys fire once per press, not per auto-repeat */
   if(e.code==='KeyC')cycleCamera();
   if(e.code==='KeyT')cycleTrack();
   if(e.code==='KeyR'&&state==='options'){initAudio();setDirection(!raceReverse,true);}
@@ -14073,7 +14088,7 @@ window.addEventListener('keydown',function(e){
   if(e.code==='KeyM')toggleSound();
 });
 window.addEventListener('keyup',function(e){
-  if(keyMap[e.code]){input[keyMap[e.code]]=false;e.preventDefault();}
+  if(keyMap[e.code]){delete keysDown[e.code];refreshKeyInput(keyMap[e.code]);e.preventDefault();}
 });
 /* drag-to-steer on the canvas */
 var dragId=null,dragX=0;
@@ -14094,6 +14109,10 @@ window.addEventListener('pointercancel',endDrag);
    controllers are unaffected: they come via WebXR input sources. */
 var gamepadBlocked=false;
 function pollGamepad(){
+  /* v18.96 reset first: a disconnected pad must not leave gas/steer stuck.
+     steerAnalog is shared with drag-steer, so only clear it when not dragging. */
+  input.vrGas=0;input.vrBrake=0;input.vrNitro=false;input.vrDrift=false;
+  if(dragId===null)input.steerAnalog=0;
   if(renderer.xr.isPresenting||gamepadBlocked)return;
   var padsG;
   try{
@@ -14148,8 +14167,9 @@ function pollGamepad(){
     var btnX=!!(gp.buttons[2]&&gp.buttons[2].pressed);
     if(btnX&&!pollGamepad._x)cycleTrack();
     pollGamepad._x=btnX;
-    break;
+    return;
   }
+  pollGamepad._any=false;pollGamepad._x=false; /* v18.96 no pad: forget edge state */
 }
 /* Quest controllers via WebXR input sources */
 var vrPrevButtons={};
@@ -14711,7 +14731,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v18.95';
+var GAME_VERSION='v18.96';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16290,6 +16310,36 @@ function barrierResponse(speed,beta,psi,latVel,yawRate,side,dt){
     beta:betaGrind,psi:psi,latVel:speedGrind*Math.sin(betaGrind),
     scrub:Math.abs(speed-speedGrind),dPsi:0};
 }
+/* v18.96 lap-mark checks shared by movement and post-contact separation,
+   so a bump that shoves a car over a mark still refills/times the lap */
+function checkPlayerLapMarks(prevDist){
+  if(prevDist<0&&player.dist>=0)lapStartAt=raceTime;
+  [trackLen,2*trackLen].forEach(function(mark,idx){
+    if(prevDist<mark&&player.dist>=mark){
+      if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
+      lapStartAt=raceTime;
+      player.nitro=1; /* fresh tank for the new lap */
+      if(idx===0){toast('LAP 2 — NITRO TANK REFILLED',2.4);beep(880,0.18,'triangle',0.2);}
+      else{toast('FINAL LAP! — NITRO TANK REFILLED',2.6);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
+    }
+  });
+  if(prevDist<3*trackLen&&player.dist>=3*trackLen){
+    if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
+    finishRace();
+  }
+}
+function checkRivalLapMarks(r,rPrev){
+  if(state==='racing'){
+    [0,trackLen,2*trackLen,3*trackLen].forEach(function(mark){
+      if(rPrev<mark&&r.dist>=mark){
+        if(r.lapStart!==null&&r.lapStart!==undefined)
+          r.bestLap=Math.min(r.bestLap||Infinity,raceTime-r.lapStart);
+        r.lapStart=raceTime;
+      }
+    });
+  }
+  if(r.dist>=3*trackLen)r.finished=true;
+}
 function stepPlayer(dt){
   var fr=frameAt(racerPos(player),playerFrame);
   var v=player.speed;
@@ -16357,7 +16407,7 @@ function stepPlayer(dt){
   var deltaTarget=steerRaw*deltaMax;
   var wheelRate=(Math.abs(steerRaw)<0.05?4.4:3.4)*dt; /* self-centring is quicker */
   player.delta+=clamp(deltaTarget-player.delta,-wheelRate,wheelRate);
-  var aLatDes=Math.abs(v)>0.5?v*Math.abs(v)*Math.tan(player.delta)/(WHEELBASE*under):0;
+  var aLatDes=Math.abs(v)>0.5?v*v*Math.tan(player.delta)/(WHEELBASE*under):0; /* v18.96 v*v: yaw/beta divide by signed v, so reverse steering keeps its sign */
   if(Math.abs(steerRaw)<0.06&&player.driftAmt<0.2){
     /* stability assist: a whisper of counter-steer when you let go */
     aLatDes+=clamp(-player.beta*v*0.9,-3.5,3.5);
@@ -16428,7 +16478,7 @@ function stepPlayer(dt){
   aLong-=0.00062*(nitroActive?0.58:1)*(1-0.42*player.draft)*v*Math.abs(v); /* aero drag; nitro and the slipstream punch through it */
   if(Math.abs(v)>0.3)aLong-=Math.sign(v)*(0.12+(player.onKerb?0.4:0));
   aLong-=GRAV*fr.slope;                          /* gravity on the hills */
-  if(saturated)aLong-=0.7;                       /* scrubbing front tyres */
+  if(saturated)aLong-=Math.sign(v)*0.7;          /* v18.96 scrub opposes travel, incl. reverse */
   if(player.driftAmt>0.05&&v>0)aLong-=player.driftAmt*(1.6+Math.abs(player.beta)*14);
   player.aLong=aLong;
   var vNew=clamp(v+aLong*dt,-9,nitroActive?93:88);
@@ -16536,20 +16586,7 @@ function stepPlayer(dt){
   if(state==='demo'){raceTime+=dt;return;}
   if(state!=='racing')return;
   raceTime+=dt;
-  if(prevDist<0&&player.dist>=0)lapStartAt=raceTime;
-  [trackLen,2*trackLen].forEach(function(mark,idx){
-    if(prevDist<mark&&player.dist>=mark){
-      if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
-      lapStartAt=raceTime;
-      player.nitro=1; /* fresh tank for the new lap */
-      if(idx===0){toast('LAP 2 — NITRO TANK REFILLED',2.4);beep(880,0.18,'triangle',0.2);}
-      else{toast('FINAL LAP! — NITRO TANK REFILLED',2.6);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
-    }
-  });
-  if(player.dist>=3*trackLen){
-    if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
-    finishRace();
-  }
+  checkPlayerLapMarks(prevDist);
   checkBoostPads();
 }
 function checkBoostPads(){
@@ -16726,16 +16763,7 @@ function stepRival(r,dt){
   var rPrev=r.dist;
   r.dist+=r.speed*dt;
   stepAir(r,dt,fr);
-  if(state==='racing'){
-    [0,trackLen,2*trackLen,3*trackLen].forEach(function(mark){
-      if(rPrev<mark&&r.dist>=mark){
-        if(r.lapStart!==null&&r.lapStart!==undefined)
-          r.bestLap=Math.min(r.bestLap||Infinity,raceTime-r.lapStart);
-        r.lapStart=raceTime;
-      }
-    });
-  }
-  if(r.dist>=3*trackLen)r.finished=true;
+  checkRivalLapMarks(r,rPrev);
 }
 /* Car-to-car contact as oriented boxes in track coordinates (x = lateral,
    y = along-track). A separating-axis test over both cars' heading axes
@@ -16799,10 +16827,12 @@ function racerVel(r){
 function setRacerVel(r,vx,vy){
   if(r.isPlayer){
     r.latVel=vx;
-    var sp=Math.hypot(vx,vy);
-    r.speed=clamp(vy<0?-sp:sp,-9,88);
+    /* v18.96 preserve the along-track component: when beta clamps, rescale
+       speed so speed*cos(beta) still equals vy — a side swipe scrubs
+       sideways speed instead of inventing forward speed. Nitro cap 93. */
     r.beta=clamp(vy<0?Math.atan2(-vx,-vy):Math.atan2(vx,Math.max(vy,0.001)),
       -0.95,0.95);
+    r.speed=clamp(vy/Math.cos(r.beta),-9,nitroActive?93:88);
   }else{
     r.latVel=clamp(vx,-14,14);
     r.speed=clamp(vy,0,80);
@@ -16879,7 +16909,7 @@ function resolveCarContact(a,b,dt){
 }
 function checkBumps(dt){
   if(state!=='racing'&&state!=='demo'&&state!=='finished')return;
-  if(bumpCool>0)bumpCool-=dt;
+  /* v18.96 bumpCool decrements once, in stepPlayer */
   player.rubAmt=0; /* door-to-door rubbing, for the scrape voice */
   rivals.forEach(function(r){
     if(r.bumpCool>0)r.bumpCool-=dt;
@@ -16964,7 +16994,13 @@ function stepRace(dt){
   }
   stepPlayer(dt);
   rivals.forEach(function(r){stepRival(r,dt);});
+  var preBumpDist=player.dist;
+  var preBumpRivalDist=rivals.map(function(r){return r.dist;});
   checkBumps(dt);
+  if(state==='racing'){ /* v18.96 separation may cross a lap mark */
+    rivals.forEach(function(r,i){checkRivalLapMarks(r,preBumpRivalDist[i]);});
+    checkPlayerLapMarks(preBumpDist);
+  }
   pads.forEach(function(p){if(p.cool>0)p.cool-=dt;});
 }
 
