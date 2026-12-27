@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.02): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.03): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.02';
+  var CURRENT='19.03';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.02 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.03 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -4620,8 +4620,11 @@ function updateDistanceCulling(){
     /* v5.5: also drop chunks well behind the view (generous cone,
        near chunks always shown) — v5.4 drew every chunk in range,
        and its many small chunks cost more draw calls than they saved */
-    if(d2>32400){
-      var d=Math.sqrt(d2);
+    /* v19.03: behind-cone test on nearest edge (centre minus radius),
+       not centre — big cells had centre behind while edge was beside
+       the car, tearing visible geometry up close */
+    var d=Math.sqrt(d2);
+    if(d-(m.userData.cullR||0)>180){
       var dot=(dx*cullCamDir.x+dz*cullCamDir.z)/d;
       if(dot<-0.45){m.visible=false;continue;}
     }
@@ -11442,7 +11445,7 @@ function mergeStaticByMaterial(root,exclude,allowTransparent,chunk){
     geo.setIndex(g.idx);
     geo.computeBoundingSphere();
     var mesh=new THREE.Mesh(geo,g.mat);
-    mesh.castShadow=chunk?false:true; /* v19.02 merged world never casts; trees+cars only */
+    mesh.castShadow=(chunk||(typeof worldGroup!=='undefined'&&root===worldGroup))?false:true; /* v19.03 merged world never casts; trees+cars only */
     if(g.ultra)mesh.userData.ultraOnly=1;
     root.add(mesh);
     if(chunk&&typeof CULL_MESHES!=='undefined'){
@@ -14845,7 +14848,7 @@ function buildWorld(idx,onDone,sync,silent){
       if(btn)btn.setAttribute('aria-pressed',ti===idx);
     }
     splitStaticInstancedForLOD(worldGroup); /* v19.00 */
-    mergeStaticByMaterial(worldGroup,[],true,400); /* v19.02 400m cells: fewer draw calls (was 200m v19.00) */
+    mergeStaticByMaterial(worldGroup,[],true); /* v19.03 chunking reverted: 400m cells tore road up close (behind-cone cull on cell centre), bought no FPS */
     applyEnvBlend(envBlend); /* settle the new world's materials */
   });
   loadIdx=idx;loadSteps=steps;loadTotal=steps.length;loadDoneCount=0;
@@ -14908,7 +14911,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.02';
+var GAME_VERSION='v19.03';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
