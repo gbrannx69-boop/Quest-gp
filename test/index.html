@@ -685,7 +685,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.04';
+  var CURRENT='20.05';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -767,7 +767,7 @@
       </div>
       <div class="musicNow" id="musicNowTitle"></div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.04 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.05 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -897,7 +897,7 @@
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Every race runs 6 cars &mdash; you plus five rivals, starting P4</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
-          <b>MUSIC</b><span>One fixed slow heavy-rock track on the menus. Races play only your own audio files, added from the title/pause screen and saved on this device &mdash; with none added, races are engine only. Pause screen: music on/off, volume and next track &middot; N key skips your track</span>
+          <b>MUSIC</b><span>One fixed mid-tempo electric-guitar rock track on the menus. Races play only your own audio files, added from the title/pause screen and saved on this device &mdash; with none added, races are engine only. Pause screen: music on/off, volume and next track &middot; N key skips your track</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
@@ -13953,6 +13953,10 @@ function initAudio(){
   if(AC){if(AC.state==='suspended'||AC.state==='interrupted')AC.resume();musicEnsure();return;}
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
+    /* v20.05: a context created from a VR trigger can start
+       suspended (not counted as a user gesture); ask straight away
+       and keep asking from musicTick until it runs */
+    if(AC.state!=='running'&&AC.resume){try{var _rp=AC.resume();if(_rp&&_rp.catch)_rp.catch(function(){});}catch(e){}}
     var white=noiseBuffer(false),pink=noiseBuffer(true);
     AU={lastT:AC.currentTime,rpm:0.18,load:0,boost:0,on:0,prevGear:0,prevState:state,
       prevGas:0,shiftCut:0,blip:0,flare:0,starterT:0,cutPhase:0,bovCool:0,
@@ -14517,7 +14521,12 @@ function updateAudio(){
     AU.ambT-=dt;
     if(AU.ambT<=0){chirpSound();AU.ambT=raceMode==='night'?1.6+Math.random()*2.5:2.6+Math.random()*4.5;}
   }
-  musicDuckUpdate(menu,load,speedFrac); /* v20.04 duck under engine */
+  musicTick(); /* v20.05: frame-driven scheduler. In immersive VR the
+     browser throttles setInterval (page counts as hidden), so the old
+     timer-only scheduler fired ~1x/sec and replayed the first sliver
+     of the riff -- that was the broken music. updateAudio runs every
+     XR frame, so scheduling from here cannot be throttled. */
+  musicDuckUpdate(menu,load,speedFrac); /* duck under engine */
   /* --- rivals: distance, Doppler, stereo position --- */
   rivalPool.forEach(function(r,i){
     var voice=AU.voices[i];if(!voice)return;
@@ -14551,10 +14560,11 @@ function updateAudio(){
 }
 
 
-/* ---------- background music (v20.04) ----------
-   One fixed built-in menu track only: an original slow heavy-rock
-   procedural loop (distorted power-chord riff, bass and big drums;
-   no audio files, no copyright). There is deliberately no built-in
+/* ---------- background music (v20.05) ----------
+   One fixed built-in menu track only: an original mid-tempo
+   electric-guitar rock procedural loop (distorted lead guitar with
+   bends/vibrato and echo over power chords, bass and drums; no
+   audio files, no copyright). There is deliberately no built-in
    race or podium music. In races and on the finish screen the only
    music is the player's own audio files, picked on the flat
    title/pause screen, stored in IndexedDB on this device
@@ -14576,9 +14586,19 @@ try{
     if(typeof _mp.vol==='number')musicVol=Math.max(0,Math.min(1,_mp.vol));}
 }catch(e){}
 var MU=null; /* {bus,duck,timer,step,nextTime,key,ownEl,ownSrc,ownUrl,ownId,fails} */
-var MUSIC_MENU_TRACK={name:'Iron Horizon',bpm:76,
-  /* Em - C - G - D, one slow bar each; roots are guitar/bass MIDI */
-  roots:[40,36,43,38]};
+var MUSIC_MENU_TRACK={name:'Chrome Highway',bpm:108,
+  /* Em - Em - C - D, one bar each; roots are guitar/bass MIDI.
+     v20.05 replaced the 76bpm Iron Horizon (too slow) at Gordon's
+     request with this faster electric-guitar-led tune. */
+  roots:[40,40,36,38],
+  /* lead-guitar riff, E minor pentatonic, per bar:
+     step -> [midi, lengthInSteps, bendSemitones] */
+  lead:[
+    {0:[76,3,0],4:[79,2,0],6:[76,2,0],8:[81,3,1],12:[79,2,0],14:[76,2,0]},
+    {0:[83,3,1],4:[81,2,0],6:[79,2,0],8:[76,3,0],12:[74,2,0],14:[76,2,0]},
+    {0:[79,3,0],4:[76,2,0],6:[79,2,0],8:[84,3,1],12:[83,2,0],14:[81,2,0]},
+    {0:[81,3,0],4:[83,2,1],6:[86,3,0],10:[83,2,0],12:[81,2,0],14:[79,2,0]}
+  ]};
 function musicSavePrefs(){
   try{localStorage.setItem(MUSIC_PREF_KEY,JSON.stringify({mode:musicMode,vol:musicVol}));}catch(e){}
 }
@@ -14623,8 +14643,16 @@ function musicEnsure(){
   try{
     var bus=gainNode(musicVol),duck=gainNode(1);
     bus.connect(duck);duck.connect(AU.master);
-    MU={bus:bus,duck:duck,timer:null,step:0,nextTime:0,key:null,
-      ownEl:null,ownSrc:null,ownUrl:null,ownId:null,fails:0};
+    /* dotted-eighth echo for the lead guitar (v20.05) */
+    var echoIn=gainNode(1),delay=AC.createDelay(1),
+        fb=gainNode(0.34),echoFilt=filt('lowpass',2600,0.6),
+        echoOut=gainNode(0.32);
+    delay.delayTime.value=60/108*0.75;
+    echoIn.connect(delay);delay.connect(echoFilt);
+    echoFilt.connect(fb);fb.connect(delay);
+    echoFilt.connect(echoOut);echoOut.connect(bus);
+    MU={bus:bus,duck:duck,echoIn:echoIn,timer:null,step:0,nextTime:0,key:null,
+      ownEl:null,ownSrc:null,ownUrl:null,ownId:null,fails:0,lastResume:0,lastOwnTry:0};
     MU.timer=setInterval(musicTick,25);
     musicTick();
     return true;
@@ -14672,6 +14700,37 @@ function musicGuitar(root,t,dur,vol,muted){
     });
   });
 }
+/* Lead electric guitar: single distorted note with a pick attack,
+   optional bend up into the note and vibrato once it sustains,
+   sent dry to the bus and wet to the echo. */
+function musicLead(midi,t,dur,vol,bend){
+  var shaper=AC.createWaveShaper(),curve=new Float32Array(256);
+  for(var i=0;i<256;i++){var x=i/128-1;curve[i]=Math.tanh(2.6*x);}
+  shaper.curve=curve;shaper.oversample='2x';
+  var f=filt('lowpass',3400,0.7),g=gainNode(0);
+  var f0=midiHz(midi-(bend||0)),f1=midiHz(midi);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.setTargetAtTime(vol*0.72,t+0.05,Math.max(0.04,dur*0.4));
+  g.gain.setTargetAtTime(0.0008,t+Math.max(0.03,dur-0.04),0.03);
+  shaper.connect(f);f.connect(g);g.connect(MU.bus);
+  if(MU.echoIn)g.connect(MU.echoIn);
+  [-3,3].forEach(function(det){
+    var o=AC.createOscillator();
+    o.type='sawtooth';o.detune.value=det;
+    o.frequency.setValueAtTime(f0,t);
+    if(bend)o.frequency.exponentialRampToValueAtTime(f1,t+Math.min(0.22,dur*0.6));
+    /* vibrato fades in on held notes */
+    var lfo=AC.createOscillator(),lfoG=gainNode(0);
+    lfo.type='sine';lfo.frequency.value=5.4;
+    lfoG.gain.setValueAtTime(0,t);
+    lfoG.gain.linearRampToValueAtTime(f1*0.006,t+Math.max(0.12,dur*0.7));
+    lfo.connect(lfoG);lfoG.connect(o.frequency);
+    o.connect(shaper);o.start(t);o.stop(t+dur+0.1);
+    lfo.start(t);lfo.stop(t+dur+0.1);
+    o.onended=function(){try{o.disconnect();lfo.disconnect();lfoG.disconnect();}catch(e){}};
+  });
+}
 function musicBass(root,t,dur,vol){
   var o=AC.createOscillator(),o2=AC.createOscillator(),
       f=filt('lowpass',430,0.9),g=gainNode(0);
@@ -14687,23 +14746,26 @@ function musicBass(root,t,dur,vol){
 function musicScheduleMenuStep(step,t,stepDur){
   var bar=Math.floor(step/16)%4,s16=step%16;
   var root=MUSIC_MENU_TRACK.roots[bar];
-  /* slow heavy drums: kick on 1 and the 'and' before 3, snare 2+4 */
-  if(s16===0||s16===7||s16===8)musicKick(t,s16===7?0.34:0.52);
+  /* driving mid-tempo rock drums: kick 1, the 'and' of 2 and 3,
+     snare 2+4, eighth-note hats with an open hat into each bar */
+  if(s16===0||s16===6||s16===8)musicKick(t,s16===6?0.36:0.5);
   if(s16===4||s16===12){
-    musicNoise(t,0.17,0.2,'bandpass',1650,0.8);
+    musicNoise(t,0.16,0.19,'bandpass',1700,0.8);
     musicNoise(t,0.09,0.08,'highpass',4200,0.7);
   }
-  if(s16%4===2)musicNoise(t,0.045,0.028,'highpass',7600,0.7);
-  /* the riff: long power chords answered by palm-muted chugs, with a
-     turnaround stab at the end of the fourth bar */
-  var hits={0:[3.6,0.17,0],3:[0.7,0.11,1],6:[1.7,0.15,0],
-            8:[3.6,0.17,0],11:[0.7,0.11,1],14:[1.7,0.15,0]};
-  if(bar===3&&s16===15)hits={15:[0.9,0.14,0]};
+  if(s16%2===0)musicNoise(t,s16===14?0.14:0.04,s16%4===2?0.045:0.03,'highpass',7600,0.7);
+  /* rhythm guitar: power chords on the beat, palm-muted chugs
+     between, turnaround stab at the end of the fourth bar */
+  var hits={0:[3.4,0.14,0],4:[1.6,0.1,1],6:[1.8,0.13,0],
+            8:[3.4,0.14,0],12:[1.6,0.1,1],14:[1.8,0.13,0]};
+  if(bar===3&&s16===15)hits={15:[0.9,0.13,0]};
   var hit=hits[s16];
-  if(hit){
-    musicGuitar(root,t,stepDur*hit[0],hit[1],hit[2]);
-    musicBass(root,t,stepDur*hit[0],hit[2]?0.07:0.13);
-  }
+  if(hit)musicGuitar(root,t,stepDur*hit[0],hit[1],hit[2]);
+  /* bass drives eighth notes under the riff */
+  if(s16%2===0)musicBass(root,t,stepDur*1.8,s16%4===0?0.13:0.1);
+  /* lead electric guitar riff on top */
+  var lead=MUSIC_MENU_TRACK.lead[bar][s16];
+  if(lead)musicLead(lead[0],t,stepDur*lead[1],0.11,lead[2]);
 }
 function musicStopOwn(){
   if(MU&&MU.ownEl){try{MU.ownEl.pause();}catch(e){}}
@@ -14737,17 +14799,42 @@ function musicPlayOwn(){
 }
 function musicTick(){
   if(!AC||!AU||!MU)return;
+  /* v20.05: keep asking a suspended context to run (throttled).
+     A VR trigger does not always count as the user gesture the
+     autoplay policy wants, so the first ask can be refused and
+     the music would sit silent/broken until something retried. */
+  if(AC.state!=='running'){
+    var nowMs=(typeof performance!=='undefined'?performance.now():Date.now());
+    if(nowMs-(MU.lastResume||0)>1000){
+      MU.lastResume=nowMs;
+      try{var rp=AC.resume();if(rp&&rp.catch)rp.catch(function(){});}catch(e){}
+    }
+    return; /* schedule nothing into a frozen clock */
+  }
   var want=musicDesiredKey();
   if(want!==MU.key){
     if(MU.key==='own'&&want!=='own')musicStopOwn();
-    MU.key=want;MU.step=0;MU.nextTime=AC.currentTime+0.07;
+    MU.key=want;if(want==='menu')MU.step=0;MU.nextTime=AC.currentTime+0.07;
     if(want==='own')musicPlayOwn();
     refreshMusicUI();
   }
+  if(want==='own'){
+    /* own-track play() can be refused before a gesture; retry
+       while it should be playing but is paused (not ended) */
+    if(MU.ownEl&&MU.ownEl.paused&&!MU.ownEl.ended){
+      var nowMs2=(typeof performance!=='undefined'?performance.now():Date.now());
+      if(nowMs2-(MU.lastOwnTry||0)>1500){
+        MU.lastOwnTry=nowMs2;musicPlayOwn();
+      }
+    }
+    return;
+  }
   if(want!=='menu')return;
   var stepDur=60/MUSIC_MENU_TRACK.bpm/4;
-  if(MU.nextTime<AC.currentTime-0.25){MU.nextTime=AC.currentTime+0.05;MU.step=0;}
-  while(MU.nextTime<AC.currentTime+0.14){
+  /* after a stall, resync the clock but keep the place in the riff
+     (the old code reset to step 0, looping the opening sliver) */
+  if(MU.nextTime<AC.currentTime-0.25)MU.nextTime=AC.currentTime+0.05;
+  while(MU.nextTime<AC.currentTime+0.22){
     musicScheduleMenuStep(MU.step,MU.nextTime,stepDur);
     MU.step=(MU.step+1)%64;
     MU.nextTime+=stepDur;
@@ -15609,7 +15696,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.04';
+var GAME_VERSION='v20.05';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
