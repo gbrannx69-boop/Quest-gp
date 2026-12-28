@@ -683,7 +683,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.96';
+  var CURRENT='19.97';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -759,7 +759,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.96 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.97 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -4491,8 +4491,9 @@ cheapBushMat.onBeforeCompile=function(sh){
 };
 cheapBushMat.customProgramCacheKey=function(){return 'cheapbush-edge-soft79';};
 nightGlowMats.push({mat:cheapBushMat,day:0.14,night:0.012,gfx:1});
-/* Island volume test: ~1,600 bushes, roadside rows plus infield/outer
-   scatter, in 480m detail chunks (<=8 draw calls, distance-culled). */
+/* Island bushes: ~1,070 after v19.97 thinning (was ~1,600), roadside
+   rows plus infield/outer scatter, in 480m detail chunks
+   (<=8 draw calls, distance-culled). */
 function buildCheapBushes(){
   var savedSeed=seed;seed=987123; /* own RNG: don't shift other scenery */
   var entries=[],dummy=new THREE.Object3D(),col=new THREE.Color();
@@ -4535,6 +4536,12 @@ function buildCheapBushes(){
     var a=rnd()*Math.PI*2,d=Math.sqrt(rnd());
     tryBush(Math.cos(a)*d*640,40+Math.sin(a)*d*370,1.8+rnd()*2.6);
   }
+  /* v19.97 (Gordon): 33% fewer Island bushes. Thin the finished list
+     by an even stride so roadside rows and scatter, near casters and
+     far bushes all lose the same share — no area is cleared. */
+  entries=entries.filter(function(e,i){
+    return Math.floor((i+1)*0.67)>Math.floor(i*0.67);
+  });
   var casters=entries.filter(function(e){return e.cast;});
   var far=entries.filter(function(e){return !e.cast;});
   addDetailChunks(CHEAP_BUSH_GEO,cheapBushMat,casters,
@@ -15242,7 +15249,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.96';
+var GAME_VERSION='v19.97';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
