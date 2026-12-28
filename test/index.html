@@ -752,6 +752,30 @@
       min-height:70px;font-size:17px;padding:10px 40px 9px 13px}
     #scrSettings .ghostBtn,#scrPause .ghostBtn{min-height:54px}
   }
+  /* ---------- v20.15 volume buttons + add-tracks window ---------- */
+  #panel .volBtn{position:relative;text-align:center!important;
+    padding-left:52px!important;padding-right:52px!important}
+  #panel .volBtn::before{content:'\2212';position:absolute;left:18px;top:50%;
+    transform:translateY(-50%);font-size:26px;color:#facc15}
+  #panel .volBtn::after{content:'+';position:absolute;right:18px;top:50%;
+    transform:translateY(-50%);font-size:26px;color:#facc15}
+  #addTracksWindow{position:fixed;inset:0;z-index:80;display:none;
+    align-items:center;justify-content:center;background:rgba(2,6,23,.72)}
+  #addTracksWindow.on{display:flex}
+  #addTracksCard{width:min(640px,94vw);max-height:94dvh;overflow:auto;
+    background:linear-gradient(160deg,rgba(10,14,38,.97),rgba(30,10,48,.95));
+    border:1px solid rgba(165,243,252,.4);border-top:4px solid #22d3ee;
+    border-radius:16px;padding:22px 26px;color:#e2e8f0;
+    box-shadow:0 24px 60px rgba(0,0,0,.6);font-family:Rajdhani,system-ui,sans-serif}
+  #addTracksCard h2{font-family:Orbitron,system-ui,sans-serif;font-style:italic;
+    margin:2px 0 8px;color:#fff}
+  #addTracksDrop{border:2px dashed rgba(34,211,238,.65);border-radius:12px;
+    padding:26px 16px;text-align:center;font-weight:700;font-size:19px;
+    background:rgba(255,255,255,.05);cursor:pointer;margin:12px 0}
+  #addTracksDrop.drag{border-color:#facc15;background:rgba(250,204,21,.14)}
+  #addTracksList{margin:10px 0;padding-left:22px;font-size:17px}
+  #addTracksList:empty::after{content:'No tracks added yet — the built-in race tune plays.';
+    color:#94a3b8;margin-left:-22px}
 </style>
 <script>
 /* Self-update check (v5.3, current build v19.92): GitHub Pages lets browsers cache the game
@@ -761,7 +785,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.14';
+  var CURRENT='20.15';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -841,7 +865,7 @@
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.14 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.15 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -960,7 +984,7 @@
           <b>VR MENUS</b><span>Point either controller at a card or button and pull the trigger to pick it &mdash; picking only highlights your choice, the NEXT and BACK buttons move between screens &middot; thumbstick up/down + trigger also works, B/Y or BACK goes back one screen</span>
           <b>VR STEER</b><span>Left or right thumbstick</span>
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
-          <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; B button (right controller) changes car view (incl. bonnet)</span>
+          <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; B button (right controller) changes car view (incl. bonnet) &middot; click the right thumbstick to recentre your seated position</span>
           <b>VR PAUSE</b><span>The Y button (left controller) pauses and resumes &mdash; not the left controller menu button, which the headset keeps for itself</span>
           <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at a 72Hz headset rate</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
@@ -968,7 +992,7 @@
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Every race runs 6 cars &mdash; you plus five rivals, starting P4</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
-          <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, music and engine volume and next track &middot; N key skips your track</span>
+          <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, menu, race-music and engine volumes (one button each &mdash; left side lowers, right side raises) and next track &middot; N key skips your track</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
@@ -1025,14 +1049,13 @@
     <div class="settingsCat" data-cat="sound" hidden>
     <div class="setupLab">SOUND</div>
     <button class="bigBtn ghostBtn" id="btnMusicModeSettings">&#9834; MUSIC &mdash; ON</button>
+    <!-- v20.15: one button per volume; click/tap the left side to
+         lower it, the right side to raise it -->
+    <button class="bigBtn ghostBtn volBtn" id="btnMenuVolSettings" aria-label="Menu volume: left side lowers, right side raises">MENU VOL &middot; 60%</button>
+    <button class="bigBtn ghostBtn volBtn" id="btnMusicVolSettings" aria-label="Race music volume: left side lowers, right side raises">RACE MUSIC VOL &middot; 60%</button>
+    <button class="bigBtn ghostBtn volBtn" id="btnEngineVolSettings" aria-label="Engine volume: left side lowers, right side raises">ENGINE VOL &middot; 50%</button>
     <div class="btnRow musicRow">
-      <button class="bigBtn ghostBtn" id="btnMusicVolDownSettings">MUSIC VOL &minus;</button>
-      <button class="bigBtn ghostBtn" id="btnMusicVolUpSettings">MUSIC VOL + &middot; 60%</button>
       <button class="bigBtn ghostBtn" id="btnMusicNextSettings">NEXT TRACK &#9654;&#9654;</button>
-    </div>
-    <div class="btnRow musicRow">
-      <button class="bigBtn ghostBtn" id="btnEngineVolDownSettings">ENGINE VOL &minus;</button>
-      <button class="bigBtn ghostBtn" id="btnEngineVolUpSettings">ENGINE VOL + &middot; 50%</button>
       <button class="bigBtn ghostBtn" id="btnSoundSettings">ALL SOUND &mdash; ON</button>
     </div>
     <div class="setupLab">YOUR TRACKS <em>&middot; PLAY IN RACES INSTEAD OF THE BUILT-IN TUNE</em></div>
@@ -1060,7 +1083,7 @@
       <b>VR STEER</b><span>Left or right thumbstick</span>
       <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
       <b>VR NITRO / DRIFT</b><span>Squeeze either grip for nitro &middot; A/X drifts</span>
-      <b>VR VIEW / PAUSE</b><span>B button (right controller) changes car view &middot; Y pauses and resumes</span>
+      <b>VR VIEW / PAUSE</b><span>B button (right controller) changes car view &middot; Y pauses and resumes &middot; click the right thumbstick to recentre your seated position</span>
       <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; Esc back / pause</span>
     </div>
     </div>
@@ -1176,14 +1199,11 @@
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9654; RESUME RACE &mdash; Y BUTTON</button>
     <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 880 HP</button>
     <button class="bigBtn ghostBtn" id="btnMusicModePause">&#9834; MUSIC &mdash; ON</button>
+    <button class="bigBtn ghostBtn volBtn" id="btnMenuVol" aria-label="Menu volume: left side lowers, right side raises">MENU VOL &middot; 60%</button>
+    <button class="bigBtn ghostBtn volBtn" id="btnMusicVol" aria-label="Race music volume: left side lowers, right side raises">RACE MUSIC VOL &middot; 60%</button>
+    <button class="bigBtn ghostBtn volBtn" id="btnEngineVol" aria-label="Engine volume: left side lowers, right side raises">ENGINE VOL &middot; 50%</button>
     <div class="btnRow musicRow">
-      <button class="bigBtn ghostBtn" id="btnMusicVolDown">MUSIC VOL &minus;</button>
-      <button class="bigBtn ghostBtn" id="btnMusicVolUp">MUSIC VOL + &middot; 60%</button>
       <button class="bigBtn ghostBtn" id="btnMusicNextPause">NEXT TRACK &#9654;&#9654;</button>
-    </div>
-    <div class="btnRow musicRow">
-      <button class="bigBtn ghostBtn" id="btnEngineVolDown">ENGINE VOL &minus;</button>
-      <button class="bigBtn ghostBtn" id="btnEngineVolUp">ENGINE VOL + &middot; 50%</button>
     </div>
     <div class="btnRow musicRow">
       <button class="bigBtn ghostBtn" id="btnMusicAddPause">+ ADD YOUR TRACKS</button>
@@ -1197,6 +1217,25 @@
     </div>
   </div>
 </section>
+<!-- v20.15 add-your-tracks window: drag/drop or browse; files are
+     stored in IndexedDB on this device and play in races -->
+<div id="addTracksWindow" role="dialog" aria-modal="true" aria-label="Add your tracks">
+  <div id="addTracksCard">
+    <div class="kicker">YOUR MUSIC</div>
+    <h2>Add your <em>tracks</em></h2>
+    <p>Your audio files play in races instead of the built-in tune,
+      shuffled. They are saved on this headset/browser only.</p>
+    <div id="addTracksDrop" tabindex="0">DROP AUDIO FILES HERE<br>
+      <small>or tap to browse &mdash; mp3, m4a, ogg, wav, flac</small></div>
+    <div class="setupLab">ON THIS DEVICE</div>
+    <ol id="addTracksList"></ol>
+    <div class="btnRow musicRow">
+      <button class="bigBtn ghostBtn" id="btnAddTracksBrowse">BROWSE FILES</button>
+      <button class="bigBtn ghostBtn" id="btnAddTracksClear">CLEAR YOUR TRACKS</button>
+    </div>
+    <button class="bigBtn" id="btnAddTracksClose">&#9664; DONE</button>
+  </div>
+</div>
 <div id="demoBanner" aria-hidden="true">
   <span class="demoChip">DEMO</span>
   <span class="demoWhat" id="demoWhat">ISLAND GP &middot; DAY</span>
@@ -13007,7 +13046,7 @@ function buildVRMenu(kind){
   var head=(rate?' · '+rate:'');
   if(kind==='pause'){
     /* v20.14 pause uses the start-menu cards + footer pills */
-    return{title:'PAUSED',layout:'cards',cardCount:11,
+    return{title:'PAUSED',layout:'cards',cardCount:10,
       sub:curDef.name+' · '+modeLabel()+
       (raceReverse?' · \u21a9 REVERSE':'')+' · AI '+aiDifficultyLabel()+
       (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
@@ -13017,14 +13056,14 @@ function buildVRMenu(kind){
       {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
       {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty',accent:'#f87171'},
       {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
-      {label:'MUSIC VOL \u2212  '+Math.round(musicVol*100)+'%',act:'musicVolDown',accent:'#22d3ee'},
-      {label:'MUSIC VOL +  '+Math.round(musicVol*100)+'%',act:'musicVolUp',accent:'#22d3ee'},
+      /* v20.15 one button per volume: laser left side lowers,
+         right side raises; stick left/right adjusts highlighted */
+      {label:'MENU VOL  '+Math.round(menuVol*100)+'%',act:'vol:menu',vol:true,accent:'#c084fc'},
+      {label:'RACE MUSIC VOL  '+Math.round(musicVol*100)+'%',act:'vol:music',vol:true,accent:'#22d3ee'},
+      {label:'ENGINE VOL  '+Math.round(engineVol*100)+'%',act:'vol:engine',vol:true,accent:'#fb923c'},
       {label:'NEXT TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
-      {label:'ENGINE VOL \u2212  '+Math.round(engineVol*100)+'%',act:'engineVolDown',accent:'#fb923c'},
-      {label:'ENGINE VOL +  '+Math.round(engineVol*100)+'%',act:'engineVolUp',accent:'#fb923c'},
       {label:'◀ RACE SETUP',act:'options'},
-      {label:'MAIN MENU',act:'title'},
-      {label:'EXIT VR',act:'exitvr'}]};
+      {label:'MAIN MENU',act:'title'}]}; /* v20.15 EXIT VR only on title */
   }
   if(kind==='finish'){
     if(hiEntryActive()){
@@ -13035,8 +13074,7 @@ function buildVRMenu(kind){
         return{label:key,act:'hiKey:'+key};
       });
       keyItems.push({label:'★ ENTER HI-SCORE',act:'hiEnter'});
-      keyItems.push({label:'SKIP',act:'hiSkip'});
-      keyItems.push({label:'EXIT VR',act:'exitvr'});
+      keyItems.push({label:'SKIP',act:'hiSkip'}); /* v20.15 no EXIT VR here */
       return{title:vrFinishTitle||'FINISH',
         sub:'★ NEW HI-SCORE #'+hiPending.rank+' · '+fmtScore(hiPending.score)+
           ' PTS · '+fmtTime(hiPending.time)+' · TYPE YOUR NAME',
@@ -13079,7 +13117,6 @@ function buildVRMenu(kind){
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
       items.push({label:'★ SCORES',act:'scores'});
-      items.push({label:'EXIT VR',act:'exitvr'});
     }else if(step==='gp'){
       title='CHOOSE GP';sub=setupSub();
       [['gp1','GP 1','Island · Pinewood · Summit','#facc15'],
@@ -13092,7 +13129,6 @@ function buildVRMenu(kind){
       cardCount=3;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
-      items.push({label:'EXIT VR',act:'exitvr'});
     }else if(step==='track'){
       title='SELECT TRACK — '+gpLabel(menuGP);sub=setupSub();
       GP_SETS[menuGP].forEach(function(t){
@@ -13102,7 +13138,6 @@ function buildVRMenu(kind){
       cardCount=3;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
-      items.push({label:'EXIT VR',act:'exitvr'});
     }else if(step==='conditions'){
       title='BEFORE THE RACE';sub=setupSub();layout='conditions';
       items.push({label:'☀ DAY',
@@ -13120,7 +13155,6 @@ function buildVRMenu(kind){
       cardCount=4;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
-      items.push({label:'EXIT VR',act:'exitvr'});
     }else if(step==='setup'){
       title='RACE SETUP';sub=setupSub();layout='setup';
       AI_DIFFICULTIES.forEach(function(d,i){
@@ -13136,7 +13170,6 @@ function buildVRMenu(kind){
       cardCount=6;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
-      items.push({label:'EXIT VR',act:'exitvr'});
     }else{
       title='READY TO RACE';
       sub=(isGP()
@@ -13165,28 +13198,44 @@ function buildVRMenu(kind){
       sub:'TOP 10 · SCORE + RACE TIME · GP CHAMPION '+champ.name+' '+champ.points+' PTS'+head,
       items:[
       {label:'◀ BACK',act:'back'},
-      {label:'MAIN MENU',act:'title'},
-      {label:'EXIT VR',act:'exitvr'}]};
+      {label:'MAIN MENU',act:'title'}]}; /* v20.15 EXIT VR only on title */
   }
   if(kind.indexOf('settings')===0){
     /* v20.13 OPTIONS split into SOUND / CAR / CONTROLS selections.
        Persistent chosen settings, separate from race setup, saved
        on device. Adding track files needs the flat OPTIONS screen
        (file picker), so that row explains instead of opening. */
-    if(kind==='settings-sound'){
-      return{title:'OPTIONS — SOUND',layout:'cards',cardCount:9,
-        sub:'MUSIC · ENGINE · YOUR TRACKS — SAVED ON THIS HEADSET'+head,items:[
-        {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
-        {label:'MUSIC VOL \u2212  '+Math.round(musicVol*100)+'%',act:'musicVolDown',accent:'#22d3ee'},
-        {label:'MUSIC VOL +  '+Math.round(musicVol*100)+'%',act:'musicVolUp',accent:'#22d3ee'},
-        {label:'ENGINE VOL \u2212  '+Math.round(engineVol*100)+'%',act:'engineVolDown',accent:'#fb923c'},
-        {label:'ENGINE VOL +  '+Math.round(engineVol*100)+'%',act:'engineVolUp',accent:'#fb923c'},
+    if(kind==='settings-tracks'){
+      /* v20.15 add-your-tracks window in VR. Quest Browser may not
+         show a DOM file picker inside an immersive session, so
+         BROWSE tries the picker AND opens the flat window behind,
+         ready if the headset is lifted. */
+      return{title:'ADD YOUR TRACKS',layout:'cards',cardCount:5,
+        sub:'YOUR FILES PLAY IN RACES — SAVED ON THIS HEADSET'+head,items:[
+        {label:'ON THIS DEVICE: '+musicOwn.length+' TRACK'+(musicOwn.length===1?'':'S'),
+         sub:musicOwn.length?musicOwn.slice(0,3).map(function(r){return r.name;}).join(' · ')
+           :'None yet — Redline Run plays in races',act:'none',accent:'#4ade80'},
+        {label:'BROWSE AUDIO FILES  \u25b8',
+         sub:'Opens the file picker; if nothing shows in VR, lift the headset — the window is open on the flat screen',
+         act:'musicBrowseVR',accent:'#facc15'},
         {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
-        {label:'ADD YOUR TRACKS — FLAT SCREEN',act:'musicAddHint',accent:'#4ade80'},
+        {label:'CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':''),
+         act:'musicClear',accent:'#f87171'},
+        {label:'ALL SOUND: '+(soundOn?'ON':'OFF')+'  \u25b8',act:'soundToggle',accent:'#38bdf8'},
+        {label:'◀ BACK — SOUND',act:'back'}]};
+    }
+    if(kind==='settings-sound'){
+      return{title:'OPTIONS — SOUND',layout:'cards',cardCount:8,
+        sub:'VOLUMES: LEFT SIDE \u2212 · RIGHT SIDE + — SAVED ON THIS HEADSET'+head,items:[
+        {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
+        {label:'MENU VOL  '+Math.round(menuVol*100)+'%',act:'vol:menu',vol:true,accent:'#c084fc'},
+        {label:'RACE MUSIC VOL  '+Math.round(musicVol*100)+'%',act:'vol:music',vol:true,accent:'#22d3ee'},
+        {label:'ENGINE VOL  '+Math.round(engineVol*100)+'%',act:'vol:engine',vol:true,accent:'#fb923c'},
+        {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
+        {label:'ADD YOUR TRACKS  \u25b8',act:'musicAddWindow',accent:'#4ade80'},
         {label:'CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':''),act:'musicClear',accent:'#f87171'},
         {label:'ALL SOUND: '+(soundOn?'ON':'OFF')+'  \u25b8',act:'soundToggle',accent:'#38bdf8'},
-        {label:'◀ BACK — OPTIONS',act:'back'},
-        {label:'EXIT VR',act:'exitvr'}]};
+        {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
     if(kind==='settings-car'){
       return{title:'OPTIONS — CAR',layout:'cards',cardCount:2,
@@ -13195,19 +13244,18 @@ function buildVRMenu(kind){
          sub:'Chase, far or bonnet — saved for every race',act:'camera',accent:'#4ade80'},
         {label:'AUTO-GAS: '+(autoGas?'ON':'OFF')+'  \u25b8',
          sub:'Driving assist — saved on this headset',act:'autoGas',accent:'#22d3ee'},
-        {label:'◀ BACK — OPTIONS',act:'back'},
-        {label:'EXIT VR',act:'exitvr'}]};
+        {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
     if(kind==='settings-controls'){
-      return{title:'OPTIONS — CONTROLS',layout:'cards',cardCount:5,
+      return{title:'OPTIONS — CONTROLS',layout:'cards',cardCount:6,
         sub:'COMFORT · SEATED POSITION · BUTTONS'+head,items:[
         {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort',accent:'#f472b6'},
         {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
         {label:'STEER — THUMBSTICK · GAS/BRAKE — TRIGGERS',act:'none',accent:'#22d3ee'},
         {label:'NITRO — GRIPS · DRIFT — A/X',act:'none',accent:'#facc15'},
         {label:'VIEW — B BUTTON · PAUSE — Y BUTTON',act:'none',accent:'#4ade80'},
-        {label:'◀ BACK — OPTIONS',act:'back'},
-        {label:'EXIT VR',act:'exitvr'}]};
+        {label:'RECENTER SEATED — CLICK RIGHT THUMBSTICK',act:'none',accent:'#38bdf8'},
+        {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
     return{title:'OPTIONS',layout:'cards',cardCount:3,
       sub:'SOUND · CAR · CONTROLS — SAVED ON THIS HEADSET'+head,items:[
@@ -13217,8 +13265,7 @@ function buildVRMenu(kind){
        act:'settingsCat:car',accent:'#4ade80'},
       {label:'CONTROLS  \u25b8',sub:'Comfort vignette, seated position, buttons',
        act:'settingsCat:controls',accent:'#f472b6'},
-      {label:'◀ BACK',act:'back'},
-      {label:'EXIT VR',act:'exitvr'}]};
+      {label:'◀ BACK',act:'back'}]}; /* v20.15 EXIT VR only on title */
   }
   /* the title screen in the headset matches the flat one: just the
      logo, START and OPTIONS (plus EXIT VR, so nobody is trapped),
@@ -13491,6 +13538,21 @@ function drawVROptionsCards(g,w,h,menu,sel){
     g.fillStyle=accent;g.fillRect(b.x,b.y+Math.min(8,b.h/4),10,
       b.h-Math.min(16,b.h/2));
     var textW=b.w-56;
+    if(item.vol){
+      /* v20.15 one-button volume: big − on the left half, + on the
+         right half, faint divider down the middle */
+      g.strokeStyle='rgba(165,243,252,.35)';g.lineWidth=2;
+      g.beginPath();g.moveTo(b.x+b.w/2,b.y+6);g.lineTo(b.x+b.w/2,b.y+b.h-6);g.stroke();
+      g.fillStyle='#facc15';g.font='900 34px Orbitron, Arial';
+      g.textAlign='center';
+      g.fillText('\u2212',b.x+30,b.y+b.h/2+12);
+      g.fillText('+',b.x+b.w-30,b.y+b.h/2+12);
+      g.fillStyle=on?'#ffffff':'#e2e8f0';
+      g.font='900 '+(b.h<44?19:23)+'px Orbitron, Arial';
+      g.fillText(item.label,b.x+b.w/2,b.y+b.h/2+8,b.w-110);
+      g.textAlign='center';
+      continue;
+    }
     g.textAlign='left';
     g.fillStyle=on?'#ffffff':'#e2e8f0';
     g.font='900 '+(b.h>90?42:(b.h<44?21:(b.h<60?24:(b.w<340?23:31))))+'px Orbitron, Arial';
@@ -13765,7 +13827,7 @@ function drawVRMenu(){
     });
     g.fillStyle='#94a3b8';g.font='600 24px Rajdhani, Arial';
     g.fillText('Score: finish points + pace vs par + difficulty / grid bonuses',w/2,398);
-    var bw=[250,300,250],bx=(w-836)/2;
+    var bw=[300,300],bx=(w-618)/2; /* v20.15 two footer pills */
     menu.items.forEach(function(item,i){
       var on=i===sel;
       vrHit(bx,416,bw[i],54,i,false);
@@ -13857,7 +13919,11 @@ function vrMenuAction(act){
   else if(act==='settings'){openSettings();}
   else if(act.indexOf('settingsCat:')===0){showSettingsCat(act.slice(12));drawVRMenu();}
   else if(act==='soundToggle'){toggleSound();drawVRMenu();}
-  else if(act==='musicAddHint'){toast('ADD TRACK FILES FROM THE FLAT OPTIONS SCREEN — THEY THEN PLAY IN RACES',3);drawVRMenu();}
+  else if(act==='musicAddWindow'){showSettingsCat('tracks');drawVRMenu();}
+  else if(act==='musicBrowseVR'){openAddTracksWindow();musicPickFiles();
+    toast('FILE PICKER OPENING — IF NOTHING SHOWS, LIFT THE HEADSET: THE ADD-TRACKS WINDOW IS OPEN ON THE FLAT SCREEN',4);
+    drawVRMenu();}
+  else if(act.indexOf('vol:')===0){volumeAdjust(act.slice(4),0.05);drawVRMenu();}
   else if(act==='musicClear'){musicClearOwn();drawVRMenu();}
   else if(act==='comfort'){setComfort(!comfort);drawVRMenu();}
   else if(act==='autoGas'){setAutoGas(!autoGas);drawVRMenu();}
@@ -13879,11 +13945,7 @@ function vrMenuAction(act){
   else if(act==='racetype'){cycleRaceType();drawVRMenu();}
   else if(act==='difficulty'){cycleAIDifficulty();drawVRMenu();}
   else if(act==='musicMode'){cycleMusicMode();drawVRMenu();}
-  else if(act==='musicVolDown'){musicVolume(-0.05);drawVRMenu();}
-  else if(act==='musicVolUp'){musicVolume(0.05);drawVRMenu();}
   else if(act==='musicNext'){nextMusicTrack();drawVRMenu();}
-  else if(act==='engineVolDown'){engineVolume(-0.05);drawVRMenu();}
-  else if(act==='engineVolUp'){engineVolume(0.05);drawVRMenu();}
   else if(act.indexOf('hiKey:')===0){hiKeyPress(act.slice(6));drawVRMenu();}
   else if(act==='hiEnter'){commitHiScore();}
   else if(act==='hiSkip'){skipHiScore();}
@@ -13908,6 +13970,16 @@ function vrMenuSide(dir){
   var kind=vrMenuCurrent();
   if(kind.indexOf('options-')!==0)return false;
   vrMenuMove(dir);
+  return true;
+}
+/* v20.15 stick left/right on a highlighted volume button adjusts
+   it (left lowers, right raises) instead of moving the highlight */
+function vrMenuVolumeSide(dir){
+  var kind=vrMenuCurrent(),items=buildVRMenu(kind).items;
+  var sel=clamp(vrMenuSel[kind]||0,0,items.length-1),item=items[sel];
+  if(!item||!item.vol)return false;
+  volumeAdjust(item.act.slice(4),dir*0.05);
+  drawVRMenu();
   return true;
 }
 
@@ -14819,7 +14891,9 @@ function updateAudio(){
    Starts only after a user interaction (autoplay policy): every
    button/key/VR-menu path calls initAudio first. */
 var MUSIC_PREF_KEY='questgp-music-v1';
-var musicMode='on',musicVol=0.60,musicOwn=[],musicOwnPos=0,musicShuffle=[]; /* v20.09: music default up 45% -> 60% */
+var musicMode='on',musicVol=0.60,menuVol=0.60,musicOwn=[],musicOwnPos=0,musicShuffle=[];
+/* v20.09 race-music default 60%; v20.15 menuVol is the separate
+   menu-track (Chrome Highway) volume, musicVol is race/own tracks */
 try{
   var _mp=JSON.parse(localStorage.getItem(MUSIC_PREF_KEY)||'null');
   if(_mp){
@@ -14828,6 +14902,7 @@ try{
     else if(_mp.mode==='on'||_mp.mode==='own'||_mp.mode==='builtin')musicMode='on';
     if(_mp.mix===2){
       if(typeof _mp.vol==='number')musicVol=Math.max(0,Math.min(1,_mp.vol));
+      if(typeof _mp.menuVol==='number')menuVol=Math.max(0,Math.min(1,_mp.menuVol));
       if(typeof _mp.engineVol==='number')engineVol=Math.max(0,Math.min(1,_mp.engineVol));
     }else{
       /* v20.09 one-time mix reset: saved volumes from the old
@@ -14835,7 +14910,7 @@ try{
          engine 50%) on Gordon's headset. Mode is preserved; any
          volume change from now on saves with mix:2 and sticks. */
       try{localStorage.setItem(MUSIC_PREF_KEY,JSON.stringify(
-        {mode:musicMode,vol:musicVol,engineVol:engineVol,mix:2}));}catch(e2){}
+        {mode:musicMode,vol:musicVol,menuVol:menuVol,engineVol:engineVol,mix:2}));}catch(e2){}
     }}
 }catch(e){}
 var MU=null; /* {bus,duck,timer,step,nextTime,key,ownEl,ownSrc,ownUrl,ownId,fails} */
@@ -14876,7 +14951,7 @@ var MUSIC_RACE_TRACK={name:'Redline Run',bpm:138,
     {0:[88,3,1],4:[86,2,0],6:[84,2,0],8:[81,2,0],10:[79,2,0],12:[76,2,0],14:[81,2,1]}
   ]};
 function musicSavePrefs(){
-  try{localStorage.setItem(MUSIC_PREF_KEY,JSON.stringify({mode:musicMode,vol:musicVol,engineVol:engineVol,mix:2}));}catch(e){}
+  try{localStorage.setItem(MUSIC_PREF_KEY,JSON.stringify({mode:musicMode,vol:musicVol,menuVol:menuVol,engineVol:engineVol,mix:2}));}catch(e){}
 }
 function musicLabel(){
   return musicMode==='off'?'OFF':'ON';
@@ -14899,13 +14974,16 @@ function refreshMusicUI(){
   var lab='\u266a MUSIC \u2014 '+musicLabel(),now=musicNowLabel();
   [['btnMusicModePause',lab],['btnMusicModeSettings',lab],
    ['musicNowPause',now],['musicNowSettings',now],
-   ['btnMusicVolUp','MUSIC VOL + \u00b7 '+Math.round(musicVol*100)+'%'],
-   ['btnMusicVolUpSettings','MUSIC VOL + \u00b7 '+Math.round(musicVol*100)+'%'],
-   ['btnEngineVolUp','ENGINE VOL + \u00b7 '+Math.round(engineVol*100)+'%'],
-   ['btnEngineVolUpSettings','ENGINE VOL + \u00b7 '+Math.round(engineVol*100)+'%'],
+    ['btnMenuVol','MENU VOL \u00b7 '+Math.round(menuVol*100)+'%'],
+    ['btnMenuVolSettings','MENU VOL \u00b7 '+Math.round(menuVol*100)+'%'],
+    ['btnMusicVol','RACE MUSIC VOL \u00b7 '+Math.round(musicVol*100)+'%'],
+    ['btnMusicVolSettings','RACE MUSIC VOL \u00b7 '+Math.round(musicVol*100)+'%'],
+    ['btnEngineVol','ENGINE VOL \u00b7 '+Math.round(engineVol*100)+'%'],
+    ['btnEngineVolSettings','ENGINE VOL \u00b7 '+Math.round(engineVol*100)+'%'],
    ['btnMusicClearPause','CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':'')],
    ['btnMusicClearSettings','CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':'')]]
   .forEach(function(pair){var el=$(pair[0]);if(el)el.textContent=pair[1];});
+  renderAddTracksList();
 }
 function musicContext(){
   if(typeof state==='undefined')return'menu';
@@ -14922,7 +15000,7 @@ function midiHz(m){return 440*Math.pow(2,(m-69)/12);}
 function musicEnsure(){
   if(!AC||!AU||MU)return !!MU;
   try{
-    var bus=gainNode(musicVol),duck=gainNode(1);
+    var bus=gainNode(musicContext()==='menu'?menuVol:musicVol),duck=gainNode(1);
     bus.connect(duck);duck.connect(AU.master);
     /* dotted-eighth echo for the lead guitar (v20.05) */
     var echoIn=gainNode(1),delay=AC.createDelay(1),
@@ -15166,6 +15244,7 @@ function musicTick(){
       MU.bassFilt.frequency.setTargetAtTime(want==='race'?680:430,
         AC.currentTime,0.08);
     if(want==='own')musicPlayOwn();
+    musicApplyBusGain(); /* v20.15 menu vs race volume */
     refreshMusicUI();
   }
   if(want==='own'){
@@ -15217,12 +15296,24 @@ function cycleMusicMode(){
   toast('\u266a MUSIC \u2014 '+musicLabel(),2.2);
   musicTick();refreshMusicUI();
 }
+/* v20.15 menu track has its own volume; the shared music bus
+   follows whichever context is playing (menu vs race/own) */
+function musicApplyBusGain(){
+  if(MU&&AC)MU.bus.gain.setTargetAtTime(
+    musicContext()==='menu'?menuVol:musicVol,AC.currentTime,0.05);
+}
 function musicVolume(delta){
   initAudio();
   musicVol=Math.max(0,Math.min(1,Math.round((musicVol+delta)*100)/100));
-  musicSavePrefs();
-  if(MU)MU.bus.gain.setTargetAtTime(musicVol,AC.currentTime,0.05);
-  toast('\u266a MUSIC VOLUME '+Math.round(musicVol*100)+'%',1.4);
+  musicSavePrefs();musicApplyBusGain();
+  toast('\u266a RACE MUSIC VOLUME '+Math.round(musicVol*100)+'%',1.4);
+  refreshMusicUI();
+}
+function menuVolume(delta){
+  initAudio();
+  menuVol=Math.max(0,Math.min(1,Math.round((menuVol+delta)*100)/100));
+  musicSavePrefs();musicApplyBusGain();
+  toast('\u266a MENU VOLUME '+Math.round(menuVol*100)+'%',1.4);
   refreshMusicUI();
 }
 function engineVolume(delta){
@@ -15231,6 +15322,12 @@ function engineVolume(delta){
   musicSavePrefs();
   toast('ENGINE VOLUME '+Math.round(engineVol*100)+'%',1.4);
   refreshMusicUI();
+}
+/* one-button volumes: kind is menu|music|engine, delta signed */
+function volumeAdjust(kind,delta){
+  if(kind==='menu')menuVolume(delta);
+  else if(kind==='engine')engineVolume(delta);
+  else musicVolume(delta);
 }
 function musicReshuffle(){
   musicShuffle=musicOwn.map(function(_,i){return i;});
@@ -15331,6 +15428,27 @@ function musicPickFiles(){
   initAudio();
   var input=(typeof $==='function')?$('musicFile'):null;
   if(input)input.click();
+}
+/* v20.15 add-your-tracks window (flat): drag/drop or browse, list
+   what's on the device, clear. In VR the same window is opened
+   behind the headset (see musicBrowseVR) because a DOM picker may
+   not appear inside an immersive session. */
+function renderAddTracksList(){
+  if(typeof $!=='function')return;
+  var list=$('addTracksList');if(!list)return;
+  list.textContent='';
+  musicOwn.forEach(function(r){
+    var li=document.createElement('li');li.textContent=r.name;list.appendChild(li);
+  });
+}
+function openAddTracksWindow(){
+  initAudio();renderAddTracksList();
+  var w=(typeof $==='function')?$('addTracksWindow'):null;
+  if(w)w.classList.add('on');
+}
+function closeAddTracksWindow(){
+  var w=(typeof $==='function')?$('addTracksWindow'):null;
+  if(w)w.classList.remove('on');
 }
 
 /* ---------- input ---------- */
@@ -15568,7 +15686,18 @@ function pollVRControllers(){
     /* v20.06: first trigger/squeeze/button press in the headset
        starts/resumes audio, so the menu track is audible from
        the first interaction, not only on a menu selection */
-    if(trigEdge||(squeeze&&!prev.sq)||(btnA&&!prev.a)||(btnB&&!prev.b))initAudio();
+    if(trigEdge||(squeeze&&!prev.sq)||(btnA&&!prev.a)||(btnB&&!prev.b)||
+       (btnStick&&!prev.stick))initAudio();
+    /* v20.15 click the RIGHT thumbstick to recentre the seated
+       position, in a race or any menu (the click was freed when
+       view moved to B in v19.73). SET SEATED POSITION stays in
+       pause/options too. */
+    if(src.handedness==='right'&&btnStick&&!prev.stick&&state!=='demo'){
+      if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1;
+      toast('SEATED POSITION RECENTRED — EYES ON THE SET POINT',2);
+      if(paused||isMenuState()||state==='finished')drawVRForScreen();
+      pollVRControllers._acted=true;
+    }
     var pauseEdge=isLeft&&btnB&&!prev.b; /* Y pauses and resumes */
     var stickY=(gp.axes.length>3?gp.axes[3]:0)||0;
     /* v19.73 Gordon: car view is on the B button (right controller).
@@ -15594,6 +15723,10 @@ function pollVRControllers(){
         }
         else if(state==='finished'&&hiEntryActive()&&ax>0.62&&!(prev.sx>0.62)){
           hiKeyMove(1,0);pollVRControllers._acted=true;
+        }
+        else if(((ax<-0.62&&!(prev.sx<-0.62))||(ax>0.62&&!(prev.sx>0.62)))&&
+                vrMenuVolumeSide(ax<0?-1:1)){
+          pollVRControllers._acted=true; /* v20.15 highlighted volume */
         }
         else if(state==='options'&&
                 ((ax<-0.62&&!(prev.sx<-0.62))||(ax>0.62&&!(prev.sx>0.62)))){
@@ -15719,7 +15852,8 @@ function updateVRPointers(){
       p.dot.scale.setScalar(pulse);
     }
     if(hit){
-      var hov={index:hit.index,icon:hit.icon,kind:kind,t:now};
+      var hov={index:hit.index,icon:hit.icon,kind:kind,t:now,
+        fx:(cx-b.x)/Math.max(1,b.w)}; /* v20.15 left/right half for volume buttons */
       vrHandHover[key]=hov;candidates.push(hov);
     }else delete vrHandHover[key];
   });
@@ -15758,7 +15892,9 @@ function vrPointerSelect(key){
     var items=buildVRMenu(kind).items,item=items[hov.index];
     if(item){
       vrMenuSel[kind]=hov.index;
-      vrMenuAction(hov.icon&&item.iconAct?item.iconAct:item.act);
+      if(item.vol)volumeAdjust(item.act.slice(4),
+        (typeof hov.fx==='number'&&hov.fx<0.5)?-0.05:0.05),drawVRMenu();
+      else vrMenuAction(hov.icon&&item.iconAct?item.iconAct:item.act);
       return;
     }
   }
@@ -16107,7 +16243,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.14';
+var GAME_VERSION='v20.15';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16805,7 +16941,8 @@ function showSettingsCat(cat){
   document.querySelectorAll('.settingsCat').forEach(function(el){
     el.hidden=el.dataset.cat!==settingsCat;});
   var t=$('settingsTitle'),intro=$('settingsIntro'),back=$('btnSettingsBack');
-  if(t)t.textContent=settingsCat?'Options \u2014 '+
+  if(t)t.textContent=settingsCat==='tracks'?'Add your tracks'
+    :settingsCat?'Options \u2014 '+
     settingsCat.charAt(0).toUpperCase()+settingsCat.slice(1):'Options';
   if(intro)intro.textContent=settingsCat
     ?'Saved on this device \u2014 BACK returns to the options list.'
@@ -16855,7 +16992,8 @@ function backAction(){
   noteInteraction();
   if(state==='options')prevOptionsStep();
   else if(state==='settings'){
-    if(settingsCat){showSettingsCat('');drawVRForScreen();}
+    if(settingsCat==='tracks'){showSettingsCat('sound');drawVRForScreen();}
+    else if(settingsCat){showSettingsCat('');drawVRForScreen();}
     else showScreen('title');}
   else if(state==='scores')showScreen(scoresReturn);
   else if(state==='finished')quitTo('options');
@@ -17532,25 +17670,63 @@ $('btnSeatSettings').addEventListener('click',function(){initAudio();
   if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1;
   toast('SEATED POSITION SET — EYES ON THE SET POINT',2);});
 $('btnMusicModeSettings').addEventListener('click',cycleMusicMode);
-$('btnMusicVolDownSettings').addEventListener('click',function(){musicVolume(-0.05);});
-$('btnMusicVolUpSettings').addEventListener('click',function(){musicVolume(0.05);});
-$('btnEngineVolDownSettings').addEventListener('click',function(){engineVolume(-0.05);});
-$('btnEngineVolUpSettings').addEventListener('click',function(){engineVolume(0.05);});
+/* v20.15 one button per volume: left half lowers, right half
+   raises; arrow keys work when the button has focus */
+function bindVolumeButton(id,kind){
+  var el=$(id);if(!el)return;
+  el.addEventListener('click',function(e){
+    var r=el.getBoundingClientRect();
+    volumeAdjust(kind,(e.clientX-r.left)<r.width/2?-0.05:0.05);
+  });
+  el.addEventListener('keydown',function(e){
+    if(e.code==='ArrowLeft'){e.preventDefault();volumeAdjust(kind,-0.05);}
+    else if(e.code==='ArrowRight'){e.preventDefault();volumeAdjust(kind,0.05);}
+  });
+}
+bindVolumeButton('btnMenuVolSettings','menu');
+bindVolumeButton('btnMusicVolSettings','music');
+bindVolumeButton('btnEngineVolSettings','engine');
+bindVolumeButton('btnMenuVol','menu');
+bindVolumeButton('btnMusicVol','music');
+bindVolumeButton('btnEngineVol','engine');
 $('btnMusicNextSettings').addEventListener('click',function(){nextMusicTrack();});
-$('btnMusicAddSettings').addEventListener('click',musicPickFiles);
+$('btnMusicAddSettings').addEventListener('click',openAddTracksWindow);
 $('btnMusicClearSettings').addEventListener('click',function(){initAudio();musicClearOwn();});
 $('btnSoundSettings').addEventListener('click',toggleSound);
 $('btnMusicModePause').addEventListener('click',cycleMusicMode);
-$('btnMusicAddPause').addEventListener('click',musicPickFiles);
-$('btnMusicVolDown').addEventListener('click',function(){musicVolume(-0.05);});
-$('btnMusicVolUp').addEventListener('click',function(){musicVolume(0.05);});
+$('btnMusicAddPause').addEventListener('click',openAddTracksWindow);
 $('btnMusicNextPause').addEventListener('click',function(){nextMusicTrack();});
-$('btnEngineVolDown').addEventListener('click',function(){engineVolume(-0.05);});
-$('btnEngineVolUp').addEventListener('click',function(){engineVolume(0.05);});
 $('btnMusicClearPause').addEventListener('click',function(){initAudio();musicClearOwn();});
 $('musicFile').addEventListener('change',function(){
   initAudio();musicAddFiles(this.files);this.value='';
 });
+/* v20.15 add-tracks window wiring */
+$('btnAddTracksBrowse').addEventListener('click',musicPickFiles);
+$('btnAddTracksClear').addEventListener('click',function(){initAudio();musicClearOwn();});
+$('btnAddTracksClose').addEventListener('click',function(){initAudio();closeAddTracksWindow();});
+$('addTracksWindow').addEventListener('click',function(e){
+  if(e.target===this)closeAddTracksWindow();});
+window.addEventListener('keydown',function(e){
+  var w=$('addTracksWindow');
+  if(w&&w.classList.contains('on')&&e.code==='Escape'){
+    e.preventDefault();e.stopPropagation();closeAddTracksWindow();}
+},true);
+(function(){
+  var drop=$('addTracksDrop');if(!drop)return;
+  drop.addEventListener('click',musicPickFiles);
+  drop.addEventListener('keydown',function(e){
+    if(e.code==='Enter'||e.code==='Space'){e.preventDefault();musicPickFiles();}});
+  ['dragenter','dragover'].forEach(function(ev){
+    drop.addEventListener(ev,function(e){e.preventDefault();
+      drop.classList.add('drag');});});
+  ['dragleave','drop'].forEach(function(ev){
+    drop.addEventListener(ev,function(e){e.preventDefault();
+      drop.classList.remove('drag');});});
+  drop.addEventListener('drop',function(e){
+    initAudio();
+    if(e.dataTransfer)musicAddFiles(e.dataTransfer.files);
+  });
+})();
 musicLoadOwn();refreshMusicUI();refreshSettingsUI();
 /* any deliberate input resets the attract timer; in demo it hands over */
 ['pointerdown','touchstart','wheel'].forEach(function(ev){
