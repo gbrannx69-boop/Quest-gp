@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.75): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.76): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.75';
+  var CURRENT='19.76';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.75 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.76 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -2283,6 +2283,17 @@ function cornerSpeed(curv,bank,skill){
   if(denom<=0.0002)return 92;
   /* v^2/R minus the banking's help must fit inside the grip budget */
   return Math.sqrt((skill*TIRE_MU*GRAV+GRAV*Math.sin(Math.abs(bank||0)))/denom);
+}
+/* v19.76 Gordon: how much a corner rewards drifting, from its radius.
+   Tight corners (R<=45m) reward rotation fully — the car can be
+   pointed early, braked later and driven out harder; the reward
+   fades through medium corners and is zero in fast sweepers
+   (R>=160m), where sliding only scrubs speed. Smoothstepped so the
+   AI's commitment builds and fades with the corner, never snaps. */
+function aiDriftTight(curv){
+  var R=1/Math.max(Math.abs(curv),0.0001);
+  var t=clamp((160-R)/115,0,1);
+  return t*t*(3-2*t);
 }
 
 /* ---------- track meshes ---------- */
@@ -12525,15 +12536,15 @@ function drawVRPanel(title,lines,big){
 var AI_DIFFICULTIES=[
   {name:'CLUB',hp:700,power:1.187,top:70.9,corner:0.055,traction:0.75,
    brake:13.0,skillAdd:0.01,lane:1.08,wander:0.7,rubberMin:-2.2,rubberMax:4.2,
-   aggr:0.35,defend:0.25,draft:0.9,drift:0.10,
+   aggr:0.35,defend:0.25,draft:0.9,drift:0.10,driftGain:0.014,
    blurb:'sharp racecraft, still beatable'},
   {name:'PRO',hp:880,power:1.492,top:76.1,corner:0.105,traction:0.81,
    brake:15.0,skillAdd:0.03,lane:1.3,wander:0.25,rubberMin:-1.2,rubberMax:2.2,
-   aggr:1.2,defend:0.6,draft:1.45,drift:0.14,
+   aggr:1.2,defend:0.6,draft:1.45,drift:0.14,driftGain:0.024,
    blurb:'they draft, defend and commit — use the nitro'},
   {name:'ACE',hp:980,power:1.661,top:78.8,corner:0.13,traction:0.84,
    brake:16.0,skillAdd:0.04,lane:1.4,wander:0.1,rubberMin:-0.7,rubberMax:1.2,
-   aggr:1.6,defend:0.75,draft:1.7,drift:0.18,
+   aggr:1.6,defend:0.75,draft:1.7,drift:0.18,driftGain:0.034,
    blurb:'980 hp, late brakes, ruthless overtakes'}
 ];
 var aiDifficulty=1; /* PRO by default: the step up Gordon asked for */
@@ -13492,7 +13503,7 @@ function resetGrid(){
     r.dist=GRID_SLOTS[RIVAL_SLOT[i]].dist;r.lat=GRID_SLOTS[RIVAL_SLOT[i]].lat;r.latTarget=r.lat;
     r.speed=0;r.finished=false;r.laneTimer=2+i*1.7;r.aLong=0;r.aLat=0;r.latVel=0;r.beta=0;r.psi=0;
     r.draft=0;r.commitT=0;r.defendT=0;r.defendCool=0;
-    r.stagger=0;r.yawKick=0;r.steerVis=0;r.commitLat=0;r.defendLat=0;r.boostTilt=0;r.driftYaw=0; /* v18.96 */
+    r.stagger=0;r.yawKick=0;r.steerVis=0;r.commitLat=0;r.defendLat=0;r.boostTilt=0;r.driftYaw=0;r.driftUse=0; /* v18.96, v19.76 */
     r.bumpCool=0;resetSusp(r);
     r.airY=0;r.airVy=0;r.airPitch=0;r.airborne=false;r.airCool=0;r.airT=0;r.airPrevS=racerPos(r);
     r.bestLap=Infinity;r.lapStart=null;r.prevDist=r.dist;
@@ -14913,7 +14924,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.75';
+var GAME_VERSION='v19.76';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16808,14 +16819,34 @@ function stepRival(r,dt){
      speed through the corner itself. */
   var gap=player.dist-r.dist;
   var target=diff.top*skill+clamp(gap*0.02,diff.rubberMin,diff.rubberMax);
+  /* v19.76 Gordon: AI use drift intelligently to corner faster.
+     Where the corner ahead is tight enough to reward rotation, a
+     rival who drifts it carries more apex speed and brakes later
+     (the slide points the car and scrubs speed); in fast sweepers
+     aiDriftTight is zero and nothing changes. Ace gains most,
+     Club least, with per-rival skill spread. Traffic caps below
+     still override the raised target, so this never drives them
+     into the car ahead. */
+  var driftSkillF=0.8+r.skill*0.2,planTight=0;
   var lookDist=Math.max(80,v*v/(2*10.5)+50);
   for(var d=0;d<lookDist;d+=14){
     var ahead=frameAt(racerPos(r)+d,stepRival._a||(stepRival._a=newFrame()));
     var vc=cornerSpeed(ahead.curv,ahead.bank,0.86+skill*0.12+diff.corner);
+    var tight=aiDriftTight(ahead.curv);
+    var gain=(diff.driftGain||0)*tight*driftSkillF;
+    vc*=1+gain;
+    if(d<90&&tight>planTight)planTight=tight;
     if(ahead.struct==='jump')vc=Math.min(vc,44); /* sane jump speed */
-    var allow=Math.sqrt(vc*vc+2*diff.brake*d);
+    var allow=Math.sqrt(vc*vc+2*diff.brake*(1+gain*0.6)*d);
     if(allow<target)target=allow;
   }
+  /* drift commitment: builds approaching a tight corner (so the
+     rotation is in before the apex), holds through it, unwinds as
+     the road opens. Smoothed both ways; frozen in the air. */
+  var driftPlanTarget=r.airborne?0
+    :Math.max(aiDriftTight(fr.curv),planTight*clamp((v-14)/18,0,1));
+  r.driftUse=lerp(r.driftUse||0,driftPlanTarget,
+    Math.min(1,dt*(driftPlanTarget>(r.driftUse||0)?1.8:1.2)));
   /* traffic: look well ahead, predict where the car in front will be,
      pick the escape lane with the most room (counting other traffic),
      and cap the closing speed by the gap so they brake early and
@@ -16935,7 +16966,12 @@ function stepRival(r,dt){
   if(target>v+0.3){
     var aEng=ENGINE_POWER*0.9*diff.power*(0.86+skill*0.14)
       *(1+draftF*0.1*diff.draft)/CAR_MASS/Math.max(v,6);
-    aLong=Math.min(aEng,diff.traction*gripAccel(v)*skill);
+    /* v19.76: pointed early by the drift, they can get on the
+       power harder out of a tight corner — traction up in
+       proportion to drift commitment and difficulty. */
+    aLong=Math.min(aEng,diff.traction*gripAccel(v)*skill
+      *(1+(diff.driftGain||0)*1.3*(r.driftUse||0)
+        *clamp(aiDriftTight(fr.curv)*1.4,0,1)));
   }else if(target<v-0.3){
     aLong=-Math.min(0.95*gripAccel(v),16.5)*clamp((v-target)/(7-avoidUrgency*2.5),0.3,1.15);
   }else{
@@ -16953,22 +16989,28 @@ function stepRival(r,dt){
   r.lat=clamp(r.lat+r.latVel*dt,-(ROAD_HALF-1.7),ROAD_HALF-1.7);
   r.beta=Math.atan2(r.latVel,Math.max(r.speed,6));
   r.yawKick=(r.yawKick||0)*Math.exp(-dt*2.6); /* contact yaw, decaying */
-  /* v19.73 Gordon: AI cars drift like the player's. Their model is
-     lane-based, so drift is a yaw offset of the nose into the corner
-     (rear out) driven by cornering load while accelerating, like the
-     player's power drift: it builds on throttle out of a loaded
-     corner, holds through the exit and unwinds as load/throttle drop.
-     Max angle by difficulty (Club 0.10 / Pro 0.14 / Ace 0.18 rad,
-     ~6/8/10deg, vs player ~12.5deg) with per-rival skill spread.
-     Path, lane and pace are untouched apart from a whisper of scrub;
-     footprint at max yaw is 1.52m half-width, inside the 1.7m lane
-     clamp, and contact uses psi so the box matches what you see. */
+  /* v19.73 Gordon: AI cars drift like the player's; v19.76 they
+     use it as a technique. Their model is lane-based, so drift is
+     a yaw offset of the nose into the corner (rear out), now
+     driven by the drift plan above: rotation builds on entry to a
+     tight corner (trail-braking), holds through the apex and
+     drives out on throttle, matching the speed gains in the
+     target scan. Fast sweepers get none. Max angle by difficulty
+     (Club 0.10 / Pro 0.14 / Ace 0.18 rad, ~6/8/10deg, vs player
+     ~12.5deg) with per-rival skill spread, capped at 0.20 rad so
+     the footprint stays inside the 1.7m lane clamp; contact uses
+     psi so the box matches what you see. Alongside traffic the
+     angle is reined in so a slide never becomes a sideswipe. */
   var cornerLoad=Math.abs(r.speed*r.speed*fr.curv)/Math.max(gripAccel(r.speed),1);
   var driftTarget=0;
-  if(!r.airborne&&r.speed>14&&aLong>0.4)
-    driftTarget=Math.sign(fr.curv)*(diff.drift||0.12)*(0.85+skill*0.2)
-      *clamp((cornerLoad-0.5)/0.5,0,1)*clamp(aLong/4.5,0,1)
-      *clamp((r.speed-14)/16,0,1);
+  if(!r.airborne&&r.speed>12&&(r.driftUse||0)>0.05)
+    driftTarget=Math.sign(fr.curv)
+      *Math.min(0.20,(diff.drift||0.12)*(0.7+0.45*(r.driftUse||0)))
+      *(0.85+skill*0.2)
+      *clamp((cornerLoad-0.3)/0.55,0,1)
+      *(aLong>0.4?1:aLong<-0.4?0.75:0.85)
+      *clamp((r.speed-12)/14,0,1)
+      *((holdLine||avoidUrgency>0.6)?0.45:1);
   r.driftYaw=lerp(r.driftYaw||0,driftTarget,
     Math.min(1,dt*(Math.abs(driftTarget)>Math.abs(r.driftYaw||0)?2.6:1.9)));
   if(Math.abs(r.driftYaw)>0.085&&r.speed>16&&Math.random()<dt*20){
