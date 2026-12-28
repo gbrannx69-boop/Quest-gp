@@ -685,7 +685,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.03';
+  var CURRENT='20.04';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -762,12 +762,12 @@
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
       <div class="btnRow musicRow">
-        <button class="bigBtn ghostBtn" id="btnMusicModeTitle">&#9834; MUSIC &mdash; BUILT-IN</button>
+        <button class="bigBtn ghostBtn" id="btnMusicModeTitle">&#9834; MUSIC &mdash; ON</button>
         <button class="bigBtn ghostBtn" id="btnMusicAddTitle">+ ADD YOUR TRACKS</button>
       </div>
       <div class="musicNow" id="musicNowTitle"></div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.03 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.04 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -897,7 +897,7 @@
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Every race runs 6 cars &mdash; you plus five rivals, starting P4</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
-          <b>MUSIC</b><span>Built-in synthwave/race loops, or add your own audio files from the title/pause screen &mdash; they save on this device and override the built-in music. Pause screen: source, volume and next track &middot; N key skips track</span>
+          <b>MUSIC</b><span>One fixed slow heavy-rock track on the menus. Races play only your own audio files, added from the title/pause screen and saved on this device &mdash; with none added, races are engine only. Pause screen: music on/off, volume and next track &middot; N key skips your track</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
@@ -1050,7 +1050,7 @@
       Day or night is set before the race and stays fixed until the finish.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9654; RESUME RACE &mdash; Y BUTTON</button>
     <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 880 HP</button>
-    <button class="bigBtn ghostBtn" id="btnMusicModePause">&#9834; MUSIC &mdash; BUILT-IN</button>
+    <button class="bigBtn ghostBtn" id="btnMusicModePause">&#9834; MUSIC &mdash; ON</button>
     <div class="btnRow musicRow">
       <button class="bigBtn ghostBtn" id="btnMusicVolDown">VOL &minus;</button>
       <button class="bigBtn ghostBtn" id="btnMusicVolUp">VOL + &middot; 35%</button>
@@ -13023,7 +13023,7 @@ function buildVRMenu(kind){
   return{title:'QUEST GP',sub:'',items:[
     {label:'▶ START',act:'optionsFromTitle'},
     {label:'\u266a MUSIC: '+musicLabel(),act:'musicMode'},
-    {label:'NEXT TRACK \u25b6\u25b6',act:'musicNext'},
+    {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext'},
     {label:'EXIT VR',act:'exitvr'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -13610,7 +13610,7 @@ function vrMenuMove(dir){
 }
 function vrMenuAction(act){
   if(worldLoading&&act!=='exitvr')return;
-  initAudio(); /* v20.03 music starts on first headset interaction */
+  initAudio(); /* v20.04 music starts on first headset interaction */
   vrHandHover={};vrHoverIcon=-1;vrEffHover=null;
   noteInteraction();
   beep(880,0.08,'sine',0.09);
@@ -14130,7 +14130,7 @@ function initAudio(){
       AU.voices.push({osc:osc,filt:f,gain:g,pan:pan});
     });
     AU.exhOsc.start();AU.intOsc.start();AU.subOsc.start();
-    musicEnsure(); /* v20.03 background music bus */
+    musicEnsure(); /* v20.04 background music bus */
   }catch(e){AC=null;AU=null;}
 }
 function rpmHz(rpmN){ /* normalised revs -> crank rpm -> fundamental (2 per rev) */
@@ -14517,7 +14517,7 @@ function updateAudio(){
     AU.ambT-=dt;
     if(AU.ambT<=0){chirpSound();AU.ambT=raceMode==='night'?1.6+Math.random()*2.5:2.6+Math.random()*4.5;}
   }
-  musicDuckUpdate(menu,load,speedFrac); /* v20.03 duck under engine */
+  musicDuckUpdate(menu,load,speedFrac); /* v20.04 duck under engine */
   /* --- rivals: distance, Doppler, stereo position --- */
   rivalPool.forEach(function(r,i){
     var voice=AU.voices[i];if(!voice)return;
@@ -14551,76 +14551,51 @@ function updateAudio(){
 }
 
 
-/* ---------- background music (v20.03) ----------
-   Built-in original procedural synth loops (no audio files, no
-   copyright): laid-back synthwave on the menus, three driving
-   electronic-rock loops rotating by circuit in races (extra hats
-   and lead lift on the final lap), a triumphant podium loop.
-   The player's own audio files override the built-in music: they
-   are picked on the flat title/pause screen, stored in IndexedDB
-   on this device (localStorage is far too small for mp3s), shuffled
-   and persisted between sessions. Music runs on its own bus into
+/* ---------- background music (v20.04) ----------
+   One fixed built-in menu track only: an original slow heavy-rock
+   procedural loop (distorted power-chord riff, bass and big drums;
+   no audio files, no copyright). There is deliberately no built-in
+   race or podium music. In races and on the finish screen the only
+   music is the player's own audio files, picked on the flat
+   title/pause screen, stored in IndexedDB on this device
+   (localStorage is far too small for mp3s), shuffled and persisted
+   between sessions; with no tracks added, races are engine only.
+   The menu rock track plays on title/menus whenever music is on,
+   whether or not own tracks exist. Music runs on its own bus into
    the master compressor and ducks under the engine under load.
    Starts only after a user interaction (autoplay policy): every
    button/key/VR-menu path calls initAudio first. */
 var MUSIC_PREF_KEY='questgp-music-v1';
-var musicMode='builtin',musicVol=0.35,musicOwn=[],musicOwnPos=0,musicShuffle=[];
+var musicMode='on',musicVol=0.35,musicOwn=[],musicOwnPos=0,musicShuffle=[];
 try{
   var _mp=JSON.parse(localStorage.getItem(MUSIC_PREF_KEY)||'null');
-  if(_mp){if(_mp.mode==='own'||_mp.mode==='off'||_mp.mode==='builtin')musicMode=_mp.mode;
+  if(_mp){
+    /* v20.03 saved builtin/own/off; both old playing modes mean on */
+    if(_mp.mode==='off')musicMode='off';
+    else if(_mp.mode==='on'||_mp.mode==='own'||_mp.mode==='builtin')musicMode='on';
     if(typeof _mp.vol==='number')musicVol=Math.max(0,Math.min(1,_mp.vol));}
 }catch(e){}
-var MU=null; /* {bus,duck,leadBus,timer,step,nextTime,key,manualKey,manualCtx,intensity,ownEl,ownSrc,ownUrl,ownId,fails} */
-var MUSIC_TRACKS={
-  menu:{name:'Neon Grid',bpm:94,kind:'menu',
-    chords:[[45,1],[41,0],[48,0],[43,0]],
-    lead:[12,null,null,15,null,null,19,null,17,null,null,15,null,12,null,null,
-          12,null,null,15,null,null,17,null,15,null,null,12,null,null,null,null,
-          16,null,null,19,null,null,24,null,19,null,null,16,null,12,null,null,
-          14,null,null,17,null,null,19,null,17,null,null,14,null,null,null,null]},
-  race0:{name:'Turbo Coast',bpm:132,kind:'race',
-    chords:[[38,1],[46,0],[41,0],[45,0]],
-    lead:[12,null,15,null,19,null,15,null,17,null,15,null,12,null,10,null,
-          12,null,15,null,20,null,19,null,17,null,15,null,12,null,null,null,
-          12,null,15,null,19,null,22,null,19,null,17,null,15,null,17,null,
-          19,null,17,null,15,null,14,null,12,null,null,null,null,null,null,null]},
-  race1:{name:'Midnight Apex',bpm:140,kind:'race',
-    chords:[[40,1],[43,0],[47,0],[45,0]],
-    lead:[12,12,null,15,null,19,null,17,15,null,12,null,15,null,null,null,
-          17,17,null,19,null,22,null,19,17,null,15,null,12,null,null,null,
-          12,12,null,15,null,19,null,24,22,null,19,null,17,null,15,null,
-          14,null,17,null,19,null,17,null,15,null,12,null,null,null,null,null]},
-  race2:{name:'Golden Straight',bpm:128,kind:'race',
-    chords:[[36,0],[43,0],[45,1],[41,0]],
-    lead:[16,null,19,null,24,null,19,null,21,null,19,null,16,null,14,null,
-          12,null,16,null,19,null,24,null,21,null,19,null,16,null,null,null,
-          12,null,15,null,19,null,22,null,19,null,17,null,15,null,12,null,
-          14,null,17,null,19,null,17,null,14,null,12,null,null,null,null,null]},
-  podium:{name:'Victory Lap',bpm:108,kind:'podium',
-    chords:[[48,0],[43,0],[45,1],[41,0]],
-    lead:[12,null,16,null,19,null,24,null,19,null,16,null,12,null,null,null,
-          14,null,19,null,22,null,26,null,22,null,19,null,14,null,null,null,
-          12,null,15,null,19,null,24,null,22,null,19,null,17,null,15,null,
-          16,null,19,null,24,null,null,null,24,null,null,null,null,null,null,null]}
-};
-var MUSIC_ORDER=['menu','race0','race1','race2','podium'];
+var MU=null; /* {bus,duck,timer,step,nextTime,key,ownEl,ownSrc,ownUrl,ownId,fails} */
+var MUSIC_MENU_TRACK={name:'Iron Horizon',bpm:76,
+  /* Em - C - G - D, one slow bar each; roots are guitar/bass MIDI */
+  roots:[40,36,43,38]};
 function musicSavePrefs(){
   try{localStorage.setItem(MUSIC_PREF_KEY,JSON.stringify({mode:musicMode,vol:musicVol}));}catch(e){}
 }
 function musicLabel(){
-  if(musicMode==='off')return'OFF';
-  if(musicMode==='own')return'YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':'');
-  return'BUILT-IN';
+  return musicMode==='off'?'OFF':'ON';
+}
+function musicOwnLabel(){
+  if(!musicOwn.length)return'No race tracks added — races are engine only';
+  var cur=musicOwn[musicShuffle[musicOwnPos]||0];
+  return cur?('\u266a '+cur.name+' (your tracks)'):'';
 }
 function musicNowLabel(){
   if(musicMode==='off')return'Music off';
-  if(musicMode==='own'){
-    if(!musicOwn.length)return'No tracks added yet — tap ADD YOUR TRACKS';
-    var cur=musicOwn[musicShuffle[musicOwnPos]||0];
-    return cur?('\u266a '+cur.name):'';
-  }
-  var key=(MU&&MU.key&&MUSIC_TRACKS[MU.key])?MU.key:'menu';
-  return'\u266a '+MUSIC_TRACKS[key].name+' (built-in)';
+  if(musicContext()==='menu')
+    return'\u266a '+MUSIC_MENU_TRACK.name+' (menu rock)'+
+      (musicOwn.length?' \u00b7 '+musicOwn.length+' of your tracks for races':'');
+  return musicOwnLabel();
 }
 function refreshMusicUI(){
   if(typeof $!=='function')return;
@@ -14633,20 +14608,14 @@ function refreshMusicUI(){
 }
 function musicContext(){
   if(typeof state==='undefined')return'menu';
-  if(state==='finished')return'podium';
+  if(state==='finished')return'finish';
   if(state==='racing'||state==='countdown'||state==='demo')return'race';
   return'menu';
 }
 function musicDesiredKey(){
   if(musicMode==='off'||!soundOn)return'none';
-  if(musicMode==='own'&&musicOwn.length)return'own';
-  var ctx=musicContext();
-  if(MU&&MU.manualKey){
-    if(MU.manualCtx===ctx)return MU.manualKey;
-    MU.manualKey=null;
-  }
-  if(ctx==='race')return'race'+(((typeof currentTrack==='number'?currentTrack:0)%3+3)%3);
-  return ctx; /* 'menu' | 'podium' */
+  if(musicContext()==='menu')return'menu';
+  return musicOwn.length?'own':'none'; /* race/finish: own tracks or silence */
 }
 function midiHz(m){return 440*Math.pow(2,(m-69)/12);}
 function musicEnsure(){
@@ -14654,31 +14623,12 @@ function musicEnsure(){
   try{
     var bus=gainNode(musicVol),duck=gainNode(1);
     bus.connect(duck);duck.connect(AU.master);
-    /* a little echo on the lead for the synthwave sheen */
-    var leadBus=gainNode(1),delay=AC.createDelay(1),fb=gainNode(0.28),wet=gainNode(0.22);
-    delay.delayTime.value=0.27;
-    leadBus.connect(bus);leadBus.connect(delay);delay.connect(fb);fb.connect(delay);
-    delay.connect(wet);wet.connect(bus);
-    MU={bus:bus,duck:duck,leadBus:leadBus,timer:null,step:0,nextTime:0,key:null,
-      manualKey:null,manualCtx:null,intensity:0,ownEl:null,ownSrc:null,
-      ownUrl:null,ownId:null,fails:0};
+    MU={bus:bus,duck:duck,timer:null,step:0,nextTime:0,key:null,
+      ownEl:null,ownSrc:null,ownUrl:null,ownId:null,fails:0};
     MU.timer=setInterval(musicTick,25);
     musicTick();
     return true;
   }catch(e){MU=null;return false;}
-}
-function musicNote(freq,t,dur,type,vol,dest,filterFreq){
-  var o=AC.createOscillator(),g=gainNode(0);
-  o.type=type;o.frequency.value=freq;
-  g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.012);
-  g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
-  var out=g;
-  if(filterFreq){var f=filt('lowpass',filterFreq,0.7);o.connect(f);f.connect(g);}
-  else o.connect(g);
-  g.connect(dest||MU.bus);
-  o.start(t);o.stop(t+dur+0.05);
-  o.onended=function(){try{o.disconnect();g.disconnect();}catch(e){}};
 }
 function musicNoise(t,dur,vol,type,freq,q){
   var s=noiseSrc(AU.white,1),f=filt(type,freq,q||0.8),g=gainNode(0);
@@ -14691,52 +14641,68 @@ function musicNoise(t,dur,vol,type,freq,q){
 function musicKick(t,vol){
   var o=AC.createOscillator(),g=gainNode(0);
   o.type='sine';
-  o.frequency.setValueAtTime(150,t);
-  o.frequency.exponentialRampToValueAtTime(44,t+0.11);
+  o.frequency.setValueAtTime(132,t);
+  o.frequency.exponentialRampToValueAtTime(40,t+0.14);
   g.gain.setValueAtTime(vol,t);
-  g.gain.exponentialRampToValueAtTime(0.0008,t+0.16);
-  o.connect(g);g.connect(MU.bus);o.start(t);o.stop(t+0.2);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+0.22);
+  o.connect(g);g.connect(MU.bus);o.start(t);o.stop(t+0.26);
   o.onended=function(){try{o.disconnect();g.disconnect();}catch(e){}};
 }
-function musicScheduleStep(track,step,t,stepDur){
-  var bar=Math.floor(step/16)%4,s16=step%16;
-  var chord=track.chords[bar],root=chord[0],minor=chord[1];
-  var race=track.kind==='race',menu=track.kind==='menu';
-  var lift=MU.intensity?1:0;
-  /* drums */
-  if(race||track.kind==='podium'){
-    if(s16%4===0)musicKick(t,0.5);
-    if(s16===4||s16===12)musicNoise(t,0.13,0.16,'bandpass',1900,0.9);
-    if(s16%4===2)musicNoise(t,0.05,0.055,'highpass',7500,0.7);
-    if(lift&&s16%2===1)musicNoise(t,0.03,0.03,'highpass',9000,0.7);
-  }else{
-    if(s16===0||s16===8)musicKick(t,0.28);
-    if(s16===4||s16===12)musicNoise(t,0.1,0.07,'bandpass',1700,0.9);
-    if(s16%4===2)musicNoise(t,0.04,0.03,'highpass',8000,0.7);
-  }
-  /* bass: driving eighths in races, half-notes on the menu */
-  if(race?(s16%2===0):(s16%8===0)){
-    var bo=(race&&s16%8===6)?12:0;
-    musicNote(midiHz(root+bo),t,stepDur*(race?1.8:7),'sawtooth',
-      race?0.16:0.11,MU.bus,race?760:520);
-  }
-  /* pad at the top of each bar */
-  if(s16===0){
-    [0,minor?3:4,7].forEach(function(iv){
-      musicNote(midiHz(root+12+iv),t,stepDur*16,'triangle',0.032,MU.bus,1250);
-      musicNote(midiHz(root+12+iv)*1.003,t,stepDur*16,'sawtooth',0.014,MU.bus,900);
+/* Distorted power chord: root/fifth/octave saws through a waveshaper
+   and a dark lowpass, so the synth reads as a heavy guitar riff on
+   headset speakers rather than a synth pad. Muted hits are shorter,
+   darker palm-mute chugs. */
+function musicGuitar(root,t,dur,vol,muted){
+  var shaper=AC.createWaveShaper(),curve=new Float32Array(256);
+  for(var i=0;i<256;i++){var x=i/128-1;curve[i]=Math.tanh(3.2*x);}
+  shaper.curve=curve;shaper.oversample='2x';
+  var f=filt('lowpass',muted?950:2100,0.8),g=gainNode(0);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.008);
+  g.gain.setTargetAtTime(vol*0.55,t+0.03,Math.max(0.03,dur*0.35));
+  g.gain.setTargetAtTime(0.0008,t+Math.max(0.02,dur-0.05),0.025);
+  shaper.connect(f);f.connect(g);g.connect(MU.bus);
+  [0,7,12].forEach(function(iv,idx){
+    [-4,4].forEach(function(det){
+      var o=AC.createOscillator();
+      o.type='sawtooth';o.frequency.value=midiHz(root+iv);
+      o.detune.value=det+(idx-1)*2;
+      o.connect(shaper);o.start(t);o.stop(t+dur+0.08);
+      o.onended=function(){try{o.disconnect();}catch(e){}};
     });
+  });
+}
+function musicBass(root,t,dur,vol){
+  var o=AC.createOscillator(),o2=AC.createOscillator(),
+      f=filt('lowpass',430,0.9),g=gainNode(0);
+  o.type='sawtooth';o.frequency.value=midiHz(root);
+  o2.type='square';o2.frequency.value=midiHz(root)/2;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.setTargetAtTime(0.0008,t+Math.max(0.03,dur-0.05),0.04);
+  o.connect(f);o2.connect(f);f.connect(g);g.connect(MU.bus);
+  o.start(t);o2.start(t);o.stop(t+dur+0.08);o2.stop(t+dur+0.08);
+  o.onended=function(){try{o.disconnect();o2.disconnect();f.disconnect();g.disconnect();}catch(e){}};
+}
+function musicScheduleMenuStep(step,t,stepDur){
+  var bar=Math.floor(step/16)%4,s16=step%16;
+  var root=MUSIC_MENU_TRACK.roots[bar];
+  /* slow heavy drums: kick on 1 and the 'and' before 3, snare 2+4 */
+  if(s16===0||s16===7||s16===8)musicKick(t,s16===7?0.34:0.52);
+  if(s16===4||s16===12){
+    musicNoise(t,0.17,0.2,'bandpass',1650,0.8);
+    musicNoise(t,0.09,0.08,'highpass',4200,0.7);
   }
-  /* menu arp: chord tones ticking over the pad */
-  if(menu&&s16%2===0){
-    var arp=[0,minor?3:4,7,12][(s16/2)%4];
-    musicNote(midiHz(root+24+arp),t,stepDur*1.6,'triangle',0.028,MU.leadBus,2600);
-  }
-  /* lead */
-  var ln=track.lead[step%64];
-  if(ln!==null&&ln!==undefined){
-    musicNote(midiHz(root+24+ln+(lift&&race?12:0)),t,stepDur*3.2,
-      race?'square':'triangle',race?0.055:0.06,MU.leadBus,race?3400:2800);
+  if(s16%4===2)musicNoise(t,0.045,0.028,'highpass',7600,0.7);
+  /* the riff: long power chords answered by palm-muted chugs, with a
+     turnaround stab at the end of the fourth bar */
+  var hits={0:[3.6,0.17,0],3:[0.7,0.11,1],6:[1.7,0.15,0],
+            8:[3.6,0.17,0],11:[0.7,0.11,1],14:[1.7,0.15,0]};
+  if(bar===3&&s16===15)hits={15:[0.9,0.14,0]};
+  var hit=hits[s16];
+  if(hit){
+    musicGuitar(root,t,stepDur*hit[0],hit[1],hit[2]);
+    musicBass(root,t,stepDur*hit[0],hit[2]?0.07:0.13);
   }
 }
 function musicStopOwn(){
@@ -14778,21 +14744,17 @@ function musicTick(){
     if(want==='own')musicPlayOwn();
     refreshMusicUI();
   }
-  if(want==='none'||want==='own')return;
-  var track=MUSIC_TRACKS[want];
-  if(!track)return;
-  var stepDur=60/track.bpm/4;
+  if(want!=='menu')return;
+  var stepDur=60/MUSIC_MENU_TRACK.bpm/4;
   if(MU.nextTime<AC.currentTime-0.25){MU.nextTime=AC.currentTime+0.05;MU.step=0;}
   while(MU.nextTime<AC.currentTime+0.14){
-    musicScheduleStep(track,MU.step,MU.nextTime,stepDur);
+    musicScheduleMenuStep(MU.step,MU.nextTime,stepDur);
     MU.step=(MU.step+1)%64;
     MU.nextTime+=stepDur;
   }
 }
 function musicDuckUpdate(menu,load,speedFrac){
   if(!MU||!AC)return;
-  MU.intensity=(typeof state!=='undefined'&&state==='racing'&&
-    typeof currentLap==='function'&&currentLap(player)>=3)?1:0;
   var target=1;
   if(typeof paused!=='undefined'&&paused)target=0.35;
   else if(!menu)target=Math.max(0.35,1-0.45*(load||0)-0.25*(speedFrac||0));
@@ -14800,11 +14762,9 @@ function musicDuckUpdate(menu,load,speedFrac){
 }
 function cycleMusicMode(){
   initAudio();
-  musicMode=musicMode==='builtin'?'own':musicMode==='own'?'off':'builtin';
+  musicMode=musicMode==='off'?'on':'off';
   musicSavePrefs();
-  if(MU)MU.manualKey=null;
-  toast('\u266a MUSIC \u2014 '+musicLabel()+
-    (musicMode==='own'&&!musicOwn.length?' \u2014 ADD TRACKS ON THE FLAT SCREEN':''),2.6);
+  toast('\u266a MUSIC \u2014 '+musicLabel(),2.2);
   musicTick();refreshMusicUI();
 }
 function musicVolume(delta){
@@ -14826,29 +14786,25 @@ function musicReshuffle(){
 function nextMusicTrack(auto){
   initAudio();
   if(musicMode==='off'){if(!auto)toast('\u266a MUSIC IS OFF',1.6);return;}
-  if(musicMode==='own'&&musicOwn.length){
-    if(!musicShuffle.length)musicReshuffle();
-    var last=musicShuffle[musicOwnPos];
-    musicOwnPos++;
-    if(musicOwnPos>=musicShuffle.length){
-      musicReshuffle();
-      if(musicOwn.length>1&&musicShuffle[0]===last){
-        var t=musicShuffle[0];musicShuffle[0]=musicShuffle[1];musicShuffle[1]=t;
-      }
-    }
-    if(MU){MU.ownId=null;MU.key=null;}
-    musicTick();
-    if(!auto)toast(musicNowLabel(),2.4);
-    refreshMusicUI();
+  if(!musicOwn.length){
+    if(!auto)toast('\u266a ADD YOUR TRACKS FOR RACE MUSIC',2.4);
     return;
   }
-  if(!MU)return;
-  var cur=MU.manualKey||musicDesiredKey();
-  var idx=MUSIC_ORDER.indexOf(cur);
-  MU.manualKey=MUSIC_ORDER[(idx+1)%MUSIC_ORDER.length];
-  MU.manualCtx=musicContext();
-  musicTick();
-  toast('\u266a '+MUSIC_TRACKS[MU.manualKey].name+' (built-in)',2.2);
+  if(!musicShuffle.length)musicReshuffle();
+  var last=musicShuffle[musicOwnPos];
+  musicOwnPos++;
+  if(musicOwnPos>=musicShuffle.length){
+    musicReshuffle();
+    if(musicOwn.length>1&&musicShuffle[0]===last){
+      var t=musicShuffle[0];musicShuffle[0]=musicShuffle[1];musicShuffle[1]=t;
+    }
+  }
+  if(MU&&(MU.key==='own'||musicDesiredKey()==='own')){
+    MU.ownId=null;MU.key=null;musicTick();
+  }
+  if(!auto)toast(musicContext()==='menu'
+    ?'\u266a NEXT RACE TRACK \u2014 '+(musicOwn[musicShuffle[musicOwnPos]||0]||{}).name
+    :musicOwnLabel(),2.4);
   refreshMusicUI();
 }
 /* ---- your tracks in IndexedDB ---- */
@@ -14871,7 +14827,7 @@ function musicLoadOwn(){
       req.onsuccess=function(){
         musicOwn=(req.result||[]).filter(function(r){return r&&r.blob;});
         musicReshuffle();
-        if(MU)MU.key=null; /* re-evaluate: own may now override */
+        if(MU)MU.key=null; /* re-evaluate race music now tracks are known */
         musicTick();refreshMusicUI();
       };
       req.onerror=function(){refreshMusicUI();};
@@ -14889,9 +14845,9 @@ function musicAddFiles(files){
       var tx=db.transaction('tracks','readwrite'),store=tx.objectStore('tracks');
       list.forEach(function(f){store.add({name:f.name,blob:f,added:Date.now()});});
       tx.oncomplete=function(){
-        musicMode='own';musicSavePrefs();
+        musicMode='on';musicSavePrefs();
         toast('\u266a ADDED '+list.length+' TRACK'+(list.length>1?'S':'')+
-          ' \u2014 YOUR MUSIC OVERRIDES BUILT-IN',3);
+          ' \u2014 YOUR MUSIC PLAYS IN RACES',3);
         musicLoadOwn();
       };
       tx.onerror=function(){toast('COULD NOT SAVE TRACKS \u2014 DEVICE STORAGE FULL?',3);};
@@ -14903,8 +14859,7 @@ function musicClearOwn(){
     function done(){
       musicStopOwn();musicOwn=[];musicShuffle=[];musicOwnPos=0;
       if(MU){MU.ownId=null;MU.key=null;}
-      if(musicMode==='own'){musicMode='builtin';musicSavePrefs();}
-      toast('YOUR TRACKS CLEARED \u2014 BUILT-IN MUSIC BACK ON',2.8);
+      toast('YOUR TRACKS CLEARED \u2014 RACES ARE ENGINE ONLY',2.8);
       musicTick();refreshMusicUI();
     }
     if(!db){done();return;}
@@ -15654,7 +15609,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.03';
+var GAME_VERSION='v20.04';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -17047,7 +17002,7 @@ $('btnPauseRestart').addEventListener('click',function(){initAudio();startCountd
 $('btnPauseOptions').addEventListener('click',function(){initAudio();quitTo('options');});
 $('btnPauseTitle').addEventListener('click',function(){initAudio();quitTo('title');});
 $('btnPause').addEventListener('click',function(){initAudio();togglePause();});
-/* v20.03 music controls (flat title + pause; VR mirrors in pause/title) */
+/* v20.04 music controls (flat title + pause; VR mirrors in pause/title) */
 $('btnMusicModeTitle').addEventListener('click',cycleMusicMode);
 $('btnMusicModePause').addEventListener('click',cycleMusicMode);
 $('btnMusicAddTitle').addEventListener('click',musicPickFiles);
