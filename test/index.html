@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.61): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.62): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.61';
+  var CURRENT='19.62';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.61 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.62 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1813,7 +1813,7 @@ function applyEnvBlend(t){
   /* v19.00 aggressive distance LOD: fog closes at 660m outdoors so
      distant chunks can cull behind it; arena/space keep the old range */
   var fogExempt=(typeof curDef!=='undefined'&&curDef&&(curDef.id==='arena'||curDef.id==='lagoon'));
-  var fogOff=(typeof curDef!=='undefined'&&curDef&&(curDef.id==='highland'||curDef.id==='hills')); /* v19.59 Gordon: no fog on Rolling Hills either */
+  var fogOff=(typeof curDef!=='undefined'&&curDef&&curDef.id==='highland'); /* v19.62 Gordon: fog back on Rolling Hills (normal 520/950); Highland stays fog-free */
   /* v19.46 Gordon: no fog on Highland (backdrop already fog:false);
      near/far beyond the 3600m far plane so nothing is fogged */
   scene.fog.far=fogOff?7200:(fogExempt?1180:950); /* v19.09 fog pushed back */
@@ -3184,7 +3184,7 @@ function addSnowShader(mat){
 }
 function buildTerrainSteps(){
   var SIZE=curDef.id==='mountain'?2050:((curDef.id==='forest'||curDef.id==='highland'||curDef.id==='hills')?1980:1920);
-  var SEG=SOFTWARE_GL?108:(curDef.id==='mountain'?176:(curDef.id==='forest'?168:160)) /* v19.05 poly cut */,step=SIZE/SEG;
+  var SEG=SOFTWARE_GL?108:(curDef.id==='mountain'?288:(curDef.id==='forest'?168:160)) /* v19.62 Gordon: finer Summit terrain (176->288, step 11.6->7.1m) so snow cover follows the hills without large bare patches; Summit only */,step=SIZE/SEG;
   var posA=[],uvA=[],colA=[],idxA=[],heights=[],blends=[],snowA=[]; /* v19.61 aSnow */
   var cSand=new THREE.Color(0xe6cd96),cGrass=new THREE.Color(0xffffff),
       cDry=new THREE.Color(0xd8c98a),cRock=new THREE.Color(0x9a8d7c),tmpC=new THREE.Color();
@@ -3423,7 +3423,7 @@ mtnTex.anisotropy=MAX_ANISO;
 sharedTexArr.push(mtnTex);
 /* one range built in angle-band slices, for the loading queue */
 function buildRangeSteps(inner,width,height,snowLine,treeLine,seedOff,greenAmt){
-  var ANG=SOFTWARE_GL?210:300,ROWS=SOFTWARE_GL?24:28; /* v19.05 */
+  var ANG=SOFTWARE_GL?210:(curDef.id==='mountain'?480:300),ROWS=SOFTWARE_GL?24:(curDef.id==='mountain'?44:28); /* v19.62 Gordon: finer Summit range rings (300x28 -> 480x44) so snow does not leave large uncovered facets; Summit only */
   var posA=[],uvA=[],idxA=[],meta=[],colA=[],snowA=[]; /* v19.61 aSnow */
   var sunAz=Math.atan2(DAY_SUN_DIR.z,DAY_SUN_DIR.x);
   var steps=[],ai=0;
@@ -14901,7 +14901,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.61';
+var GAME_VERSION='v19.62';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
