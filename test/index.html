@@ -5591,7 +5591,9 @@ function buildWeather(){
 function buildWindBlown(){
   var cfg=null;
   if(curDef.id==='desert')cfg={kind:'sand',count:120,dir:1,
-    dur:[2.2,4.2],h:[0.12,1.6],len:[3,7],thick:[0.3,0.8],
+    /* v19.92 Gordon: sand crosses a little more slowly
+       (crossing time 2.2-4.2 s -> 3.2-6.1 s, ~45% slower) */
+    dur:[3.2,6.1],h:[0.12,1.6],len:[3,7],thick:[0.3,0.8],
     opacity:0.35,nightDim:0.45,bobF:3.1,bobA:0.16,gust:0.35};
   else if(curDef.id==='mountain')cfg={kind:'snow',count:130,dir:-1,
     dur:[3.0,5.5],h:[0.15,2.6],len:[2,5],thick:[0.35,0.9],
@@ -5637,7 +5639,7 @@ function buildWindBlown(){
       thick:cfg.thick[0]+hash2(sd,6)*(cfg.thick[1]-cfg.thick[0]),
       alongDrift:(hash2(sd,7)-0.5)*14,
       bob:hash2(sd,8)*Math.PI*2});
-    if(cfg.kind==='sand')icol.setHSL(0.09+hash2(sd,9)*0.02,0.62,0.62+hash2(sd,10)*0.18);
+    if(cfg.kind==='sand')icol.setHSL(0.115+hash2(sd,9)*0.02,0.72,0.58+hash2(sd,10)*0.16); /* v19.92 Gordon: more yellowy sandy (hue 0.09->0.115, saturation 0.62->0.72) */
     else if(cfg.kind==='snow')icol.setHSL(0.58,0.16,0.92+hash2(sd,10)*0.08);
     else icol.setHSL(0.6,0.04,0.62+hash2(sd,10)*0.2);
     mesh.setColorAt(i,icol);
