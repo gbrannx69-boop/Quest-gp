@@ -178,6 +178,9 @@
   body[data-state="scores"] #topHud,body[data-state="scores"] #sysBtns,
   body[data-state="scores"] #minimapWrap,body[data-state="scores"] #speedo,
   body[data-state="scores"] #controls,
+  body[data-state="settings"] #topHud,body[data-state="settings"] #sysBtns,
+  body[data-state="settings"] #minimapWrap,body[data-state="settings"] #speedo,
+  body[data-state="settings"] #controls,
   body[data-state="demo"] #controls,body[data-state="demo"] #sysBtns,
   body[data-state="finished"] #controls{display:none!important}
   /* title screen: no panel at all — just the logo up top and the
@@ -197,7 +200,7 @@
   #scrTitle>*{position:relative}
   #panel[data-screen="scores"]{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);
     width:min(800px,96vw);max-height:94dvh;padding:18px 22px 16px}
-  #panel[data-screen="options"],#panel[data-screen="finish"]{
+  #panel[data-screen="options"],#panel[data-screen="finish"],#panel[data-screen="settings"]{
     bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     width:min(472px,calc(100vw - 32px));max-height:calc(100dvh - 28px)}
   .checker{height:13px;margin:0 -28px 14px;opacity:.92;
@@ -395,7 +398,7 @@
     #btnVR{font-size:18px}
     .ghostBtn{font-size:13px;min-height:46px}
     #panel h2{font-size:26px}
-    #panel[data-screen="options"],#panel[data-screen="finish"]{
+    #panel[data-screen="options"],#panel[data-screen="finish"],#panel[data-screen="settings"]{
       left:10px;right:10px;width:auto;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
       max-height:calc(100dvh - 20px)}
     #panel[data-screen="scores"]{padding:13px 14px 11px}
@@ -686,7 +689,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.11';
+  var CURRENT='20.12';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -763,12 +766,10 @@
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
       <div class="btnRow musicRow">
-        <button class="bigBtn ghostBtn" id="btnMusicModeTitle">&#9834; MUSIC &mdash; ON</button>
-        <button class="bigBtn ghostBtn" id="btnMusicAddTitle">+ ADD YOUR TRACKS</button>
+        <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
-      <div class="musicNow" id="musicNowTitle"></div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.11 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.12 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -898,13 +899,9 @@
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Every race runs 6 cars &mdash; you plus five rivals, starting P4</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
-          <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the title/pause screen (saved on this device) and they take over in races instead. Pause screen: music on/off, music and engine volume and next track &middot; N key skips your track</span>
+          <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, music and engine volume and next track &middot; N key skips your track</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
-        </div>
-        <div class="toggles">
-          <button class="tog" id="togComfort" aria-pressed="true">Comfort vignette: on</button>
-          <button class="tog" id="togAutoGas" aria-pressed="false">Auto-gas: off</button>
         </div>
       </details>
     </div>
@@ -941,6 +938,39 @@
       lap on each circuit are saved automatically on this headset/browser &mdash; beat the rivals&rsquo; marks.
       A &#8617; marks a reverse-direction result; reverse laps are recorded separately from forward ones.</p>
     <button class="bigBtn" id="btnScoresBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
+  </div>
+
+  <!-- OPTIONS (v20.12): persistent chosen settings, separate from
+       race setup -- sound, your tracks, comfort, auto-gas. Everything
+       here saves on this device and stays as chosen between sessions. -->
+  <div class="screen" id="scrSettings">
+    <div class="kicker">QUEST GP</div>
+    <h2>Options</h2>
+    <p class="stepIntro">Sound and comfort settings &mdash; kept separate from race setup, saved on this device.</p>
+    <div class="setupLab">SOUND</div>
+    <button class="bigBtn ghostBtn" id="btnMusicModeSettings">&#9834; MUSIC &mdash; ON</button>
+    <div class="btnRow musicRow">
+      <button class="bigBtn ghostBtn" id="btnMusicVolDownSettings">MUSIC VOL &minus;</button>
+      <button class="bigBtn ghostBtn" id="btnMusicVolUpSettings">MUSIC VOL + &middot; 60%</button>
+      <button class="bigBtn ghostBtn" id="btnMusicNextSettings">NEXT TRACK &#9654;&#9654;</button>
+    </div>
+    <div class="btnRow musicRow">
+      <button class="bigBtn ghostBtn" id="btnEngineVolDownSettings">ENGINE VOL &minus;</button>
+      <button class="bigBtn ghostBtn" id="btnEngineVolUpSettings">ENGINE VOL + &middot; 50%</button>
+      <button class="bigBtn ghostBtn" id="btnSoundSettings">ALL SOUND &mdash; ON</button>
+    </div>
+    <div class="setupLab">YOUR TRACKS <em>&middot; PLAY IN RACES INSTEAD OF THE BUILT-IN TUNE</em></div>
+    <div class="btnRow musicRow">
+      <button class="bigBtn ghostBtn" id="btnMusicAddSettings">+ ADD YOUR TRACKS</button>
+      <button class="bigBtn ghostBtn" id="btnMusicClearSettings">CLEAR YOUR TRACKS</button>
+    </div>
+    <div class="musicNow" id="musicNowSettings"></div>
+    <div class="setupLab">COMFORT &amp; CONTROLS</div>
+    <div class="toggles">
+      <button class="tog" id="togComfort" aria-pressed="true">Comfort vignette: on</button>
+      <button class="tog" id="togAutoGas" aria-pressed="false">Auto-gas: off</button>
+    </div>
+    <button class="bigBtn" id="btnSettingsBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
   </div>
 
   <!-- PRIZE CEREMONY (gold / silver / bronze) or DEFEAT (4th or later) -->
@@ -12693,9 +12723,19 @@ var lapCanvas=document.createElement('canvas');lapCanvas.width=384;lapCanvas.hei
 var lapCtx=lapCanvas.getContext('2d');
 var lapTex=new THREE.CanvasTexture(lapCanvas);lapTex.colorSpace=THREE.SRGBColorSpace;
 lapTex.generateMipmaps=false;lapTex.minFilter=THREE.LinearFilter;lapTex.magFilter=THREE.LinearFilter;
+/* v20.12 fade fix: v20.11 made the plate opaque, which put it in
+   the opaque pass -- every transparent thing in the scene (clouds,
+   water, light pools/shafts, wind streaks, headlight cones) then
+   drew OVER it wherever it crossed that part of the screen, so the
+   panel faded out at parts of the track. The canvas is fully
+   opaque (alpha 1 everywhere), so transparent:true here only moves
+   it into the transparent pass at renderOrder 996 -- drawn after
+   all scene transparency (renderOrder <=9), before the laser
+   (997-999) -- and the blend result is still solid. fog:false and
+   toneMapped:false stop distance fog / exposure shifts washing it. */
 var lapPanel=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.63),
-  new THREE.MeshBasicMaterial({map:lapTex,transparent:false,side:THREE.FrontSide,
-    depthTest:false,depthWrite:false}));
+  new THREE.MeshBasicMaterial({map:lapTex,transparent:true,side:THREE.FrontSide,
+    depthTest:false,depthWrite:false,fog:false,toneMapped:false}));
 lapPanel.renderOrder=996;lapPanel.frustumCulled=false;
 lapPanel.position.set(1.05,1.74,-2.6);lapPanel.rotation.y=-0.2;
 lapPanel.matrixAutoUpdate=false;lapPanel.updateMatrix();
@@ -12860,6 +12900,7 @@ function vrMenuCurrent(){
   if(state==='finished')return'finish';
   if(state==='options')return'options-'+optionsStep;
   if(state==='scores')return'scores';
+  if(state==='settings')return'settings';
   return'title';
 }
 function buildVRMenu(kind){
@@ -13026,13 +13067,32 @@ function buildVRMenu(kind){
       {label:'MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
+  if(kind==='settings'){
+    /* v20.12 persistent chosen settings, separate from race setup:
+       sound + your tracks + comfort/auto-gas, saved on device.
+       Adding track files needs the flat OPTIONS screen (file
+       picker), so that row explains instead of opening anything. */
+    return{title:'OPTIONS',sub:'SOUND · YOUR TRACKS · COMFORT — SAVED ON THIS HEADSET'+head,items:[
+      {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode'},
+      {label:'MUSIC VOL \u2212        '+Math.round(musicVol*100)+'%',act:'musicVolDown'},
+      {label:'MUSIC VOL +        '+Math.round(musicVol*100)+'%',act:'musicVolUp'},
+      {label:'ENGINE VOL \u2212        '+Math.round(engineVol*100)+'%',act:'engineVolDown'},
+      {label:'ENGINE VOL +        '+Math.round(engineVol*100)+'%',act:'engineVolUp'},
+      {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext'},
+      {label:'ADD YOUR TRACKS — FLAT OPTIONS SCREEN',act:'musicAddHint'},
+      {label:'CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':''),act:'musicClear'},
+      {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort'},
+      {label:'AUTO-GAS: '+(autoGas?'ON':'OFF')+'  \u25b8',act:'autoGas'},
+      {label:'SET SEATED POSITION',act:'seat'},
+      {label:'◀ BACK',act:'back'},
+      {label:'EXIT VR',act:'exitvr'}]};
+  }
   /* the title screen in the headset matches the flat one: just the
-     logo and START (plus EXIT VR, so nobody is trapped), with the
-     starting grid visible around and through the panel */
+     logo, START and OPTIONS (plus EXIT VR, so nobody is trapped),
+     with the starting grid visible around and through the panel */
   return{title:'QUEST GP',sub:'',items:[
     {label:'▶ START',act:'optionsFromTitle'},
-    {label:'\u266a MUSIC: '+musicLabel(),act:'musicMode'},
-    {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext'},
+    {label:'\u2699 OPTIONS',act:'settings'},
     {label:'EXIT VR',act:'exitvr'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -13630,6 +13690,11 @@ function vrMenuAction(act){
   else if(act==='camera'){cycleCamera(true);drawVRMenu();}
   else if(act==='options'){quitTo('options');}
   else if(act==='optionsFromTitle'){openOptions();}
+  else if(act==='settings'){openSettings();}
+  else if(act==='musicAddHint'){toast('ADD TRACK FILES FROM THE FLAT OPTIONS SCREEN — THEY THEN PLAY IN RACES',3);drawVRMenu();}
+  else if(act==='musicClear'){musicClearOwn();drawVRMenu();}
+  else if(act==='comfort'){setComfort(!comfort);drawVRMenu();}
+  else if(act==='autoGas'){setAutoGas(!autoGas);drawVRMenu();}
   else if(act==='nextstep'){nextOptionsStep();}
   else if(act==='backstep'){prevOptionsStep();}
   else if(act.indexOf('selkind:')===0){selectKind(act.slice(8));drawVRMenu();}
@@ -14666,11 +14731,14 @@ function musicNowLabel(){
 function refreshMusicUI(){
   if(typeof $!=='function')return;
   var lab='\u266a MUSIC \u2014 '+musicLabel(),now=musicNowLabel();
-  [['btnMusicModeTitle',lab],['btnMusicModePause',lab],
-   ['musicNowTitle',now],['musicNowPause',now],
+  [['btnMusicModePause',lab],['btnMusicModeSettings',lab],
+   ['musicNowPause',now],['musicNowSettings',now],
    ['btnMusicVolUp','MUSIC VOL + \u00b7 '+Math.round(musicVol*100)+'%'],
+   ['btnMusicVolUpSettings','MUSIC VOL + \u00b7 '+Math.round(musicVol*100)+'%'],
    ['btnEngineVolUp','ENGINE VOL + \u00b7 '+Math.round(engineVol*100)+'%'],
-   ['btnMusicClearPause','CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':'')]]
+   ['btnEngineVolUpSettings','ENGINE VOL + \u00b7 '+Math.round(engineVol*100)+'%'],
+   ['btnMusicClearPause','CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':'')],
+   ['btnMusicClearSettings','CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':'')]]
   .forEach(function(pair){var el=$(pair[0]);if(el)el.textContent=pair[1];});
 }
 function musicContext(){
@@ -15102,6 +15170,36 @@ function musicPickFiles(){
 /* ---------- input ---------- */
 var input={left:false,right:false,gas:false,brake:false,nitro:false,drift:false,steerAnalog:0,vrSteer:0,vrGas:0,vrBrake:0,vrNitro:false,vrDrift:false};
 var autoGas=false,comfort=true;
+/* v20.12 OPTIONS screen prefs: comfort/auto-gas/master sound persist
+   on device alongside music prefs (music mode/volumes already save
+   via MUSIC_PREF_KEY, own tracks in IndexedDB, scores separately) */
+var SETTINGS_PREF_KEY='questgp-settings-v1';
+try{
+  var _sp=JSON.parse(localStorage.getItem(SETTINGS_PREF_KEY)||'null');
+  if(_sp){
+    if(typeof _sp.comfort==='boolean')comfort=_sp.comfort;
+    if(typeof _sp.autoGas==='boolean')autoGas=_sp.autoGas;
+    if(typeof _sp.soundOn==='boolean')soundOn=_sp.soundOn;
+  }
+}catch(e){}
+function saveSettingsPrefs(){
+  try{localStorage.setItem(SETTINGS_PREF_KEY,JSON.stringify(
+    {comfort:comfort,autoGas:autoGas,soundOn:soundOn}));}catch(e){}
+}
+function refreshSettingsUI(){
+  if(typeof $!=='function')return;
+  var c=$('togComfort'),a=$('togAutoGas'),sb=$('btnSoundSettings');
+  if(c){c.setAttribute('aria-pressed',comfort);
+    c.textContent='Comfort vignette: '+(comfort?'on':'off');}
+  if(a){a.setAttribute('aria-pressed',autoGas);
+    a.textContent='Auto-gas: '+(autoGas?'on':'off');}
+  if(sb)sb.textContent='ALL SOUND \u2014 '+(soundOn?'ON':'OFF');
+  var bs=$('btnSound');if(bs)bs.textContent=soundOn?'SOUND':'MUTED';
+}
+function setComfort(v){comfort=!!v;saveSettingsPrefs();refreshSettingsUI();
+  toast('COMFORT VIGNETTE — '+(comfort?'ON':'OFF'),1.6);}
+function setAutoGas(v){autoGas=!!v;saveSettingsPrefs();refreshSettingsUI();
+  toast('AUTO-GAS — '+(autoGas?'ON':'OFF'),1.6);}
 function bindHold(id,prop){
   var el=document.getElementById(id);
   function on(e){e.preventDefault();initAudio();input[prop]=true;el.classList.add('on');
@@ -15343,6 +15441,7 @@ function pollVRControllers(){
           if(state==='finished'&&hiEntryActive())hiKeyPress('⌫');
           else if(state==='options')backAction();
           else if(state==='scores')backAction();
+          else if(state==='settings')backAction();
           else if(state==='finished')quitTo('options');
           pollVRControllers._acted=true;
         }
@@ -15535,17 +15634,12 @@ $('btnCam').addEventListener('click',function(){initAudio();cycleCamera();});
 function toggleSound(){
   soundOn=!soundOn;initAudio();
   if(AC&&AU)AU.master.gain.setTargetAtTime(soundOn?0.92:0,AC.currentTime,0.05);
-  $('btnSound').textContent=soundOn?'SOUND':'MUTED';
+  saveSettingsPrefs();refreshSettingsUI();
+  toast('ALL SOUND — '+(soundOn?'ON':'OFF'),1.6);
 }
 $('btnSound').addEventListener('click',toggleSound);
-$('togComfort').addEventListener('click',function(){
-  comfort=!comfort;this.setAttribute('aria-pressed',comfort);
-  this.textContent='Comfort vignette: '+(comfort?'on':'off');
-});
-$('togAutoGas').addEventListener('click',function(){
-  autoGas=!autoGas;this.setAttribute('aria-pressed',autoGas);
-  this.textContent='Auto-gas: '+(autoGas?'on':'off');
-});
+$('togComfort').addEventListener('click',function(){initAudio();setComfort(!comfort);});
+$('togAutoGas').addEventListener('click',function(){initAudio();setAutoGas(!autoGas);});
 
 /* ---------- world building / track switching ---------- */
 function disposeGroup(grp){
@@ -15836,7 +15930,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.11';
+var GAME_VERSION='v20.12';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15950,7 +16044,7 @@ var scoresReturn='title';
 var idleT=0,idleSince=performance.now(),demoT=0,demoCamT=0,demoStuckT=0,lastDemoTrack=-1,camBeforeDemo=0,lastDemoExit=0;
 var DEMO_IDLE_SECS=30,DEMO_MAX_SECS=55;
 
-function isMenuState(){return state==='title'||state==='options'||state==='scores';}
+function isMenuState(){return state==='title'||state==='options'||state==='scores'||state==='settings';}
 function setState(s){state=s;document.body.dataset.state=s;}
 function noteInteraction(){idleT=0;idleSince=performance.now();}
 
@@ -16528,6 +16622,8 @@ function showOptionsStep(step){
   drawVRForScreen();
 }
 function openOptions(){optionsStep='type';showScreen('options');}
+/* v20.12 OPTIONS from the title: persistent chosen settings only */
+function openSettings(){vrMenuSel.settings=0;showScreen('settings');}
 function nextOptionsStep(){
   var steps=optionsSteps(),idx=steps.indexOf(optionsStep);
   if(optionsStep==='ready'){startSelectedRace();return;}
@@ -16542,13 +16638,14 @@ function showScreen(name){
   panelMode=name;
   panel.classList.remove('hidden');
   panel.dataset.screen=name;
-  ['Title','Options','Scores','Finish','Pause'].forEach(function(n){
+  ['Title','Options','Scores','Settings','Finish','Pause'].forEach(function(n){
     $('scr'+n).classList.toggle('on',n.toLowerCase()===name);
   });
-  if(name==='title'||name==='options'||name==='scores')setState(name);
+  if(name==='title'||name==='options'||name==='scores'||name==='settings')setState(name);
   else if(name==='finish')setState('finished');
   if(name==='options'){applyOptionsStepUI();refreshOptions();}
   if(name==='scores')renderScores();
+  if(name==='settings'){refreshSettingsUI();refreshMusicUI();}
   if(name==='finish')renderHiEntry();
   if(name==='pause')$('pauseKicker').textContent='PAUSED · '+curDef.name+' · '+modeLabel()+
     (raceReverse?' · \u21a9 REVERSE':'')+
@@ -16565,6 +16662,7 @@ function backAction(){
   if(worldLoading)return;
   noteInteraction();
   if(state==='options')prevOptionsStep();
+  else if(state==='settings')showScreen('title');
   else if(state==='scores')showScreen(scoresReturn);
   else if(state==='finished')quitTo('options');
 }
@@ -17139,6 +17237,7 @@ function primaryAction(){
   if(state==='finished'&&hiEntryActive()){commitHiScore();return;}
   if(paused){togglePause();return;}
   if(state==='title')openOptions();
+  else if(state==='settings')backAction();
   else if(state==='options')nextOptionsStep(); /* same as NEXT */
   else if(state==='scores')backAction();
   else if(state==='finished')finishPrimary();
@@ -17230,9 +17329,18 @@ $('btnPauseOptions').addEventListener('click',function(){initAudio();quitTo('opt
 $('btnPauseTitle').addEventListener('click',function(){initAudio();quitTo('title');});
 $('btnPause').addEventListener('click',function(){initAudio();togglePause();});
 /* v20.04 music controls (flat title + pause; VR mirrors in pause/title) */
-$('btnMusicModeTitle').addEventListener('click',cycleMusicMode);
+$('btnTitleOptions').addEventListener('click',function(){initAudio();openSettings();});
+$('btnSettingsBack').addEventListener('click',function(){initAudio();backAction();});
+$('btnMusicModeSettings').addEventListener('click',cycleMusicMode);
+$('btnMusicVolDownSettings').addEventListener('click',function(){musicVolume(-0.05);});
+$('btnMusicVolUpSettings').addEventListener('click',function(){musicVolume(0.05);});
+$('btnEngineVolDownSettings').addEventListener('click',function(){engineVolume(-0.05);});
+$('btnEngineVolUpSettings').addEventListener('click',function(){engineVolume(0.05);});
+$('btnMusicNextSettings').addEventListener('click',function(){nextMusicTrack();});
+$('btnMusicAddSettings').addEventListener('click',musicPickFiles);
+$('btnMusicClearSettings').addEventListener('click',function(){initAudio();musicClearOwn();});
+$('btnSoundSettings').addEventListener('click',toggleSound);
 $('btnMusicModePause').addEventListener('click',cycleMusicMode);
-$('btnMusicAddTitle').addEventListener('click',musicPickFiles);
 $('btnMusicAddPause').addEventListener('click',musicPickFiles);
 $('btnMusicVolDown').addEventListener('click',function(){musicVolume(-0.05);});
 $('btnMusicVolUp').addEventListener('click',function(){musicVolume(0.05);});
@@ -17243,7 +17351,7 @@ $('btnMusicClearPause').addEventListener('click',function(){initAudio();musicCle
 $('musicFile').addEventListener('change',function(){
   initAudio();musicAddFiles(this.files);this.value='';
 });
-musicLoadOwn();refreshMusicUI();
+musicLoadOwn();refreshMusicUI();refreshSettingsUI();
 /* any deliberate input resets the attract timer; in demo it hands over */
 ['pointerdown','touchstart','wheel'].forEach(function(ev){
   window.addEventListener(ev,function(){
