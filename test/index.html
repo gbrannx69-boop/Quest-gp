@@ -683,7 +683,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.95';
+  var CURRENT='19.96';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -759,7 +759,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.95 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.96 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -15242,7 +15242,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.95';
+var GAME_VERSION='v19.96';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16633,11 +16633,11 @@ function onVRSessionStarted(session){
   else if(state==='options'&&optionsStep==='ready')startSelectedRace();
   else if(state==='options')showScreen('options');
   else if(state==='finished')finishPrimary();
-  else if(state==='demo'){endDemo();openOptions();}
-  else openOptions(); /* title/scores: work through setup in the headset */
+  else if(state==='demo')endDemo(); /* attract demo hands over to the title */
+  else showScreen('title'); /* v19.96: headset start lands on the title screen */
   toast(actualRate&&Math.round(actualRate)!==VR_TARGET_RATE
     ?'FULL VR — '+Math.round(actualRate)+'Hz ('+VR_TARGET_RATE+'Hz NOT OFFERED)'
-    :'FULL VR — '+VR_TARGET_RATE+'Hz — GOOD LUCK!',2.5);
+    :'FULL VR — '+VR_TARGET_RATE+'Hz'+(state==='title'?'':' — GOOD LUCK!'),2.5);
 }
 function onVRFailed(err){
   vrStarting=false;vrFailed=true;
