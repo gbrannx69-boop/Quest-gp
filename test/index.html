@@ -689,6 +689,69 @@
     #scrFinish::before,.medalWrap,.medalShine::after,#scrFinish h2{animation:none}
     #prizeConfetti{display:none}
   }
+
+  /* ---------- v20.14 unified menus ----------
+     Every menu now uses the start-game (race setup) style tokens:
+     navy-to-purple panel, cyan top rule, gold kicker, Orbitron
+     italic headings, chunky translucent cards with a coloured
+     left accent + 2px border + 10px radius, gold primary footer
+     action and ghost secondary actions. */
+  #panel:not([data-screen="title"]){
+    background:linear-gradient(160deg,rgba(10,14,38,.92),rgba(30,10,48,.9));
+    border:1px solid rgba(165,243,252,.35);border-top:4px solid #22d3ee;
+    box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  #panel[data-screen="settings"],#panel[data-screen="pause"]{
+    left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);
+    width:min(680px,94vw);max-height:94dvh;padding:20px 26px 18px}
+  #panel[data-screen="scores"]{width:min(800px,96vw)}
+  #panel .bigBtn{border-radius:10px}
+  #panel .bigBtn:focus-visible,#panel .tog:focus-visible{
+    outline:3px solid #fff;outline-offset:2px}
+  /* ghost actions become the same cards as race-setup choices */
+  #scrSettings .ghostBtn,#scrPause .ghostBtn,#scrFinish .ghostBtn,
+  #scrTitle .ghostBtn{
+    background:rgba(255,255,255,.07);border:2px solid rgba(165,243,252,.45);
+    border-left:10px solid #22d3ee;color:#e2e8f0;text-align:left;
+    padding:10px 17px;min-height:62px}
+  #scrSettings .ghostBtn:hover,#scrPause .ghostBtn:hover,
+  #scrFinish .ghostBtn:hover,#scrTitle .ghostBtn:hover{
+    border-color:#facc15;filter:brightness(1.18)}
+  #scrSettings .musicRow .ghostBtn,#scrPause .musicRow .ghostBtn{
+    min-height:56px;padding:8px 13px;font-size:14px}
+  /* category cards match the big Single Race / GP cards */
+  #scrSettings .settingsCat[data-cat=""] .ghostBtn{
+    min-height:82px;font-size:22px;padding:12px 46px 11px 17px;margin:10px 0}
+  #btnSettingsCatSound{border-left-color:#facc15}
+  #btnSettingsCatCar{border-left-color:#4ade80}
+  #btnSettingsCatControls{border-left-color:#f472b6}
+  #scrTitle .ghostBtn{min-height:56px;font-size:18px;text-align:center;
+    border-left-width:2px}
+  /* toggles are cards too, gold-checked when on like setup choices */
+  #scrSettings .tog{
+    background:rgba(255,255,255,.07);border:2px solid rgba(165,243,252,.45);
+    border-left:10px solid #22d3ee;border-radius:10px;min-height:56px;
+    padding:8px 15px;font-family:Orbitron,system-ui,sans-serif;
+    font-weight:900;font-size:14px;letter-spacing:.04em;transform:skewX(-8deg)}
+  #scrSettings .tog[aria-pressed="true"]{
+    background:linear-gradient(120deg,rgba(34,211,238,.4),rgba(250,204,21,.32));
+    border-color:#facc15;color:#fff;box-shadow:0 0 18px rgba(250,204,21,.28)}
+  /* primary return actions use the gold NEXT / START footer style */
+  #btnSettingsBack,#btnScoresBack{
+    background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#2b1a02!important;
+    box-shadow:0 0 22px rgba(250,204,21,.35);min-height:60px;margin-top:12px}
+  /* information blocks share the card treatment */
+  #panel .board,#panel .controlsBox,#panel #hiEntry{
+    border-radius:10px;border-width:2px}
+  #panel .readyRow{border-radius:10px;border-width:2px;border-left:10px solid #22d3ee}
+  #panel .optChip{border-radius:8px}
+  @media (max-width:640px){
+    #panel[data-screen="settings"],#panel[data-screen="pause"]{
+      top:10px;transform:translateX(-50%);width:calc(100vw - 20px);
+      padding:14px 16px 13px;max-height:calc(100dvh - 20px)}
+    #scrSettings .settingsCat[data-cat=""] .ghostBtn{
+      min-height:70px;font-size:17px;padding:10px 40px 9px 13px}
+    #scrSettings .ghostBtn,#scrPause .ghostBtn{min-height:54px}
+  }
 </style>
 <script>
 /* Self-update check (v5.3, current build v19.92): GitHub Pages lets browsers cache the game
@@ -698,7 +761,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.13';
+  var CURRENT='20.14';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -778,7 +841,7 @@
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.13 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.14 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -943,7 +1006,7 @@
     <p class="boardNote">Win GP 1, GP 2 or GP 3 to join the champions. Hi-scores and your fastest
       lap on each circuit are saved automatically on this headset/browser &mdash; beat the rivals&rsquo; marks.
       A &#8617; marks a reverse-direction result; reverse laps are recorded separately from forward ones.</p>
-    <button class="bigBtn" id="btnScoresBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
+    <button class="bigBtn" id="btnScoresBack">&#9664; BACK</button>
   </div>
 
   <!-- OPTIONS (v20.12): persistent chosen settings, separate from
@@ -1001,7 +1064,7 @@
       <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; Esc back / pause</span>
     </div>
     </div>
-    <button class="bigBtn" id="btnSettingsBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
+    <button class="bigBtn" id="btnSettingsBack">&#9664; BACK</button>
   </div>
 
   <!-- PRIZE CEREMONY (gold / silver / bronze) or DEFEAT (4th or later) -->
@@ -12806,11 +12869,15 @@ function drawVRPanel(title,lines,big){
   vrHitBoxes=[];vrHoverIcon=-1;
   var g=vrCanvas.getContext('2d'),w=1024,h=512;
   g.clearRect(0,0,w,h);
-  g.fillStyle='rgba(6,10,28,.88)';
+  var infoGrad=g.createLinearGradient(0,0,w,h);
+  infoGrad.addColorStop(0,'rgba(10,14,38,.94)');
+  infoGrad.addColorStop(1,'rgba(30,10,48,.92)');
+  g.fillStyle=infoGrad;
   g.beginPath();
   if(g.roundRect)g.roundRect(8,8,w-16,h-16,36);else g.rect(8,8,w-16,h-16);
   g.fill();
   g.strokeStyle='#22d3ee';g.lineWidth=6;g.stroke();
+  g.fillStyle='#22d3ee';g.fillRect(44,8,w-88,7);
   g.textAlign='center';
   g.fillStyle='#facc15';g.font='700 34px Rajdhani, Arial';
   g.fillText('QUEST GP '+GAME_VERSION+' — FULL VR',w/2,72);
@@ -12939,22 +13006,24 @@ function buildVRMenu(kind){
   var rate=vrRateLabel();
   var head=(rate?' · '+rate:'');
   if(kind==='pause'){
-    return{title:'PAUSED',sub:curDef.name+' · '+modeLabel()+
+    /* v20.14 pause uses the start-menu cards + footer pills */
+    return{title:'PAUSED',layout:'cards',cardCount:11,
+      sub:curDef.name+' · '+modeLabel()+
       (raceReverse?' · \u21a9 REVERSE':'')+' · AI '+aiDifficultyLabel()+
       (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
-      {label:'▶ RESUME RACE — Y BUTTON',act:'resume'},
-      {label:'RESTART RACE',act:'restart'},
-      {label:'CAMERA: '+['CHASE','FAR','BONNET','BONNET'][camMode],act:'camera'},
-      {label:'SET SEATED POSITION',act:'seat'},
-      {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty'},
-      {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode'},
-      {label:'MUSIC VOL \u2212        '+Math.round(musicVol*100)+'%',act:'musicVolDown'},
-      {label:'MUSIC VOL +        '+Math.round(musicVol*100)+'%',act:'musicVolUp'},
-      {label:'NEXT TRACK \u25b6\u25b6',act:'musicNext'},
-      {label:'ENGINE VOL \u2212        '+Math.round(engineVol*100)+'%',act:'engineVolDown'},
-      {label:'ENGINE VOL +        '+Math.round(engineVol*100)+'%',act:'engineVolUp'},
-      {label:'EXIT RACE — RACE SETUP',act:'options'},
-      {label:'RETURN TO MAIN MENU',act:'title'},
+      {label:'▶ RESUME RACE — Y BUTTON',act:'resume',accent:'#facc15'},
+      {label:'RESTART RACE',act:'restart',accent:'#22d3ee'},
+      {label:'CAMERA: '+['CHASE','FAR','BONNET','BONNET'][camMode]+'  ▸',act:'camera',accent:'#4ade80'},
+      {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
+      {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty',accent:'#f87171'},
+      {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
+      {label:'MUSIC VOL \u2212  '+Math.round(musicVol*100)+'%',act:'musicVolDown',accent:'#22d3ee'},
+      {label:'MUSIC VOL +  '+Math.round(musicVol*100)+'%',act:'musicVolUp',accent:'#22d3ee'},
+      {label:'NEXT TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
+      {label:'ENGINE VOL \u2212  '+Math.round(engineVol*100)+'%',act:'engineVolDown',accent:'#fb923c'},
+      {label:'ENGINE VOL +  '+Math.round(engineVol*100)+'%',act:'engineVolUp',accent:'#fb923c'},
+      {label:'◀ RACE SETUP',act:'options'},
+      {label:'MAIN MENU',act:'title'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
   if(kind==='finish'){
@@ -13105,40 +13174,49 @@ function buildVRMenu(kind){
        on device. Adding track files needs the flat OPTIONS screen
        (file picker), so that row explains instead of opening. */
     if(kind==='settings-sound'){
-      return{title:'OPTIONS — SOUND',sub:'MUSIC · ENGINE · YOUR TRACKS — SAVED ON THIS HEADSET'+head,items:[
-        {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode'},
-        {label:'MUSIC VOL \u2212        '+Math.round(musicVol*100)+'%',act:'musicVolDown'},
-        {label:'MUSIC VOL +        '+Math.round(musicVol*100)+'%',act:'musicVolUp'},
-        {label:'ENGINE VOL \u2212        '+Math.round(engineVol*100)+'%',act:'engineVolDown'},
-        {label:'ENGINE VOL +        '+Math.round(engineVol*100)+'%',act:'engineVolUp'},
-        {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext'},
-        {label:'ADD YOUR TRACKS — FLAT OPTIONS SCREEN',act:'musicAddHint'},
-        {label:'CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':''),act:'musicClear'},
-        {label:'ALL SOUND: '+(soundOn?'ON':'OFF')+'  \u25b8',act:'soundToggle'},
+      return{title:'OPTIONS — SOUND',layout:'cards',cardCount:9,
+        sub:'MUSIC · ENGINE · YOUR TRACKS — SAVED ON THIS HEADSET'+head,items:[
+        {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
+        {label:'MUSIC VOL \u2212  '+Math.round(musicVol*100)+'%',act:'musicVolDown',accent:'#22d3ee'},
+        {label:'MUSIC VOL +  '+Math.round(musicVol*100)+'%',act:'musicVolUp',accent:'#22d3ee'},
+        {label:'ENGINE VOL \u2212  '+Math.round(engineVol*100)+'%',act:'engineVolDown',accent:'#fb923c'},
+        {label:'ENGINE VOL +  '+Math.round(engineVol*100)+'%',act:'engineVolUp',accent:'#fb923c'},
+        {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
+        {label:'ADD YOUR TRACKS — FLAT SCREEN',act:'musicAddHint',accent:'#4ade80'},
+        {label:'CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':''),act:'musicClear',accent:'#f87171'},
+        {label:'ALL SOUND: '+(soundOn?'ON':'OFF')+'  \u25b8',act:'soundToggle',accent:'#38bdf8'},
         {label:'◀ BACK — OPTIONS',act:'back'},
         {label:'EXIT VR',act:'exitvr'}]};
     }
     if(kind==='settings-car'){
-      return{title:'OPTIONS — CAR',sub:'CAMERA VIEW · AUTO-GAS — SAVED ON THIS HEADSET'+head,items:[
-        {label:'CAMERA VIEW: '+['CHASE','FAR','BONNET','BONNET'][camMode]+'  \u25b8',act:'camera'},
-        {label:'AUTO-GAS: '+(autoGas?'ON':'OFF')+'  \u25b8',act:'autoGas'},
+      return{title:'OPTIONS — CAR',layout:'cards',cardCount:2,
+        sub:'CAMERA VIEW · AUTO-GAS — SAVED ON THIS HEADSET'+head,items:[
+        {label:'CAMERA VIEW: '+['CHASE','FAR','BONNET','BONNET'][camMode]+'  \u25b8',
+         sub:'Chase, far or bonnet — saved for every race',act:'camera',accent:'#4ade80'},
+        {label:'AUTO-GAS: '+(autoGas?'ON':'OFF')+'  \u25b8',
+         sub:'Driving assist — saved on this headset',act:'autoGas',accent:'#22d3ee'},
         {label:'◀ BACK — OPTIONS',act:'back'},
         {label:'EXIT VR',act:'exitvr'}]};
     }
     if(kind==='settings-controls'){
-      return{title:'OPTIONS — CONTROLS',sub:'COMFORT · SEATED POSITION · BUTTONS'+head,items:[
-        {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort'},
-        {label:'SET SEATED POSITION',act:'seat'},
-        {label:'STEER — THUMBSTICK · GAS/BRAKE — TRIGGERS',act:'none'},
-        {label:'NITRO — GRIPS · DRIFT — A/X',act:'none'},
-        {label:'VIEW — B BUTTON · PAUSE — Y BUTTON',act:'none'},
+      return{title:'OPTIONS — CONTROLS',layout:'cards',cardCount:5,
+        sub:'COMFORT · SEATED POSITION · BUTTONS'+head,items:[
+        {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort',accent:'#f472b6'},
+        {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
+        {label:'STEER — THUMBSTICK · GAS/BRAKE — TRIGGERS',act:'none',accent:'#22d3ee'},
+        {label:'NITRO — GRIPS · DRIFT — A/X',act:'none',accent:'#facc15'},
+        {label:'VIEW — B BUTTON · PAUSE — Y BUTTON',act:'none',accent:'#4ade80'},
         {label:'◀ BACK — OPTIONS',act:'back'},
         {label:'EXIT VR',act:'exitvr'}]};
     }
-    return{title:'OPTIONS',sub:'SOUND · CAR · CONTROLS — SAVED ON THIS HEADSET'+head,items:[
-      {label:'\u266a SOUND  \u25b8',act:'settingsCat:sound'},
-      {label:'CAR  \u25b8',act:'settingsCat:car'},
-      {label:'CONTROLS  \u25b8',act:'settingsCat:controls'},
+    return{title:'OPTIONS',layout:'cards',cardCount:3,
+      sub:'SOUND · CAR · CONTROLS — SAVED ON THIS HEADSET'+head,items:[
+      {label:'\u266a SOUND  \u25b8',sub:'Music, engine volume, your tracks',
+       act:'settingsCat:sound',accent:'#facc15'},
+      {label:'CAR  \u25b8',sub:'Camera view, auto-gas',
+       act:'settingsCat:car',accent:'#4ade80'},
+      {label:'CONTROLS  \u25b8',sub:'Comfort vignette, seated position, buttons',
+       act:'settingsCat:controls',accent:'#f472b6'},
       {label:'◀ BACK',act:'back'},
       {label:'EXIT VR',act:'exitvr'}]};
   }
@@ -13374,6 +13452,21 @@ function drawVROptionsCards(g,w,h,menu,sel){
   }else if(menu.layout==='ready'){
     /* v20.13 one centred card above the BACK / START footer */
     boxes.push({x:180,y:205,w:664,h:104});
+  }else if(menu.layout==='cards'){
+    /* v20.14 pause/options: same chunky cards as the start menu,
+       two columns once there are more than three choices */
+    if(cardCount<=2){
+      for(i=0;i<cardCount;i++)
+        boxes.push({x:110,y:172+i*118,w:804,h:104});
+    }else if(cardCount===3){
+      for(i=0;i<cardCount;i++)
+        boxes.push({x:110,y:166+i*80,w:804,h:70});
+    }else{
+      var rows=Math.ceil(cardCount/2),bh=rows>5?36:(rows>4?42:70),
+        gap=rows>5?5:(rows>4?6:10),y0=rows>4?162:166;
+      for(i=0;i<cardCount;i++)
+        boxes.push({x:76+(i%2)*448,y:y0+Math.floor(i/2)*(bh+gap),w:424,h:bh});
+    }
   }else if(cardCount===2){
     /* single race or GP: two big cards */
     for(i=0;i<cardCount;i++)
@@ -13395,23 +13488,26 @@ function drawVROptionsCards(g,w,h,menu,sel){
     g.beginPath();
     if(g.roundRect)g.roundRect(b.x,b.y,b.w,b.h,14);else g.rect(b.x,b.y,b.w,b.h);
     g.stroke();
-    g.fillStyle=accent;g.fillRect(b.x,b.y+8,10,b.h-16);
+    g.fillStyle=accent;g.fillRect(b.x,b.y+Math.min(8,b.h/4),10,
+      b.h-Math.min(16,b.h/2));
     var textW=b.w-56;
     g.textAlign='left';
     g.fillStyle=on?'#ffffff':'#e2e8f0';
-    g.font='900 '+(b.h>90?42:(b.h<60?26:(b.w<340?23:31)))+'px Orbitron, Arial';
+    g.font='900 '+(b.h>90?42:(b.h<44?21:(b.h<60?24:(b.w<340?23:31))))+'px Orbitron, Arial';
     g.fillText(item.label,b.x+(b.w<340?20:28),
-      b.y+(item.sub?(b.h<60?25:34):b.h/2+11),textW);
-    if(item.sub){
+      b.y+((item.sub&&b.h>=60)?34:b.h/2+8),textW);
+    if(item.sub&&b.h>=60){
       g.fillStyle=on?'#e2e8f0':'#94a3b8';
-      g.font='600 '+(b.h<60?20:(b.w<340?19:23))+'px Rajdhani, Arial';
-      g.fillText(item.sub,b.x+(b.w<340?20:28),b.y+b.h-(b.h<60?8:14),textW);
+      g.font='600 '+(b.w<340?19:23)+'px Rajdhani, Arial';
+      g.fillText(item.sub,b.x+(b.w<340?20:28),b.y+b.h-14,textW);
     }
     if(item.on){
+      var tickR=b.h<60?12:16,tickY=b.h<60?b.y+b.h/2:b.y+30;
       g.fillStyle='#facc15';g.beginPath();
-      g.arc(b.x+b.w-34,b.y+30,16,0,Math.PI*2);g.fill();
-      g.fillStyle='#2b1a02';g.font='900 22px Rajdhani, Arial';g.textAlign='center';
-      g.fillText('✓',b.x+b.w-34,b.y+38);
+      g.arc(b.x+b.w-34,tickY,tickR,0,Math.PI*2);g.fill();
+      g.fillStyle='#2b1a02';g.font='900 '+(b.h<60?17:22)+'px Rajdhani, Arial';
+      g.textAlign='center';
+      g.fillText('✓',b.x+b.w-34,tickY+8);
     }
     g.textAlign='center';
   }
@@ -13436,7 +13532,11 @@ function drawVROptionsCards(g,w,h,menu,sel){
     fx+=fw;
   });
   g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
-  g.fillText('Point + trigger picks · NEXT / BACK move screens · B/Y back',w/2,h-18);
+  g.fillText(menu.layout==='cards'
+    ?(vrMenuKind==='pause'
+      ?'Point + trigger select · stick ↑↓ works too · Y resumes'
+      :'Point + trigger select · stick ↑↓ works too · B/Y back')
+    :'Point + trigger picks · NEXT / BACK move screens · B/Y back',w/2,h-18);
 }
 /* in-headset name keyboard: the name in a gold box, QWERTY rows
    big enough to point at, ENTER/SKIP/EXIT pills underneath. Hit
@@ -13614,12 +13714,16 @@ function drawVRMenu(){
   var g=vrCanvas.getContext('2d'),w=1024,h=512;
   if(kind==='title'){drawVRTitle(g,w,h,menu,sel);vrTex.needsUpdate=true;return;}
   g.clearRect(0,0,w,h);
-  g.fillStyle='rgba(6,10,28,.9)';
+  var panelGrad=g.createLinearGradient(0,0,w,h);
+  panelGrad.addColorStop(0,'rgba(10,14,38,.94)');
+  panelGrad.addColorStop(1,'rgba(30,10,48,.92)');
+  g.fillStyle=panelGrad;
   g.beginPath();
   if(g.roundRect)g.roundRect(8,8,w-16,h-16,36);else g.rect(8,8,w-16,h-16);
   g.fill();
   var prize=kind==='finish'?(PRIZES[finishPrize]||PRIZES.gold):null;
   g.strokeStyle=prize?prize.main:'#22d3ee';g.lineWidth=prize?8:6;g.stroke();
+  g.fillStyle=prize?prize.main:'#22d3ee';g.fillRect(44,8,w-88,7);
   /* v18.81 no confetti look */
   g.textAlign='center';
   g.fillStyle=prize?prize.main:'#facc15';g.font='700 30px Rajdhani, Arial';
@@ -13665,14 +13769,16 @@ function drawVRMenu(){
     menu.items.forEach(function(item,i){
       var on=i===sel;
       vrHit(bx,416,bw[i],54,i,false);
-      g.fillStyle=on?'rgba(34,211,238,.32)':'rgba(255,255,255,.06)';
+      var isBack=item.act==='back';
+      g.fillStyle=(isBack||on)?'rgba(250,204,21,.95)':'rgba(255,255,255,.08)';
       g.beginPath();
-      if(g.roundRect)g.roundRect(bx,420,bw[i],46,10);else g.rect(bx,420,bw[i],46);
+      if(g.roundRect)g.roundRect(bx,420,bw[i],46,12);else g.rect(bx,420,bw[i],46);
       g.fill();
-      g.strokeStyle=on?'#facc15':'rgba(165,243,252,.4)';g.lineWidth=on?3:2;g.stroke();
-      g.fillStyle=on?'#ffffff':'#cbd5e1';
-      g.font=(on?'800':'600')+' 29px Rajdhani, Arial';
-      g.fillText(item.label,bx+bw[i]/2,452);
+      g.strokeStyle=on?'#ffffff':(isBack?'#f59e0b':'rgba(165,243,252,.55)');
+      g.lineWidth=on?4:2;g.stroke();
+      g.fillStyle=(isBack||on)?'#2b1a02':'#e2e8f0';
+      g.font=((isBack||on)?'900':'700')+' 26px Rajdhani, Arial';
+      g.fillText(item.label,bx+bw[i]/2,450);
       bx+=bw[i]+18;
     });
     g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
@@ -13690,8 +13796,8 @@ function drawVRMenu(){
     vrTex.needsUpdate=true;
     return;
   }
-  if(kind.indexOf('options-')===0||kind==='finish'){
-    drawVROptionsCards(g,w,h,menu,sel); /* v18.78 */
+  if(kind.indexOf('options-')===0||kind==='finish'||menu.layout==='cards'){
+    drawVROptionsCards(g,w,h,menu,sel); /* v18.78; v20.14 all menus */
     vrTex.needsUpdate=true;
     return;
   }
@@ -15741,11 +15847,15 @@ function drawVRLoading(){
   vrHitBoxes=[];vrHoverIcon=-1;
   var g=vrCanvas.getContext('2d'),w=1024,h=512;
   g.clearRect(0,0,w,h);
-  g.fillStyle='rgba(6,10,28,.92)';
+  var loadGrad=g.createLinearGradient(0,0,w,h);
+  loadGrad.addColorStop(0,'rgba(10,14,38,.94)');
+  loadGrad.addColorStop(1,'rgba(30,10,48,.92)');
+  g.fillStyle=loadGrad;
   g.beginPath();
   if(g.roundRect)g.roundRect(8,8,w-16,h-16,36);else g.rect(8,8,w-16,h-16);
   g.fill();
   g.strokeStyle='#22d3ee';g.lineWidth=6;g.stroke();
+  g.fillStyle='#22d3ee';g.fillRect(44,8,w-88,7);
   g.textAlign='center';
   g.fillStyle='#facc15';g.font='700 34px Rajdhani, Arial';
   g.fillText('QUEST GP '+GAME_VERSION+' — LOADING TRACK',w/2,96);
@@ -15997,7 +16107,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.13';
+var GAME_VERSION='v20.14';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
