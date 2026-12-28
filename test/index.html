@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.74): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.75): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.74';
+  var CURRENT='19.75';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.74 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.75 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -14913,7 +14913,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.74';
+var GAME_VERSION='v19.75';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16583,7 +16583,11 @@ function stepPlayer(dt){
     ?clamp(Math.atan(WHEELBASE*1.16*gripAccel(Math.abs(v))/(v*v)*under),0.02,0.52)
     :0.52;
   var deltaTarget=steerRaw*deltaMax;
-  var wheelRate=(Math.abs(steerRaw)<0.05?4.4:3.4)*dt; /* self-centring is quicker */
+  /* v19.75 Gordon: greater control over drifting (on original mechanics).
+     While sliding (drift input or real slip angle) the wheel moves
+     faster so counter-steer arrives sooner; otherwise original rates. */
+  var slidingNow=player.driftAmt>0.2||Math.abs(player.psi-player.beta)>0.08;
+  var wheelRate=(Math.abs(steerRaw)<0.05?4.4:(slidingNow?5.2:3.4))*dt; /* self-centring is quicker */
   player.delta+=clamp(deltaTarget-player.delta,-wheelRate,wheelRate);
   var aLatDes=Math.abs(v)>0.5?v*v*Math.tan(player.delta)/(WHEELBASE*under):0; /* v18.96 v*v: yaw/beta divide by signed v, so reverse steering keeps its sign */
   if(Math.abs(steerRaw)<0.06&&player.driftAmt<0.2){
@@ -16665,11 +16669,27 @@ function stepPlayer(dt){
   /* --- heading (psi) vs velocity direction (beta) --- */
   var vs=vNew*Math.cos(player.beta)/Math.max(0.55,1-fr.curv*player.lat);
   if(Math.abs(vNew)>2){
-    var yawRate=aLatTire/vNew+player.driftAmt*steerRaw*0.85;
+    /* v19.75 drift control, proportional to steering + throttle:
+       drift yaw authority scales with gas (lift 0.75x, half 1.0x =
+       original 0.85, full 1.25x), and the nose-alignment pull is
+       modulated by steering while sliding: steer into the slide to
+       hold/deepen it (pull 0.15/s), neutral holds near-original
+       (0.55/s vs 0.5), counter-steer unwinds fast (2.30/s). When not
+       sliding, original auto-straightening (2.6/s) is untouched. */
+    var slipAng=player.psi-player.beta;
+    var slideF=clamp(Math.max(player.driftAmt,
+      (Math.abs(slipAng)-0.04)/0.14),0,1);
+    var intoSlide=clamp(steerRaw*Math.sign(slipAng||1),0,1);
+    var counterSlide=clamp(-steerRaw*Math.sign(slipAng||1),0,1);
+    var yawRate=aLatTire/vNew
+      +player.driftAmt*steerRaw*0.85*(0.75+0.5*clamp(gas,0,1));
     player.psi+=(yawRate-fr.curv*vs)*dt;
     player.beta+=((aLatTire+GRAV*Math.sin(fr.bank))/vNew-fr.curv*vs)*dt;
     /* tyres pull the nose back in line with travel, unless you're drifting */
-    player.psi+=(player.beta-player.psi)*Math.min(1,dt*(player.driftAmt>0.4?0.5:2.6));
+    var pullBase=player.driftAmt>0.4?0.5:2.6;
+    var pullRate=Math.max(0.15,pullBase*(1-slideF)
+      +slideF*(0.55+1.75*counterSlide-0.40*intoSlide));
+    player.psi+=(player.beta-player.psi)*Math.min(1,dt*pullRate);
     player.beta+=(player.psi-player.beta)*Math.min(1,dt*0.8);
   }else{
     player.psi+=(vNew*Math.tan(player.delta)/WHEELBASE-fr.curv*vs)*dt;
