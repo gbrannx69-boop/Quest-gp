@@ -25,6 +25,16 @@
   .plate .val small{font-size:16px;color:#cbd5e1}
   #timePlate{text-align:right;border-top-color:#facc15}
   #timePlate .val{font-size:24px;padding-top:3px}
+  /* v19.83 lap timing under race time: current / last / best + L1-L3 */
+  #lapTimes{margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.18);
+    font-family:Orbitron,system-ui,sans-serif;font-size:14px;font-weight:700;
+    line-height:1.4;color:#e2e8f0;font-variant-numeric:tabular-nums}
+  #lapTimes .ltLab{font-size:10px;letter-spacing:.18em;color:#a5f3fc}
+  #lapTimes .best{color:#facc15;font-weight:900}
+  #lapTimes .best .ltLab{color:#fde68a}
+  #lapTimes .flash{color:#4ade80}
+  #lapList{font-size:11px;color:#cbd5e1}
+  body[data-state="demo"] #lapTimes{display:none}
   #sysBtns{position:fixed;z-index:8;top:calc(92px + env(safe-area-inset-top,0px));right:14px;display:flex;gap:8px}
   .sysBtn{pointer-events:auto;min-width:44px;min-height:44px;padding:6px 10px;background:rgba(8,12,30,.62);color:#e2e8f0;border:1px solid rgba(255,255,255,.25);font-family:Orbitron,system-ui,sans-serif;font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(6px)}
   .sysBtn:active{background:rgba(34,211,238,.4)}
@@ -650,14 +660,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.82): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.83): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.82';
+  var CURRENT='19.83';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -682,7 +692,13 @@
 
 <div class="hud" id="topHud">
   <div class="plate"><div class="lab">POSITION</div><div class="val"><span id="posNum">6</span><small id="posTotal">/10</small>&nbsp;&nbsp;<small>LAP</small> <span id="lapNum">1</span><small>/3</small></div></div>
-  <div class="plate" id="timePlate"><div class="lab">RACE TIME</div><div class="val" id="timeNum">0:00.0</div></div>
+  <div class="plate" id="timePlate"><div class="lab">RACE TIME</div><div class="val" id="timeNum">0:00.0</div>
+    <div id="lapTimes">
+      <div><span class="ltLab">LAP&nbsp;</span><span id="curLapNum">--</span></div>
+      <div id="lastLapRow"><span class="ltLab">LAST&nbsp;</span><span id="lastLapNum">--</span></div>
+      <div class="best"><span class="ltLab">BEST&nbsp;</span><span id="bestLapNum">--</span></div>
+      <div id="lapList"><span class="ltLab">L1&nbsp;</span><span id="lap1Num">--</span>&nbsp;&nbsp;<span class="ltLab">L2&nbsp;</span><span id="lap2Num">--</span>&nbsp;&nbsp;<span class="ltLab">L3&nbsp;</span><span id="lap3Num">--</span></div>
+    </div></div>
 </div>
 <div id="sysBtns">
   <button class="sysBtn" id="btnTrack" aria-label="Change track">TRACK</button>
@@ -726,7 +742,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.82 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.83 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1041,6 +1057,8 @@ var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 function lerp(a,b,t){return a+(b-a)*t;}
 function fmtTime(t){if(!isFinite(t))return'—';var m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);}
+/* v19.83 lap times to hundredths, rounding carried properly */
+function fmtLap(t){if(!isFinite(t))return'--';var cs=Math.round(t*100),m=Math.floor(cs/6000),s=Math.floor((cs-m*6000)/100),c=cs%100;return m+':'+(s<10?'0':'')+s+'.'+(c<10?'0':'')+c;}
 var seed=1234567;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
 
 /* ---------- graphics: Ultra, always (v3.9; locked in v4.8) ----------
@@ -12529,6 +12547,51 @@ vrPanel.renderOrder=995;vrPanel.frustumCulled=false;
    looks), so the panel sits at negative Z facing back at the driver */
 vrPanel.position.set(0,1.62,-3.6);vrPanel.visible=false;
 rig.add(vrPanel);
+/* v19.83 VR lap-timing panel: small rig-locked plate upper-right of
+   the view while racing (DOM HUD is invisible in the headset).
+   Current lap running, last lap, fastest lap of the race in gold,
+   and the L1-L3 list. Redrawn at 10Hz, depth-tested off like the
+   menu panel so scenery never covers it, clear of the centre view. */
+var lapCanvas=document.createElement('canvas');lapCanvas.width=512;lapCanvas.height=288;
+var lapCtx=lapCanvas.getContext('2d');
+var lapTex=new THREE.CanvasTexture(lapCanvas);lapTex.colorSpace=THREE.SRGBColorSpace;
+lapTex.generateMipmaps=false;lapTex.minFilter=THREE.LinearFilter;
+var lapPanel=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.54),
+  new THREE.MeshBasicMaterial({map:lapTex,transparent:true,side:THREE.DoubleSide,
+    depthTest:false,depthWrite:false}));
+lapPanel.renderOrder=996;lapPanel.frustumCulled=false;
+lapPanel.position.set(1.05,1.78,-2.6);lapPanel.rotation.y=-0.2;
+lapPanel.visible=false;rig.add(lapPanel);
+var lapPanelT=0;
+function drawLapPanel(){
+  var g=lapCtx,w=512,h=288;
+  g.clearRect(0,0,w,h);
+  g.fillStyle='rgba(8,12,30,.62)';
+  g.beginPath();
+  if(g.roundRect)g.roundRect(4,4,w-8,h-8,22);else g.rect(4,4,w-8,h-8);
+  g.fill();
+  g.strokeStyle='rgba(34,211,238,.55)';g.lineWidth=3;g.stroke();
+  g.fillStyle='#22d3ee';g.fillRect(24,10,w-48,5);
+  var cur=(typeof lapStartAt!=='undefined'&&lapStartAt!==null)?raceTime-lapStartAt:Infinity;
+  g.textBaseline='middle';
+  g.textAlign='left';g.fillStyle='#a5f3fc';g.font='800 30px Rajdhani, Arial';
+  g.fillText('LAP '+(typeof currentLap==='function'?currentLap(player):1)+'/3',28,44);
+  g.textAlign='right';g.fillStyle='#e2e8f0';g.font='700 30px Orbitron, Arial';
+  g.fillText(fmtTime(raceTime),484,44);
+  function row(y,lab,val,col,flash){
+    if(flash){g.fillStyle='rgba(74,222,128,.20)';g.fillRect(16,y-24,w-32,48);}
+    g.textAlign='left';g.fillStyle='#a5f3fc';g.font='800 26px Rajdhani, Arial';
+    g.fillText(lab,28,y);
+    g.textAlign='right';g.fillStyle=col;g.font='900 40px Orbitron, Arial';
+    g.fillText(val,484,y);
+  }
+  row(98,'CURRENT',fmtLap(cur),'#ffffff',false);
+  row(150,'LAST',fmtLap(lastLap),lapFlashT>0?'#4ade80':'#e2e8f0',lapFlashT>0);
+  row(202,'BEST'+(bestLapNo?' (L'+bestLapNo+')':''),fmtLap(bestLap),'#facc15',false);
+  g.textAlign='center';g.fillStyle='#cbd5e1';g.font='700 27px Orbitron, Arial';
+  g.fillText('L1 '+fmtLap(lapTimes[0])+'   L2 '+fmtLap(lapTimes[1])+'   L3 '+fmtLap(lapTimes[2]),w/2,254);
+  lapTex.needsUpdate=true;
+}
 function drawVRPanel(title,lines,big){
   vrHitBoxes=[];vrHoverIcon=-1;
   var g=vrCanvas.getContext('2d'),w=1024,h=512;
@@ -14959,7 +15022,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.82';
+var GAME_VERSION='v19.83';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15051,6 +15114,7 @@ $('btnTrack').addEventListener('click',cycleTrack);
 var state='title',paused=false,countT=0,lastCount=4,raceTime=0,msgTimer=0,gantryTimer=0;
 var finishPrimaryLabel='RACE AGAIN';
 var lapStartAt=null,bestLap=Infinity,finishPos=0,shake=0,scrapeCool=0,bumpCool=0,elapsed=0;
+var lapTimes=[],lastLap=Infinity,bestLapNo=0,lapFlashT=0; /* v19.83 lap timing HUD */
 var playerFrame=newFrame(),nitroActive=false;
 var raceType='single'; /* 'single' | 'gp1' | 'gp2' | 'gp3' */
 var GP_POINTS=[25,18,15,12,10,8,6,4,2,1]; /* every finisher scores, P1 to P10 */
@@ -15853,6 +15917,7 @@ function startCountdown(){
   initAudio();resetGrid();finishFxBursts=0;
   setState('countdown');paused=false;countT=3.4;lastCount=4;
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
+  lapTimes=[];lastLap=Infinity;bestLapNo=0;lapFlashT=0; /* v19.83 */
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
   toast((gp.active?gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name+' · ':'')
     +(raceReverse?'\u21a9 REVERSE · ':'')+gridSize+' cars · AI '+aiDifficultyLabel(),2.6);
@@ -16135,6 +16200,7 @@ function setupDemo(mode){
   });
   allRacers.forEach(function(r){placeOnTrack(r.mesh,racerPos(r),r.lat);});
   raceTime=0;demoT=0;demoCamT=0;demoStuckT=0;
+  lapStartAt=null;bestLap=Infinity;lapTimes=[];lastLap=Infinity;bestLapNo=0;lapFlashT=0;
   camBeforeDemo=camMode;
   camMode=[0,3,1,0,3][Math.floor(Math.random()*5)];
   gp.active=false;paused=false;
@@ -16539,19 +16605,29 @@ function barrierResponse(speed,beta,psi,latVel,yawRate,side,dt){
 }
 /* v18.96 lap-mark checks shared by movement and post-contact separation,
    so a bump that shoves a car over a mark still refills/times the lap */
+/* v19.83 record a completed lap for the timing HUD: lapTimes list,
+   last lap (flashes green for a few seconds), fastest lap + which
+   lap set it. Timing basis unchanged: a lap runs start-line to
+   start-line, exactly as bestLap was always measured. */
+function recordPlayerLap(lapNo){
+  if(lapStartAt===null)return;
+  var t=raceTime-lapStartAt;
+  lapTimes[lapNo-1]=t;lastLap=t;lapFlashT=4;
+  if(t<bestLap){bestLap=t;bestLapNo=lapNo;}
+}
 function checkPlayerLapMarks(prevDist){
   if(prevDist<0&&player.dist>=0)lapStartAt=raceTime;
   [trackLen,2*trackLen].forEach(function(mark,idx){
     if(prevDist<mark&&player.dist>=mark){
-      if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
+      recordPlayerLap(idx+1);
       lapStartAt=raceTime;
       player.nitro=1; /* fresh tank for the new lap */
-      if(idx===0){toast('LAP 2 — NITRO TANK REFILLED',2.4);beep(880,0.18,'triangle',0.2);}
-      else{toast('FINAL LAP! — NITRO TANK REFILLED',2.6);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
+      if(idx===0){toast('LAP 1 '+fmtLap(lastLap)+' — LAP 2 · NITRO REFILLED',2.6);beep(880,0.18,'triangle',0.2);}
+      else{toast('LAP 2 '+fmtLap(lastLap)+' — FINAL LAP! · NITRO REFILLED',2.8);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
     }
   });
   if(prevDist<3*trackLen&&player.dist>=3*trackLen){
-    if(lapStartAt!==null)bestLap=Math.min(bestLap,raceTime-lapStartAt);
+    recordPlayerLap(3);
     finishRace();
   }
 }
@@ -18280,6 +18356,28 @@ function updateVisuals(dt){
     $('nitroFill').style.width=hudNitro+'%';}
   var hudGear=player.speed<-0.5?'R':String(player.gear+1);
   if(updateVisuals._hudGear!==hudGear){updateVisuals._hudGear=hudGear;$('gearNum').textContent=hudGear;}
+  /* v19.83 lap timing: current lap running, last lap (green flash
+     for 4s after crossing), fastest lap in gold, L1-L3 list.
+     Current shows -- until the start line is first crossed, since
+     laps are timed line-to-line. Paused: dt is 0, values freeze. */
+  if(lapFlashT>0)lapFlashT=Math.max(0,lapFlashT-dt);
+  var hudCurLap=fmtLap(lapStartAt!==null?raceTime-lapStartAt:Infinity);
+  if(updateVisuals._hudCurLap!==hudCurLap){updateVisuals._hudCurLap=hudCurLap;$('curLapNum').textContent=hudCurLap;}
+  var hudLastLap=fmtLap(lastLap),hudBestLap=fmtLap(bestLap);
+  if(updateVisuals._hudLastLap!==hudLastLap){updateVisuals._hudLastLap=hudLastLap;$('lastLapNum').textContent=hudLastLap;}
+  if(updateVisuals._hudBestLap!==hudBestLap){updateVisuals._hudBestLap=hudBestLap;$('bestLapNum').textContent=hudBestLap;}
+  var hudLapList=fmtLap(lapTimes[0])+'|'+fmtLap(lapTimes[1])+'|'+fmtLap(lapTimes[2]);
+  if(updateVisuals._hudLapList!==hudLapList){updateVisuals._hudLapList=hudLapList;
+    $('lap1Num').textContent=fmtLap(lapTimes[0]);
+    $('lap2Num').textContent=fmtLap(lapTimes[1]);
+    $('lap3Num').textContent=fmtLap(lapTimes[2]);}
+  var hudFlash=lapFlashT>0;
+  if(updateVisuals._hudFlash!==hudFlash){updateVisuals._hudFlash=hudFlash;
+    $('lastLapRow').classList.toggle('flash',hudFlash);}
+  /* VR lap panel: racing only, redrawn at 10Hz */
+  lapPanel.visible=presenting&&state==='racing'&&!paused;
+  if(lapPanel.visible){lapPanelT-=dt;
+    if(lapPanelT<=0){lapPanelT=0.1;drawLapPanel();}}
   dashTimer-=dt;
   if(dashTimer<=0){
     dashTimer=0.18;
