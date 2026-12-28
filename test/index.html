@@ -683,7 +683,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.99';
+  var CURRENT='20.00';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -759,7 +759,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.99 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.00 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -928,7 +928,7 @@
       </div>
     </div>
     <p class="boardNote">Win GP 1, GP 2 or GP 3 to join the champions. Hi-scores and your fastest
-      lap on each circuit are recorded here for this session &mdash; beat the rivals&rsquo; marks.
+      lap on each circuit are saved automatically on this headset/browser &mdash; beat the rivals&rsquo; marks.
       A &#8617; marks a reverse-direction result; reverse laps are recorded separately from forward ones.</p>
     <button class="bigBtn" id="btnScoresBack" style="background:linear-gradient(90deg,#0891b2,#22d3ee);color:#04202b">&#9664; BACK</button>
   </div>
@@ -15249,7 +15249,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.99';
+var GAME_VERSION='v20.00';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15368,7 +15368,8 @@ function setState(s){state=s;document.body.dataset.state=s;}
 function noteInteraction(){idleT=0;idleSince=performance.now();}
 
 /* score boards: seeded with the rivals' standing marks, then every result
-   this session is recorded against them */
+   is recorded against them; hi-scores and fastest laps persist in
+   browser localStorage on this device (v20.00) */
 var gpWinners=[
   {name:'VIPER',points:61,wins:2},{name:'BLAZE',points:58,wins:1},
   {name:'ORBIT',points:52,wins:0},{name:'MANGO',points:47,wins:0},
@@ -15419,8 +15420,8 @@ var lapBoard=[
    win is 25,000 before bonuses) + a pace bonus of up to 14,000 against
    the circuit's par time (the seeded fastest lap x3, plus 10%), +
    0/1,500/3,000 for Club/Pro/Ace and 250 per car over a 6-car grid.
-   Race time breaks ties. Seeded with the rivals' names and kept for
-   the session. A top-10 finish offers a proper name entry on the
+   Race time breaks ties. Seeded with the rivals' names, then saved
+   automatically in browser localStorage. A top-10 finish offers a proper name entry on the
    finish screen (v4.7, replacing the old three-letter initials): an
    on-screen keyboard you tap flat or point-and-trigger in VR, a
    physical keyboard flat, and d-pad/stick + confirm on a gamepad —
@@ -15457,6 +15458,121 @@ function hiTrackShort(id){
   return '';
 }
 function hiSort(a,b){return b.score-a.score||a.time-b.time;}
+/* v20.00 headset hi-score saving: the global top-10 table and the
+   per-track fastest-lap board (forward/reverse separate) save
+   automatically to browser localStorage on this device and load on
+   start. Main and test share an origin, so they share the same
+   saved scores. First run seeds the rivals' marks and saves them;
+   later loads use the saved table (seeds are only used to top a
+   short/corrupt table back up, never duplicated) and merge saved
+   laps with the seed laps keeping the fastest per name/track/
+   direction. Any storage failure (unavailable, corrupt JSON, bad
+   shapes) falls back to the seeds and the game runs session-only. */
+var SCORE_STORE_KEY='questgp-scores-v1';
+function scoreTrackKnown(id){
+  for(var i=0;i<TRACKS.length;i++)if(TRACKS[i].id===id)return true;
+  return false;
+}
+function scoreCleanName(name){
+  return String(name||'').toUpperCase().replace(/[^A-Z0-9 '\\-]/g,'')
+    .replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').slice(0,12);
+}
+function scoreValidTime(t){return isFinite(t)&&t>0&&t<10000;}
+function sanitizeHiScores(rows){
+  if(!Array.isArray(rows))return null;
+  var out=[];
+  rows.forEach(function(e){
+    if(!e||typeof e!=='object')return;
+    var name=scoreCleanName(e.name),score=Number(e.score),time=Number(e.time);
+    var pos=Math.round(Number(e.pos));
+    if(!name||!isFinite(score)||score<0||score>1000000000||
+       !scoreValidTime(time)||!scoreTrackKnown(e.track)||
+       pos<1||pos>10)return;
+    var clean={name:name,score:score,time:time,track:e.track,pos:pos,
+      mode:e.mode==='night'?'night':'day',rev:!!e.rev};
+    if(e.you)clean.you=true;
+    if(isFinite(e.id)&&e.id>0)clean.id=Math.round(e.id);
+    out.push(clean);
+  });
+  return out.length?out.sort(hiSort).slice(0,10):null;
+}
+function sanitizeLapBoard(rows){
+  if(!Array.isArray(rows)||rows.length>500)return null;
+  var byKey={};
+  rows.forEach(function(e){
+    if(!e||typeof e!=='object')return;
+    var name=scoreCleanName(e.name),time=Number(e.time);
+    if(!name||!scoreValidTime(time)||!scoreTrackKnown(e.track))return;
+    var clean={name:name,time:time,track:e.track,
+      mode:e.mode==='night'?'night':'day',rev:!!e.rev};
+    var key=name+'|'+e.track+'|'+(clean.rev?'r':'f');
+    if(!byKey[key]||time<byKey[key].time)byKey[key]=clean;
+  });
+  var out=Object.keys(byKey).map(function(k){return byKey[k];});
+  return out.length?out:null;
+}
+function saveScores(){
+  try{
+    localStorage.setItem(SCORE_STORE_KEY,JSON.stringify({
+      version:1,hiScores:hiScores,lapBoard:lapBoard,lastName:hiLastName
+    }));
+    return true;
+  }catch(e){return false;}
+}
+function loadScores(){
+  var seedHi=hiScores.slice(),seedLaps=lapBoard.slice();
+  try{
+    var raw=localStorage.getItem(SCORE_STORE_KEY);
+    if(raw){
+      var data=JSON.parse(raw);
+      if(!data||typeof data!=='object'||data.version!==1)
+        throw new Error('bad score store');
+      var savedHi=sanitizeHiScores(data.hiScores);
+      if(savedHi){
+        hiScores=savedHi;
+        /* top a short table back up with seed entries that are not
+           already there, so the rivals stay the baseline without
+           ever duplicating on each load */
+        seedHi.forEach(function(seed){
+          if(hiScores.length>=10)return;
+          var dup=hiScores.some(function(e){
+            return !e.you&&e.name===seed.name&&e.score===seed.score&&
+              e.time===seed.time&&e.track===seed.track&&e.pos===seed.pos&&
+              e.mode===seed.mode&&!!e.rev===!!seed.rev;
+          });
+          if(!dup)hiScores.push(seed);
+        });
+        hiScores.sort(hiSort);
+        hiScores=hiScores.slice(0,10);
+      }
+      var savedLaps=sanitizeLapBoard(data.lapBoard);
+      if(savedLaps){
+        lapBoard=savedLaps;
+        seedLaps.forEach(function(seed){
+          var found=null;
+          for(var i=0;i<lapBoard.length;i++){
+            var e=lapBoard[i];
+            if(e.name===seed.name&&e.track===seed.track&&
+               !!e.rev===!!seed.rev){found=e;break;}
+          }
+          if(!found)lapBoard.push(seed);
+          else if(seed.time<found.time){found.time=seed.time;found.mode=seed.mode;}
+        });
+      }
+      if(typeof data.lastName==='string')
+        hiLastName=hiCleanName(data.lastName).trim();
+      hiScores.forEach(function(e){
+        if(e.id&&e.id>hiEntrySeq)hiEntrySeq=e.id;
+      });
+    }
+  }catch(e){
+    hiScores=seedHi;lapBoard=seedLaps;
+  }
+  /* first run saves the seeds; later runs save the normalised
+     merged boards. Failure is silent: session-only play. */
+  saveScores();
+}
+loadScores();
 function computeHiScore(pos,time,trackId){
   if(!isFinite(time)||time<=0)return 0;
   var par=(HI_PAR_LAP[trackId]||100)*3*1.10;
@@ -15617,6 +15733,7 @@ function commitHiScore(){
   hp.entryId=entry.id;
   hp.entered=hp.rank>0;hp.done=true;
   hiLastName=hp.name;
+  saveScores(); /* v20.00 persist the table + remembered name */
   vrMenuSel.finish=0;
   renderHiEntry();
   renderScores();
@@ -16292,6 +16409,7 @@ function finishRace(){
   var playerLapImproved=recordLap('YOU',bestLap,curDef.id,raceMode,raceReverse);
   var playerRank=lapRank('YOU',curDef.id,raceReverse);
   rivals.forEach(function(r){recordLap(r.name,r.bestLap,curDef.id,raceMode,raceReverse);});
+  saveScores(); /* v20.00 persist fastest laps (fwd/rev separate) */
   /* hi-score / time table: score this result and, if it makes the
      top 10, offer the name entry */
   var hiResult=(gp.active&&gp.raceIndex<2)?{qualifies:false,rank:0,score:0}:prepareHiScore(finishPos,raceTime,bestLap); /* v18.67 */
