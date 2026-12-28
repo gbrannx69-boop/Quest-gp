@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.52): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.53): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.52';
+  var CURRENT='19.53';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.52 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.53 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -7089,6 +7089,107 @@ function buildTunnel(st,mats){
   cap.castShadow=true;cap.receiveShadow=true;
   cap.userData.noMerge=1; /* keep the snow vertex colours */
   worldGroup.add(cap);
+  /* v19.53 (Gordon): tunnel entrance graphic on both portal faces —
+     a concrete arch surround with a yellow/black chevron stripe on
+     its inner edge, amber reflectors and tapered wing walls, so
+     each face reads as a designed tunnel entrance from the approach
+     (both are entrances: forward and reverse). One procedural
+     canvas texture, one mesh for both ends (~176 tris, +1 draw
+     call). Sits 0.15 m proud of the portal face, entirely outside
+     the bore profile (inner edge >=0.45 m clear of the lining,
+     legs at |lat|>=17.3 vs barrier line 13.6, crown top 10.65 m
+     below the SUMMIT TUNNEL sign at 11.05-13.75 m). No text, so
+     nothing can read reversed; winding mirrors per face. */
+  var portalTex=canvasTex(1024,160,function(g,w,h){
+    g.fillStyle='#b8bcc0';g.fillRect(0,0,w,h); /* concrete */
+    for(var i=0;i<2600;i++){ /* weather speckle */
+      g.fillStyle='rgba('+(90+Math.random()*70|0)+','+(92+Math.random()*66|0)+
+        ','+(96+Math.random()*60|0)+',0.25)';
+      g.fillRect(Math.random()*w,Math.random()*92,2.5,2.5);
+    }
+    g.fillStyle='rgba(70,74,80,0.55)'; /* panel joints + form lines */
+    for(var jx=0;jx<=w;jx+=128)g.fillRect(jx-2,0,4,92);
+    g.fillRect(0,44,w,3);
+    g.fillStyle='#8f959c';g.fillRect(0,88,w,6); /* shadow gap */
+    /* amber reflectors along the band */
+    for(var rx2=64;rx2<w;rx2+=128){
+      var rg=g.createRadialGradient(rx2,26,2,rx2,26,15);
+      rg.addColorStop(0,'#ffe9b0');rg.addColorStop(0.55,'#ffb020');
+      rg.addColorStop(1,'rgba(255,140,0,0)');
+      g.fillStyle=rg;g.beginPath();g.arc(rx2,26,15,0,7);g.fill();
+      g.fillStyle='#7a4a00';g.beginPath();g.arc(rx2,26,6,0,7);g.fill();
+      g.fillStyle='#ffd35c';g.beginPath();g.arc(rx2,26,4.4,0,7);g.fill();
+    }
+    /* yellow/black chevron stripe on the inner edge (canvas bottom
+       = v0 = inner row of the ring) */
+    g.save();g.beginPath();g.rect(0,94,w,h-94);g.clip();
+    g.fillStyle='#f5c518';g.fillRect(0,94,w,h-94);
+    g.fillStyle='#15161a';
+    for(var cx=-h;cx<w+h;cx+=64){
+      g.beginPath();g.moveTo(cx,h);g.lineTo(cx+32,94);
+      g.lineTo(cx+64,94);g.lineTo(cx+32,h);g.closePath();g.fill();
+    }
+    g.restore();
+    g.fillStyle='#15161a';g.fillRect(0,94,w,5);g.fillRect(0,h-5,w,5);
+  },1,1);
+  var portalMat=new THREE.MeshStandardMaterial({map:portalTex,
+    emissive:0xffffff,emissiveMap:portalTex,emissiveIntensity:0.22,
+    roughness:0.85,envMapIntensity:0.3});
+  nightGlowMats.push({mat:portalMat,day:0.22,night:0.55,world:1});
+  var gpA=[],guvA=[],gidxA=[];
+  function addStrip(rows,flip){
+    var base=gpA.length/3;
+    rows.forEach(function(row){row.forEach(function(v){
+      gpA.push(v[0],v[1],v[2]);guvA.push(v[3],v[4]);
+    });});
+    var cols=rows[0].length;
+    for(var r=0;r<rows.length-1;r++)for(var c=0;c<cols-1;c++){
+      var a=base+r*cols+c,b=a+1,d=a+cols,e=d+1;
+      if(flip)gidxA.push(a,b,d,b,e,d);
+      else gidxA.push(a,d,b,b,d,e);
+    }
+  }
+  var ringIn=[[-17.3,-1],[-17.15,2.5],[-15.4,5.9],[-11.4,8.0],
+    [-6.2,9.05],[0,9.45],[6.2,9.05],[11.4,8.0],[15.4,5.9],
+    [17.15,2.5],[17.3,-1]];
+  var ringOut=[[-19.0,-1],[-18.85,2.8],[-17.0,6.7],[-12.6,9.1],
+    [-6.8,10.25],[0,10.65],[6.8,10.25],[12.6,9.1],[17.0,6.7],
+    [18.85,2.8],[19.0,-1]];
+  var rIn=resampleProfile(ringIn,41),rOut=resampleProfile(ringOut,41);
+  [0,1].forEach(function(uP){
+    var sFace=uP?s1-2.35:s0+2.35,into=uP?-1:1;
+    var frP=frameAt(sFace,newFrame());
+    var uCum2=0,prev=null,inRow=[],outRow=[];
+    for(var ci=0;ci<41;ci++){
+      if(prev)uCum2+=Math.hypot(rIn[ci][0]-prev[0],rIn[ci][1]-prev[1]);
+      prev=rIn[ci];
+      var pI=pt(frP,rIn[ci][0],rIn[ci][1]);
+      var pO=pt(frP,rOut[ci][0],rOut[ci][1]);
+      inRow.push([pI[0],pI[1],pI[2],uCum2/4.5,0]);
+      outRow.push([pO[0],pO[1],pO[2],uCum2/4.5,1]);
+    }
+    addStrip([inRow,outRow],uP===0);
+    /* tapered wing walls flanking the legs, angled back into the
+       hill so their outer edges bury in the cutting walls */
+    [-1,1].forEach(function(side){
+      var botRow=[],topRow=[];
+      [[19,4.6,0],[23,3.4,2.5],[27.5,1.6,5]].forEach(function(wp){
+        var frW=frameAt(sFace+into*wp[2],newFrame());
+        var pB=pt(frW,side*wp[0],-1),pT=pt(frW,side*wp[0],wp[1]);
+        botRow.push([pB[0],pB[1],pB[2],wp[0]/4.5,0]);
+        topRow.push([pT[0],pT[1],pT[2],wp[0]/4.5,1]);
+      });
+      addStrip([botRow,topRow],(uP===0)===(side>0));
+    });
+  });
+  var portalGeo=new THREE.BufferGeometry();
+  portalGeo.setAttribute('position',new THREE.Float32BufferAttribute(gpA,3));
+  portalGeo.setAttribute('uv',new THREE.Float32BufferAttribute(guvA,2));
+  portalGeo.setIndex(gidxA);portalGeo.computeVertexNormals();
+  var portalMesh=new THREE.Mesh(portalGeo,portalMat);
+  portalMesh.castShadow=true;portalMesh.receiveShadow=true;
+  portalMesh.userData.noMerge=1;
+  worldGroup.add(portalMesh);
   var lining=inner.map(function(pt2){
     return [pt2[0]-Math.sign(pt2[0])*0.18,pt2[1]-0.14];
   });
@@ -15071,7 +15172,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.52';
+var GAME_VERSION='v19.53';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
