@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.65): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.66): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.65';
+  var CURRENT='19.66';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.65 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.66 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1816,9 +1816,9 @@ function applyEnvBlend(t){
   var fogOff=(typeof curDef!=='undefined'&&curDef&&curDef.id==='highland'); /* v19.62 Gordon: fog back on Rolling Hills (normal 520/950); Highland stays fog-free */
   /* v19.46 Gordon: no fog on Highland (backdrop already fog:false);
      near/far beyond the 3600m far plane so nothing is fogged */
-  var fogSummit=(typeof curDef!=='undefined'&&curDef&&curDef.id==='mountain'); /* v19.65 Gordon: Summit fog moved back a further 200m (870/1300 -> 1070/1500), day+night, Summit only */
-  scene.fog.far=fogOff?7200:(fogExempt?1180:(fogSummit?1500:950)); /* v19.09 fog pushed back */
-  scene.fog.near=fogOff?3600:(fogExempt?700:(fogSummit?1070:520));
+  var fogSummit=(typeof curDef!=='undefined'&&curDef&&curDef.id==='mountain'); /* v19.66 Gordon: Summit fog moved back another 300m (1070/1500 -> 1370/1800), day+night, Summit only */
+  scene.fog.far=fogOff?7200:(fogExempt?1180:(fogSummit?1800:950)); /* v19.09 fog pushed back */
+  scene.fog.near=fogOff?3600:(fogExempt?700:(fogSummit?1370:520));
   hemi.color.copy(A.hemiSky).lerp(B.hemiSky,t);
   hemi.groundColor.copy((typeof curDef!=='undefined'&&curDef&&curDef.hemiGround)?curDef.hemiGround:A.hemiGround).lerp(B.hemiGround,t);
   hemi.intensity=lerp(A.hemiInt*((typeof curDef!=='undefined'&&curDef)?curDef.hemiMul:1),B.hemiInt,t);
@@ -14902,7 +14902,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.65';
+var GAME_VERSION='v19.66';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
