@@ -38,10 +38,7 @@
   #lapTimes .flash{color:#4ade80}
   #lapList{font-size:11px;color:#cbd5e1}
   body[data-state="demo"] #lapTimes{display:none}
-  /* v20.10: lap timer temporarily removed at Gordon's request so
-     he can check something. Timing/records still run underneath.
-     To restore: delete this rule and set SHOW_LAP_TIMER=true. */
-  #lapTimes{display:none}
+  /* v20.11: lap timer restored, rebuilt glitch-free (see VR panel) */
   #sysBtns{position:fixed;z-index:8;top:calc(92px + env(safe-area-inset-top,0px));right:14px;display:flex;gap:8px}
   .sysBtn{pointer-events:auto;min-width:44px;min-height:44px;padding:6px 10px;background:rgba(8,12,30,.62);color:#e2e8f0;border:1px solid rgba(255,255,255,.25);font-family:Orbitron,system-ui,sans-serif;font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(6px)}
   .sysBtn:active{background:rgba(34,211,238,.4)}
@@ -689,7 +686,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.10';
+  var CURRENT='20.11';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -771,7 +768,7 @@
       </div>
       <div class="musicNow" id="musicNowTitle"></div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.10 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.11 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1107,6 +1104,9 @@ function lerp(a,b,t){return a+(b-a)*t;}
 function fmtTime(t){if(!isFinite(t))return'—';var m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);}
 /* v19.83 lap times to hundredths, rounding carried properly */
 function fmtLap(t){if(!isFinite(t))return'--';var cs=Math.round(t*100),m=Math.floor(cs/6000),s=Math.floor((cs-m*6000)/100),c=cs%100;return m+':'+(s<10?'0':'')+s+'.'+(c<10?'0':'')+c;}
+/* v20.11 running lap to tenths only: hundredths forced a panel/DOM
+   redraw far more often than anyone can read at speed */
+function fmtLap1(t){if(!isFinite(t))return'--';var ds=Math.round(t*10),m=Math.floor(ds/600),s=Math.floor((ds-m*600)/10),d=ds%10;return m+':'+(s<10?'0':'')+s+'.'+d;}
 var seed=1234567;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
 
 /* ---------- graphics: Ultra, always (v3.9; locked in v4.8) ----------
@@ -12681,36 +12681,33 @@ vrPanel.renderOrder=995;vrPanel.frustumCulled=false;
    looks), so the panel sits at negative Z facing back at the driver */
 vrPanel.position.set(0,1.62,-3.6);vrPanel.visible=false;
 rig.add(vrPanel);
-/* v19.83 VR lap-timing panel: small rig-locked plate upper-right of
-   the view while racing (DOM HUD is invisible in the headset).
-   Current lap running, last lap, fastest lap of the race in gold,
-   the circuit record (v19.85) and the L1-L3 list. Redrawn at 10Hz,
-   depth-tested off like the menu panel so scenery never covers it,
-   clear of the centre view. */
-var lapCanvas=document.createElement('canvas');lapCanvas.width=512;lapCanvas.height=340;
+/* v19.83 VR lap-timing panel, rebuilt glitch-free v20.11 after
+   Gordon confirmed the old panel caused graphical glitches.
+   Old: 512x340 transparent plate redrawn + texture re-uploaded at
+   10Hz. New: 384x256 fully OPAQUE plate (no alpha sorting/blending
+   against the scene), redrawn ONLY when a displayed value changes
+   -- lap/best/record/list/flash immediately, the running current
+   time at most 2Hz -- so texture uploads drop ~9x. Rig-locked
+   upper-right, clear of centre; local matrix fixed once. */
+var lapCanvas=document.createElement('canvas');lapCanvas.width=384;lapCanvas.height=256;
 var lapCtx=lapCanvas.getContext('2d');
 var lapTex=new THREE.CanvasTexture(lapCanvas);lapTex.colorSpace=THREE.SRGBColorSpace;
-lapTex.generateMipmaps=false;lapTex.minFilter=THREE.LinearFilter;
+lapTex.generateMipmaps=false;lapTex.minFilter=THREE.LinearFilter;lapTex.magFilter=THREE.LinearFilter;
 var lapPanel=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.63),
-  new THREE.MeshBasicMaterial({map:lapTex,transparent:true,side:THREE.DoubleSide,
+  new THREE.MeshBasicMaterial({map:lapTex,transparent:false,side:THREE.FrontSide,
     depthTest:false,depthWrite:false}));
 lapPanel.renderOrder=996;lapPanel.frustumCulled=false;
 lapPanel.position.set(1.05,1.74,-2.6);lapPanel.rotation.y=-0.2;
+lapPanel.matrixAutoUpdate=false;lapPanel.updateMatrix();
 lapPanel.visible=false;rig.add(lapPanel);
-var SHOW_LAP_TIMER=false; /* v20.10: lap timer hidden (flat CSS
-   #lapTimes rule + this flag); set true + delete that CSS rule
-   to restore. Lap timing/records underneath keep running. */
-var lapPanelT=0;
-function drawLapPanel(){
+var SHOW_LAP_TIMER=true; /* v20.11 restored, glitch-free rebuild */
+var lapPanelT=0,lapPanelKey='',lapPanelCurKey='';
+function drawLapPanel(curStr,rec){
   var g=lapCtx,w=512,h=340;
-  g.clearRect(0,0,w,h);
-  g.fillStyle='rgba(8,12,30,.62)';
-  g.beginPath();
-  if(g.roundRect)g.roundRect(4,4,w-8,h-8,22);else g.rect(4,4,w-8,h-8);
-  g.fill();
-  g.strokeStyle='rgba(34,211,238,.55)';g.lineWidth=3;g.stroke();
+  g.setTransform(384/512,0,0,256/340,0,0); /* logical 512x340 layout on 384x256 canvas */
+  g.fillStyle='#080c1e';g.fillRect(0,0,w,h); /* opaque plate, no clear/alpha */
+  g.strokeStyle='rgba(34,211,238,.55)';g.lineWidth=3;g.strokeRect(4,4,w-8,h-8);
   g.fillStyle='#22d3ee';g.fillRect(24,10,w-48,5);
-  var cur=(typeof lapStartAt!=='undefined'&&lapStartAt!==null)?raceTime-lapStartAt:Infinity;
   g.textBaseline='middle';
   g.textAlign='left';g.fillStyle='#a5f3fc';g.font='800 30px Rajdhani, Arial';
   g.fillText('LAP '+(typeof currentLap==='function'?currentLap(player):1)+'/3',28,44);
@@ -12723,13 +12720,12 @@ function drawLapPanel(){
     g.textAlign='right';g.fillStyle=col;g.font='900 40px Orbitron, Arial';
     g.fillText(val,484,y);
   }
-  row(94,'CURRENT',fmtLap(cur),'#ffffff',false);
+  row(94,'CURRENT',curStr,'#ffffff',false);
   row(142,'LAST',fmtLap(lastLap),lapFlashT>0?'#4ade80':'#e2e8f0',lapFlashT>0);
   row(190,'BEST'+(bestLapNo?' (L'+bestLapNo+')':''),fmtLap(bestLap),'#facc15',false);
   /* v19.85 circuit record beside the race lap times: fastest lap on
      this track/direction from the lap board, holder named; turns
      into YOUR time live once your best lap beats it */
-  var rec=(typeof liveTrackRecord==='function')?liveTrackRecord():null;
   row(238,'RECORD'+(rec?' '+rec.name:''),rec?fmtLap(rec.time):'--','#7dd3fc',false);
   g.textAlign='center';g.fillStyle='#cbd5e1';g.font='700 27px Orbitron, Arial';
   g.fillText('L1 '+fmtLap(lapTimes[0])+'   L2 '+fmtLap(lapTimes[1])+'   L3 '+fmtLap(lapTimes[2]),w/2,300);
@@ -15840,7 +15836,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.10';
+var GAME_VERSION='v20.11';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19412,8 +19408,11 @@ function updateVisuals(dt){
      laps are timed line-to-line. Paused: dt is 0, values freeze. */
   if(lapFlashT>0)lapFlashT=Math.max(0,lapFlashT-dt);
   if(SHOW_LAP_TIMER){
-  var hudCurLap=fmtLap(lapStartAt!==null?raceTime-lapStartAt:Infinity);
-  if(updateVisuals._hudCurLap!==hudCurLap){updateVisuals._hudCurLap=hudCurLap;$('curLapNum').textContent=hudCurLap;}
+  var hudCurLap=fmtLap1(lapStartAt!==null?raceTime-lapStartAt:Infinity);
+  updateVisuals._hudCurT=(updateVisuals._hudCurT||0)-dt;
+  if(updateVisuals._hudCurLap!==hudCurLap&&updateVisuals._hudCurT<=0){
+    updateVisuals._hudCurLap=hudCurLap;updateVisuals._hudCurT=0.25;
+    $('curLapNum').textContent=hudCurLap;}
   var hudLastLap=fmtLap(lastLap),hudBestLap=fmtLap(bestLap);
   if(updateVisuals._hudLastLap!==hudLastLap){updateVisuals._hudLastLap=hudLastLap;$('lastLapNum').textContent=hudLastLap;}
   if(updateVisuals._hudBestLap!==hudBestLap){updateVisuals._hudBestLap=hudBestLap;$('bestLapNum').textContent=hudBestLap;}
@@ -19432,10 +19431,20 @@ function updateVisuals(dt){
   if(updateVisuals._hudFlash!==hudFlash){updateVisuals._hudFlash=hudFlash;
     $('lastLapRow').classList.toggle('flash',hudFlash);}
   } /* end SHOW_LAP_TIMER flat lap HUD */
-  /* VR lap panel: racing only, redrawn at 10Hz (hidden v20.10) */
+  /* VR lap panel v20.11: racing only, redrawn only when a value
+     changes -- structural values (lap/last/best/record/list/flash)
+     immediately, running times at most 2Hz. No redraw = no canvas
+     texture upload, which was the glitch source. */
   lapPanel.visible=SHOW_LAP_TIMER&&presenting&&state==='racing'&&!paused;
-  if(lapPanel.visible){lapPanelT-=dt;
-    if(lapPanelT<=0){lapPanelT=0.1;drawLapPanel();}}
+  if(lapPanel.visible){
+    lapPanelT-=dt;
+    var lapKey=hudLap+'|'+hudLastLap+'|'+hudBestLap+'|'+bestLapNo+'|'+hudRecKey+'|'+hudLapList+'|'+(hudFlash?1:0);
+    var lapCurKey=hudCurLap+'|'+hudTime;
+    if(lapKey!==lapPanelKey||(lapCurKey!==lapPanelCurKey&&lapPanelT<=0)){
+      drawLapPanel(hudCurLap,hudRec);
+      lapPanelKey=lapKey;lapPanelCurKey=lapCurKey;lapPanelT=0.5;
+    }
+  }
   dashTimer-=dt;
   if(dashTimer<=0){
     dashTimer=0.18;
