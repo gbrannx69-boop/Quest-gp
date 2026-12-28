@@ -676,14 +676,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.87): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.88): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.87';
+  var CURRENT='19.88';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -759,7 +759,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.87 &middot; 120Hz &middot; SHADOWS OFF</span>
+      <span class="versionStamp">QUEST GP &middot; v19.88 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -883,7 +883,7 @@
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; B button (right controller) changes car view (incl. bonnet)</span>
           <b>VR PAUSE</b><span>The Y button (left controller) pauses and resumes &mdash; not the left controller menu button, which the headset keeps for itself</span>
-          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at a 120Hz headset rate</span>
+          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at a 72Hz headset rate</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
@@ -1095,18 +1095,17 @@ var seed=1234567;function rnd(){seed=(seed*1103515245+12345)%2147483648;return s
    still guard the frame rate: if frames miss, shadow resolution
    steps down first. */
 var GFX_ULTRA=true;
-/* ---------- headset refresh rate: 120Hz (v19.86) ----------
-   History: locked 72Hz from v4.2, raised to 90Hz in v5.9 once
-   trims bought headroom (approved in the headset 19 Dec).
-   Gordon asked 28 Dec to display at 120Hz, so the target is
-   now 120: setupVRFrameRate (below) asks the headset for
-   120Hz on VR entry and falls back gracefully to the fastest
-   offered rate at or under it (90Hz on a headset/browser that
-   does not offer 120). No button, no menu item, no ?hz=
-   override. The auto quality ladder is half-rate aware at
-   120Hz (see monitorVRFrameRate) so it does not immediately
-   shed shadows / drop the rate back. */
-var VR_TARGET_RATE=120; /* v19.86: Gordon asked for 120Hz display (was 90 since v5.9) */
+/* ---------- headset refresh rate: 72Hz (v19.88) ----------
+   History: locked 72Hz from v4.2, raised to 90Hz in v5.9,
+   120Hz trial v19.86, shadows-off diagnostic v19.87.
+   Gordon asked 28 Dec to switch to 72Hz, so the target is
+   now 72: setupVRFrameRate (below) asks the headset for
+   72Hz on VR entry. At ~50-65fps rendered that is near-native
+   with minimal reprojection. Shadows restored ON (PCFSoft
+   2048, 500m box, as v19.86). No button, no menu item, no
+   ?hz= override. The auto quality ladder uses the normal
+   72Hz budget (not half-rate) and sheds shadow size first. */
+var VR_TARGET_RATE=72; /* v19.88: Gordon asked to switch to 72Hz (120Hz trial v19.86) */
 var WIND={uTime:{value:0},uAmp:{value:0}}; /* shared wind-sway uniforms */
 var CAR_PAINT_MATS=[]; /* every car's paint, for the Ultra sheen */
 function markUltra(obj){obj.userData.ultraOnly=1;
@@ -1155,9 +1154,9 @@ function applyGraphics(){
   if(!SOFTWARE_GL){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
     renderer.setSize(window.innerWidth,window.innerHeight);
-    renderer.shadowMap.enabled=false; /* v19.87 diagnostic: shadows OFF to isolate glitches (shadows vs 120Hz) */
+    renderer.shadowMap.enabled=true; /* v19.88: shadows restored ON at 72Hz (off only for v19.87 diagnostic) */
     if(typeof sun!=='undefined'){
-      sun.castShadow=false; /* v19.87 diagnostic */
+      sun.castShadow=true; /* v19.88: shadows back on */
       var sm=2048; /* v19.84: 2048 PCF-soft shadow map (kept from v19.82) */
       if(sun.shadow.mapSize.x!==sm){
         sun.shadow.mapSize.set(sm,sm);
@@ -1251,7 +1250,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
 var MAX_ANISO=Math.min(4, /* v18.51 AF x8 */renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);
 var SOFTWARE_GL=false;
 renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.shadowMap.enabled=false; /* v19.87 diagnostic: shadows OFF, 120Hz kept */
+renderer.shadowMap.enabled=true; /* v19.88: shadows ON, 72Hz (software GL disables below) */
 renderer.shadowMap.type=THREE.PCFSoftShadowMap; /* v19.84: Gordon approved PCF soft after shimmer on Basic (v19.82/v19.83); 2048 map kept */
 renderer.shadowMap.autoUpdate=true; /* v19.11: shadow map every frame */
 renderer.shadowMap.needsUpdate=true;
@@ -1294,12 +1293,12 @@ camera.position.set(0,1.25,0);
 
 var hemi=new THREE.HemisphereLight(0xbfd9ff,0x8a5a3a,0.85);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffd9a0,2.6);
-sun.castShadow=false; /* v19.87 diagnostic: shadows OFF */
+sun.castShadow=true; /* v19.88: shadows ON */
 /* Ultra: 2048px shadow map with a wider PCF radius — crisper,
    softer-edged tree shadows across the tarmac. The auto ladder can
    drop it further if frames are missed, so the locked 72Hz never
    has to give. */
-sun.shadow.mapSize.set(2048,2048);sun.castShadow=false; /* v19.87 diagnostic */ /* v19.84: 2048 map kept, PCF soft; texel ~24cm over the 500m box */
+sun.shadow.mapSize.set(2048,2048);sun.castShadow=true; /* v19.88: shadows ON */ /* v19.84: 2048 map kept, PCF soft; texel ~24cm over the 500m box */
 /* v19.80 ROOT CAUSE of "no shadows cast by anything": these bounds
    were set since long before v19.11 but updateProjectionMatrix()
    was never called, and three r186 LightShadow.updateMatrices
@@ -15165,7 +15164,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.87';
+var GAME_VERSION='v19.88';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15864,10 +15863,10 @@ function refreshOptions(){
    the button — a tap always attempts a real session, and any failure is
    printed in the .vrStatus line inside the panel, never silently. */
 var vrSupported=null,vrStarting=false,vrFailed=false,vrRefSpaceType='local-floor';
-/* ---------- headset refresh rate: 120Hz target (v19.86) ----------
-   The game asks the headset for VR_TARGET_RATE (120Hz, Gordon
-   28 Dec; 90Hz before that). If 120 is not offered, the fastest
-   offered rate at or under it is used instead (90Hz fallback).
+/* ---------- headset refresh rate: 72Hz target (v19.88) ----------
+   The game asks the headset for VR_TARGET_RATE (72Hz, Gordon
+   28 Dec; 120Hz trial v19.86 before that). If 72 is not
+   offered, the fastest offered rate at or under it is used.
    If frames keep missing badly, quality steps down first
    (shadow resolution, floor 512, never off), then the refresh
    rate steps down the ladder as the last resort. The menu
@@ -15906,24 +15905,22 @@ function applyVRFrameRate(session){
   }catch(e){}
 }
 function setupVRFrameRate(session){
-  /* apply the 120Hz target rate to a live session on VR entry.
+  /* apply the 72Hz target rate to a live session on VR entry.
      Quality resets too, so each entry starts from full detail
      and the ladder only sheds if frames really miss. Returns
      the rate asked for (the closest the headset offers at or
-     under 120Hz — 90Hz fallback if 120 is not offered), or 0
-     when the browser exposes no rate control at all. */
+     under 72Hz), or 0 when the browser exposes no rate
+     control at all. */
   vrRateLadder=[];vrRateIdx=0;vrDisplayRate=0;
   vrFrameEma=0;vrMissT=0;vrRateWarmup=4;
   resetVRQuality();
   try{
     var rates=session&&session.supportedFrameRates;
     if(rates&&rates.length){
-      /* every offered rate at or under the 120Hz target, fastest
-         first: the head of the ladder is 120 itself when the
-         headset offers it (Quest 3 does), 90 when it does not,
-         and anything slower is a step-down if the rate cannot
-         be held. If nothing offered is slow enough, the slowest
-         offered rate is used. */
+      /* every offered rate at or under the 72Hz target, fastest
+         first: the head of the ladder is 72 itself when the
+         headset offers it (Quest 3 does). If nothing offered
+         is slow enough, the slowest offered rate is used. */
       var offered=[];
       for(var i=0;i<rates.length;i++){
         var r=rates[i];
@@ -15937,10 +15934,9 @@ function setupVRFrameRate(session){
   }catch(e){}
   if(!vrRateLadder.length&&session&&
      typeof session.updateTargetFrameRate==='function'){
-    /* no supported-rate list to pick from: ask for 120Hz
-       directly, with 90/72 behind it so a refusal steps down
-       gracefully instead of leaving the rate wherever it was */
-    vrRateLadder=[VR_TARGET_RATE,90,72];
+    /* no supported-rate list to pick from: ask for 72Hz
+       directly (nothing slower to step down to) */
+    vrRateLadder=[VR_TARGET_RATE];
   }
   if(vrRateLadder.length){
     applyVRFrameRate(session);
@@ -15954,19 +15950,14 @@ function monitorVRFrameRate(rawDt){
   if(!renderer.xr.isPresenting||!vrDisplayRate||rawDt<=0||rawDt>0.25)return;
   if(vrRateWarmup>0){vrRateWarmup-=rawDt;vrFrameEma=0;return;}
   vrFrameEma=vrFrameEma?vrFrameEma*0.94+rawDt*0.06:rawDt;
-  /* v19.86 half-rate aware at 120Hz: the game renders ~50-65fps
-     at 2.0x, so at a 120Hz display rate the compositor
-     reprojects alternate frames and the app frame interval is
-     ~16.7ms (60fps), double the 8.3ms display budget. Judging
-     that against the raw 120Hz budget would trip the ladder
-     every few seconds — shadows 2048->1024->512, then the rate
-     straight back to 90 — undoing the 120Hz trial. So above
-     90Hz the budget is the half-rate interval (2/rate): the
-     ladder now only fires on a sustained drop under ~46fps
-     (EMA > 1.3 x 16.7ms for 5s), sheds shadow size first
-     (2048->1024->512 floor, never off), and only steps the
-     refresh rate down (120->90->...) after the shadow floor
-     plus another sustained severe miss. */
+  /* v19.88: 72Hz target, normal budget (1/72 = 13.9ms, not
+     half-rate). The >90Hz half-rate term from the v19.86
+     120Hz trial stays harmlessly inert at 72Hz. Ladder fires
+     only on a sustained serious miss (EMA > 1.3 x budget for
+     5s), sheds shadow size first (2048->1024->512 floor,
+     never off), and only steps the refresh rate down after
+     the shadow floor plus another sustained severe miss
+     (no slower rate exists under 72, so it holds there). */
   var budget=(vrDisplayRate>90?2:1)/vrDisplayRate;
   /* v5.0: deliberately hard to trigger. Resizing the shadow map
      reallocates its render target, which is itself a visible
@@ -15991,11 +15982,11 @@ function monitorVRFrameRate(rawDt){
          the 512 floor instead. */
       if(vrQualityStep===0&&sun.shadow.mapSize.x>1024){
         vrQualityStep=1;
-        sun.shadow.mapSize.set(1024,1024);sun.castShadow=false; /* v19.87 diagnostic: ladder must not re-enable */
+        sun.shadow.mapSize.set(1024,1024);sun.castShadow=true; /* v19.88: shadows stay on */
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
       }else if(vrQualityStep<=1&&sun.shadow.mapSize.x>512){
         vrQualityStep=2;
-        sun.shadow.mapSize.set(512,512);sun.castShadow=false; /* v19.87 diagnostic */
+        sun.shadow.mapSize.set(512,512);sun.castShadow=true; /* v19.88: 512 floor, never off */
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
       }else if(vrRateIdx<vrRateLadder.length-1){
         vrRateIdx++;
@@ -16009,7 +16000,7 @@ function monitorVRFrameRate(rawDt){
 }
 function resetVRQuality(){
   vrQualityStep=0;
-  sun.castShadow=false; /* v19.87 diagnostic: reset must not re-enable */
+  sun.castShadow=true; /* v19.88: reset restores shadows on */
   var sm=2048; /* v19.84: 2048 PCF-soft shadow map (kept) */
   if(sun.shadow.mapSize.x!==sm){
     sun.shadow.mapSize.set(sm,sm);
@@ -16544,7 +16535,7 @@ function vrErrorText(err){
 function onVRSessionStarted(session){
   vrStarting=false;vrFailed=false;
   try{renderer.xr.setFoveation(1);}catch(e){}
-  var actualRate=setupVRFrameRate(session); /* 120Hz target, 90 fallback */
+  var actualRate=setupVRFrameRate(session); /* 72Hz target */
   setVRStatus('');
   refreshVRButtons();
   /* VR starts seated in the cockpit, unless the bonnet cam was chosen */
