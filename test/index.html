@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.72): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.73): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.72';
+  var CURRENT='19.73';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.72 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.73 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -848,7 +848,7 @@
           <b>VR MENUS</b><span>Point either controller at a card or button and pull the trigger to pick it &mdash; picking only highlights your choice, the NEXT and BACK buttons move between screens &middot; thumbstick up/down + trigger also works, B/Y or BACK goes back one screen</span>
           <b>VR STEER</b><span>Left or right thumbstick</span>
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
-          <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; click thumbstick for camera (incl. bonnet)</span>
+          <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; B button (right controller) changes car view (incl. bonnet)</span>
           <b>VR PAUSE</b><span>The Y button (left controller) pauses and resumes &mdash; not the left controller menu button, which the headset keeps for itself</span>
           <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at the steady 72Hz the game is tuned for</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
@@ -12525,15 +12525,15 @@ function drawVRPanel(title,lines,big){
 var AI_DIFFICULTIES=[
   {name:'CLUB',hp:700,power:1.187,top:70.9,corner:0.055,traction:0.75,
    brake:13.0,skillAdd:0.01,lane:1.08,wander:0.7,rubberMin:-2.2,rubberMax:4.2,
-   aggr:0.35,defend:0.25,draft:0.9,
+   aggr:0.35,defend:0.25,draft:0.9,drift:0.10,
    blurb:'sharp racecraft, still beatable'},
   {name:'PRO',hp:880,power:1.492,top:76.1,corner:0.105,traction:0.81,
    brake:15.0,skillAdd:0.03,lane:1.3,wander:0.25,rubberMin:-1.2,rubberMax:2.2,
-   aggr:1.2,defend:0.6,draft:1.45,
+   aggr:1.2,defend:0.6,draft:1.45,drift:0.14,
    blurb:'they draft, defend and commit — use the nitro'},
   {name:'ACE',hp:980,power:1.661,top:78.8,corner:0.13,traction:0.84,
    brake:16.0,skillAdd:0.04,lane:1.4,wander:0.1,rubberMin:-0.7,rubberMax:1.2,
-   aggr:1.6,defend:0.75,draft:1.7,
+   aggr:1.6,defend:0.75,draft:1.7,drift:0.18,
    blurb:'980 hp, late brakes, ruthless overtakes'}
 ];
 var aiDifficulty=1; /* PRO by default: the step up Gordon asked for */
@@ -13492,7 +13492,7 @@ function resetGrid(){
     r.dist=GRID_SLOTS[RIVAL_SLOT[i]].dist;r.lat=GRID_SLOTS[RIVAL_SLOT[i]].lat;r.latTarget=r.lat;
     r.speed=0;r.finished=false;r.laneTimer=2+i*1.7;r.aLong=0;r.aLat=0;r.latVel=0;r.beta=0;r.psi=0;
     r.draft=0;r.commitT=0;r.defendT=0;r.defendCool=0;
-    r.stagger=0;r.yawKick=0;r.steerVis=0;r.commitLat=0;r.defendLat=0;r.boostTilt=0; /* v18.96 */
+    r.stagger=0;r.yawKick=0;r.steerVis=0;r.commitLat=0;r.defendLat=0;r.boostTilt=0;r.driftYaw=0; /* v18.96 */
     r.bumpCool=0;resetSusp(r);
     r.airY=0;r.airVy=0;r.airPitch=0;r.airborne=false;r.airCool=0;r.airT=0;r.airPrevS=racerPos(r);
     r.bestLap=Infinity;r.lapStart=null;r.prevDist=r.dist;
@@ -14337,9 +14337,14 @@ function pollGamepad(){
     var btnX=!!(gp.buttons[2]&&gp.buttons[2].pressed);
     if(btnX&&!pollGamepad._x)cycleTrack();
     pollGamepad._x=btnX;
+    /* v19.73: gamepad B cycles camera in a race (B is back in menus) */
+    var btnBpad=!!(gp.buttons[1]&&gp.buttons[1].pressed);
+    if(btnBpad&&!pollGamepad._b&&(state==='racing'||state==='countdown'))
+      cycleCamera();
+    pollGamepad._b=btnBpad;
     return;
   }
-  pollGamepad._any=false;pollGamepad._x=false; /* v18.96 no pad: forget edge state */
+  pollGamepad._any=false;pollGamepad._x=false;pollGamepad._b=false; /* v18.96 no pad: forget edge state */
 }
 /* Quest controllers via WebXR input sources */
 var vrPrevButtons={};
@@ -14374,9 +14379,14 @@ function pollVRControllers(){
     var trigEdge=trigger>0.7&&!prev.t;
     var pauseEdge=isLeft&&btnB&&!prev.b; /* Y pauses and resumes */
     var stickY=(gp.axes.length>3?gp.axes[3]:0)||0;
-    if(btnStick&&!prev.stick&&(state==='racing'||state==='countdown'||state==='finished'||paused)){
+    /* v19.73 Gordon: car view is on the B button (right controller).
+       It used to be thumbstick click. B/Y still backs out of menus
+       (below); in a race, countdown or pause, right B cycles camera.
+       Left Y pause/resume is unchanged. */
+    if(!isLeft&&btnB&&!prev.b&&(state==='racing'||state==='countdown'||paused)){
       cycleCamera();
       if(paused)drawVRMenu();
+      pollVRControllers._acted=true;
     }
     if(!pollVRControllers._acted){
       if(state==='demo'&&(trigEdge||(squeeze&&!prev.sq)||(btnA&&!prev.a)||(btnB&&!prev.b))){
@@ -14903,7 +14913,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.72';
+var GAME_VERSION='v19.73';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16588,8 +16598,10 @@ function stepPlayer(dt){
   var wheelRate=(Math.abs(steerRaw)<0.05?4.4:3.4)*dt; /* self-centring is quicker */
   player.delta+=clamp(deltaTarget-player.delta,-wheelRate,wheelRate);
   var aLatDes=Math.abs(v)>0.5?v*v*Math.tan(player.delta)/(WHEELBASE*under):0; /* v18.96 v*v: yaw/beta divide by signed v, so reverse steering keeps its sign */
-  if(Math.abs(steerRaw)<0.06&&player.driftAmt<0.2){
-    /* stability assist: a whisper of counter-steer when you let go */
+  if(state!=='racing'&&Math.abs(steerRaw)<0.06&&player.driftAmt<0.2){
+    /* autopilot-only stability assist (demo/finished). v19.73 Gordon:
+       the car must not straighten itself in a race, so no let-go
+       counter-steer is added for the player any more. */
     aLatDes+=clamp(-player.beta*v*0.9,-3.5,3.5);
   }
   player.onKerb=Math.abs(player.lat)>ROAD_HALF-0.35;
@@ -16685,13 +16697,29 @@ function stepPlayer(dt){
        ~17deg so it settles instead of spinning */
     var slipAng=player.psi-player.beta;
     var pdTaper=(slipAng*steerRaw>0.30)?clamp((0.48-Math.abs(slipAng))/0.18,0,1):1;
-    var yawRate=aLatTire/vNew+player.driftAmt*steerRaw*0.85
+    /* v19.73 Gordon: no automatic straightening. The old model pulled
+       psi (nose) toward beta (travel) at 2.6/s and beta toward psi at
+       0.8/s, so any slide centred itself within a second. In a race
+       both pulls are gone: with the wheel straight, psi and beta hold
+       and the slip angle persists until the driver corrects it.
+       Correction works because steering yaws the nose by the demanded
+       lateral accel while the velocity direction only follows the
+       capped tyre force: counter-steer rotates psi back toward beta
+       faster than beta moves. The excess-yaw term is capped and
+       tapered past ~20deg slip so asking too much cannot spin the
+       car by itself. Demo/finished autopilot keeps the old pulls. */
+    var excessYaw=state==='racing'
+      ?clamp((aLatDes-aLatTire)/vNew,-0.22,0.22):0;
+    if(excessYaw*slipAng>0) /* taper only while building slip, never while correcting */
+      excessYaw*=clamp((0.45-Math.abs(slipAng))/0.18,0,1);
+    var yawRate=aLatTire/vNew+excessYaw+player.driftAmt*steerRaw*0.85
       +player.powerDrift*steerRaw*0.34*pdTaper;
     player.psi+=(yawRate-fr.curv*vs)*dt;
     player.beta+=((aLatTire+GRAV*Math.sin(fr.bank))/vNew-fr.curv*vs)*dt;
-    /* tyres pull the nose back in line with travel, unless you're drifting */
-    player.psi+=(player.beta-player.psi)*Math.min(1,dt*(player.driftAmt>0.4?0.5:2.6-1.9*player.powerDrift));
-    player.beta+=(player.psi-player.beta)*Math.min(1,dt*0.8);
+    if(state!=='racing'){
+      player.psi+=(player.beta-player.psi)*Math.min(1,dt*(player.driftAmt>0.4?0.5:2.6-1.9*player.powerDrift));
+      player.beta+=(player.psi-player.beta)*Math.min(1,dt*0.8);
+    }
   }else{
     player.psi+=(vNew*Math.tan(player.delta)/WHEELBASE-fr.curv*vs)*dt;
     player.beta=player.psi;
@@ -16954,7 +16982,32 @@ function stepRival(r,dt){
   r.lat=clamp(r.lat+r.latVel*dt,-(ROAD_HALF-1.7),ROAD_HALF-1.7);
   r.beta=Math.atan2(r.latVel,Math.max(r.speed,6));
   r.yawKick=(r.yawKick||0)*Math.exp(-dt*2.6); /* contact yaw, decaying */
-  r.psi=r.beta+r.yawKick;
+  /* v19.73 Gordon: AI cars drift like the player's. Their model is
+     lane-based, so drift is a yaw offset of the nose into the corner
+     (rear out) driven by cornering load while accelerating, like the
+     player's power drift: it builds on throttle out of a loaded
+     corner, holds through the exit and unwinds as load/throttle drop.
+     Max angle by difficulty (Club 0.10 / Pro 0.14 / Ace 0.18 rad,
+     ~6/8/10deg, vs player ~12.5deg) with per-rival skill spread.
+     Path, lane and pace are untouched apart from a whisper of scrub;
+     footprint at max yaw is 1.52m half-width, inside the 1.7m lane
+     clamp, and contact uses psi so the box matches what you see. */
+  var cornerLoad=Math.abs(r.speed*r.speed*fr.curv)/Math.max(gripAccel(r.speed),1);
+  var driftTarget=0;
+  if(!r.airborne&&r.speed>14&&aLong>0.4)
+    driftTarget=Math.sign(fr.curv)*(diff.drift||0.12)*(0.85+skill*0.2)
+      *clamp((cornerLoad-0.5)/0.5,0,1)*clamp(aLong/4.5,0,1)
+      *clamp((r.speed-14)/16,0,1);
+  r.driftYaw=lerp(r.driftYaw||0,driftTarget,
+    Math.min(1,dt*(Math.abs(driftTarget)>Math.abs(r.driftYaw||0)?2.6:1.9)));
+  if(Math.abs(r.driftYaw)>0.085&&r.speed>16&&Math.random()<dt*20){
+    var smokeP=r.mesh.position.clone().addScaledVector(fr.tan,-1.6)
+      .addScaledVector(fr.right,(Math.random()<0.5?-0.92:0.92));
+    smokeP.y+=0.3;
+    emit(smokeP,fr.tan.clone().multiplyScalar(-2.5)
+      .add(new THREE.Vector3(0,1.1,0)),0.8,0xd8dce2,1.6);
+  }
+  r.psi=r.beta+r.driftYaw+r.yawKick;
   r.aLat=r.speed*r.speed*fr.curv;
   var steerTarget=clamp(fr.curv*r.speed*r.speed/Math.max(gripAccel(r.speed),1)*0.92
     +r.latVel/9,-1,1);
