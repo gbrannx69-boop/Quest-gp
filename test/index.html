@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.59): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.60): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.59';
+  var CURRENT='19.60';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.59 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.60 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -781,7 +781,7 @@
           <button class="modeBtn trackBtn" id="track1" aria-pressed="false">PINEWOOD<span class="raceBadge">RACE 2</span><small>3.5 km &middot; canopies &amp; falling leaves</small></button>
         </div>
         <div class="trackCard" id="trackCard2">
-          <button class="modeBtn trackBtn" id="track2" aria-pressed="false">SUMMIT DROP<span class="raceBadge">RACE 3</span><small>3.6 km &middot; tunnel, bridge, cliffs &amp; snow</small></button>
+          <button class="modeBtn trackBtn" id="track2" aria-pressed="false">SUMMIT DROP<span class="raceBadge">RACE 3</span><small>3.6 km &middot; bridge, cliffs &amp; snow</small></button>
         </div>
         <div class="trackCard" id="trackCard3">
           <button class="modeBtn trackBtn" id="track3" aria-pressed="false">DESERT DUNES<span class="raceBadge">RACE 1</span><small>3.5 km &middot; pyramids, camps &amp; blowing sand</small></button>
@@ -1899,14 +1899,14 @@ var TRACKS=[
    [-351,20,-158],[-444,17,-26],[-451,12,86],[-446,8,230],[-360,5,350],
    [-269,3,427]]},
  {id:'mountain',name:'SUMMIT DROP',short:'SUMMIT DROP',banner:'SUMMIT DROP',tagline:'climb to the summit, then plunge',
-  desc:'Three laps of a 3.6 km mountain race: switchback climbs past chalets, through a rock tunnel to a summit ridge at 132 metres, then an edge-of-your-seat plunge along cliff edges — 40% of the lap — and across a gorge bridge beside the waterfall, light snow falling on the climb and the plunge alike. Brake early on the way down.',
+  desc:'Three laps of a 3.6 km mountain race: switchback climbs past chalets, round the snow-capped central mountain to a summit ridge at 132 metres, then an edge-of-your-seat plunge along cliff edges — 40% of the lap — and across a gorge bridge beside the waterfall, light snow falling on the climb and the plunge alike. Brake early on the way down.',
   roadHalf:11.6,seed:555111,bankK:10,bankMax:0.22,ocean:true,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(-0.48,0.86,-0.5).normalize(),sunMul:1.08,hemiMul:0.95,
   sunCol:new THREE.Color(0xfff3da),hemiGround:new THREE.Color(0x6b7a5e),
   fogDay:{col:new THREE.Color(0xd6e6f4),near:560,far:3450},
   fogNight:{col:new THREE.Color(0x0a1428),near:260,far:1750},
-  mtnInner:1070,mtnWidth:650,mtnH:640,snowLine:194,treeLine:116,trees:0,rocks:225 /* v19.05 */ /* v18.28 Summit no trees */,bushes:65 /* v19.05 */,billboardStep:122,
-  structures:[{type:'tunnel',f0:0.238,f1:0.292},{type:'bridge',f0:0.752,f1:0.808}],
+  mtnInner:1070,mtnWidth:650,mtnH:640,snowLine:150 /* v19.60 snow lower on taller hills */,treeLine:116,trees:0,rocks:225 /* v19.05 */ /* v18.28 Summit no trees */,bushes:65 /* v19.05 */,billboardStep:122,
+  structures:[{type:'bridge',f0:0.752,f1:0.808}] /* v19.60 tunnel removed (Gordon) */,
   cliff:{f0:0.40,f1:0.80}, /* cliff edge along exactly 40% of the lap */
   ctrl:[
    [-197,6,504],[-87,6,504],[25,6,504],[136,8,492],[284,16,474],
@@ -2133,7 +2133,6 @@ var exclusionZones=[]; /* {x,z,r} kept tree-free: grandstand, cabins, gantry */
 var curve=null,trackLen=1,N=3200,samples=[],ROAD_HALF=13.3,_nearSamples=[];
 var pendingTreeSpots=[]; /* explicit trees (e.g. on the tunnel hill) */
 var aquaSamples=[]; /* underwater tunnel centreline, for terrain carving */
-var tunnelSamples=[],tunnelBounds=null; /* v19.52 Summit tunnel centreline, for the terrain hill */
 var tropicalPonds=null; /* v3.7 lakes/ponds, carved into the terrain */
 function buildTrackSpline(def){
   var ctrl=def.ctrl.map(function(p){return new THREE.Vector3(p[0],p[1],p[2]);});
@@ -2239,22 +2238,6 @@ function buildTrackSpline(def){
   if(!_nearSamples.length)for(var nsi2=0;nsi2<N;nsi2+=8)_nearSamples.push(samples[nsi2]); /* v14.5 full-tunnel track */
   aquaSamples=[];
   for(var asi=0;asi<N;asi+=4)if(samples[asi].struct==='aqua')aquaSamples.push(samples[asi]);
-  /* v19.52: Summit tunnel centreline + bounds, so terrainHeight can
-     raise the ground into a hill around it (Summit only: no other
-     track has a 'tunnel' structure, so the list stays empty there) */
-  tunnelSamples=[];tunnelBounds=null;
-  for(var tsi=0;tsi<N;tsi+=4){
-    if(samples[tsi].struct!=='tunnel')continue;
-    tunnelSamples.push(samples[tsi]);
-    var tp0=samples[tsi].pos;
-    if(!tunnelBounds)tunnelBounds={x0:tp0.x,x1:tp0.x,z0:tp0.z,z1:tp0.z};
-    tunnelBounds.x0=Math.min(tunnelBounds.x0,tp0.x);
-    tunnelBounds.x1=Math.max(tunnelBounds.x1,tp0.x);
-    tunnelBounds.z0=Math.min(tunnelBounds.z0,tp0.z);
-    tunnelBounds.z1=Math.max(tunnelBounds.z1,tp0.z);
-  }
-  if(tunnelBounds){tunnelBounds.x0-=175;tunnelBounds.x1+=175;
-    tunnelBounds.z0-=175;tunnelBounds.z1+=175;}
 }
 function frameAt(s,out){
   var wrapped=((s%trackLen)+trackLen)%trackLen;
@@ -3013,52 +2996,6 @@ function trackPlane(x,z){
     /* v19.15: PT frames (Space Trak) bank via right.y, bank=0 there */
     y:bs.pos.y+bs.slope*along+(bs.pt?lat*bs.right.y:-lat*Math.sin(bs.bank))};
 }
-/* v19.52 (Gordon): low-cost Summit tunnel hill. Instead of the
-   v19.51 bespoke massif mesh, the terrain itself is raised around
-   the tunnel and the bore corridor is cut through it (see the
-   mountain branch of terrainHeight). tunnelHillProfile is the hill
-   height above the road plane at a lateral offset / position along
-   the tunnel: crest 38 m over the portals rising to ~52 m
-   mid-tunnel, Gaussian flanks, crest wandering off-centre — the
-   same profile the v19.51 massif used, so the hill keeps its scale.
-   buildTunnel's portal faces and hill cap use it too, so every part
-   meets at the same heights. */
-function tunnelHillProfile(lat,u){
-  var su=Math.sin(Math.PI*clamp(u,0,1));
-  var crest=38+14*Math.pow(su,0.8)+2*Math.sin(u*15.7+1.3)*su;
-  var half=108-18*su; /* wider at the portals, narrower mid-hill */
-  var shift=5*Math.sin(u*4.4+0.6)*su; /* crest wanders off-centre */
-  var q=(lat-shift)/(half*0.52);
-  var y=crest*Math.exp(-q*q);
-  y+=(Math.sin(lat*0.31+u*23)*0.9+Math.sin(lat*0.113-u*31)*1.4)
-    *clamp(y/26,0,1)*0.55; /* craggy undulation, fading on the flanks */
-  return y;
-}
-/* where (x,z) sits relative to the Summit tunnel: lateral offset,
-   distance past the nearest portal, position along the bore, the
-   banked road plane height there, and the hill's influence weight
-   (1 over the tunnel, fading out along the approaches and flanks).
-   Null away from the tunnel (bounding-box early-out, so the terrain
-   build only pays for vertices near the hill). */
-function tunnelHillInfo(x,z){
-  if(curDef.id!=='mountain'||!tunnelSamples.length||!tunnelBounds)return null;
-  if(x<tunnelBounds.x0||x>tunnelBounds.x1||
-     z<tunnelBounds.z0||z>tunnelBounds.z1)return null;
-  var best=1e12,bi=0;
-  for(var i=0;i<tunnelSamples.length;i++){
-    var p=tunnelSamples[i].pos,dx=p.x-x,dz=p.z-z,d=dx*dx+dz*dz;
-    if(d<best){best=d;bi=i;}
-  }
-  var bs=tunnelSamples[bi],ox=x-bs.pos.x,oz=z-bs.pos.z;
-  var lat=ox*bs.right.x+oz*bs.right.z;
-  var along=ox*bs.tan.x+oz*bs.tan.z;
-  var dOut=bi===0?Math.max(0,-along)
-    :(bi===tunnelSamples.length-1?Math.max(0,along):0);
-  var w=(1-smoothstep(72,118,dOut))*(1-smoothstep(98,140,Math.abs(lat)));
-  if(w<=0)return null;
-  return{lat:lat,dOut:dOut,u:bi/(tunnelSamples.length-1),w:w,
-    planeY:bs.pos.y+bs.slope*along-lat*Math.sin(bs.bank)};
-}
 function terrainHeight(x,z,tp){
   tp=tp||trackPlane(x,z);
   /* Stay below the road, kerb and verge ribbons (which reach ROAD_HALF+8.6 m
@@ -3074,20 +3011,18 @@ function terrainHeight(x,z,tp){
     var crag=(ridged2(x*0.008+7,z*0.008+2,4)-0.5)*20*blend*smoothstep(6,55,tp.y);
     var h=lerp(tp.y-0.6,valley,blend)+crag*Math.sin(Math.min(1,blend)*Math.PI*0.5);
     /* v19.58 (Gordon): one mountain in the centre of the circuit,
-       linking to all the high ground around the track so the
-       tunnel reads as cut through its side. An elliptical massif
+       linking to all the high ground around the track; the
+       road runs round its flank (tunnel removed v19.60). An elliptical massif
        (peak ~190 m at (-10,-60), base radii 450x480 m, lobed by
        angle so it is not a cone, ridged noise for spurs) raised
        out of the terrain itself — no new mesh or draw call.
        Capped by distance to the nearest ordinary road (0.6 m
        below it at the verge, rising 0.62 m per metre beyond
        24 m) so the foot stops short of the barriers everywhere
-       and the circuit runs round its foothills. Applied before
-       the cliff, gorge and tunnel-hill carves below, so those
-       still win where they apply: the cliff plunge and gorge
-       stay open, and the tunnel corridor/portal faces are
-       untouched, with the mountain flank rising behind them.
-       Snow comes from the existing 78-104 m vertex-colour line. */
+       and the circuit runs round its foothills.        Applied before
+       the cliff and gorge carves below, so those still win
+       where they apply: the cliff plunge and gorge stay open.
+       Snow comes from the 66-92 m vertex-colour line (v19.60). */
     var mdx=(x+10)/450,mdz=(z+60)/480;
     var mq=Math.hypot(mdx,mdz);
     if(mq<1.12){
@@ -3129,33 +3064,6 @@ function terrainHeight(x,z,tp){
     if(bd<6400){
       var gorge=baseHeight(x,z)+(ridged2(x*0.01+21,z*0.01+4,3)-0.5)*6;
       h=lerp(gorge,h,smoothstep(30,80,Math.sqrt(bd)));
-    }
-    /* v19.52: the tunnel hill, raised out of the terrain itself.
-       Ground rises to the hill profile either side of the bore and
-       along both approaches (tapering away past the portals), with
-       the corridor cut through it at road level. The cut walls only
-       start rising 24 m out — clear of the 17 m bore — because the
-       terrain grid is ~11.6 m: a wall starting at the bore edge
-       would interpolate rock teeth through the lining. The portal
-       faces and hill cap in buildTunnel close the gap above the
-       arch. Influence fades along the approaches and flanks so the
-       hill roots into the surrounding ground. */
-    var th=tunnelHillInfo(x,z);
-    if(th){
-      var taper=1-smoothstep(0,92,th.dOut);
-      var hillRel=tunnelHillProfile(th.lat,th.u)*taper;
-      var cut=smoothstep(24,40,Math.abs(th.lat));
-      var target=lerp(th.planeY-0.6,th.planeY+hillRel,cut);
-      /* the road bends away from the tunnel axis on both
-         approaches, into where the flank would stand: cap the
-         hill by distance to ordinary road there, so the cutting
-         wall can never grow over the tarmac (inside the bore
-         dOut is 0 and the corridor cut already protects it) */
-      if(th.dOut>0){
-        var capH=tp.y-0.6+Math.max(0,tp.dist-22)*0.55;
-        if(target>capH)target=capH;
-      }
-      h=lerp(h,target,th.w);
     }
     return h;
   }
@@ -3279,10 +3187,6 @@ function buildTerrainSteps(){
           for(var gx=0;gx<=SEG;gx++){
             var x=-SIZE/2+gx*step,z=-SIZE/2+r*step;
             var tp=trackPlane(x,z),blend=smoothstep(26,125,tp.dist);
-            /* v19.52: no smoothing on the tunnel hill — averaging a
-               corridor vertex with hill neighbours would lift rock
-               teeth over the road edge */
-            if(curDef.id==='mountain'&&tunnelHillInfo(x,z))blend=0;
             var h=terrainHeight(x,z,tp);
             heights.push(h);blends.push(blend);
             posA.push(x,h,z);uvA.push(x/11,z/11);
@@ -3323,14 +3227,16 @@ function buildTerrainSteps(){
             if(curDef.id==='mountain'){
               tmpC.lerp(cForest,smoothstep(52,20,h2)*0.65*(0.5+0.5*fbm2(x*0.01,z*0.01,3)));
               tmpC.lerp(cDry,smoothstep(58,88,h2)*0.5);
-              tmpC.lerp(cRock,Math.max(smoothstep(0.34,0.8,slope),smoothstep(80,108,h2)*0.65));
-              /* v19.52 (Gordon): snow-covered highest points. Snow
-                 line 78-104 m (was 92-118, which left the raised
-                 tunnel hill crest at 84-118 m mostly bare), blended
-                 by height and slope with noise so the edge is a
-                 drift line, not a contour. Steep faces stay rock. */
-              tmpC.lerp(cSnow,smoothstep(78,104,h2)*smoothstep(0.65,0.32,slope)
-                *(0.72+0.28*fbm2(x*0.015+4,z*0.015+8,3)));
+              tmpC.lerp(cRock,Math.max(smoothstep(0.34,0.8,slope),smoothstep(68,96,h2)*0.5));
+              /* v19.60 (Gordon): snow cover on the taller hills.
+                 Snow line lowered 78-104 m -> 66-92 m and the slope
+                 exemption eased (0.65/0.32 -> 0.85/0.42) so the
+                 central mountain, north wall and other tall ground
+                 read snow-covered over tops and upper slopes, while
+                 low ground stays rock/grass. Noise-broken drift
+                 edge; only the steepest faces stay rock. */
+              tmpC.lerp(cSnow,smoothstep(66,92,h2)*smoothstep(0.85,0.42,slope)
+                *(0.82+0.18*fbm2(x*0.015+4,z*0.015+8,3)));
               tmpC.lerp(cSand,smoothstep(1.2,-1.5,h2)*0.7);
             }else if(curDef.id==='forest'){
               tmpC.lerp(cForest,0.45+0.4*fbm2(x*0.009+6,z*0.009+1,3));
@@ -7033,344 +6939,7 @@ function structureSign(sDist,yOff,title,sub,faceBack){
   placeOnTrack(grp,sDist,0,0,yOff);
   worldGroup.add(grp);
 }
-function buildTunnel(st,mats){
-  /* v19.52 (Gordon): low-cost tunnel hill. The hill itself is now
-     the terrain, raised around the track with the bore corridor cut
-     through it (terrainHeight, mountain branch) — no bespoke massif
-     mesh. All that is built here besides the unchanged lining,
-     lights and signs is the closure the heightfield cannot make:
-     a low-poly cap over the bore following the same
-     hill profile, edges buried in the terrain flanks, so the hill
-     has a top and real rock cover over the arch (336 tris against
-     the v19.51 massif's 4,416),
-     painted rock-to-snow by height (Gordon: snow on the highest
-     points; same 78-104 m snow line as the terrain colours). */
-  var inner=[[-17,-2],[-16.8,2.5],[-15,5.5],[-11,7.6],[-6,8.7],[0,9.1],
-             [6,8.7],[11,7.6],[15,5.5],[16.8,2.5],[17,-2]];
-  var s0=st.f0*trackLen,s1=st.f1*trackLen;
-  function archY(lat){
-    var pts=[[0,9.1],[6,8.7],[11,7.6],[15,5.5],[16.8,2.5],[17,-2]];
-    var a=Math.abs(lat);
-    if(a>=17)return -2;
-    for(var i=1;i<pts.length;i++){
-      if(a<=pts[i][0])return lerp(pts[i-1][1],pts[i][1],
-        (a-pts[i-1][0])/(pts[i][0]-pts[i-1][0]));
-    }
-    return -2;
-  }
-  var posA=[],uvA=[],colA=[],idxA=[];
-  var cRock=new THREE.Color(0x9a8d7c),cGrass=new THREE.Color(0x5d7d4e),
-      cSnow=new THREE.Color(0xf4f7fb),tmpC=new THREE.Color();
-  function addRows(rows,flip){
-    var base=posA.length/3;
-    rows.forEach(function(row){
-      row.forEach(function(v){
-        posA.push(v[0],v[1],v[2]);uvA.push(v[0]/9,v[2]/9);
-        /* v19.52 snow on the highest points: same 78-104 m snow
-           line as the terrain colours, noise-broken edge */
-        var n=fbm2(v[0]*0.012+7,v[2]*0.012+3,3);
-        tmpC.copy(cRock).lerp(cGrass,smoothstep(72,52,v[1])*(0.3+0.5*n));
-        tmpC.lerp(cSnow,smoothstep(78,104,v[1]+n*6)*0.94);
-        var b=0.92+0.16*n;
-        colA.push(tmpC.r*b,tmpC.g*b,tmpC.b*b);
-      });
-    });
-    var cols=rows[0].length;
-    for(var r=0;r<rows.length-1;r++)for(var c=0;c<cols-1;c++){
-      var a=base+r*cols+c,b=a+1,d=a+cols,e=d+1;
-      if(flip)idxA.push(a,b,d,b,e,d);
-      else idxA.push(a,d,b,b,d,e);
-    }
-  }
-  function pt(fr,lat,yOff){
-    return [fr.pos.x+fr.right.x*lat,fr.pos.y+yOff,fr.pos.z+fr.right.z*lat];
-  }
-  /* keep scenery off the approach cutting, as in v19.51. The
-     portal faces themselves are the v19.54 full-face covering
-     below, replacing the plain faces that were built here. */
-  [0,1].forEach(function(uP){
-    var dir=uP?1:-1;
-    for(var ez=0;ez<=84;ez+=21){
-      var efr=frameAt((uP?s1:s0)+dir*ez,newFrame());
-      exclusionZones.push({x:efr.pos.x,z:efr.pos.z,r:56});
-    }
-  });
-  /* hill cap over the bore: profile strip along the tunnel, edges
-     at +-68 m sunk 7 m into the terrain flank so no gap shows */
-  var capLats=[-68,-56,-44,-34,-24,-14,0,14,24,34,44,56,68],capRows=[];
-  for(var ri=0;ri<=14;ri++){
-    var u=ri/14,frC=frameAt(lerp(s0,s1,u),newFrame());
-    capRows.push(capLats.map(function(lat){
-      return pt(frC,lat,tunnelHillProfile(lat,u)-(Math.abs(lat)>44?7:0));
-    }));
-  }
-  addRows(capRows,true);
-  var capGeo=new THREE.BufferGeometry();
-  capGeo.setAttribute('position',new THREE.Float32BufferAttribute(posA,3));
-  capGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
-  capGeo.setAttribute('color',new THREE.Float32BufferAttribute(colA,3));
-  capGeo.setIndex(idxA);capGeo.computeVertexNormals();
-  var cap=new THREE.Mesh(capGeo,new THREE.MeshStandardMaterial({
-    map:mtnTex,bumpMap:mtnTex,bumpScale:1.8,vertexColors:true,
-    roughness:1,flatShading:true,envMapIntensity:0.25}));
-  cap.castShadow=true;cap.receiveShadow=true;
-  cap.userData.noMerge=1; /* keep the snow vertex colours */
-  worldGroup.add(cap);
-  /* v19.54 (Gordon): covering for the FULL hill face at both
-     tunnel entrance and exit. The plain portal faces only framed
-     the bore and their world-planar UVs streaked on a vertical
-     face, so the hillside around the arch read bare. This is a
-     stone-block retaining face across the whole portal face:
-     lat -90..90, from below ground (or the arch profile over the
-     bore) up past the hill profile so its top edge buries into
-     the cap/terrain, side edges sinking into the flanks. Proper
-     face UVs (u across, v up, 12 m tile, courses stay level),
-     vertex-colour snow dusting on the same 78-104 m line as the
-     hill. Recessed 2.5 m as before, behind the arch surround.
-     One procedural texture, one mesh both ends, 816 tris. */
-  var faceTex=canvasTex(1024,1024,function(g,w,h){
-    g.fillStyle='#4c463f';g.fillRect(0,0,w,h); /* mortar */
-    var rows=8,bh=h/rows;
-    for(var r=0;r<rows;r++){
-      var off=(r%2)*128;
-      for(var bx=-256;bx<w+256;bx+=256){
-        var tone=0.82+Math.random()*0.36;
-        var rr=Math.round(128*tone),gg=Math.round(118*tone),
-            bb=Math.round(102*tone);
-        g.fillStyle='rgb('+rr+','+gg+','+bb+')';
-        g.fillRect(bx+off+5,r*bh+5,246,bh-10);
-        /* bevel light/shade on each block */
-        g.fillStyle='rgba(255,250,238,0.20)';
-        g.fillRect(bx+off+5,r*bh+5,246,7);
-        g.fillStyle='rgba(20,16,12,0.28)';
-        g.fillRect(bx+off+5,(r+1)*bh-12,246,7);
-        g.fillRect(bx+off+244,r*bh+5,7,bh-10);
-      }
-    }
-    for(var i=0;i<9000;i++){ /* stone speckle */
-      g.fillStyle='rgba('+(60+Math.random()*120|0)+','+
-        (55+Math.random()*105|0)+','+(45+Math.random()*85|0)+',0.22)';
-      g.fillRect(Math.random()*w,Math.random()*h,3,3);
-    }
-    for(var st2=0;st2<46;st2++){ /* weathering streaks */
-      var sx=Math.random()*w;
-      g.fillStyle='rgba(38,34,28,'+(0.05+Math.random()*0.13)+')';
-      g.fillRect(sx,Math.random()*h*0.5,3+Math.random()*9,
-        120+Math.random()*420);
-    }
-    for(var mo=0;mo<260;mo++){ /* moss flecks low on the wall */
-      g.fillStyle='rgba(74,104,58,'+(0.10+Math.random()*0.22)+')';
-      g.beginPath();
-      g.ellipse(Math.random()*w,h-Math.random()*h*0.3,
-        4+Math.random()*16,3+Math.random()*7,0,0,7);
-      g.fill();
-    }
-  },1,1);
-  var faceMat=new THREE.MeshStandardMaterial({map:faceTex,
-    bumpMap:faceTex,bumpScale:1.2,vertexColors:true,
-    roughness:1,envMapIntensity:0.25});
-  var fpA=[],fuvA=[],fcolA=[],fidxA=[];
-  [0,1].forEach(function(uP){
-    var fr=frameAt(uP?s1-2.5:s0+2.5,newFrame());
-    var base=fpA.length/3,cols=0;
-    var vSteps=[0,0.14,0.3,0.48,0.66,0.84,1];
-    /* columns land on the arch profile points so the bottom edge
-       follows the bore exactly, never clipping its corners */
-    var faceLats=[];
-    for(var fl=-90;fl<=-18;fl+=6)faceLats.push(fl);
-    faceLats=faceLats.concat([-17,-15,-11,-6,0,6,11,15,17]);
-    for(var fl2=18;fl2<=90;fl2+=6)faceLats.push(fl2);
-    vSteps.forEach(function(v){
-      cols=0;
-      faceLats.forEach(function(lat){
-        cols++;
-        var top=tunnelHillProfile(lat,uP)+1.5; /* bury into cap */
-        var bot=Math.abs(lat)<17?archY(lat):-3;
-        var yOff=lerp(bot,top,v);
-        var p=pt(fr,lat,yOff);
-        fpA.push(p[0],p[1],p[2]);
-        fuvA.push((uP?-lat:lat)/12,yOff/12);
-        var n=fbm2(p[0]*0.012+7,p[2]*0.012+3,3);
-        tmpC.setRGB(0.94,0.93,0.90);
-        tmpC.lerp(cSnow,smoothstep(78,104,p[1]+n*6)*0.85);
-        var b2=0.9+0.18*n;
-        fcolA.push(tmpC.r*b2,tmpC.g*b2,tmpC.b*b2);
-      });
-    });
-    for(var r2=0;r2<vSteps.length-1;r2++)for(var c2=0;c2<cols-1;c2++){
-      var a=base+r2*cols+c2,b=a+1,d=a+cols,e=d+1;
-      if(uP===0)fidxA.push(a,b,d,b,e,d);
-      else fidxA.push(a,d,b,b,d,e);
-    }
-  });
-  var faceGeo=new THREE.BufferGeometry();
-  faceGeo.setAttribute('position',new THREE.Float32BufferAttribute(fpA,3));
-  faceGeo.setAttribute('uv',new THREE.Float32BufferAttribute(fuvA,2));
-  faceGeo.setAttribute('color',new THREE.Float32BufferAttribute(fcolA,3));
-  faceGeo.setIndex(fidxA);faceGeo.computeVertexNormals();
-  var faceMesh=new THREE.Mesh(faceGeo,faceMat);
-  faceMesh.castShadow=true;faceMesh.receiveShadow=true;
-  faceMesh.userData.noMerge=1;
-  worldGroup.add(faceMesh);
-  /* v19.53 (Gordon): tunnel entrance graphic on both portal faces —
-     a concrete arch surround with a yellow/black chevron stripe on
-     its inner edge, amber reflectors and tapered wing walls, so
-     each face reads as a designed tunnel entrance from the approach
-     (both are entrances: forward and reverse). One procedural
-     canvas texture, one mesh for both ends (~176 tris, +1 draw
-     call). Sits 0.15 m proud of the portal face, entirely outside
-     the bore profile (inner edge >=0.45 m clear of the lining,
-     legs at |lat|>=17.3 vs barrier line 13.6, crown top 10.65 m
-     below the SUMMIT TUNNEL sign at 11.05-13.75 m). No text, so
-     nothing can read reversed; winding mirrors per face. */
-  var portalTex=canvasTex(1024,160,function(g,w,h){
-    g.fillStyle='#b8bcc0';g.fillRect(0,0,w,h); /* concrete */
-    for(var i=0;i<2600;i++){ /* weather speckle */
-      g.fillStyle='rgba('+(90+Math.random()*70|0)+','+(92+Math.random()*66|0)+
-        ','+(96+Math.random()*60|0)+',0.25)';
-      g.fillRect(Math.random()*w,Math.random()*92,2.5,2.5);
-    }
-    g.fillStyle='rgba(70,74,80,0.55)'; /* panel joints + form lines */
-    for(var jx=0;jx<=w;jx+=128)g.fillRect(jx-2,0,4,92);
-    g.fillRect(0,44,w,3);
-    g.fillStyle='#8f959c';g.fillRect(0,88,w,6); /* shadow gap */
-    /* amber reflectors along the band */
-    for(var rx2=64;rx2<w;rx2+=128){
-      var rg=g.createRadialGradient(rx2,26,2,rx2,26,15);
-      rg.addColorStop(0,'#ffe9b0');rg.addColorStop(0.55,'#ffb020');
-      rg.addColorStop(1,'rgba(255,140,0,0)');
-      g.fillStyle=rg;g.beginPath();g.arc(rx2,26,15,0,7);g.fill();
-      g.fillStyle='#7a4a00';g.beginPath();g.arc(rx2,26,6,0,7);g.fill();
-      g.fillStyle='#ffd35c';g.beginPath();g.arc(rx2,26,4.4,0,7);g.fill();
-    }
-    /* yellow/black chevron stripe on the inner edge (canvas bottom
-       = v0 = inner row of the ring) */
-    g.save();g.beginPath();g.rect(0,94,w,h-94);g.clip();
-    g.fillStyle='#f5c518';g.fillRect(0,94,w,h-94);
-    g.fillStyle='#15161a';
-    for(var cx=-h;cx<w+h;cx+=64){
-      g.beginPath();g.moveTo(cx,h);g.lineTo(cx+32,94);
-      g.lineTo(cx+64,94);g.lineTo(cx+32,h);g.closePath();g.fill();
-    }
-    g.restore();
-    g.fillStyle='#15161a';g.fillRect(0,94,w,5);g.fillRect(0,h-5,w,5);
-  },1,1);
-  var portalMat=new THREE.MeshStandardMaterial({map:portalTex,
-    emissive:0xffffff,emissiveMap:portalTex,emissiveIntensity:0.22,
-    roughness:0.85,envMapIntensity:0.3});
-  nightGlowMats.push({mat:portalMat,day:0.22,night:0.55,world:1});
-  var gpA=[],guvA=[],gidxA=[];
-  function addStrip(rows,flip){
-    var base=gpA.length/3;
-    rows.forEach(function(row){row.forEach(function(v){
-      gpA.push(v[0],v[1],v[2]);guvA.push(v[3],v[4]);
-    });});
-    var cols=rows[0].length;
-    for(var r=0;r<rows.length-1;r++)for(var c=0;c<cols-1;c++){
-      var a=base+r*cols+c,b=a+1,d=a+cols,e=d+1;
-      if(flip)gidxA.push(a,b,d,b,e,d);
-      else gidxA.push(a,d,b,b,d,e);
-    }
-  }
-  var ringIn=[[-17.3,-1],[-17.15,2.5],[-15.4,5.9],[-11.4,8.0],
-    [-6.2,9.05],[0,9.45],[6.2,9.05],[11.4,8.0],[15.4,5.9],
-    [17.15,2.5],[17.3,-1]];
-  var ringOut=[[-19.0,-1],[-18.85,2.8],[-17.0,6.7],[-12.6,9.1],
-    [-6.8,10.25],[0,10.65],[6.8,10.25],[12.6,9.1],[17.0,6.7],
-    [18.85,2.8],[19.0,-1]];
-  var rIn=resampleProfile(ringIn,41),rOut=resampleProfile(ringOut,41);
-  [0,1].forEach(function(uP){
-    var sFace=uP?s1-2.35:s0+2.35,into=uP?-1:1;
-    var frP=frameAt(sFace,newFrame());
-    var uCum2=0,prev=null,inRow=[],outRow=[];
-    for(var ci=0;ci<41;ci++){
-      if(prev)uCum2+=Math.hypot(rIn[ci][0]-prev[0],rIn[ci][1]-prev[1]);
-      prev=rIn[ci];
-      var pI=pt(frP,rIn[ci][0],rIn[ci][1]);
-      var pO=pt(frP,rOut[ci][0],rOut[ci][1]);
-      inRow.push([pI[0],pI[1],pI[2],uCum2/4.5,0]);
-      outRow.push([pO[0],pO[1],pO[2],uCum2/4.5,1]);
-    }
-    addStrip([inRow,outRow],uP===0);
-    /* tapered wing walls flanking the legs, angled back into the
-       hill so their outer edges bury in the cutting walls */
-    [-1,1].forEach(function(side){
-      var botRow=[],topRow=[];
-      [[19,4.6,0],[23,3.4,2.5],[27.5,1.6,5]].forEach(function(wp){
-        var frW=frameAt(sFace+into*wp[2],newFrame());
-        var pB=pt(frW,side*wp[0],-1),pT=pt(frW,side*wp[0],wp[1]);
-        botRow.push([pB[0],pB[1],pB[2],wp[0]/4.5,0]);
-        topRow.push([pT[0],pT[1],pT[2],wp[0]/4.5,1]);
-      });
-      addStrip([botRow,topRow],(uP===0)===(side>0));
-    });
-  });
-  var portalGeo=new THREE.BufferGeometry();
-  portalGeo.setAttribute('position',new THREE.Float32BufferAttribute(gpA,3));
-  portalGeo.setAttribute('uv',new THREE.Float32BufferAttribute(guvA,2));
-  portalGeo.setIndex(gidxA);portalGeo.computeVertexNormals();
-  var portalMesh=new THREE.Mesh(portalGeo,portalMat);
-  portalMesh.castShadow=true;portalMesh.receiveShadow=true;
-  portalMesh.userData.noMerge=1;
-  worldGroup.add(portalMesh);
-  var lining=inner.map(function(pt2){
-    return [pt2[0]-Math.sign(pt2[0])*0.18,pt2[1]-0.14];
-  });
-  var liningMesh=sweepProfile(st.f0,st.f1,lining,mats.lining,false,false);
-  liningMesh.castShadow=false;
-  structureSign(st.f0*trackLen,12.4,'SUMMIT TUNNEL',
-    raceReverse?'down from the summit — mind the walls':'lights on — mind the walls',true);
-  structureSign(st.f1*trackLen,12.4,'SUMMIT TUNNEL',
-    raceReverse?'the valley is close now':'the summit is close now',false);
-  /* crown lights, wall reflectors and real point lights inside */
-  var len=(st.f1-st.f0)*trackLen;
-  var nLights=Math.floor(len/12);
-  var lampMat=new THREE.MeshStandardMaterial({color:0xfff3cf,
-    emissive:0xffd98a,emissiveIntensity:1.6,roughness:0.4});
-  nightGlowMats.push({mat:lampMat,day:1.6,night:2.8,world:1});
-  var lamps=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,0.18,0.55),lampMat,nLights);
-  var reflMat=new THREE.MeshStandardMaterial({color:0xffb020,
-    emissive:0xff9500,emissiveIntensity:1.1,roughness:0.4});
-  nightGlowMats.push({mat:reflMat,day:1.1,night:2.2,world:1});
-  var refls=new THREE.InstancedMesh(new THREE.BoxGeometry(0.14,0.55,1.3),reflMat,nLights*2);
-  var dummy=new THREE.Object3D(),fr2=newFrame(),ri2=0;
-  for(var i=0;i<nLights;i++){
-    var s=(st.f0+(i+0.5)/nLights*(st.f1-st.f0))*trackLen;
-    frameAt(s,fr2);
-    var yaw=Math.atan2(fr2.tan.x,fr2.tan.z);
-    var pitch=-Math.asin(clamp(fr2.tan.y,-1,1));
-    dummy.rotation.order='YXZ';dummy.rotation.set(pitch,yaw,0);dummy.scale.set(1,1,1);
-    dummy.position.set(fr2.pos.x,fr2.pos.y+8.62,fr2.pos.z);
-    dummy.updateMatrix();lamps.setMatrixAt(i,dummy.matrix);
-    [-1,1].forEach(function(side){
-      dummy.position.set(fr2.pos.x+fr2.right.x*side*16.5,fr2.pos.y+2.4,
-        fr2.pos.z+fr2.right.z*side*16.5);
-      dummy.updateMatrix();refls.setMatrixAt(ri2++,dummy.matrix);
-    });
-  }
-  worldGroup.add(lamps);worldGroup.add(refls);
-  [0.22,0.5,0.78].forEach(function(t){
-    var fr3=frameAt((st.f0+t*(st.f1-st.f0))*trackLen,newFrame());
-    var pl=new THREE.PointLight(0xffd9a0,150,78,1.7);
-    pl.position.set(fr3.pos.x,fr3.pos.y+7.4,fr3.pos.z);
-    worldGroup.add(pl);
-  });
-  /* pines growing on the tunnel hill (v19.52: terrain hill profile) */
-  function shellY(lat){return tunnelHillProfile(lat,0.5)-0.5;}
-  var fr4=newFrame();
-  for(var ts=st.f0*trackLen+8;ts<st.f1*trackLen-6;ts+=13+rnd()*8){
-    frameAt(ts,fr4);
-    [-38,-24,-14,14,24,38].forEach(function(lat){
-      if(rnd()<0.48)return;
-      pendingTreeSpots.push({
-        x:fr4.pos.x+fr4.right.x*lat+(rnd()-0.5)*4,
-        z:fr4.pos.z+fr4.right.z*lat+(rnd()-0.5)*4,
-        y:fr4.pos.y+shellY(lat)-0.5,
-        s:0.85+rnd()*0.65,ys:1.05+rnd()*0.3,r:rnd()*Math.PI*2,
-        type:rnd()<0.62?'spruce':'pine'});
-    });
-  }
-}
+
 function buildDeck(st,mats){
   var dh=ROAD_HALF+9.0;
   var profile=[[-dh,-2.7],[-dh+1.4,-2.7],[-dh+1.4,-1.5],[dh-1.4,-1.5],
@@ -7568,11 +7137,9 @@ function buildStructures(){
     for(var s=st.f0*trackLen;s<=st.f1*trackLen;s+=24){
       frameAt(s,fr);
       exclusionZones.push({x:fr.pos.x,z:fr.pos.z,
-        r:st.type==='tunnel'?48:(st.type==='aqua'?42:31)});
+        r:st.type==='aqua'?42:31});
     }
-    if(st.type==='tunnel'){
-      buildTunnel(st,mats);
-    }else if(st.type==='aqua'){
+    if(st.type==='aqua'){
       buildAquaTunnel(st,mats);
     }else if(st.type==='jump'){
       buildJump(st,mats);
@@ -10796,7 +10363,7 @@ function buildTrackSigns(){
     buildSign(summitS-30,mLat,'SUMMIT','132 m — mind the drop');
     buildSign(dropS-140,mLat,'THE DROP','brake early!');
     buildSign(150,mLat,'SUMMIT DROP',
-      raceReverse?'cliff edge & gorge bridge ahead':'tunnel & switchbacks ahead');
+      raceReverse?'cliff edge & gorge bridge ahead':'switchbacks & snow ahead');
   }else if(curDef.id==='forest'){
     buildSign(150,-(ROAD_HALF+5),'PINEWOOD','sunbeams & spruce');
     buildSign(trackLen*0.52,ROAD_HALF+5,'DEEP WOOD','watch the shadows');
@@ -15295,7 +14862,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.59';
+var GAME_VERSION='v19.60';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
