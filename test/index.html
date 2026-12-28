@@ -685,7 +685,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.05';
+  var CURRENT='20.06';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -767,7 +767,7 @@
       </div>
       <div class="musicNow" id="musicNowTitle"></div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.05 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.06 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -14560,7 +14560,7 @@ function updateAudio(){
 }
 
 
-/* ---------- background music (v20.05) ----------
+/* ---------- background music (v20.06) ----------
    One fixed built-in menu track only: an original mid-tempo
    electric-guitar rock procedural loop (distorted lead guitar with
    bends/vibrato and echo over power chords, bass and drums; no
@@ -14651,8 +14651,34 @@ function musicEnsure(){
     echoIn.connect(delay);delay.connect(echoFilt);
     echoFilt.connect(fb);fb.connect(delay);
     echoFilt.connect(echoOut);echoOut.connect(bus);
-    MU={bus:bus,duck:duck,echoIn:echoIn,timer:null,step:0,nextTime:0,key:null,
-      ownEl:null,ownSrc:null,ownUrl:null,ownId:null,fails:0,lastResume:0,lastOwnTry:0};
+    /* v20.06: ONE persistent distortion chain per guitar part.
+       v20.03-v20.05 built a fresh waveshaper (2x oversampled)
+       plus filter for every single guitar/lead note -- roughly
+       ninety short-lived audio nodes a second on top of the big
+       engine graph, which is exactly the sort of audio-thread
+       churn that glitches on the headset. The tune, notes, gains
+       and filter settings are unchanged; notes now just feed
+       these shared chains through their own envelope gain.
+       Chain output gains are calibrated so a chord/lead note
+       lands at the same level as the old per-note chain. */
+    function distChain(drive,freq,outVol,toEcho,q){
+      var shaper=AC.createWaveShaper(),curve=new Float32Array(256);
+      for(var i=0;i<256;i++){var x=i/128-1;curve[i]=Math.tanh(drive*x);}
+      shaper.curve=curve;shaper.oversample='2x';
+      var f=filt('lowpass',freq,q||0.8),out=gainNode(outVol);
+      shaper.connect(f);f.connect(out);out.connect(bus);
+      if(toEcho)out.connect(echoIn);
+      return shaper;
+    }
+    var gtrOpen=distChain(3.2,2100,0.18,false),
+        gtrMuted=distChain(3.2,950,0.18,false),
+        leadChain=distChain(2.6,3400,0.22,true,0.7),
+        bassFilt=filt('lowpass',430,0.9);
+    bassFilt.connect(bus);
+    MU={bus:bus,duck:duck,echoIn:echoIn,gtrOpen:gtrOpen,gtrMuted:gtrMuted,
+      leadChain:leadChain,bassFilt:bassFilt,duckTarget:1,
+      timer:null,step:0,nextTime:0,key:null,
+      ownEl:null,ownSrc:null,ownUrl:null,ownId:null,fails:0,lastResume:-10000,lastOwnTry:-10000};
     MU.timer=setInterval(musicTick,25);
     musicTick();
     return true;
@@ -14681,21 +14707,18 @@ function musicKick(t,vol){
    headset speakers rather than a synth pad. Muted hits are shorter,
    darker palm-mute chugs. */
 function musicGuitar(root,t,dur,vol,muted){
-  var shaper=AC.createWaveShaper(),curve=new Float32Array(256);
-  for(var i=0;i<256;i++){var x=i/128-1;curve[i]=Math.tanh(3.2*x);}
-  shaper.curve=curve;shaper.oversample='2x';
-  var f=filt('lowpass',muted?950:2100,0.8),g=gainNode(0);
+  var g=gainNode(0),peak=vol*2; /* into shared chain, see musicEnsure */
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.008);
-  g.gain.setTargetAtTime(vol*0.55,t+0.03,Math.max(0.03,dur*0.35));
+  g.gain.linearRampToValueAtTime(peak,t+0.008);
+  g.gain.setTargetAtTime(peak*0.55,t+0.03,Math.max(0.03,dur*0.35));
   g.gain.setTargetAtTime(0.0008,t+Math.max(0.02,dur-0.05),0.025);
-  shaper.connect(f);f.connect(g);g.connect(MU.bus);
+  g.connect(muted?MU.gtrMuted:MU.gtrOpen);
   [0,7,12].forEach(function(iv,idx){
     [-4,4].forEach(function(det){
       var o=AC.createOscillator();
       o.type='sawtooth';o.frequency.value=midiHz(root+iv);
       o.detune.value=det+(idx-1)*2;
-      o.connect(shaper);o.start(t);o.stop(t+dur+0.08);
+      o.connect(g);o.start(t);o.stop(t+dur+0.08);
       o.onended=function(){try{o.disconnect();}catch(e){}};
     });
   });
@@ -14704,17 +14727,13 @@ function musicGuitar(root,t,dur,vol,muted){
    optional bend up into the note and vibrato once it sustains,
    sent dry to the bus and wet to the echo. */
 function musicLead(midi,t,dur,vol,bend){
-  var shaper=AC.createWaveShaper(),curve=new Float32Array(256);
-  for(var i=0;i<256;i++){var x=i/128-1;curve[i]=Math.tanh(2.6*x);}
-  shaper.curve=curve;shaper.oversample='2x';
-  var f=filt('lowpass',3400,0.7),g=gainNode(0);
+  var g=gainNode(0),peak=vol*2; /* into shared chain, see musicEnsure */
   var f0=midiHz(midi-(bend||0)),f1=midiHz(midi);
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.012);
-  g.gain.setTargetAtTime(vol*0.72,t+0.05,Math.max(0.04,dur*0.4));
+  g.gain.linearRampToValueAtTime(peak,t+0.012);
+  g.gain.setTargetAtTime(peak*0.72,t+0.05,Math.max(0.04,dur*0.4));
   g.gain.setTargetAtTime(0.0008,t+Math.max(0.03,dur-0.04),0.03);
-  shaper.connect(f);f.connect(g);g.connect(MU.bus);
-  if(MU.echoIn)g.connect(MU.echoIn);
+  g.connect(MU.leadChain); /* dry + echo are wired in the chain */
   [-3,3].forEach(function(det){
     var o=AC.createOscillator();
     o.type='sawtooth';o.detune.value=det;
@@ -14726,22 +14745,21 @@ function musicLead(midi,t,dur,vol,bend){
     lfoG.gain.setValueAtTime(0,t);
     lfoG.gain.linearRampToValueAtTime(f1*0.006,t+Math.max(0.12,dur*0.7));
     lfo.connect(lfoG);lfoG.connect(o.frequency);
-    o.connect(shaper);o.start(t);o.stop(t+dur+0.1);
+    o.connect(g);o.start(t);o.stop(t+dur+0.1);
     lfo.start(t);lfo.stop(t+dur+0.1);
     o.onended=function(){try{o.disconnect();lfo.disconnect();lfoG.disconnect();}catch(e){}};
   });
 }
 function musicBass(root,t,dur,vol){
-  var o=AC.createOscillator(),o2=AC.createOscillator(),
-      f=filt('lowpass',430,0.9),g=gainNode(0);
+  var o=AC.createOscillator(),o2=AC.createOscillator(),g=gainNode(0);
   o.type='sawtooth';o.frequency.value=midiHz(root);
   o2.type='square';o2.frequency.value=midiHz(root)/2;
   g.gain.setValueAtTime(0,t);
   g.gain.linearRampToValueAtTime(vol,t+0.012);
   g.gain.setTargetAtTime(0.0008,t+Math.max(0.03,dur-0.05),0.04);
-  o.connect(f);o2.connect(f);f.connect(g);g.connect(MU.bus);
+  o.connect(g);o2.connect(g);g.connect(MU.bassFilt);
   o.start(t);o2.start(t);o.stop(t+dur+0.08);o2.stop(t+dur+0.08);
-  o.onended=function(){try{o.disconnect();o2.disconnect();f.disconnect();g.disconnect();}catch(e){}};
+  o.onended=function(){try{o.disconnect();o2.disconnect();g.disconnect();}catch(e){}};
 }
 function musicScheduleMenuStep(step,t,stepDur){
   var bar=Math.floor(step/16)%4,s16=step%16;
@@ -14831,10 +14849,16 @@ function musicTick(){
   }
   if(want!=='menu')return;
   var stepDur=60/MUSIC_MENU_TRACK.bpm/4;
-  /* after a stall, resync the clock but keep the place in the riff
-     (the old code reset to step 0, looping the opening sliver) */
-  if(MU.nextTime<AC.currentTime-0.25)MU.nextTime=AC.currentTime+0.05;
-  while(MU.nextTime<AC.currentTime+0.22){
+  /* v20.06: never schedule steps in the past. The old guard only
+     resynced after a 0.25s stall, so a shorter frame hitch left
+     nextTime behind the clock and the while loop fired several
+     steps at once, all sounding immediately -- a burst/stutter
+     in the riff. Any lateness now resyncs to just ahead of the
+     clock, keeping the place in the tune, and lookahead is
+     wider (0.35s) so ordinary frame jank cannot starve it. */
+  if(MU.nextTime<AC.currentTime+0.03)MU.nextTime=AC.currentTime+0.06;
+  var guard=0;
+  while(MU.nextTime<AC.currentTime+0.35&&guard++<8){
     musicScheduleMenuStep(MU.step,MU.nextTime,stepDur);
     MU.step=(MU.step+1)%64;
     MU.nextTime+=stepDur;
@@ -14845,7 +14869,12 @@ function musicDuckUpdate(menu,load,speedFrac){
   var target=1;
   if(typeof paused!=='undefined'&&paused)target=0.35;
   else if(!menu)target=Math.max(0.35,1-0.45*(load||0)-0.25*(speedFrac||0));
-  MU.duck.gain.setTargetAtTime(target,AC.currentTime,0.18);
+  /* v20.06: only touch the automation timeline when the target
+     actually moves, instead of every frame */
+  if(Math.abs(target-(MU.duckTarget===undefined?1:MU.duckTarget))>0.02){
+    MU.duckTarget=target;
+    MU.duck.gain.setTargetAtTime(target,AC.currentTime,0.18);
+  }
 }
 function cycleMusicMode(){
   initAudio();
@@ -15159,6 +15188,10 @@ function pollVRControllers(){
     var key=(src.handedness&&src.handedness!=='none')?src.handedness:('idx'+i);
     var prev=vrPrevButtons[key]||{};
     var trigEdge=trigger>0.7&&!prev.t;
+    /* v20.06: first trigger/squeeze/button press in the headset
+       starts/resumes audio, so the menu track is audible from
+       the first interaction, not only on a menu selection */
+    if(trigEdge||(squeeze&&!prev.sq)||(btnA&&!prev.a)||(btnB&&!prev.b))initAudio();
     var pauseEdge=isLeft&&btnB&&!prev.b; /* Y pauses and resumes */
     var stickY=(gp.axes.length>3?gp.axes[3]:0)||0;
     /* v19.73 Gordon: car view is on the B button (right controller).
@@ -15696,7 +15729,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.05';
+var GAME_VERSION='v20.06';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -17203,6 +17236,8 @@ function onVRSessionStarted(session){
   refreshVRButtons();
   /* VR starts seated in the cockpit, unless the bonnet cam was chosen */
   if(camMode<2)camMode=3;
+  session.addEventListener('selectstart',function(){initAudio();});
+  session.addEventListener('squeezestart',function(){initAudio();});
   session.addEventListener('end',function(){
     vrStarting=false;vrFailed=false;vrRefSpaceType='local-floor';
     restoreVRQuality();
@@ -19425,6 +19460,10 @@ function tick(now){
        still render, or the headset shows a frozen frame forever */
     try{updateVisuals(paused?0:dt);}
     catch(err){showErr(err&&err.message?err.message:String(err));}
+    /* v20.06: drive the music scheduler from the main loop too,
+       so a visuals/audio-parameter hiccup can never starve it;
+       musicTick is idempotent (clock-based nextTime) */
+    try{musicTick();}catch(err){}
     /* software rasterisers: cap the render rate so a slow frame never
        starves input, menus or the rest of the page */
     if(!SOFTWARE_GL||now-lastRenderT>=50){lastRenderT=now;
