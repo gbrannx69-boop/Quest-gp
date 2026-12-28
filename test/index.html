@@ -650,14 +650,14 @@
   }
 </style>
 <script>
-/* Self-update check (v5.3, current build v19.81): GitHub Pages lets browsers cache the game
+/* Self-update check (v5.3, current build v19.82): GitHub Pages lets browsers cache the game
    for up to 10 minutes, so a freshly published build could sit unseen
    in the installed app. On load, fetch the tiny version.txt beside
    this page (never cached); if it names a newer build, reload once
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='19.81';
+  var CURRENT='19.82';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -726,7 +726,7 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <span class="versionStamp">QUEST GP &middot; v19.81 &middot; 90Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v19.82 &middot; 90Hz</span>
     </div>
   </div>
 
@@ -1109,21 +1109,20 @@ function applyGraphics(){
   if(typeof skyU!=='undefined')skyU.uUltra.value=GFX_ULTRA?1:0;
   if(typeof cloudU!=='undefined'&&cloudU.uUltra)cloudU.uUltra.value=GFX_ULTRA?1:0;
   /* renderer: resolution + shadow size are the v3.8/Ultra pair.
-     Shadow TYPE stays PCF in both modes on purpose — swapping type
-     would recompile every material mid-headset-session, while a
-     bigger map with a wider radius is instant and just as soft. */
+     Shadow TYPE is Basic (v19.82, set once at renderer creation —
+     swapping type here would recompile every material mid-session). */
   if(!SOFTWARE_GL){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
     renderer.setSize(window.innerWidth,window.innerHeight);
     renderer.shadowMap.enabled=true;
     if(typeof sun!=='undefined'){
       sun.castShadow=true;
-      var sm=1024; /* v19.11 shadows restored */
+      var sm=2048; /* v19.82: 2048 basic shadow map */
       if(sun.shadow.mapSize.x!==sm){
         sun.shadow.mapSize.set(sm,sm);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
       }
-      sun.shadow.radius=2; /* v19.80 */
+      sun.shadow.radius=1; /* v19.82: Basic ignores radius; kept at 1 */
     }
     /* full headset resolution in Ultra; takes effect on the next
        VR entry (the framebuffer is fixed while presenting), while
@@ -1212,7 +1211,7 @@ var MAX_ANISO=Math.min(4, /* v18.51 AF x8 */renderer.capabilities.getMaxAnisotro
 var SOFTWARE_GL=false;
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.shadowMap.type=THREE.BasicShadowMap; /* v19.82: Gordon asked to try 2048 map with basic shadows — Basic = hard-edged, cheapest filtering (no PCF taps) */
 renderer.shadowMap.autoUpdate=true; /* v19.11: shadow map every frame */
 renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -1259,7 +1258,7 @@ sun.castShadow=true;
    softer-edged tree shadows across the tarmac. The auto ladder can
    drop it further if frames are missed, so the locked 72Hz never
    has to give. */
-sun.shadow.mapSize.set(1024,1024);sun.castShadow=true; /* v19.11 shadows restored */
+sun.shadow.mapSize.set(2048,2048);sun.castShadow=true; /* v19.82: 2048 map, basic shadows; texel ~24cm over the 500m box (was ~49cm at 1024) */
 /* v19.80 ROOT CAUSE of "no shadows cast by anything": these bounds
    were set since long before v19.11 but updateProjectionMatrix()
    was never called, and three r186 LightShadow.updateMatrices
@@ -1284,7 +1283,7 @@ sun.shadow.mapSize.set(1024,1024);sun.castShadow=true; /* v19.11 shadows restore
    brings in merged scenery/structures/terrain/cars across the
    full 500m — shadow-pass cost up, his FPS readout will tell. */
 sun.shadow.camera.left=-250;sun.shadow.camera.right=250;sun.shadow.camera.top=250;sun.shadow.camera.bottom=-250;
-sun.shadow.radius=2;sun.shadow.normalBias=0.25;
+sun.shadow.radius=1;sun.shadow.normalBias=0.12; /* v19.82: Basic ignores radius; normalBias ~half the 24cm texel for hard edges */
 sun.shadow.camera.near=50;sun.shadow.camera.far=1200;sun.shadow.bias=-0.0004;
 sun.shadow.camera.updateProjectionMatrix(); /* v19.80 the missing call */
 scene.add(sun);scene.add(sun.target);
@@ -14960,7 +14959,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v19.81';
+var GAME_VERSION='v19.82';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -15727,15 +15726,20 @@ function monitorVRFrameRate(rawDt){
     if(vrMissT>5){
       vrMissT=0;vrFrameEma=0;vrRateWarmup=4;
       var session=renderer.xr.getSession();
-      /* v19.80 ladder: shadow map 1024->512 floor, NEVER off.
+      /* v19.82 ladder: shadow map 2048->1024->512 floor, NEVER off.
+         (v19.80: was 1024->512 floor, NEVER off.
          The old ladder (1024->512->256->castShadow=false) fired
          routinely at 90Hz/2.0x (50-65fps is >30% over the 11.1ms
          budget), so even a working shadow box would have been
          shed to mush then switched off ~30s into every race and
          only restored on VR re-entry. Refresh rate drops after
          the 512 floor instead. */
-      if(vrQualityStep===0&&sun.shadow.mapSize.x>512){
+      if(vrQualityStep===0&&sun.shadow.mapSize.x>1024){
         vrQualityStep=1;
+        sun.shadow.mapSize.set(1024,1024);sun.castShadow=true;
+        if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }else if(vrQualityStep<=1&&sun.shadow.mapSize.x>512){
+        vrQualityStep=2;
         sun.shadow.mapSize.set(512,512);sun.castShadow=true;
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
       }else if(vrRateIdx<vrRateLadder.length-1){
@@ -15751,7 +15755,7 @@ function monitorVRFrameRate(rawDt){
 function resetVRQuality(){
   vrQualityStep=0;
   if(!sun.castShadow)sun.castShadow=true;
-  var sm=1024; /* v19.11 shadows restored */
+  var sm=2048; /* v19.82: 2048 basic shadow map */
   if(sun.shadow.mapSize.x!==sm){
     sun.shadow.mapSize.set(sm,sm);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
