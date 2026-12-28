@@ -38,6 +38,10 @@
   #lapTimes .flash{color:#4ade80}
   #lapList{font-size:11px;color:#cbd5e1}
   body[data-state="demo"] #lapTimes{display:none}
+  /* v20.10: lap timer temporarily removed at Gordon's request so
+     he can check something. Timing/records still run underneath.
+     To restore: delete this rule and set SHOW_LAP_TIMER=true. */
+  #lapTimes{display:none}
   #sysBtns{position:fixed;z-index:8;top:calc(92px + env(safe-area-inset-top,0px));right:14px;display:flex;gap:8px}
   .sysBtn{pointer-events:auto;min-width:44px;min-height:44px;padding:6px 10px;background:rgba(8,12,30,.62);color:#e2e8f0;border:1px solid rgba(255,255,255,.25);font-family:Orbitron,system-ui,sans-serif;font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(6px)}
   .sysBtn:active{background:rgba(34,211,238,.4)}
@@ -685,7 +689,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.09';
+  var CURRENT='20.10';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -767,7 +771,7 @@
       </div>
       <div class="musicNow" id="musicNowTitle"></div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.09 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.10 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -12693,6 +12697,9 @@ var lapPanel=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.63),
 lapPanel.renderOrder=996;lapPanel.frustumCulled=false;
 lapPanel.position.set(1.05,1.74,-2.6);lapPanel.rotation.y=-0.2;
 lapPanel.visible=false;rig.add(lapPanel);
+var SHOW_LAP_TIMER=false; /* v20.10: lap timer hidden (flat CSS
+   #lapTimes rule + this flag); set true + delete that CSS rule
+   to restore. Lap timing/records underneath keep running. */
 var lapPanelT=0;
 function drawLapPanel(){
   var g=lapCtx,w=512,h=340;
@@ -14856,16 +14863,19 @@ function musicScheduleRaceStep(step,t,stepDur){
             11:[1.1,0.11,1],14:[1.6,0.14,0]};
   if(bar===7&&s16===15)hits={15:[0.9,0.14,0]};
   var hit=hits[s16];
-  if(hit)musicGuitar(root,t,stepDur*hit[0],hit[1]*(hot?1.15:1),hit[2]);
+  /* v20.10: race rhythm guitar right down to 10% (peak 0.20 ->
+     0.020); bass/drums stay up, menu guitar unchanged */
+  if(hit)musicGuitar(root,t,stepDur*hit[0],hit[1]*(hot?1.15:1)*0.1,hit[2]);
   /* v20.08 bass: much heavier -- louder eighth-note drive on the
      root with octave pops on the off-beats between, through a
      filter opened up for the race tune (see musicTick) so the
      low mids actually reach headset speakers */
   if(s16%2===0)musicBass(root,t,stepDur*1.9,s16%4===0?0.23:0.185);
   else if(s16%4===3)musicBass(root+12,t,stepDur*0.9,0.09);
-  /* call-and-response lead riff on top, a touch louder */
+  /* call-and-response lead riff on top; v20.10: race lead guitar
+     right down to 10% (0.13 -> 0.013, peak 0.173 -> 0.017) */
   var lead=MUSIC_RACE_TRACK.lead[bar][s16];
-  if(lead)musicLead(lead[0],t,stepDur*lead[1],0.13,lead[2]);
+  if(lead)musicLead(lead[0],t,stepDur*lead[1],0.013,lead[2]);
 }
 function musicStopOwn(){
   if(MU&&MU.ownEl){try{MU.ownEl.pause();}catch(e){}}
@@ -15830,7 +15840,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.09';
+var GAME_VERSION='v20.10';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19401,6 +19411,7 @@ function updateVisuals(dt){
      Current shows -- until the start line is first crossed, since
      laps are timed line-to-line. Paused: dt is 0, values freeze. */
   if(lapFlashT>0)lapFlashT=Math.max(0,lapFlashT-dt);
+  if(SHOW_LAP_TIMER){
   var hudCurLap=fmtLap(lapStartAt!==null?raceTime-lapStartAt:Infinity);
   if(updateVisuals._hudCurLap!==hudCurLap){updateVisuals._hudCurLap=hudCurLap;$('curLapNum').textContent=hudCurLap;}
   var hudLastLap=fmtLap(lastLap),hudBestLap=fmtLap(bestLap);
@@ -19420,8 +19431,9 @@ function updateVisuals(dt){
   var hudFlash=lapFlashT>0;
   if(updateVisuals._hudFlash!==hudFlash){updateVisuals._hudFlash=hudFlash;
     $('lastLapRow').classList.toggle('flash',hudFlash);}
-  /* VR lap panel: racing only, redrawn at 10Hz */
-  lapPanel.visible=presenting&&state==='racing'&&!paused;
+  } /* end SHOW_LAP_TIMER flat lap HUD */
+  /* VR lap panel: racing only, redrawn at 10Hz (hidden v20.10) */
+  lapPanel.visible=SHOW_LAP_TIMER&&presenting&&state==='racing'&&!paused;
   if(lapPanel.visible){lapPanelT-=dt;
     if(lapPanelT<=0){lapPanelT=0.1;drawLapPanel();}}
   dashTimer-=dt;
