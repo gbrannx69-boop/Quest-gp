@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.36';
+  var CURRENT='20.37';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.36 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.37 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -3326,7 +3326,8 @@ function baseHeight(x,z){
   }
   if(curDef.id==='hogmanay'){
     /* v20.25 harbour town ground: rolling moor, the castle hill in
-       the north infield, snow hills rising at the edges, and the
+       the north infield, snow hills at the north edge (v20.37:
+       far east/west edge hills removed for the backdrop), and the
        harbour basin carved below the water south of the start
        straight (z>440) so the boats float and the wall meets sea */
     var hg=4.5*Math.sin(x*0.0044+0.9)*Math.cos(z*0.0052-0.7)
@@ -3334,7 +3335,15 @@ function baseHeight(x,z){
          +(fbm2(x*0.0032+47,z*0.0032+19,4)-0.5)*14+5;
     var cdx=x+70,cdz=z+115;
     hg+=40*Math.exp(-(cdx*cdx+cdz*cdz)/(2*165*165)); /* castle hill */
-    hg+=smoothstep(620,1010,r)*(52+46*fbm2(x*0.0017+23,z*0.0017+9,3));
+    /* v20.37 (Gordon): remove the snow-capped hills at the far
+       left and right (east/west edges) so the backdrop shows
+       through. The edge rise fades out by sector: |x|/r near 1
+       is due east/west (removed), near 0 is due north (kept,
+       behind the castle); the south is the harbour basin below.
+       Castle hill above and the track's own hill climbs (road
+       elevation) are untouched. */
+    var edgeKeep=1-smoothstep(0.38,0.78,r>1?Math.abs(x)/r:0);
+    hg+=smoothstep(620,1010,r)*(52+46*fbm2(x*0.0017+23,z*0.0017+9,3))*edgeKeep;
     hg=lerp(hg,-4.6,smoothstep(400,436,z)); /* v20.28 harbour basin brought to the quay (was 425-498: water started ~90m from the car) */
     return hg;
   }
@@ -8608,6 +8617,98 @@ function buildHogmanay(){
     });
     worldGroup.add(pineMesh);
   }
+  /* ---- v20.37 (Gordon): small bushes around castle + cottages ----
+     Same low-cost bush as Island (CHEAP_BUSH_GEO, 60 tris, opaque
+     solid soft edge via the fresnel rim), cloned so other tracks
+     are untouched, with an aSnow dusting on the crown blended
+     AFTER the leaf-texture multiply (v19.61 trap). One instanced
+     draw for all of them. Cottage bushes sit at front corners /
+     sides in cottage-local space; castle bushes ring the curtain
+     walls just outside the uplighters. All clear of the road. */
+  (function(){
+    var bushGeo=CHEAP_BUSH_GEO.clone();
+    (function(){
+      var pa=bushGeo.attributes.position,snowA=[];
+      for(var i=0;i<pa.count;i++)
+        snowA.push(smoothstep(0.72,1.28,pa.getY(i))*0.85);
+      bushGeo.setAttribute('aSnow',
+        new THREE.Float32BufferAttribute(snowA,1));
+    })();
+    var bushMat=new THREE.MeshLambertMaterial({map:leafTex,
+      vertexColors:true,emissive:0x1d3d17,
+      emissiveMap:SOFTWARE_GL?null:leafTex,emissiveIntensity:0});
+    bushMat.onBeforeCompile=function(sh){
+      sh.vertexShader='attribute float aSnow;varying float vSnow;\n'+
+        sh.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nvSnow=aSnow;');
+      sh.fragmentShader='varying float vSnow;\n'+
+        sh.fragmentShader
+        .replace('#include <color_fragment>',[
+          '#include <color_fragment>',
+          'float snowDetail=0.90+0.35*dot(sampledDiffuseColor.rgb,vec3(0.3333));',
+          'diffuseColor.rgb=mix(diffuseColor.rgb,',
+          '  vec3(0.88,0.91,0.96)*snowDetail,clamp(vSnow,0.0,1.0));'
+        ].join('\n'))
+        .replace('#include <normal_fragment_begin>',[
+          '#include <normal_fragment_begin>',
+          'float bushFres=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),1.6);',
+          'float bushFade=smoothstep(0.22,0.96,bushFres);',
+          'float bushLum=dot(diffuseColor.rgb,vec3(0.35,0.5,0.15));',
+          'vec3 bushHaze=mix(diffuseColor.rgb,vec3(bushLum)*vec3(0.88,1.1,0.8),0.72)+vec3(0.035,0.05,0.03);',
+          'diffuseColor.rgb=mix(diffuseColor.rgb,bushHaze,bushFade*0.82);'
+        ].join('\n'));
+    };
+    bushMat.customProgramCacheKey=function(){return 'hogbush-snow-v2037';};
+    nightGlowMats.push({mat:bushMat,day:0.14,night:0.012,world:1});
+    var spots=[]; /* {x,z,s} world spots, scale s */
+    var bv=new THREE.Vector3();
+    cottages.forEach(function(c,ci){
+      dummy.position.set(c.x,c.y,c.z);
+      dummy.rotation.set(0,c.yaw,0);
+      dummy.scale.set(c.sx,c.sy,c.sz);dummy.updateMatrix();
+      /* front corners on most, a side bush on some; door kept clear */
+      var local=[[-5.9,4.9],[5.9,4.9]];
+      if(ci%2===0)local.push([ci%4===0?-6.3:6.3,-0.6]);
+      if(ci%3===0)local.push([-3.4,5.3]);
+      local.forEach(function(lp){
+        bv.set(lp[0]+(rnd()-0.5)*1.2,0,lp[1]+(rnd()-0.5)*1.2)
+          .applyMatrix4(dummy.matrix);
+        if(!clearOfTrack(bv.x,bv.z,ROAD_HALF+2.2))return;
+        if(bv.z>408)return; /* not on the quay / in the water */
+        spots.push({x:bv.x,z:bv.z,s:0.65+rnd()*0.65});
+      });
+    });
+    /* castle ring: just outside the curtain walls, clear of the
+       uplighter fixtures at (+-24,+-22),(0,+-25),(+-27,0) */
+    var ccx=-70,ccz=-115,cyaw=0.35;
+    var ring=[];
+    for(var rx=-21;rx<=21;rx+=6){ring.push([rx+(rnd()-0.5)*2,24.6]);
+      ring.push([rx+(rnd()-0.5)*2,-24.6]);}
+    for(var rz=-15;rz<=15;rz+=6){ring.push([27.6,rz+(rnd()-0.5)*2]);
+      ring.push([-27.6,rz+(rnd()-0.5)*2]);}
+    ring.forEach(function(lp){
+      var wx=ccx+lp[0]*Math.cos(cyaw)+lp[1]*Math.sin(cyaw);
+      var wz=ccz-lp[0]*Math.sin(cyaw)+lp[1]*Math.cos(cyaw);
+      if(!clearOfTrack(wx,wz,ROAD_HALF+2.2))return;
+      spots.push({x:wx,z:wz,s:0.8+rnd()*0.7});
+    });
+    if(!spots.length)return;
+    var bushMesh=new THREE.InstancedMesh(bushGeo,bushMat,spots.length);
+    bushMesh.name='hogmanayBushes';
+    bushMesh.castShadow=true;bushMesh.frustumCulled=false;
+    spots.forEach(function(sp,i){
+      var by=terrainHeight(sp.x,sp.z);
+      dummy.position.set(sp.x,by-0.16*sp.s,sp.z);
+      dummy.rotation.set((rnd()-0.5)*0.06,rnd()*Math.PI*2,
+        (rnd()-0.5)*0.06);
+      dummy.scale.set(sp.s*(0.9+rnd()*0.35),sp.s*(0.85+rnd()*0.3),
+        sp.s*(0.9+rnd()*0.35));
+      dummy.updateMatrix();bushMesh.setMatrixAt(i,dummy.matrix);
+      icol.setHSL(0.27+rnd()*0.06,0.34,0.6+rnd()*0.28);
+      bushMesh.setColorAt(i,icol);
+    });
+    worldGroup.add(bushMesh);
+  })();
   /* ---- v20.28 (Gordon): HAPPY NEW YEAR signs — harbour,
      cottages, castle approach and the descent. Start-menu gold
      style (navy, gold border, cyan rule), lit at night via
@@ -17989,7 +18090,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.36';
+var GAME_VERSION='v20.37';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
