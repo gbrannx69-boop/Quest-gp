@@ -828,7 +828,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.25';
+  var CURRENT='20.26';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -910,7 +910,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.25 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.26 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -4229,7 +4229,18 @@ var fernTex=canvasTex(512,512,function(g,w,h){
 
 function mergedGeo(parts,fallback){
   if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries){
-    try{return THREE.BufferGeometryUtils.mergeGeometries(parts);}catch(e){}
+    try{
+      /* v20.26 mergeGeometries returns null (no throw) when parts mix
+         indexed and non-indexed geometry — that null roof geometry
+         crashed Hogmanay Harbour on load. Normalise to one index
+         convention first, and never hand back null. */
+      var anyNonIndexed=parts.some(function(p){return !p.index;});
+      var list=anyNonIndexed
+        ?parts.map(function(p){return p.index?p.toNonIndexed():p;})
+        :parts;
+      var merged=THREE.BufferGeometryUtils.mergeGeometries(list);
+      if(merged)return merged;
+    }catch(e){}
   }
   return fallback||parts[0];
 }
@@ -16851,7 +16862,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.25';
+var GAME_VERSION='v20.26';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
