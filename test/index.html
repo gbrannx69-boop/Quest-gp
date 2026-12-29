@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.32';
+  var CURRENT='20.33';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.32 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.33 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -7342,32 +7342,131 @@ function buildHogmanay(){
   /* v20.27 (Gordon): painted textures — cottage stone/harling,
      slate roofs, castle ashlar, boat hull planks. Light neutral
      bases so instance tints still colour them. */
-  var cottageTex=canvasTex(256,256,function(g,w,h){
-    g.fillStyle='#ddd6c8';g.fillRect(0,0,w,h);
-    for(var ry=0;ry<8;ry++)for(var rx=0;rx<4;rx++){
-      var ox=(ry%2)*32,v=205+((rx*37+ry*53)%34);
-      g.fillStyle='rgb('+v+','+(v-8)+','+(v-24)+')';
-      g.fillRect(rx*64+ox-32,ry*32,62,30);
+  /* v20.33 (Gordon): richer cottage textures — 512px painted
+     stone courses with mortar, harling speckle, weather stains
+     and a dark plinth; individual slates with snow on the lips;
+     sash windows with frames/mullions/curtains (separate glow
+     map so only the panes light up at night) and panelled doors.
+     Light neutral bases so instance tints still colour them. */
+  var cottageTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#a99c84';g.fillRect(0,0,w,h); /* mortar */
+    var hash=function(a,b){var n=Math.sin(a*127.1+b*311.7)*43758.5453;
+      return n-Math.floor(n);};
+    var rows=12,rh=h/rows;
+    for(var ry=0;ry<rows;ry++){
+      var x=-(hash(ry,3)*70);
+      for(var rx=0;x<w;rx++){
+        var sw=64+hash(rx,ry)*74,v=196+hash(rx*3,ry*7)*42;
+        var warm=hash(rx,ry*13);
+        g.fillStyle='rgb('+Math.round(v)+','+Math.round(v-9-warm*8)+
+          ','+Math.round(v-26-warm*14)+')';
+        g.fillRect(x+3,ry*rh+3,sw-6,rh-6);
+        g.fillStyle='rgba(255,252,240,.28)'; /* lit top edge */
+        g.fillRect(x+3,ry*rh+3,sw-6,3);
+        g.fillStyle='rgba(74,64,50,.30)'; /* shaded foot */
+        g.fillRect(x+3,(ry+1)*rh-7,sw-6,4);
+        g.fillStyle='rgba(90,80,64,.20)';
+        g.fillRect(x+sw-6,ry*rh+3,3,rh-6); /* side shade */
+        for(var sp=0;sp<46*PAINT_K;sp++){ /* harling pebbles */
+          g.fillStyle=hash(sp,rx+ry*31)<0.5?
+            'rgba(88,78,62,.20)':'rgba(255,252,244,.20)';
+          g.fillRect(x+5+hash(sp*3,rx)* (sw-12),
+            ry*rh+5+hash(sp*7,ry)*(rh-12),2.6,2.6);
+        }
+        x+=sw;
+      }
     }
-    g.strokeStyle='rgba(105,96,82,.55)';g.lineWidth=2;
-    for(var ly=0;ly<=8;ly++){g.beginPath();g.moveTo(0,ly*32);g.lineTo(w,ly*32);g.stroke();}
-    for(var k=0;k<2600*PAINT_K;k++){
-      g.fillStyle=Math.random()<0.5?'rgba(90,80,66,.16)':'rgba(255,252,244,.18)';
-      g.fillRect(Math.random()*w,Math.random()*h,2.4,2.4);
+    for(var st=0;st<26;st++){ /* weather stains running down */
+      var sx=hash(st,91)*w,sy=hash(st,57)*h*0.7;
+      var grad=g.createLinearGradient(0,sy,0,sy+70+hash(st,13)*110);
+      grad.addColorStop(0,'rgba(70,66,54,.16)');
+      grad.addColorStop(1,'rgba(70,66,54,0)');
+      g.fillStyle=grad;g.fillRect(sx,sy,5+hash(st,29)*13,180);
     }
+    g.fillStyle='rgba(52,48,40,.55)';g.fillRect(0,h-30,w,30); /* plinth */
+    g.fillStyle='rgba(255,252,240,.16)';g.fillRect(0,h-34,w,4);
+    g.fillStyle='rgba(60,54,44,.20)';g.fillRect(0,0,w,14); /* eaves shade */
   },2,1);
-  var slateTex=canvasTex(256,256,function(g,w,h){
-    g.fillStyle='#39424f';g.fillRect(0,0,w,h);
-    for(var ry=0;ry<10;ry++)for(var rx=0;rx<6;rx++){
-      var ox=(ry%2)*22,v=52+((rx*29+ry*41)%26);
-      g.fillStyle='rgb('+(v-6)+','+(v+2)+','+(v+14)+')';
-      g.fillRect(rx*44+ox-22,ry*26,42,25);
-      g.fillStyle='rgba(226,236,248,.20)'; /* snow dusting on tile lips */
-      g.fillRect(rx*44+ox-22,ry*26,42,3);
+  var slateTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#232a34';g.fillRect(0,0,w,h);
+    var hash=function(a,b){var n=Math.sin(a*269.5+b*183.3)*28001.8384;
+      return n-Math.floor(n);};
+    var rows=13,rh=h/rows,cols=8,sw=w/cols;
+    for(var ry=0;ry<rows;ry++)for(var rx=-1;rx<cols;rx++){
+      var ox=(ry%2)*sw/2,v=48+hash(rx,ry)*34;
+      var blue=hash(rx*5,ry*3);
+      g.fillStyle='rgb('+Math.round(v-8)+','+Math.round(v)+
+        ','+Math.round(v+10+blue*16)+')';
+      g.fillRect(rx*sw+ox+2,ry*rh,sw-4,rh+14); /* overlap row below */
+      g.fillStyle='rgba(255,255,255,.10)'; /* sheen down the slate */
+      g.fillRect(rx*sw+ox+6,ry*rh+3,5,rh);
+      g.fillStyle='rgba(8,12,18,.55)'; /* shadow under the lip */
+      g.fillRect(rx*sw+ox+2,ry*rh+rh+8,sw-4,6);
+      if(hash(rx*11,ry*7)<0.72){ /* snow settled on the lip */
+        g.fillStyle='rgba(232,240,250,'+(0.35+hash(rx,ry*17)*0.45)+')';
+        var snx=rx*sw+ox+3+hash(rx*3,ry)*18;
+        g.fillRect(snx,ry*rh+rh+2,sw-16-hash(rx,ry*23)*22,5);
+      }
+      for(var sp=0;sp<16*PAINT_K;sp++){
+        g.fillStyle=hash(sp,rx+ry)<0.5?
+          'rgba(10,14,20,.25)':'rgba(210,224,240,.13)';
+        g.fillRect(rx*sw+ox+4+hash(sp*3,ry)*(sw-10),
+          ry*rh+hash(sp*7,rx)*rh,2.4,2.4);
+      }
     }
-    g.strokeStyle='rgba(12,16,24,.6)';g.lineWidth=2;
-    for(var ly=0;ly<=10;ly++){g.beginPath();g.moveTo(0,ly*26);g.lineTo(w,ly*26);g.stroke();}
   },1,1);
+  var winTex=canvasTex(128,176,function(g,w,h){
+    g.fillStyle='#e8e2d2';g.fillRect(0,0,w,h); /* painted frame */
+    g.fillStyle='#c9c0aa';g.fillRect(0,h-12,w,12); /* sill */
+    var pane=function(px,py,pw,ph,seed){
+      var grad=g.createLinearGradient(px,py,px+pw,py+ph);
+      grad.addColorStop(0,'#ffe9b0');grad.addColorStop(0.55,'#ffc266');
+      grad.addColorStop(1,'#e08a3c');
+      g.fillStyle=grad;g.fillRect(px,py,pw,ph);
+      g.fillStyle='rgba(255,255,255,.30)'; /* glass reflection */
+      g.beginPath();g.moveTo(px+pw*0.12,py+ph);g.lineTo(px+pw*0.52,py);
+      g.lineTo(px+pw*0.74,py);g.lineTo(px+pw*0.34,py+ph);g.fill();
+      g.fillStyle='rgba(146,64,52,.55)'; /* curtain edge */
+      g.fillRect(px,py,7,ph);g.fillRect(px+pw-7,py,7,ph);
+      g.fillStyle='rgba(120,70,30,.35)';
+      g.fillRect(px,py+ph-9,pw,9);
+    };
+    pane(13,13,w-26,(h-44)/2,1);pane(13,20+(h-44)/2,w-26,(h-44)/2,2);
+    g.fillStyle='#f2ecdc';
+    g.fillRect(w/2-4,13,8,h-44); /* mullion */
+    g.fillRect(10,13+(h-44)/2,w-20,8); /* sash bar */
+    g.strokeStyle='rgba(90,80,62,.7)';g.lineWidth=3;
+    g.strokeRect(7,7,w-14,h-26);
+  });
+  var winGlowTex=canvasTex(128,176,function(g,w,h){
+    g.fillStyle='#000';g.fillRect(0,0,w,h); /* frame stays dark */
+    var pane=function(px,py,pw,ph){
+      var grad=g.createLinearGradient(px,py,px,py+ph);
+      grad.addColorStop(0,'#ffd98a');grad.addColorStop(1,'#ff9a3c');
+      g.fillStyle=grad;g.fillRect(px,py,pw,ph);
+    };
+    pane(13,13,w-26,(h-44)/2);pane(13,20+(h-44)/2,w-26,(h-44)/2);
+    g.fillStyle='#1a0f04';
+    g.fillRect(w/2-4,13,8,h-44);g.fillRect(10,13+(h-44)/2,w-20,8);
+  });
+  var doorTex=canvasTex(128,256,function(g,w,h){
+    g.fillStyle='#d8d8d8';g.fillRect(0,0,w,h); /* tinted per cottage */
+    g.fillStyle='#efefef';g.fillRect(0,0,w,10);
+    var panel=function(px,py,pw,ph){
+      g.fillStyle='#b9b9b9';g.fillRect(px,py,pw,ph);
+      g.fillStyle='#e2e2e2';g.fillRect(px+5,py+5,pw-10,ph-10);
+      g.strokeStyle='rgba(40,40,40,.55)';g.lineWidth=3;
+      g.strokeRect(px+3,py+3,pw-6,ph-6);
+      g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2;
+      g.strokeRect(px+8,py+8,pw-16,ph-16);
+    };
+    panel(16,20,w-32,74);panel(16,108,w-32,58);panel(16,180,w-32,58);
+    g.fillStyle='rgba(30,30,30,.75)';g.fillRect(0,h-16,w,16); /* kick plate */
+    g.fillStyle='#f5d67a';g.beginPath(); /* brass knob + letterbox */
+    g.arc(w-24,132,7,0,Math.PI*2);g.fill();
+    g.fillRect(34,158,w-68,9);
+    g.strokeStyle='rgba(40,40,40,.8)';g.lineWidth=5;g.strokeRect(3,3,w-6,h-6);
+  });
   var castleTex=canvasTex(256,256,function(g,w,h){
     g.fillStyle='#8d8577';g.fillRect(0,0,w,h);
     for(var ry=0;ry<6;ry++)for(var rx=0;rx<3;rx++){
@@ -7413,9 +7512,18 @@ function buildHogmanay(){
   var wallGeo=new THREE.BoxGeometry(10,6,8);wallGeo.translate(0,3,0);
   var roofParts=[hogPrismGeo(11,3.4,9.2)];
   roofParts[0].translate(0,6,0);
-  var chim=new THREE.BoxGeometry(1.1,2.6,1.1);chim.translate(3.2,9.4,0);
-  roofParts.push(chim);
   var roofGeo=mergedGeo(roofParts,roofParts[0]);
+  /* v20.33: chimney in cottage stone with a cap slab, not slate */
+  var chimParts=[];
+  var chim=new THREE.BoxGeometry(1.1,2.6,1.1);chim.translate(3.2,9.4,0);
+  chimParts.push(chim);
+  var chimCap=new THREE.BoxGeometry(1.45,0.28,1.45);
+  chimCap.translate(3.2,10.82,0);chimParts.push(chimCap);
+  var chimPot=new THREE.CylinderGeometry(0.26,0.32,0.8,8);
+  chimPot.translate(3.2,11.3,0);chimParts.push(chimPot);
+  var chimGeo=mergedGeo(chimParts,chimParts[0]);
+  var doorGeo=new THREE.PlaneGeometry(1.25,2.55);
+  doorGeo.translate(0,1.28,4.04); /* v20.33 panelled front door */
   var winParts=[];
   [[-3,3.6],[0,3.6],[3,3.6],[-1.6,1.7],[1.6,1.7]].forEach(function(wp){
     var wg=new THREE.PlaneGeometry(1.15,1.5);
@@ -7453,14 +7561,19 @@ function buildHogmanay(){
     var wallMat=new THREE.MeshLambertMaterial({color:0xffffff,map:cottageTex});
     var roofMat=new THREE.MeshLambertMaterial({color:0xffffff,map:slateTex,
       side:THREE.DoubleSide}); /* v20.27 textured + never see-through */
-    var winMat=new THREE.MeshLambertMaterial({color:0x57451c,
-      emissive:0xffb84d,emissiveIntensity:0.3});
+    var winMat=new THREE.MeshLambertMaterial({color:0xffffff,
+      map:winTex,emissive:0xffb84d,emissiveMap:winGlowTex,
+      emissiveIntensity:0.3}); /* v20.33 sash windows */
     nightGlowMats.push({mat:winMat,day:0.3,night:2.7,world:1});
     var walls=new THREE.InstancedMesh(wallGeo,wallMat,cottages.length);
     var roofs=new THREE.InstancedMesh(roofGeo,roofMat,cottages.length);
     var wins=new THREE.InstancedMesh(winGeo,winMat,cottages.length);
-    walls.castShadow=true;roofs.castShadow=true;
+    var chims=new THREE.InstancedMesh(chimGeo,wallMat,cottages.length);
+    var doorMat=new THREE.MeshLambertMaterial({color:0xffffff,map:doorTex});
+    var doors=new THREE.InstancedMesh(doorGeo,doorMat,cottages.length);
+    walls.castShadow=true;roofs.castShadow=true;chims.castShadow=true;
     walls.frustumCulled=false;roofs.frustumCulled=false;wins.frustumCulled=false;
+    chims.frustumCulled=false;doors.frustumCulled=false;
     cottages.forEach(function(c,i){
       dummy.position.set(c.x,c.y,c.z);
       dummy.rotation.set(0,c.yaw,0);
@@ -7468,6 +7581,10 @@ function buildHogmanay(){
       walls.setMatrixAt(i,dummy.matrix);
       roofs.setMatrixAt(i,dummy.matrix);
       wins.setMatrixAt(i,dummy.matrix);
+      chims.setMatrixAt(i,dummy.matrix);
+      doors.setMatrixAt(i,dummy.matrix);
+      doors.setColorAt(i,icol.setHex(
+        [0x8e2f26,0x27594a,0x2c4a72,0x14666b,0x5b2a63,0x9a6a1c][i%6]));
       /* whitewash, stone grey, harbour pastel */
       if(c.tint<0.45)icol.setHSL(0.1,0.12,0.86);
       else if(c.tint<0.75)icol.setHSL(0.08,0.08,0.58);
@@ -7476,6 +7593,7 @@ function buildHogmanay(){
       exclusionZones.push({x:c.x,z:c.z,r:11});
     });
     worldGroup.add(walls);worldGroup.add(roofs);worldGroup.add(wins);
+    worldGroup.add(chims);worldGroup.add(doors);
     /* v20.28 (Gordon): decorative lights on some cottages — a
        festoon string along the front gutter line, plus a pair of
        door lights on others. One instanced draw, festive colours,
@@ -7604,11 +7722,20 @@ function buildHogmanay(){
       /* v20.28/v20.29 (Gordon): solid wall and railing gone —
          low stone kerb only (top road-2.0), water view open */
       yaw:Math.atan2(-sm.tan.z,sm.tan.x)});
-    bollards.push({x:sm.pos.x+sm.right.x*wside*(ROAD_HALF+13.1),
-      z:sm.pos.z+sm.right.z*wside*(ROAD_HALF+13.1),y:sm.pos.y+0.7});
+    /* v20.33 (Gordon): posts and bollards continue to the
+       ground. The quay carve drops the terrain several metres
+       below the road here, so bases anchored at road height
+       floated. Record the real ground under each one: terrain
+       for the bollards (just landward of the kerb), the kerb
+       top for the festoon poles (they stand on the kerb). */
+    var bolX=sm.pos.x+sm.right.x*wside*(ROAD_HALF+13.1);
+    var bolZ=sm.pos.z+sm.right.z*wside*(ROAD_HALF+13.1);
+    bollards.push({x:bolX,z:bolZ,y:sm.pos.y,
+      ground:terrainHeight(bolX,bolZ)});
     if(wallSegs.length%3===1)
       poles.push({x:sm.pos.x+sm.right.x*wside*(ROAD_HALF+14.3),
-        z:sm.pos.z+sm.right.z*wside*(ROAD_HALF+14.3),y:sm.pos.y+0.7});
+        z:sm.pos.z+sm.right.z*wside*(ROAD_HALF+14.3),y:sm.pos.y,
+        ground:sm.pos.y-2.0}); /* kerb top */
     for(var bi=0;bi<4;bi++){
       var bt=bi/4,sag=Math.sin(bt*Math.PI)*0.85;
       bulbs.push({x:wx+sm.tan.x*(bt*15.5-7.75)-sm.right.x*wside*0.7,
@@ -7657,23 +7784,29 @@ function buildHogmanay(){
     glitter.position.set(0,-1.5,486);
     glitter.renderOrder=4;glitter.frustumCulled=false;
     worldGroup.add(glitter);
-    var bolGeo=new THREE.CylinderGeometry(0.34,0.42,1.15,8);
+    /* v20.33: unit-height cylinders stretched from below the
+       ground to the same tops as before (bollard road+1.83,
+       pole road+6.3), so nothing floats and the festoon
+       bulbs still meet the pole tops. */
+    var bolGeo=new THREE.CylinderGeometry(0.34,0.42,1,8);
     var bols=new THREE.InstancedMesh(bolGeo,
       new THREE.MeshLambertMaterial({color:0x23272f}),bollards.length);
     bols.frustumCulled=false;
     bollards.forEach(function(b,i){
-      dummy.position.set(b.x,b.y+0.55,b.z);
-      dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+      var top=b.y+1.83,base=Math.min(b.ground,b.y)-0.8;
+      dummy.position.set(b.x,(top+base)/2,b.z);
+      dummy.rotation.set(0,0,0);dummy.scale.set(1,top-base,1);
       dummy.updateMatrix();bols.setMatrixAt(i,dummy.matrix);
     });
     worldGroup.add(bols);
-    var poleGeo=new THREE.CylinderGeometry(0.09,0.12,5.6,6);
+    var poleGeo=new THREE.CylinderGeometry(0.09,0.12,1,6);
     var poleMesh=new THREE.InstancedMesh(poleGeo,
       new THREE.MeshLambertMaterial({color:0x2b2f36}),Math.max(1,poles.length));
     poleMesh.frustumCulled=false;
     poles.forEach(function(pl,i){
-      dummy.position.set(pl.x,pl.y+2.8,pl.z);
-      dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+      var top=pl.y+6.3,base=pl.ground-0.8;
+      dummy.position.set(pl.x,(top+base)/2,pl.z);
+      dummy.rotation.set(0,0,0);dummy.scale.set(1,top-base,1);
       dummy.updateMatrix();poleMesh.setMatrixAt(i,dummy.matrix);
     });
     worldGroup.add(poleMesh);
@@ -17305,7 +17438,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.32';
+var GAME_VERSION='v20.33';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
