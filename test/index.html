@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.37';
+  var CURRENT='20.38';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.37 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.38 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -7737,7 +7737,7 @@ function buildHogmanay(){
         emissive:0xffc266,emissiveIntensity:0.4});
       nightGlowMats.push({mat:decoMat,day:0.4,night:3.4,world:1});
       var deco=new THREE.InstancedMesh(
-        new THREE.SphereGeometry(0.17,8,6),decoMat,decoPos.length/3);
+        new THREE.IcosahedronGeometry(0.17,0),decoMat /* v20.38 cheapen: 20 tris, was 80 */,decoPos.length/3);
       deco.frustumCulled=false;
       for(var di=0;di<decoPos.length/3;di++){
         dummy.position.set(decoPos[di*3],decoPos[di*3+1],decoPos[di*3+2]);
@@ -7975,7 +7975,7 @@ function buildHogmanay(){
       emissive:0xffc266,emissiveIntensity:0.4});
     nightGlowMats.push({mat:bulbMat,day:0.4,night:3.2,world:1});
     var bulbMesh=new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.23,8,6),bulbMat,bulbs.length);
+      new THREE.IcosahedronGeometry(0.23,0),bulbMat /* v20.38 cheapen */,bulbs.length);
     bulbMesh.frustumCulled=false;
     var bulbCols=[0xffc266,0xff8a5c,0x7dd3fc,0xf9a8d4,0xa7f3d0];
     bulbs.forEach(function(b,i){
@@ -8066,42 +8066,52 @@ function buildHogmanay(){
     var cabs=new THREE.InstancedMesh(cabGeo,
       new THREE.MeshLambertMaterial({color:0xffffff,map:cabinTex}),
       boats.length);
-    var cabRoofGeo=new THREE.BoxGeometry(3.95,0.32,5.15);
-    var cabRoofs=new THREE.InstancedMesh(cabRoofGeo,
-      new THREE.MeshLambertMaterial({color:0x37414c}),boats.length);
-    var mastGeo=new THREE.CylinderGeometry(0.09,0.14,11.5,6);
-    var masts=new THREE.InstancedMesh(mastGeo,
-      new THREE.MeshLambertMaterial({color:0x4a3a28}),boats.length);
+    /* v20.38 cheapen (Gordon: cheapen on the fly, no visual
+       impact): the nine plain-colour boat trim parts (cabin
+       roof, mast, boom, furled sail, stack, life rings,
+       barrels, net pile, tyre fenders) were nine instanced
+       draws per frame, doubled in stereo. They never move
+       relative to the boat, so bake each part's colour into
+       its geometry, merge them in boat-local space and draw
+       the lot as ONE instanced mesh. Same shapes, same
+       colours, same places — eight fewer draws. Textured
+       parts (hull/bow/rim/deck/cabin/crates) stay separate. */
     var boomGeo=new THREE.CylinderGeometry(0.07,0.09,8.4,6);
     boomGeo.rotateX(Math.PI/2-0.16);
-    var booms=new THREE.InstancedMesh(boomGeo,
-      new THREE.MeshLambertMaterial({color:0x4a3a28}),boats.length);
     var sailGeo=new THREE.BoxGeometry(0.55,0.6,7.6);
     sailGeo.rotateX(-0.16);
-    var sails=new THREE.InstancedMesh(sailGeo,
-      new THREE.MeshLambertMaterial({color:0xd9d2c0}),boats.length);
-    var stackGeo=new THREE.CylinderGeometry(0.3,0.36,1.7,8);
-    var stacks=new THREE.InstancedMesh(stackGeo,
-      new THREE.MeshLambertMaterial({color:0x2b2f36}),boats.length);
-    var ringGeo=new THREE.TorusGeometry(0.52,0.17,8,14);
-    var rings=new THREE.InstancedMesh(ringGeo,
-      new THREE.MeshLambertMaterial({color:0xf3f0e6}),boats.length*2);
+    var netGeo=new THREE.SphereGeometry(1.5,8,5); /* v20.38 cheapen */
+    netGeo.scale(1,0.42,1.25);
+    var trimParts=[
+      [new THREE.BoxGeometry(3.95,0.32,5.15),0x37414c,0,2.76,-1.6,0],
+      [new THREE.CylinderGeometry(0.09,0.14,11.5,6),0x4a3a28,0,5.0,2.2,0],
+      [boomGeo,0x4a3a28,0,3.35,-1.7,0],
+      [sailGeo,0xd9d2c0,0,3.02,-1.7,0],
+      [new THREE.CylinderGeometry(0.3,0.36,1.7,8),0x2b2f36,1.05,3.35,-3.1,0],
+      [new THREE.TorusGeometry(0.52,0.17,6,10),0xf3f0e6,1.78,1.75,-1.6,Math.PI/2],
+      [new THREE.TorusGeometry(0.52,0.17,6,10),0xf3f0e6,-1.78,1.75,-1.6,Math.PI/2],
+      [new THREE.CylinderGeometry(0.55,0.55,1.25,8),0x51606e,1.55,1.32,-5.6,0],
+      [new THREE.CylinderGeometry(0.55,0.55,1.25,8),0x51606e,0.35,1.32,-6.2,0],
+      [netGeo,0x2e4a3a,-1.1,0.95,-5.9,0],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,3.18,0.1,3.4,Math.PI/2],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,3.18,0.1,-3.2,Math.PI/2],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,-3.18,0.1,3.4,Math.PI/2],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,-3.18,0.1,-3.2,Math.PI/2]
+    ].map(function(tp){
+      var tg=tp[0];
+      if(tp[5])tg.rotateY(tp[5]);
+      tg.translate(tp[2],tp[3],tp[4]);
+      return paintGeo(tg,function(x,y,z,c){c.setHex(tp[1]);});
+    });
+    var boatTrim=new THREE.InstancedMesh(
+      mergedGeo(trimParts,trimParts[0]),
+      new THREE.MeshLambertMaterial({vertexColors:true}),boats.length);
+    boatTrim.name='hogmanayBoatTrim';
     var crateGeo=new THREE.BoxGeometry(1.5,0.85,1.5);
     var crates=new THREE.InstancedMesh(crateGeo,
       new THREE.MeshLambertMaterial({color:0xffffff,map:crateTex}),
       boats.length*3);
-    var barrelGeo=new THREE.CylinderGeometry(0.55,0.55,1.25,10);
-    var barrels=new THREE.InstancedMesh(barrelGeo,
-      new THREE.MeshLambertMaterial({color:0x51606e}),boats.length*2);
-    var netGeo=new THREE.SphereGeometry(1.5,10,7);
-    netGeo.scale(1,0.42,1.25);
-    var nets=new THREE.InstancedMesh(netGeo,
-      new THREE.MeshLambertMaterial({color:0x2e4a3a}),boats.length);
-    var fenderGeo=new THREE.TorusGeometry(0.55,0.22,8,12);
-    var fenders=new THREE.InstancedMesh(fenderGeo,
-      new THREE.MeshLambertMaterial({color:0x1d2126}),boats.length*4);
-    [hulls,bows,rims,decks,cabs,cabRoofs,masts,booms,sails,stacks,
-     rings,crates,barrels,nets,fenders].forEach(function(m){
+    [hulls,bows,rims,decks,cabs,boatTrim,crates].forEach(function(m){
       m.frustumCulled=false;worldGroup.add(m);});
     var hullCols=[0xb91c1c,0x1d4ed8,0xf1f5f9,0x15803d,0x0e7490,0x92400e];
     /* place an instanced part at boat-local (lx,ly,lz); ly is
@@ -8131,23 +8141,10 @@ function buildHogmanay(){
       rims.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
       boatPlace(decks,i,b,0,0.55,-0.4);
       boatPlace(cabs,i,b,0,1.55,-1.6);
-      boatPlace(cabRoofs,i,b,0,2.76,-1.6);
-      boatPlace(masts,i,b,0,5.0,2.2);
-      boatPlace(booms,i,b,0,3.35,-1.7);
-      boatPlace(sails,i,b,0,3.02,-1.7);
-      boatPlace(stacks,i,b,1.05,3.35,-3.1);
-      boatPlace(rings,i*2,b,1.78,1.75,-1.6,Math.PI/2);
-      boatPlace(rings,i*2+1,b,-1.78,1.75,-1.6,Math.PI/2);
+      boatPlace(boatTrim,i,b,0,0,0); /* v20.38 merged trim, boat-local */
       boatPlace(crates,i*3,b,-1.25,1.12,5.6);
       boatPlace(crates,i*3+1,b,0.45,1.12,6.1);
       boatPlace(crates,i*3+2,b,-0.4,1.97,5.85);
-      boatPlace(barrels,i*2,b,1.55,1.32,-5.6);
-      boatPlace(barrels,i*2+1,b,0.35,1.32,-6.2);
-      boatPlace(nets,i,b,-1.1,0.95,-5.9);
-      boatPlace(fenders,i*4,b,3.18,0.1,3.4,Math.PI/2);
-      boatPlace(fenders,i*4+1,b,3.18,0.1,-3.2,Math.PI/2);
-      boatPlace(fenders,i*4+2,b,-3.18,0.1,3.4,Math.PI/2);
-      boatPlace(fenders,i*4+3,b,-3.18,0.1,-3.2,Math.PI/2);
       /* rigging: forestay, backstay, shrouds, boom lift */
       rigPoint(b,0,10.6,2.2);rigPoint(b,0,1.15,14.3);
       rigPoint(b,0,10.6,2.2);rigPoint(b,0,1.3,-8.6);
@@ -8196,7 +8193,12 @@ function buildHogmanay(){
         var lx=fx!==0?cx:cx+q[0],lz=fx!==0?cz+q[0]*fx:cz;
         nbPos.push(b.x+(lx*cs+lz*sn)*b.s,-0.6+(cy+q[1])*b.s,
           b.z+(-lx*sn+lz*cs)*b.s);
-        nbUv.push(qi===0||qi===3?u0:u0+0.25,qi<2?v0:v1);
+        /* v20.38 (Gordon): names read reversed. On all three
+           boards the q axis runs bow-ward / toward -x, which is
+           screen-LEFT for a viewer outside that face, so u must
+           run the other way across the quad or the lettering
+           mirrors. Flipping u here fixes sides and stern. */
+        nbUv.push(qi===0||qi===3?u0+0.25:u0,qi<2?v0:v1);
       });
       if(fx>0||fz<0)nbIdx.push(base,base+1,base+2,base,base+2,base+3);
       else nbIdx.push(base,base+2,base+1,base,base+3,base+2);
@@ -8222,7 +8224,7 @@ function buildHogmanay(){
       emissive:0xffc266,emissiveIntensity:0.4});
     nightGlowMats.push({mat:boatLightMat,day:0.4,night:3.4,world:1});
     var boatLights=new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.34,8,6),boatLightMat,boats.length*2);
+      new THREE.IcosahedronGeometry(0.34,0),boatLightMat /* v20.38 cheapen */,boats.length*2);
     boatLights.frustumCulled=false;
     boats.forEach(function(b,i){
       var sx=Math.sin(b.yaw),cz=Math.cos(b.yaw);
@@ -8469,7 +8471,7 @@ function buildHogmanay(){
        updateHogmanayFlag waves the vertices each frame, so the
        mesh is exempt from the static merger (which would freeze
        it into the merged scenery) and from frustum culling. */
-    var flagGeo=new THREE.PlaneGeometry(11,6.4,24,10);
+    var flagGeo=new THREE.PlaneGeometry(11,6.4,18,8); /* v20.38 cheapen */
     flagGeo.translate(5.5,0,0);
     var flagMat=new THREE.MeshLambertMaterial({map:flagTex,
       emissive:0xffffff,emissiveMap:flagTex,emissiveIntensity:0.18,
@@ -8513,7 +8515,7 @@ function buildHogmanay(){
       var to=new THREE.Vector3(fp[0]*0.25,27,fp[1]*0.25);
       var dir=to.clone().sub(from),len=dir.length();
       var cone=new THREE.Mesh(
-        new THREE.CylinderGeometry(5.2,0.7,len,12,1,true),upConeMat);
+        new THREE.CylinderGeometry(5.2,0.7,len,8,1,true),upConeMat /* v20.38 cheapen */);
       cone.position.copy(from).add(to).multiplyScalar(0.5);
       cone.quaternion.setFromUnitVectors(
         new THREE.Vector3(0,1,0),dir.normalize());
@@ -8666,10 +8668,16 @@ function buildHogmanay(){
       dummy.position.set(c.x,c.y,c.z);
       dummy.rotation.set(0,c.yaw,0);
       dummy.scale.set(c.sx,c.sy,c.sz);dummy.updateMatrix();
-      /* front corners on most, a side bush on some; door kept clear */
+      /* front corners on most, a side bush on some; door kept clear.
+         v20.38 (Gordon): a few more around the cottages — back
+         corners and a second front bush join the rotation. */
       var local=[[-5.9,4.9],[5.9,4.9]];
       if(ci%2===0)local.push([ci%4===0?-6.3:6.3,-0.6]);
       if(ci%3===0)local.push([-3.4,5.3]);
+      if(ci%3===1)local.push([3.4,5.3]);
+      if(ci%2===1)local.push([-5.9,-4.9]);
+      if(ci%4===2)local.push([5.9,-4.9]);
+      if(ci%5===4)local.push([ci%10===4?-6.3:6.3,1.8]);
       local.forEach(function(lp){
         bv.set(lp[0]+(rnd()-0.5)*1.2,0,lp[1]+(rnd()-0.5)*1.2)
           .applyMatrix4(dummy.matrix);
@@ -8678,6 +8686,28 @@ function buildHogmanay(){
         spots.push({x:bv.x,z:bv.z,s:0.65+rnd()*0.65});
       });
     });
+    /* v20.38 (Gordon): bushes scattered randomly across the
+       centre area too. Ellipse over the infield, rejection
+       sampled with the usual guards: clear of the road, out of
+       the castle/cottage exclusion zones, on land, not on a
+       cliff edge, and spaced from the bushes already placed. */
+    for(var ctry=0,ccentre=0;ctry<1400&&ccentre<90;ctry++){
+      var ca=rnd()*Math.PI*2,cr=Math.sqrt(rnd());
+      var cx2=-10+Math.cos(ca)*cr*300,cz2=40+Math.sin(ca)*cr*270;
+      if(cz2>340)continue; /* stay off the harbour straight */
+      if(!clearOfTrack(cx2,cz2,ROAD_HALF+5))continue;
+      if(inExclusionZone(cx2,cz2))continue;
+      var cy2=terrainHeight(cx2,cz2);
+      if(cy2<0.7)continue;
+      if(Math.abs(terrainHeight(cx2+3,cz2)-cy2)+
+         Math.abs(terrainHeight(cx2,cz2+3)-cy2)>2.6)continue;
+      var cclash=false;
+      for(var csi=0;csi<spots.length;csi++)
+        if(Math.hypot(cx2-spots[csi].x,cz2-spots[csi].z)<7.5){
+          cclash=true;break;}
+      if(cclash)continue;
+      spots.push({x:cx2,z:cz2,s:0.7+rnd()*0.8});ccentre++;
+    }
     /* castle ring: just outside the curtain walls, clear of the
        uplighter fixtures at (+-24,+-22),(0,+-25),(+-27,0) */
     var ccx=-70,ccz=-115,cyaw=0.35;
@@ -18090,7 +18120,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.37';
+var GAME_VERSION='v20.38';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -21197,10 +21227,17 @@ function updateVisuals(dt){
     if(on){
       var posA=fw.points.geometry.attributes.position;
       var colA=fw.points.geometry.attributes.color;
+      /* v20.38 cheapen: age/fade are per-burst, not per-spark —
+         work them out once for the eight bursts instead of
+         880 times a frame. Same numbers, same picture. */
+      var bAge=fw._bAge||(fw._bAge=[]),bFade=fw._bFade||(fw._bFade=[]);
+      for(var fb=0;fb<fw.centres.length;fb++){
+        bAge[fb]=(elapsed+fb*0.47)%3.6; /* v20.28 eight bursts, denser */
+        bFade[fb]=bAge[fb]<1.9?Math.max(0,1-bAge[fb]/1.9):0;
+      }
       for(var fi=0;fi<fw.data.length;fi++){
         var fd=fw.data[fi],cen=fw.centres[fd.burst];
-        var age=(elapsed+fd.burst*0.47)%3.6; /* v20.28 eight bursts, denser */
-        var fade=age<1.9?Math.max(0,1-age/1.9):0;
+        var age=bAge[fd.burst],fade=bFade[fd.burst];
         var rad=age*40*(fd.r||1);
         posA.setXYZ(fi,cen[0]+fd.dx*rad,
           cen[1]+fd.dy*rad-age*age*8.5,cen[2]+fd.dz*rad);
