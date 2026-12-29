@@ -249,6 +249,13 @@
   .titleBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;pointer-events:auto}
   .titleBtns .bigBtn{margin:0;min-height:74px}
   .titleBtns .bigBtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  /* v20.22 Gordon: drift hint on the title screen, clear of the buttons */
+  .titleDrift{margin:10px auto 0;padding:9px 18px;max-width:560px;
+    background:rgba(8,12,30,.78);border:2px solid #facc15;border-radius:999px;
+    color:#fff;font-family:Orbitron,system-ui,sans-serif;font-weight:900;
+    font-size:clamp(14px,2.6vw,19px);letter-spacing:.06em;text-align:center;
+    text-shadow:0 2px 8px rgba(0,0,0,.8);box-shadow:0 0 18px rgba(250,204,21,.28)}
+  .titleDrift b{color:#facc15}
   #btnPressStart{flex:1.25;background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02;
     font-size:27px;letter-spacing:.1em;animation:pressPulse 1.6s ease-in-out infinite}
   #btnVR{flex:1;font-size:23px;letter-spacing:.08em}
@@ -812,7 +819,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.18';
+  var CURRENT='20.23';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -848,7 +855,7 @@
 </div>
 <div id="sysBtns">
   <button class="sysBtn" id="btnTrack" aria-label="Change track">TRACK</button>
-  <button class="sysBtn" id="btnCam" aria-label="Change camera: chase, far, cockpit, bonnet">CAM</button>
+  <button class="sysBtn" id="btnCam" aria-label="Change camera: chase, far, bonnet">CAM</button>
   <button class="sysBtn" id="btnSound" aria-label="Toggle sound">SOUND</button>
   <button class="sysBtn" id="btnPause" aria-label="Pause race">II</button>
 </div>
@@ -892,8 +899,9 @@
         <button class="bigBtn ghostBtn" id="btnTitleScores">&#9733; HI SCORE TABLES</button>
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
+      <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.18 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.23 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -990,7 +998,7 @@
     <!-- STEP 5: DIFFICULTY + GRID SIZE -->
     <div class="optStep" data-step="setup">
       <h2>Race <em>setup</em></h2>
-      <p class="stepIntro">Pick the AI difficulty, then tap NEXT. Every race runs 6 cars.</p>
+      <p class="stepIntro">Pick the AI difficulty, then tap NEXT. Grid size &mdash; 6, 8 or 10 cars &mdash; is chosen on the VR race setup screen.</p>
       <div class="setupLab">AI DIFFICULTY <em>&middot; YOUR CAR: 590 HP</em></div>
       <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
         <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 700 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
@@ -1003,7 +1011,7 @@
     <div class="optStep" data-step="ready">
       <h2>Ready to <em>race</em></h2>
       <div class="readyRows" id="readyRows"></div>
-      <p id="optDesc">Three laps against five rivals.</p>
+      <p id="optDesc">Three laps against your rivals.</p>
       <button class="bigBtn btnVR" id="btnVR2">ENTER FULL VR &amp; START RACE</button>
       <p class="vrStatus" role="status" aria-live="polite"></p>
       <details class="controlsBox">
@@ -1018,7 +1026,7 @@
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
-          <b>GRID SIZE</b><span>Every race runs 6 cars &mdash; you plus five rivals, starting P4</span>
+          <b>GRID SIZE</b><span>Choose 6, 8 or 10 cars on the VR race setup screen &mdash; you start P4, P5 or P6 accordingly</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, menu, race-music and engine volumes (one button each &mdash; left side lowers, right side raises) and next track &middot; N key skips your track</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
@@ -13475,7 +13483,7 @@ function drawVRTitle(g,w,h,menu,sel){
   g.shadowBlur=0;g.shadowColor='transparent';
   /* START / HI SCORE TABLES / OPTIONS / EXIT VR buttons */
   menu.items.forEach(function(item,i){
-    var bw=560,bh=menu.items.length>2?48:58,bx=(w-bw)/2,by=(menu.items.length>2?218:232)+i*(menu.items.length>2?60:74),on=i===sel;
+    var bw=560,bh=menu.items.length>2?47:58,bx=(w-bw)/2,by=(menu.items.length>2?208:232)+i*(menu.items.length>2?57:74),on=i===sel;
     vrHit(bx,by,bw,bh,i,false);
     var accent=item.accent||(i===0?'#facc15':'#22d3ee');
     g.save();
@@ -13493,10 +13501,24 @@ function drawVRTitle(g,w,h,menu,sel){
     g.font='900 '+(menu.items.length>2?27:34)+'px Orbitron, Arial';
     g.fillText(item.label,w/2,by+bh/2+10);
   });
+  /* v20.22 Gordon: clear drift message on the title screen.
+     Buttons end at y=426 (208+3*57+47); banner 436-472, hint below. */
   g.textAlign='center';
-  g.shadowColor='rgba(2,6,23,.9)';g.shadowBlur=8;
-  g.fillStyle='#e2e8f0';g.font='700 27px Rajdhani, Arial';
-  g.fillText('Point + trigger select · or thumbstick ↑↓ + trigger',w/2,h-18);
+  g.save();
+  g.shadowColor='rgba(250,204,21,.45)';g.shadowBlur=16;
+  g.fillStyle='rgba(8,12,30,.82)';
+  g.beginPath();
+  if(g.roundRect)g.roundRect(w/2-350,436,700,36,18);else g.rect(w/2-350,436,700,36);
+  g.fill();g.restore();
+  g.strokeStyle='#facc15';g.lineWidth=3;
+  g.beginPath();
+  if(g.roundRect)g.roundRect(w/2-350,436,700,36,18);else g.rect(w/2-350,436,700,36);
+  g.stroke();
+  g.shadowColor='rgba(2,6,23,.9)';g.shadowBlur=6;
+  g.fillStyle='#ffffff';g.font='900 24px Orbitron, Arial';
+  g.fillText('DRIFT — HOLD A OR X THROUGH CORNERS',w/2,461);
+  g.fillStyle='#e2e8f0';g.font='700 24px Rajdhani, Arial';
+  g.fillText('Point + trigger select · or thumbstick ↑↓ + trigger',w/2,h-12);
   g.shadowBlur=0;g.shadowColor='transparent';
 }
 /* big chunky option cards for the setup screens in VR: the
@@ -14118,7 +14140,36 @@ var pTex=canvasTex(64,64,function(g){
 });
 var points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:0.55,map:pTex,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false}));
 points.frustumCulled=false;scene.add(points);
+/* v20.21 Gordon: tyre smoke blends softer on day tracks — its own
+   cloud: bigger, much lower opacity, feathered edge, so puffs melt
+   into the scene instead of reading as solid grey balls. Sparks and
+   nitro keep the punchy shared system above. Night: no tyre smoke
+   at all (gated at the two emit sites). */
 var tmpColor=new THREE.Color();
+var SMAX=260,sPos=new Float32Array(SMAX*3),sCol=new Float32Array(SMAX*3),sVel=[],sLife=new Float32Array(SMAX),sHead=0;
+for(var si2=0;si2<SMAX;si2++){sVel.push(new THREE.Vector3());sPos[si2*3+1]=-50;}
+var sGeo=new THREE.BufferGeometry();
+sGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
+sGeo.setAttribute('color',new THREE.BufferAttribute(sCol,3));
+var sTex=canvasTex(64,64,function(g){
+  var gr=g.createRadialGradient(32,32,1,32,32,31);
+  gr.addColorStop(0,'rgba(255,255,255,0.55)');
+  gr.addColorStop(0.45,'rgba(255,255,255,0.28)');
+  gr.addColorStop(0.8,'rgba(255,255,255,0.08)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,64);
+});
+var smokePoints=new THREE.Points(sGeo,new THREE.PointsMaterial({size:1.25,map:sTex,vertexColors:true,transparent:true,opacity:0.34,depthWrite:false}));
+smokePoints.frustumCulled=false;smokePoints.renderOrder=5;scene.add(smokePoints);
+function emitSmoke(pos,vel,life,colorHex,spread){
+  var i=sHead;sHead=(sHead+1)%SMAX;
+  sPos[i*3]=pos.x;sPos[i*3+1]=pos.y;sPos[i*3+2]=pos.z;
+  sVel[i].copy(vel);
+  if(spread){sVel[i].x+=(Math.random()-0.5)*spread;sVel[i].y+=Math.random()*spread*0.6;sVel[i].z+=(Math.random()-0.5)*spread;}
+  tmpColor.setHex(colorHex);
+  sCol[i*3]=tmpColor.r;sCol[i*3+1]=tmpColor.g;sCol[i*3+2]=tmpColor.b;
+  sLife[i]=life;
+}
 function emit(pos,vel,life,colorHex,spread){
   var i=pHead;pHead=(pHead+1)%PMAX;
   pPos[i*3]=pos.x;pPos[i*3+1]=pos.y;pPos[i*3+2]=pos.z;
@@ -14146,6 +14197,22 @@ function updateParticles(dt){
     pGeo.attributes.color.needsUpdate=true;
   }
   updateParticles._wasAlive=anyAlive;
+  var smokeAlive=false;
+  for(var j=0;j<SMAX;j++){
+    if(sLife[j]<=0)continue;
+    smokeAlive=true;
+    sLife[j]-=dt;
+    if(sLife[j]<=0){sPos[j*3+1]=-50;continue;}
+    sVel[j].y+=0.55*dt; /* smoke drifts up and spreads, no gravity */
+    sVel[j].multiplyScalar(1-1.1*dt);
+    sPos[j*3]+=sVel[j].x*dt;sPos[j*3+1]+=sVel[j].y*dt;sPos[j*3+2]+=sVel[j].z*dt;
+    if(sPos[j*3+1]<0.12)sPos[j*3+1]=0.12;
+  }
+  if(smokeAlive||updateParticles._smokeWasAlive){
+    sGeo.attributes.position.needsUpdate=true;
+    sGeo.attributes.color.needsUpdate=true;
+  }
+  updateParticles._smokeWasAlive=smokeAlive;
 }
 
 /* ---------- suspension state ----------
@@ -16069,7 +16136,7 @@ function cycleCamera(silent){
   camMode=camMode===3?0:camMode===0?1:3;
   if(state!=='demo'){savedCamMode=camMode;saveSettingsPrefs();refreshSettingsUI();}
   if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1; /* re-centre on entry */
-  if(!silent)toast(['CHASE CAMERA','FAR CAMERA','COCKPIT CAMERA','BONNET CAMERA'][camMode],1.2);
+  if(!silent)toast(['CHASE CAMERA','FAR CAMERA','BONNET CAMERA','BONNET CAMERA'][camMode],1.2);
 }
 $('btnCam').addEventListener('click',function(){initAudio();cycleCamera();});
 function toggleSound(){
@@ -16375,7 +16442,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.18';
+var GAME_VERSION='v20.23';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -18734,12 +18801,12 @@ function stepPlayer(dt){
     +(player.wheelspin?0.5:0)
     +(player.braking&&Math.abs(aLatTire)>grip*0.72?0.4:0),0,1);
   player.slip=lerp(player.slip,slipTarget,Math.min(1,dt*7));
-  if(player.slip>0.42&&Math.abs(vNew)>7&&Math.random()<dt*46){
+  if(raceMode!=='night'&&player.slip>0.42&&Math.abs(vNew)>7&&Math.random()<dt*46){ /* v20.21 Gordon: no tyre smoke at night */
     var smokePos=player.mesh.position.clone().addScaledVector(fr.tan,-1.5)
       .addScaledVector(fr.right,(Math.random()<0.5?-0.92:0.92));
     smokePos.y+=0.3;
-    emit(smokePos,fr.tan.clone().multiplyScalar(-2.5).add(new THREE.Vector3(0,1.1,0)),
-      0.85,0xd8dce2,1.6);
+    emitSmoke(smokePos,fr.tan.clone().multiplyScalar(-2.5).add(new THREE.Vector3(0,1.1,0)),
+      1.05,0xd8dce2,1.6);
   }
   if(nitroActive){
     /* a full tank is about four seconds of serious shove, once a lap */
@@ -19027,12 +19094,12 @@ function stepRival(r,dt){
       *((holdLine||avoidUrgency>0.6)?0.45:1);
   r.driftYaw=lerp(r.driftYaw||0,driftTarget,
     Math.min(1,dt*(Math.abs(driftTarget)>Math.abs(r.driftYaw||0)?2.6:1.9)));
-  if(Math.abs(r.driftYaw)>0.085&&r.speed>16&&Math.random()<dt*20){
+  if(raceMode!=='night'&&Math.abs(r.driftYaw)>0.085&&r.speed>16&&Math.random()<dt*20){ /* v20.21: no AI tyre smoke at night */
     var smokeP=r.mesh.position.clone().addScaledVector(fr.tan,-1.6)
       .addScaledVector(fr.right,(Math.random()<0.5?-0.92:0.92));
     smokeP.y+=0.3;
-    emit(smokeP,fr.tan.clone().multiplyScalar(-2.5)
-      .add(new THREE.Vector3(0,1.1,0)),0.8,0xd8dce2,1.6);
+    emitSmoke(smokeP,fr.tan.clone().multiplyScalar(-2.5)
+      .add(new THREE.Vector3(0,1.1,0)),1.0,0xd8dce2,1.6);
   }
   r.psi=r.beta+r.driftYaw+r.yawKick;
   r.aLat=r.speed*r.speed*fr.curv;
