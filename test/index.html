@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.39';
+  var CURRENT='20.40';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.39 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.40 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -8763,11 +8763,24 @@ function buildHogmanay(){
       g.fillStyle='#a5f3fc';
       g.font='700 44px Rajdhani,system-ui,sans-serif';
       g.fillText('\u2605 HOGMANAY HARBOUR \u2605',w/2,198);
+      /* v20.40 (Gordon): dim the outer edges a bit — soft
+         vignette, centre/text stays bright, edges fall off */
+      var vg=g.createRadialGradient(w/2,h/2,h*0.55,w/2,h/2,w*0.58);
+      vg.addColorStop(0,'rgba(0,0,0,0)');
+      vg.addColorStop(0.72,'rgba(0,0,0,0.18)');
+      vg.addColorStop(1,'rgba(0,0,0,0.52)');
+      g.fillStyle=vg;g.fillRect(0,0,w,h);
+      var eg=g.createLinearGradient(0,0,0,h);
+      eg.addColorStop(0,'rgba(0,0,0,0.34)');
+      eg.addColorStop(0.22,'rgba(0,0,0,0)');
+      eg.addColorStop(0.78,'rgba(0,0,0,0)');
+      eg.addColorStop(1,'rgba(0,0,0,0.34)');
+      g.fillStyle=eg;g.fillRect(0,0,w,h);
     });
     var signMat=new THREE.MeshLambertMaterial({map:signTex,
       emissive:0xffffff,emissiveMap:signTex,emissiveIntensity:0.25});
     nightGlowMats.push({mat:signMat,day:0.25,night:1.7,world:1});
-    var postMat=new THREE.MeshLambertMaterial({color:0x2b2f36});
+    var postMat=new THREE.MeshLambertMaterial({color:0x050505}); /* v20.40 black sign posts */
     var specs=[{f:0.045,side:-1},{f:0.13,side:-1},{f:0.34,side:1},
       {f:0.55,side:-1},{f:0.83,side:1}];
     specs.forEach(function(spec){
@@ -18130,7 +18143,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.39';
+var GAME_VERSION='v20.40';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
