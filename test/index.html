@@ -828,7 +828,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.27';
+  var CURRENT='20.28';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -910,7 +910,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.27 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.28 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -3311,7 +3311,7 @@ function baseHeight(x,z){
     var cdx=x+70,cdz=z+115;
     hg+=40*Math.exp(-(cdx*cdx+cdz*cdz)/(2*165*165)); /* castle hill */
     hg+=smoothstep(620,1010,r)*(52+46*fbm2(x*0.0017+23,z*0.0017+9,3));
-    hg=lerp(hg,-4.6,smoothstep(425,498,z)); /* harbour basin */
+    hg=lerp(hg,-4.6,smoothstep(400,436,z)); /* v20.28 harbour basin brought to the quay (was 425-498: water started ~90m from the car) */
     return hg;
   }
   if(curDef.id==='arena')return -0.8; /* the arena floor */
@@ -3422,6 +3422,15 @@ function terrainHeight(x,z,tp){
     return lerp(tp.y-0.6,-0.8,smoothstep(24,64,tp.dist));
   }
   var hh2=lerp(tp.y-0.6,baseHeight(x,z),smoothstep(26,125,tp.dist));
+  /* v20.28 (Gordon: still can't see the water from the car): the
+     generic blend above holds ground at road-0.6 out to 26m from
+     the centreline and only reaches the basin ~90m out, so the
+     harbour was a wide dark ground strip with the sea beyond it.
+     Carve the quay edge just past the verge (z=400) down to the
+     basin by z=434: water (y=-1.7) now starts ~36m from the
+     centreline, and with the see-through railing replacing the
+     solid wall the bright glitter band is in the bonnet view. */
+  if(curDef.id==='hogmanay')hh2=lerp(hh2,-4.6,smoothstep(400,434,z));
   if(curDef.id==='lagoon'){
     /* v19.15 whole-lap cap: ground must stay below the road plane of
        EVERY stretch of circuit within 72 m in plan (banked low edge
@@ -7439,44 +7448,164 @@ function buildHogmanay(){
       exclusionZones.push({x:c.x,z:c.z,r:11});
     });
     worldGroup.add(walls);worldGroup.add(roofs);worldGroup.add(wins);
+    /* v20.28 (Gordon): decorative lights on some cottages — a
+       festoon string along the front gutter line, plus a pair of
+       door lights on others. One instanced draw, festive colours,
+       glowing at night like the harbour bulbs. */
+    var decoPos=[],decoCol=[];
+    var decoCols=[0xffc266,0xff6b6b,0x7dd3fc,0xa7f3d0,0xf9a8d4,0xfff3b0];
+    var lv=new THREE.Vector3();
+    cottages.forEach(function(c,ci){
+      dummy.position.set(c.x,c.y,c.z);
+      dummy.rotation.set(0,c.yaw,0);
+      dummy.scale.set(c.sx,c.sy,c.sz);dummy.updateMatrix();
+      if(ci%5!==3){ /* gutter string on most cottages */
+        for(var gi=0;gi<9;gi++){
+          var gx=-4.4+gi*1.1;
+          lv.set(gx,6.05-Math.sin(gi/8*Math.PI)*0.55,4.68)
+            .applyMatrix4(dummy.matrix);
+          decoPos.push(lv.x,lv.y,lv.z);
+          decoCol.push(decoCols[(gi+ci)%decoCols.length]);
+        }
+      }
+      if(ci%3!==1){ /* door lights */
+        [-1.05,1.05].forEach(function(dx){
+          lv.set(dx,2.35,4.12).applyMatrix4(dummy.matrix);
+          decoPos.push(lv.x,lv.y,lv.z);
+          decoCol.push(0xffd9a0);
+        });
+      }
+    });
+    if(decoPos.length){
+      var decoMat=new THREE.MeshLambertMaterial({color:0x6b4d14,
+        emissive:0xffc266,emissiveIntensity:0.4});
+      nightGlowMats.push({mat:decoMat,day:0.4,night:3.4,world:1});
+      var deco=new THREE.InstancedMesh(
+        new THREE.SphereGeometry(0.17,8,6),decoMat,decoPos.length/3);
+      deco.frustumCulled=false;
+      for(var di=0;di<decoPos.length/3;di++){
+        dummy.position.set(decoPos[di*3],decoPos[di*3+1],decoPos[di*3+2]);
+        dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+        dummy.updateMatrix();deco.setMatrixAt(di,dummy.matrix);
+        deco.setColorAt(di,icol.setHex(decoCol[di]));
+      }
+      worldGroup.add(deco);
+    }
+    /* v20.28 (Gordon): low-lying mist around the cottages — one
+       soft Points cloud, big feathered sprites hugging the ground
+       between the houses. renderOrder 6: after the scene, well
+       below the lap panel (996), depthWrite off so it never
+       occludes or sorts against the HUD. */
+    var mistPos=new Float32Array(cottages.length*2*3);
+    cottages.forEach(function(c,mi){
+      for(var mk=0;mk<2;mk++){
+        var mo=(mi*2+mk)*3;
+        mistPos[mo]=c.x+(rnd()-0.5)*26;
+        mistPos[mo+1]=c.y+2.0+mk*1.6;
+        mistPos[mo+2]=c.z+(rnd()-0.5)*26;
+      }
+    });
+    var mistGeo=new THREE.BufferGeometry();
+    mistGeo.setAttribute('position',
+      new THREE.BufferAttribute(mistPos,3));
+    var mistMat=new THREE.PointsMaterial({size:27,map:glowTex,
+      color:0xcfe0f2,transparent:true,opacity:0.07,
+      depthWrite:false,sizeAttenuation:true});
+    nightOpacityMats.push({mat:mistMat,day:0.07,night:0.17,world:1});
+    var mist=new THREE.Points(mistGeo,mistMat);
+    mist.frustumCulled=false;mist.renderOrder=6;
+    mist.userData.noMerge=true;
+    worldGroup.add(mist);
   }
   /* ---- harbour wall, bollards, festoon lights (south straight) ---- */
   var wallSegs=[],bollards=[],bulbs=[],poles=[];
   var lastSeg=null;
   for(var si=0;si<N;si+=4){
     var sm=samples[si];
-    if(sm.pos.z<345||sm.tan.x<0.72)continue;
-    var wx=sm.pos.x+sm.right.x*(ROAD_HALF+15);
-    var wz=sm.pos.z+sm.right.z*(ROAD_HALF+15);
+    if(sm.pos.z<345||Math.abs(sm.tan.x)<0.72)continue;
+    /* v20.28: water side is +z in both directions (reverse right
+       hand points at the town, so flip the offset there) */
+    var wside=sm.right.z>0?1:-1;
+    var wx=sm.pos.x+sm.right.x*wside*(ROAD_HALF+15);
+    var wz=sm.pos.z+sm.right.z*wside*(ROAD_HALF+15);
     if(lastSeg&&Math.hypot(wx-lastSeg[0],wz-lastSeg[1])<15.5)continue;
     lastSeg=[wx,wz];
-    wallSegs.push({x:wx,z:wz,y:sm.pos.y-1.1, /* v20.27 (Gordon):
-      wall top lowered 1.8m (was road+0.7) so the water shows
-      over it from the bonnet camera (eye road+1.25) */
+    wallSegs.push({x:wx,z:wz,y:sm.pos.y-2.0,ry:sm.pos.y,
+      /* v20.28 (Gordon): solid wall replaced — low stone kerb
+         (top road-2.0) with a see-through railing above it, so
+         the water shows through/under from the bonnet camera */
       yaw:Math.atan2(-sm.tan.z,sm.tan.x)});
-    bollards.push({x:sm.pos.x+sm.right.x*(ROAD_HALF+13.1),
-      z:sm.pos.z+sm.right.z*(ROAD_HALF+13.1),y:sm.pos.y+0.7});
+    bollards.push({x:sm.pos.x+sm.right.x*wside*(ROAD_HALF+13.1),
+      z:sm.pos.z+sm.right.z*wside*(ROAD_HALF+13.1),y:sm.pos.y+0.7});
     if(wallSegs.length%3===1)
-      poles.push({x:sm.pos.x+sm.right.x*(ROAD_HALF+14.3),
-        z:sm.pos.z+sm.right.z*(ROAD_HALF+14.3),y:sm.pos.y+0.7});
+      poles.push({x:sm.pos.x+sm.right.x*wside*(ROAD_HALF+14.3),
+        z:sm.pos.z+sm.right.z*wside*(ROAD_HALF+14.3),y:sm.pos.y+0.7});
     for(var bi=0;bi<4;bi++){
       var bt=bi/4,sag=Math.sin(bt*Math.PI)*0.85;
-      bulbs.push({x:wx+sm.tan.x*(bt*15.5-7.75)-sm.right.x*0.7,
-        z:wz+sm.tan.z*(bt*15.5-7.75)-sm.right.z*0.7,
+      bulbs.push({x:wx+sm.tan.x*(bt*15.5-7.75)-sm.right.x*wside*0.7,
+        z:wz+sm.tan.z*(bt*15.5-7.75)-sm.right.z*wside*0.7,
         y:sm.pos.y+5.6-sag});
     }
   }
   if(wallSegs.length){
     var stoneMat=new THREE.MeshLambertMaterial({color:0x6f6a61});
-    var segGeo=new THREE.BoxGeometry(16.4,5.8,3.2);
+    var segGeo=new THREE.BoxGeometry(16.4,4.6,2.4);
     var segs=new THREE.InstancedMesh(segGeo,stoneMat,wallSegs.length);
     segs.castShadow=true;segs.frustumCulled=false;
     wallSegs.forEach(function(wg,i){
-      dummy.position.set(wg.x,wg.y-2.9,wg.z); /* top at wg.y */
+      dummy.position.set(wg.x,wg.y-2.3,wg.z); /* kerb top at wg.y */
       dummy.rotation.set(0,wg.yaw,0);dummy.scale.set(1,1,1);
       dummy.updateMatrix();segs.setMatrixAt(i,dummy.matrix);
     });
     worldGroup.add(segs);
+    /* v20.28 railing: posts + two rails per segment, merged into
+       one geometry, instanced per segment — see-through, so the
+       harbour water and boats read from the car */
+    var railParts=[];
+    for(var rp=0;rp<5;rp++){
+      var post=new THREE.BoxGeometry(0.16,3.1,0.16);
+      post.translate(-7.6+rp*3.8,-0.45,0);railParts.push(post);
+    }
+    [1.05,0.35].forEach(function(railY){
+      var rail=new THREE.BoxGeometry(16.4,0.13,0.13);
+      rail.translate(0,railY,0);railParts.push(rail);
+    });
+    var railGeo=mergedGeo(railParts,railParts[0]);
+    var rails=new THREE.InstancedMesh(railGeo,
+      new THREE.MeshLambertMaterial({color:0x23272f}),wallSegs.length);
+    rails.frustumCulled=false;
+    wallSegs.forEach(function(wg,i){
+      dummy.position.set(wg.x,wg.ry,wg.z); /* rails at road+0.35/+1.05 */
+      dummy.rotation.set(0,wg.yaw,0);dummy.scale.set(1,1,1);
+      dummy.updateMatrix();rails.setMatrixAt(i,dummy.matrix);
+    });
+    worldGroup.add(rails);
+    /* v20.28 moon/festoon glitter on the harbour water: one
+       additive streak plane just above the sea, bright enough to
+       read as water at night from the bonnet view */
+    var glitterTex=canvasTex(512,128,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      for(var gi2=0;gi2<900;gi2++){
+        var gx2=Math.random()*w,gy2=Math.random()*h;
+        var gl=4+Math.random()*16;
+        g.fillStyle='rgba(255,240,210,'+(0.10+Math.random()*0.5)+')';
+        g.fillRect(gx2,gy2,1.6,gl); /* streaks run toward viewer */
+      }
+      for(var gi3=0;gi3<260;gi3++){
+        g.fillStyle='rgba(190,220,255,'+(0.12+Math.random()*0.45)+')';
+        g.fillRect(Math.random()*w,Math.random()*h,1.4,3+Math.random()*9);
+      }
+    },6,1);
+    var glitterMat=new THREE.MeshBasicMaterial({map:glitterTex,
+      transparent:true,opacity:0.2,depthWrite:false,
+      blending:THREE.AdditiveBlending});
+    nightOpacityMats.push({mat:glitterMat,day:0.2,night:0.6,world:1});
+    var glitter=new THREE.Mesh(new THREE.PlaneGeometry(900,120),
+      glitterMat);
+    glitter.rotation.x=-Math.PI/2;
+    glitter.position.set(0,-1.5,486);
+    glitter.renderOrder=4;glitter.frustumCulled=false;
+    worldGroup.add(glitter);
     var bolGeo=new THREE.CylinderGeometry(0.34,0.42,1.15,8);
     var bols=new THREE.InstancedMesh(bolGeo,
       new THREE.MeshLambertMaterial({color:0x23272f}),bollards.length);
@@ -7516,7 +7645,7 @@ function buildHogmanay(){
   var boats=[];
   for(var bx=-385;bx<=385;bx+=52){
     if(rnd()<0.18)continue;
-    boats.push({x:bx+(rnd()-0.5)*22,z:528+rnd()*72,
+    boats.push({x:bx+(rnd()-0.5)*22,z:462+rnd()*58, /* v20.28 moored closer to the quay so they read from the car */
       yaw:(rnd()-0.5)*0.5+(rnd()<0.5?0:Math.PI),
       s:0.8+rnd()*0.65,tint:rnd()});
   }
@@ -7609,6 +7738,65 @@ function buildHogmanay(){
     var flag=new THREE.Mesh(new THREE.PlaneGeometry(7.5,4.6),
       new THREE.MeshLambertMaterial({map:flagTex,side:THREE.DoubleSide}));
     flag.position.set(3.85,44.6,0);g.add(flag);
+    /* v20.28 (Gordon): uplighters at the base of the castle
+       shining up — ground fixtures, additive light cones aimed
+       at the keep, a warm wash on the facades and glow pools.
+       All fake (no real lights), night-faded via opacity. */
+    var upConeMat=new THREE.MeshBasicMaterial({color:0xffc98a,
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+    nightOpacityMats.push({mat:upConeMat,day:0,night:0.13,world:1});
+    var upPoolMat=new THREE.MeshBasicMaterial({map:glowTex,
+      color:0xffbe78,transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,fog:false});
+    nightOpacityMats.push({mat:upPoolMat,day:0,night:0.3,world:1});
+    var upLensMat=new THREE.MeshLambertMaterial({color:0x6b4d14,
+      emissive:0xffc266,emissiveIntensity:0.4});
+    nightGlowMats.push({mat:upLensMat,day:0.4,night:3.6,world:1});
+    var fixMat=new THREE.MeshLambertMaterial({color:0x23272f});
+    [[-24,22],[24,22],[-24,-22],[24,-22],[0,25],[0,-25],
+     [-27,0],[27,0]].forEach(function(fp){
+      var fix=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.9,1.5),fixMat);
+      fix.position.set(fp[0],0.2,fp[1]);g.add(fix);
+      var lens=new THREE.Mesh(new THREE.CircleGeometry(0.55,10),upLensMat);
+      lens.rotation.x=-Math.PI/2;
+      lens.position.set(fp[0],0.68,fp[1]);g.add(lens);
+      var pool=new THREE.Mesh(new THREE.PlaneGeometry(15,15),upPoolMat);
+      pool.rotation.x=-Math.PI/2;
+      pool.position.set(fp[0]*0.82,0.35,fp[1]*0.82);
+      pool.renderOrder=6;g.add(pool);
+      var from=new THREE.Vector3(fp[0],0.7,fp[1]);
+      var to=new THREE.Vector3(fp[0]*0.25,27,fp[1]*0.25);
+      var dir=to.clone().sub(from),len=dir.length();
+      var cone=new THREE.Mesh(
+        new THREE.CylinderGeometry(5.2,0.7,len,12,1,true),upConeMat);
+      cone.position.copy(from).add(to).multiplyScalar(0.5);
+      cone.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0,1,0),dir.normalize());
+      cone.renderOrder=6;g.add(cone);
+    });
+    /* warm wash climbing the keep facades, brightest at the base */
+    var washTex=canvasTex(64,128,function(gg,w,h){
+      var gr=gg.createLinearGradient(0,h,0,0);
+      gr.addColorStop(0,'rgba(255,196,120,0.85)');
+      gr.addColorStop(0.55,'rgba(255,180,105,0.32)');
+      gr.addColorStop(1,'rgba(255,170,95,0)');
+      gg.fillStyle=gr;gg.fillRect(0,0,w,h);
+    });
+    var washMat=new THREE.MeshBasicMaterial({map:washTex,
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,fog:false});
+    nightOpacityMats.push({mat:washMat,day:0,night:0.34,world:1});
+    [[0,19,11.15,0],[0,19,-11.15,Math.PI]].forEach(function(wp){
+      var wash=new THREE.Mesh(new THREE.PlaneGeometry(24,30),washMat);
+      wash.position.set(wp[0],wp[1],wp[2]);wash.rotation.y=wp[3];
+      wash.renderOrder=6;g.add(wash);
+    });
+    [[11.15,19,0,Math.PI/2],[-11.15,19,0,-Math.PI/2]].forEach(function(wp){
+      var wash=new THREE.Mesh(new THREE.PlaneGeometry(22,30),washMat);
+      wash.position.set(wp[0],wp[1],wp[2]);wash.rotation.y=wp[3];
+      wash.renderOrder=6;g.add(wash);
+    });
     g.position.set(cx,cy-2.5,cz);
     g.rotation.y=0.35;
     worldGroup.add(g);
@@ -7664,7 +7852,7 @@ function buildHogmanay(){
       var poff=ROAD_HALF+16+Math.pow(rnd(),1.3)*95;
       var px=fr.pos.x+fr.right.x*pside*poff+(rnd()-0.5)*16;
       var pz=fr.pos.z+fr.right.z*pside*poff+(rnd()-0.5)*16;
-      if(pz>432)continue; /* not in the harbour */
+      if(pz>400)continue; /* v20.28 not between road and harbour water */
       if(!clearOfTrack(px,pz,ROAD_HALF+7))continue;
       if(inExclusionZone(px,pz))continue;
       var py=terrainHeight(px,pz);
@@ -7685,18 +7873,87 @@ function buildHogmanay(){
     });
     worldGroup.add(pineMesh);
   }
+  /* ---- v20.28 (Gordon): HAPPY NEW YEAR signs — harbour,
+     cottages, castle approach and the descent. Start-menu gold
+     style (navy, gold border, cyan rule), lit at night via
+     emissiveMap, readable from both directions (back-to-back
+     faces) so reverse races get them too. ---- */
+  (function(){
+    var signTex=canvasTex(1024,256,function(g,w,h){
+      var gr=g.createLinearGradient(0,0,0,h);
+      gr.addColorStop(0,'#1b2450');gr.addColorStop(1,'#3b1d5e');
+      g.fillStyle=gr;g.fillRect(0,0,w,h);
+      g.strokeStyle='#f5c542';g.lineWidth=10;
+      g.strokeRect(14,14,w-28,h-28);
+      g.fillStyle='#22d3ee';g.fillRect(40,34,w-80,6);
+      g.textAlign='center';g.textBaseline='middle';
+      g.fillStyle='#ffd968';
+      g.font='900 92px Orbitron,system-ui,sans-serif';
+      g.fillText('HAPPY NEW YEAR',w/2,118);
+      g.fillStyle='#a5f3fc';
+      g.font='700 44px Rajdhani,system-ui,sans-serif';
+      g.fillText('\u2605 HOGMANAY HARBOUR \u2605',w/2,198);
+    });
+    var signMat=new THREE.MeshLambertMaterial({map:signTex,
+      emissive:0xffffff,emissiveMap:signTex,emissiveIntensity:0.25});
+    nightGlowMats.push({mat:signMat,day:0.25,night:1.7,world:1});
+    var postMat=new THREE.MeshLambertMaterial({color:0x2b2f36});
+    var specs=[{f:0.045,side:-1},{f:0.13,side:-1},{f:0.34,side:1},
+      {f:0.55,side:-1},{f:0.83,side:1}];
+    specs.forEach(function(spec){
+      var placedSign=null;
+      for(var att=0;att<9&&!placedSign;att++){
+        var off=ROAD_HALF+7.5+(att%3)*4.5;
+        frameAt(spec.f*trackLen+(Math.floor(att/3)-1)*42,fr);
+        var sx2=fr.pos.x+fr.right.x*spec.side*off;
+        var sz2=fr.pos.z+fr.right.z*spec.side*off;
+        if(sz2>398)continue; /* never in the harbour */
+        if(!clearOfTrack(sx2,sz2,ROAD_HALF+4.5))continue;
+        if(inExclusionZone(sx2,sz2))continue;
+        var gy=terrainHeight(sx2,sz2);
+        if(gy<0.5)continue;
+        placedSign={x:sx2,z:sz2,gy:gy,roadY:fr.pos.y,
+          yaw:Math.atan2(-fr.tan.x,-fr.tan.z),
+          nx:-fr.tan.x,nz:-fr.tan.z};
+      }
+      if(!placedSign)return;
+      var cy2=placedSign.roadY+4.6;
+      [0.07,-0.07].forEach(function(no){
+        var face=new THREE.Mesh(new THREE.PlaneGeometry(11.5,2.9),signMat);
+        face.position.set(placedSign.x+placedSign.nx*no,cy2,
+          placedSign.z+placedSign.nz*no);
+        face.rotation.y=no>0?placedSign.yaw:placedSign.yaw+Math.PI;
+        worldGroup.add(face);
+      });
+      [-4.4,4.4].forEach(function(px2){
+        var postH=Math.max(1.5,cy2-1.2-placedSign.gy);
+        var post=new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14,0.17,postH,6),postMat);
+        var rx2=Math.cos(placedSign.yaw),rz2=-Math.sin(placedSign.yaw);
+        post.position.set(placedSign.x+rx2*px2,
+          placedSign.gy+postH/2,placedSign.z+rz2*px2);
+        post.castShadow=true;
+        worldGroup.add(post);
+      });
+      exclusionZones.push({x:placedSign.x,z:placedSign.z,r:8});
+    });
+  })();
   /* ---- fireworks over harbour + castle (night only) ---- */
   (function(){
-    var centres=[[-230,158,545],[40,182,575],[300,150,535],[-70,205,-115]];
-    var cols=[[1,0.72,0.3],[0.45,0.8,1],[1,0.45,0.65],[0.65,1,0.75]];
-    var per=90,total=centres.length*per;
+    /* v20.28 (Gordon): more fireworks — eight bursts over the
+       harbour, castle and north hills, varied sizes/colours */
+    var centres=[[-230,158,545],[40,182,575],[300,150,535],[-70,205,-115],
+      [-385,172,565],[175,208,605],[-165,192,-265],[185,178,-185]];
+    var cols=[[1,0.72,0.3],[0.45,0.8,1],[1,0.45,0.65],[0.65,1,0.75],
+      [0.8,0.55,1],[1,0.92,0.75],[0.5,1,0.9],[1,0.6,0.35]];
+    var per=110,total=centres.length*per;
     var pos=new Float32Array(total*3),col=new Float32Array(total*3);
     var data=[];
     for(var bi=0;bi<centres.length;bi++){
       for(var pi=0;pi<per;pi++){
         var th=rnd()*Math.PI*2,ph=Math.acos(2*rnd()-1);
         var sp=0.55+0.45*rnd();
-        data.push({burst:bi,
+        data.push({burst:bi,r:0.72+0.55*rnd(),
           dx:Math.sin(ph)*Math.cos(th)*sp,
           dy:Math.cos(ph)*sp,
           dz:Math.sin(ph)*Math.sin(th)*sp});
@@ -7707,7 +7964,7 @@ function buildHogmanay(){
     var geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
     geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-    var mat=new THREE.PointsMaterial({size:2.4,sizeAttenuation:true,
+    var mat=new THREE.PointsMaterial({size:2.7,sizeAttenuation:true,
       vertexColors:true,transparent:true,opacity:0,
       blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
     var points=new THREE.Points(geo,mat);
@@ -16981,7 +17238,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.27';
+var GAME_VERSION='v20.28';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -20074,9 +20331,9 @@ function updateVisuals(dt){
       var colA=fw.points.geometry.attributes.color;
       for(var fi=0;fi<fw.data.length;fi++){
         var fd=fw.data[fi],cen=fw.centres[fd.burst];
-        var age=(elapsed+fd.burst*0.83)%3.3;
-        var fade=age<1.7?Math.max(0,1-age/1.7):0;
-        var rad=age*40;
+        var age=(elapsed+fd.burst*0.47)%3.6; /* v20.28 eight bursts, denser */
+        var fade=age<1.9?Math.max(0,1-age/1.9):0;
+        var rad=age*40*(fd.r||1);
         posA.setXYZ(fi,cen[0]+fd.dx*rad,
           cen[1]+fd.dy*rad-age*age*8.5,cen[2]+fd.dz*rad);
         colA.setXYZ(fi,fw.baseCol[fi*3]*fade,
