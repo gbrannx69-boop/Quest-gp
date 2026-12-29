@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.33';
+  var CURRENT='20.34';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.33 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.34 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -7481,22 +7481,105 @@ function buildHogmanay(){
       g.fillRect(Math.random()*w,Math.random()*h,3,3);
     }
   },3,3);
-  var hullTex=canvasTex(256,128,function(g,w,h){
-    g.fillStyle='#e3e1da';g.fillRect(0,0,w,h);
-    for(var py=0;py<6;py++){
-      var v=214+((py*23)%22);
-      g.fillStyle='rgb('+v+','+v+','+(v-6)+')';
-      g.fillRect(0,py*22,w,20);
+  /* v20.34 (Gordon): richer boat textures — 512px hull planks
+     with caulking, rivets, boot stripe and a green waterline;
+     deck planks, wheelhouse windows/door and fish crates.
+     Light neutral bases so hull tints still colour them. */
+  var hullTex=canvasTex(512,256,function(g,w,h){
+    var hash=function(a,b){var n=Math.sin(a*157.3+b*271.9)*43758.5453;
+      return n-Math.floor(n);};
+    g.fillStyle='#cfccc2';g.fillRect(0,0,w,h);
+    var rows=9,rh=h/rows;
+    for(var ry=0;ry<rows;ry++){
+      var v=206+hash(ry,5)*34;
+      g.fillStyle='rgb('+Math.round(v)+','+Math.round(v-3)+','+
+        Math.round(v-12)+')';
+      g.fillRect(0,ry*rh,w,rh-3);
+      g.fillStyle='rgba(255,252,244,.30)';
+      g.fillRect(0,ry*rh,w,3); /* lit plank edge */
+      g.fillStyle='rgba(52,48,40,.65)';
+      g.fillRect(0,(ry+1)*rh-4,w,4); /* caulking seam */
+      for(var jx=0;jx<4;jx++){ /* butt joints + rivets */
+        var bx=((jx+hash(ry,jx))*w/4)%w;
+        g.fillStyle='rgba(70,64,54,.55)';g.fillRect(bx,ry*rh,3,rh-4);
+        g.fillStyle='rgba(40,38,34,.8)';
+        g.beginPath();g.arc(bx+9,ry*rh+rh/2,2.6,0,Math.PI*2);g.fill();
+        g.beginPath();g.arc(bx+w/8,ry*rh+rh/2,2.6,0,Math.PI*2);g.fill();
+      }
+      for(var sp=0;sp<130*PAINT_K;sp++){ /* grain + salt speckle */
+        g.fillStyle=hash(sp,ry)<0.5?'rgba(96,88,74,.16)':
+          'rgba(255,252,244,.16)';
+        g.fillRect(hash(sp*3,ry)*w,ry*rh+hash(sp*7,ry)*(rh-6),
+          8+hash(sp,ry*3)*26,1.8);
+      }
     }
-    g.strokeStyle='rgba(70,64,54,.55)';g.lineWidth=2;
-    for(var ly=0;ly<=6;ly++){g.beginPath();g.moveTo(0,ly*22);g.lineTo(w,ly*22);g.stroke();}
-    g.fillStyle='#f7f5ee';g.fillRect(0,6,w,13); /* white sheer stripe */
-    g.fillStyle='rgba(40,38,34,.75)';g.fillRect(0,19,w,4);
-    for(var k=0;k<700*PAINT_K;k++){
-      g.fillStyle='rgba(90,84,72,.15)';
-      g.fillRect(Math.random()*w,Math.random()*h,3,1.6);
+    g.fillStyle='#f7f5ee';g.fillRect(0,8,w,26); /* white sheer stripe */
+    g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,8,w,5);
+    g.fillStyle='rgba(36,34,30,.9)';g.fillRect(0,34,w,7); /* boot stripe */
+    g.fillStyle='rgba(70,110,74,.55)'; /* algae waterline */
+    g.fillRect(0,h-34,w,20);
+    for(var al=0;al<260*PAINT_K;al++){
+      g.fillStyle='rgba(46,86,52,'+(0.2+hash(al,9)*0.4)+')';
+      g.fillRect(hash(al*3,9)*w,h-38+hash(al*7,9)*30,10+hash(al,3)*30,3);
     }
+    g.fillStyle='rgba(30,44,40,.8)';g.fillRect(0,h-14,w,14);
   },2,1);
+  var deckTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#8a7a5e';g.fillRect(0,0,w,h);
+    for(var px=0;px<8;px++){
+      var v=126+((px*29)%30);
+      g.fillStyle='rgb('+v+','+(v-18)+','+(v-48)+')';
+      g.fillRect(px*32+2,0,28,h);
+      g.fillStyle='rgba(255,244,220,.18)';g.fillRect(px*32+2,0,4,h);
+      g.fillStyle='rgba(40,32,22,.8)';
+      g.beginPath();g.arc(px*32+16,18,3,0,Math.PI*2);g.fill();
+      g.beginPath();g.arc(px*32+16,h-18,3,0,Math.PI*2);g.fill();
+    }
+    for(var k=0;k<900*PAINT_K;k++){
+      g.fillStyle=Math.random()<0.5?'rgba(60,48,34,.18)':
+        'rgba(240,228,200,.14)';
+      g.fillRect(Math.random()*w,Math.random()*h,2,9);
+    }
+  },1,3);
+  var cabinTex=canvasTex(256,192,function(g,w,h){
+    g.fillStyle='#e9e4d6';g.fillRect(0,0,w,h);
+    for(var ry=0;ry<7;ry++){ /* painted boarding */
+      g.fillStyle='rgba(120,110,92,.35)';
+      g.fillRect(0,ry*28+25,w,3);
+      g.fillStyle='rgba(255,252,244,.35)';g.fillRect(0,ry*28,w,3);
+    }
+    var win=function(x,y,ww,hh){
+      g.fillStyle='#3d4a54';g.fillRect(x-5,y-5,ww+10,hh+10);
+      var grad=g.createLinearGradient(x,y,x+ww,y+hh);
+      grad.addColorStop(0,'#ffe2a0');grad.addColorStop(0.6,'#d99a4a');
+      grad.addColorStop(1,'#7a5a34');
+      g.fillStyle=grad;g.fillRect(x,y,ww,hh);
+      g.fillStyle='rgba(255,255,255,.35)';
+      g.beginPath();g.moveTo(x+ww*0.15,y+hh);g.lineTo(x+ww*0.55,y);
+      g.lineTo(x+ww*0.78,y);g.lineTo(x+ww*0.38,y+hh);g.fill();
+      g.fillStyle='#f2ecdc';g.fillRect(x+ww/2-3,y,6,hh);
+    };
+    win(24,30,62,58);win(104,30,62,58);
+    g.fillStyle='#5d4a34';g.fillRect(192,42,48,h-42); /* cabin door */
+    g.strokeStyle='rgba(30,24,18,.7)';g.lineWidth=4;
+    g.strokeRect(198,52,36,58);g.strokeRect(198,122,36,52);
+    win(202,58,28,34);
+    g.fillStyle='#f5d67a';g.beginPath();
+    g.arc(202,116,5,0,Math.PI*2);g.fill();
+    g.fillStyle='rgba(70,64,54,.5)';g.fillRect(0,h-14,w,14);
+  });
+  var crateTex=canvasTex(128,128,function(g,w,h){
+    g.fillStyle='#9a7c52';g.fillRect(0,0,w,h);
+    for(var ry=0;ry<4;ry++){
+      var v=142+((ry*23)%26);
+      g.fillStyle='rgb('+v+','+(v-26)+','+(v-62)+')';
+      g.fillRect(0,ry*32+3,w,26);
+    }
+    g.strokeStyle='rgba(62,46,28,.85)';g.lineWidth=9;
+    g.strokeRect(5,5,w-10,h-10);
+    g.beginPath();g.moveTo(0,0);g.lineTo(w,h);
+    g.moveTo(w,0);g.lineTo(0,h);g.stroke();
+  });
   var dummy=new THREE.Object3D(),icol=new THREE.Color(),fr=newFrame();
   function flatBase(x,z,reach){
     var y=terrainHeight(x,z),minH=y,maxH=y;
@@ -7763,7 +7846,7 @@ function buildHogmanay(){
        read as water at night from the bonnet view */
     var glitterTex=canvasTex(512,128,function(g,w,h){
       g.clearRect(0,0,w,h);
-      for(var gi2=0;gi2<900;gi2++){
+      for(var gi2=0;gi2<1500;gi2++){ /* v20.34 denser moon glitter */
         var gx2=Math.random()*w,gy2=Math.random()*h;
         var gl=4+Math.random()*16;
         g.fillStyle='rgba(255,240,210,'+(0.10+Math.random()*0.5)+')';
@@ -7777,7 +7860,7 @@ function buildHogmanay(){
     var glitterMat=new THREE.MeshBasicMaterial({map:glitterTex,
       transparent:true,opacity:0.2,depthWrite:false,
       blending:THREE.AdditiveBlending});
-    nightOpacityMats.push({mat:glitterMat,day:0.2,night:0.6,world:1});
+    nightOpacityMats.push({mat:glitterMat,day:0.2,night:0.72,world:1}); /* v20.34 */
     var glitter=new THREE.Mesh(new THREE.PlaneGeometry(900,120),
       glitterMat);
     glitter.rotation.x=-Math.PI/2;
@@ -7825,7 +7908,18 @@ function buildHogmanay(){
     });
     worldGroup.add(bulbMesh);
   }
-  /* ---- moored boats in the harbour basin ---- */
+  /* ---- moored boats in the harbour basin ----
+     v20.34 (Gordon): more boat detail + shadow/reflection on
+     the water, all cheap fakes and instanced: pointed bow,
+     deck, bulwark rim, textured wheelhouse + roof, exhaust
+     stack, life rings, fish crates, barrels, net piles, tyre
+     fenders, boom with furled sail, rigging lines (one
+     LineSegments) and painted name boards (one merged mesh,
+     atlas UVs). Water: dark shadow blob under each boat, a
+     mirrored translucent hull/cabin/mast as the reflection,
+     additive light streaks from boat + festoon lights toward
+     the quay, and faint firework-colour patches. No real
+     lights, no render targets. */
   var boats=[];
   for(var bx=-385;bx<=385;bx+=52){
     if(rnd()<0.18)continue;
@@ -7834,31 +7928,176 @@ function buildHogmanay(){
       s:0.8+rnd()*0.65,tint:rnd()});
   }
   if(boats.length){
-    var hullGeo=new THREE.CylinderGeometry(1,0.5,1,6);
+    var hullGeo=new THREE.CylinderGeometry(1,0.5,1,8);
     hullGeo.scale(3.1,2.3,9.5);
-    var hulls=new THREE.InstancedMesh(hullGeo,
-      new THREE.MeshLambertMaterial({color:0xffffff,map:hullTex}),boats.length);
+    var hullMat=new THREE.MeshLambertMaterial({color:0xffffff,map:hullTex});
+    var hulls=new THREE.InstancedMesh(hullGeo,hullMat,boats.length);
+    var bowGeo=new THREE.ConeGeometry(1,1,8);
+    bowGeo.rotateX(Math.PI/2);bowGeo.scale(3.0,2.15,6.4);
+    var bows=new THREE.InstancedMesh(bowGeo,hullMat,boats.length);
+    var rimGeo=new THREE.CylinderGeometry(1.03,1.0,0.95,8,1,true);
+    rimGeo.scale(3.1,1,9.5);
+    var rimMat=new THREE.MeshLambertMaterial({color:0xffffff,
+      map:hullTex,side:THREE.DoubleSide});
+    var rims=new THREE.InstancedMesh(rimGeo,rimMat,boats.length);
+    var deckGeo=new THREE.BoxGeometry(4.9,0.28,16.5);
+    var decks=new THREE.InstancedMesh(deckGeo,
+      new THREE.MeshLambertMaterial({color:0xffffff,map:deckTex}),
+      boats.length);
     var cabGeo=new THREE.BoxGeometry(3.4,2.1,4.6);
     var cabs=new THREE.InstancedMesh(cabGeo,
-      new THREE.MeshLambertMaterial({color:0xe8e4da}),boats.length);
-    var mastGeo=new THREE.CylinderGeometry(0.09,0.13,11.5,6);
+      new THREE.MeshLambertMaterial({color:0xffffff,map:cabinTex}),
+      boats.length);
+    var cabRoofGeo=new THREE.BoxGeometry(3.95,0.32,5.15);
+    var cabRoofs=new THREE.InstancedMesh(cabRoofGeo,
+      new THREE.MeshLambertMaterial({color:0x37414c}),boats.length);
+    var mastGeo=new THREE.CylinderGeometry(0.09,0.14,11.5,6);
     var masts=new THREE.InstancedMesh(mastGeo,
       new THREE.MeshLambertMaterial({color:0x4a3a28}),boats.length);
-    hulls.frustumCulled=false;cabs.frustumCulled=false;masts.frustumCulled=false;
+    var boomGeo=new THREE.CylinderGeometry(0.07,0.09,8.4,6);
+    boomGeo.rotateX(Math.PI/2-0.16);
+    var booms=new THREE.InstancedMesh(boomGeo,
+      new THREE.MeshLambertMaterial({color:0x4a3a28}),boats.length);
+    var sailGeo=new THREE.BoxGeometry(0.55,0.6,7.6);
+    sailGeo.rotateX(-0.16);
+    var sails=new THREE.InstancedMesh(sailGeo,
+      new THREE.MeshLambertMaterial({color:0xd9d2c0}),boats.length);
+    var stackGeo=new THREE.CylinderGeometry(0.3,0.36,1.7,8);
+    var stacks=new THREE.InstancedMesh(stackGeo,
+      new THREE.MeshLambertMaterial({color:0x2b2f36}),boats.length);
+    var ringGeo=new THREE.TorusGeometry(0.52,0.17,8,14);
+    var rings=new THREE.InstancedMesh(ringGeo,
+      new THREE.MeshLambertMaterial({color:0xf3f0e6}),boats.length*2);
+    var crateGeo=new THREE.BoxGeometry(1.5,0.85,1.5);
+    var crates=new THREE.InstancedMesh(crateGeo,
+      new THREE.MeshLambertMaterial({color:0xffffff,map:crateTex}),
+      boats.length*3);
+    var barrelGeo=new THREE.CylinderGeometry(0.55,0.55,1.25,10);
+    var barrels=new THREE.InstancedMesh(barrelGeo,
+      new THREE.MeshLambertMaterial({color:0x51606e}),boats.length*2);
+    var netGeo=new THREE.SphereGeometry(1.5,10,7);
+    netGeo.scale(1,0.42,1.25);
+    var nets=new THREE.InstancedMesh(netGeo,
+      new THREE.MeshLambertMaterial({color:0x2e4a3a}),boats.length);
+    var fenderGeo=new THREE.TorusGeometry(0.55,0.22,8,12);
+    var fenders=new THREE.InstancedMesh(fenderGeo,
+      new THREE.MeshLambertMaterial({color:0x1d2126}),boats.length*4);
+    [hulls,bows,rims,decks,cabs,cabRoofs,masts,booms,sails,stacks,
+     rings,crates,barrels,nets,fenders].forEach(function(m){
+      m.frustumCulled=false;worldGroup.add(m);});
     var hullCols=[0xb91c1c,0x1d4ed8,0xf1f5f9,0x15803d,0x0e7490,0x92400e];
+    /* place an instanced part at boat-local (lx,ly,lz); ly is
+       measured from the boat base line y=-0.6 (deck ~ly 0.6) */
+    function boatPlace(mesh,idx,b,lx,ly,lz,ry){
+      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
+      dummy.position.set(b.x+(lx*cs+lz*sn)*b.s,-0.6+ly*b.s,
+        b.z+(-lx*sn+lz*cs)*b.s);
+      dummy.rotation.set(0,b.yaw+(ry||0),0);
+      dummy.scale.set(b.s,b.s,b.s);dummy.updateMatrix();
+      mesh.setMatrixAt(idx,dummy.matrix);
+    }
+    var rigPts=[];
+    function rigPoint(b,lx,ly,lz){
+      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
+      rigPts.push(b.x+(lx*cs+lz*sn)*b.s,-0.6+ly*b.s,
+        b.z+(-lx*sn+lz*cs)*b.s);
+    }
     boats.forEach(function(b,i){
       dummy.rotation.set(0,b.yaw,0);dummy.scale.set(b.s,b.s,b.s);
       dummy.position.set(b.x,-1.15,b.z);dummy.updateMatrix();
       hulls.setMatrixAt(i,dummy.matrix);
       hulls.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
-      dummy.position.set(b.x-Math.sin(b.yaw)*1.6*b.s,0.95*b.s-0.6,
-        b.z-Math.cos(b.yaw)*1.6*b.s);dummy.updateMatrix();
-      cabs.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(b.x+Math.sin(b.yaw)*2.2*b.s,4.4*b.s-0.6,
-        b.z+Math.cos(b.yaw)*2.2*b.s);dummy.updateMatrix();
-      masts.setMatrixAt(i,dummy.matrix);
+      boatPlace(bows,i,b,0,0.18,11.2);
+      bows.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
+      boatPlace(rims,i,b,0,0.85,0);
+      rims.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
+      boatPlace(decks,i,b,0,0.55,-0.4);
+      boatPlace(cabs,i,b,0,1.55,-1.6);
+      boatPlace(cabRoofs,i,b,0,2.76,-1.6);
+      boatPlace(masts,i,b,0,5.0,2.2);
+      boatPlace(booms,i,b,0,3.35,-1.7);
+      boatPlace(sails,i,b,0,3.02,-1.7);
+      boatPlace(stacks,i,b,1.05,3.35,-3.1);
+      boatPlace(rings,i*2,b,1.78,1.75,-1.6,Math.PI/2);
+      boatPlace(rings,i*2+1,b,-1.78,1.75,-1.6,Math.PI/2);
+      boatPlace(crates,i*3,b,-1.25,1.12,5.6);
+      boatPlace(crates,i*3+1,b,0.45,1.12,6.1);
+      boatPlace(crates,i*3+2,b,-0.4,1.97,5.85);
+      boatPlace(barrels,i*2,b,1.55,1.32,-5.6);
+      boatPlace(barrels,i*2+1,b,0.35,1.32,-6.2);
+      boatPlace(nets,i,b,-1.1,0.95,-5.9);
+      boatPlace(fenders,i*4,b,3.18,0.1,3.4,Math.PI/2);
+      boatPlace(fenders,i*4+1,b,3.18,0.1,-3.2,Math.PI/2);
+      boatPlace(fenders,i*4+2,b,-3.18,0.1,3.4,Math.PI/2);
+      boatPlace(fenders,i*4+3,b,-3.18,0.1,-3.2,Math.PI/2);
+      /* rigging: forestay, backstay, shrouds, boom lift */
+      rigPoint(b,0,10.6,2.2);rigPoint(b,0,0.9,13.6);
+      rigPoint(b,0,10.6,2.2);rigPoint(b,0,1.3,-8.6);
+      rigPoint(b,0,10.2,2.2);rigPoint(b,2.9,1.1,1.2);
+      rigPoint(b,0,10.2,2.2);rigPoint(b,-2.9,1.1,1.2);
+      rigPoint(b,0,9.4,2.2);rigPoint(b,0,4.05,-5.7);
     });
-    worldGroup.add(hulls);worldGroup.add(cabs);worldGroup.add(masts);
+    var rigGeo=new THREE.BufferGeometry();
+    rigGeo.setAttribute('position',
+      new THREE.Float32BufferAttribute(rigPts,3));
+    var rigging=new THREE.LineSegments(rigGeo,
+      new THREE.LineBasicMaterial({color:0x14181e,transparent:true,
+        opacity:0.85}));
+    rigging.frustumCulled=false;worldGroup.add(rigging);
+    /* name boards: one merged mesh, 4x4 atlas of Scots names,
+       on both hull sides and the stern */
+    var boatNames=['THISTLE','BONNIE','SALTCOATS','ARRAN','CUMBRAE',
+      'SILVER DARLING','NORTH STAR','MORAG','CALEDONIA','SEAGULL',
+      'HERRING','BONNIE LASS','AULD LANG SYNE','WAVERLEY','IONA',
+      'KINTYRE'];
+    var nameTex=canvasTex(1024,512,function(g,w,h){
+      g.fillStyle='#14202e';g.fillRect(0,0,w,h);
+      g.textAlign='center';g.textBaseline='middle';
+      boatNames.forEach(function(nm,ni){
+        var cx=(ni%4)*256,cy=Math.floor(ni/4)*128;
+        g.fillStyle='#14202e';g.fillRect(cx,cy,256,128);
+        g.strokeStyle='#c9a44a';g.lineWidth=6;
+        g.strokeRect(cx+8,cy+8,240,112);
+        g.fillStyle='#f5d67a';
+        g.font='bold '+(nm.length>11?30:38)+'px Georgia,serif';
+        g.fillText(nm,cx+128,cy+58);
+        g.fillStyle='#9fc3e0';g.font='20px Georgia,serif';
+        g.fillText('· SALTCOATS ·',cx+128,cy+96);
+      });
+    });
+    var nbPos=[],nbUv=[],nbIdx=[];
+    function nameQuad(b,ni,cx,cy,cz,hw,hh,fx,fz){
+      /* quad centred boat-local (cx,cy,cz), half-width hw along
+         the hull, facing local direction (fx,fz) */
+      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
+      var base=nbPos.length/3;
+      var u0=(ni%4)/4,v1=1-Math.floor(ni/4)/4,v0=v1-0.25;
+      [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].forEach(function(q,qi){
+        /* local offset: along-hull axis is z for side boards,
+           x for the stern board */
+        var lx=fx!==0?cx:cx+q[0],lz=fx!==0?cz+q[0]*fx:cz;
+        nbPos.push(b.x+(lx*cs+lz*sn)*b.s,-0.6+(cy+q[1])*b.s,
+          b.z+(-lx*sn+lz*cs)*b.s);
+        nbUv.push(qi===0||qi===3?u0:u0+0.25,qi<2?v0:v1);
+      });
+      if(fx>0||fz<0)nbIdx.push(base,base+1,base+2,base,base+2,base+3);
+      else nbIdx.push(base,base+2,base+1,base,base+3,base+2);
+    }
+    boats.forEach(function(b,i){
+      var ni=i%boatNames.length;
+      nameQuad(b,ni,3.22,0.15,3.6,2.6,0.46,1,0);
+      nameQuad(b,ni,-3.22,0.15,3.6,2.6,0.46,-1,0);
+      nameQuad(b,ni,0,0.3,-9.55,2.3,0.46,0,-1);
+    });
+    var nbGeo=new THREE.BufferGeometry();
+    nbGeo.setAttribute('position',
+      new THREE.Float32BufferAttribute(nbPos,3));
+    nbGeo.setAttribute('uv',new THREE.Float32BufferAttribute(nbUv,2));
+    nbGeo.setIndex(nbIdx);nbGeo.computeVertexNormals();
+    var nameBoards=new THREE.Mesh(nbGeo,
+      new THREE.MeshLambertMaterial({map:nameTex,
+        side:THREE.DoubleSide}));
+    nameBoards.frustumCulled=false;worldGroup.add(nameBoards);
     /* v20.27 (Gordon): a couple of lights per boat — warm
        masthead + red/green stern light, glowing at night */
     var boatLightMat=new THREE.MeshLambertMaterial({color:0x6b4d14,
@@ -7880,6 +8119,124 @@ function buildHogmanay(){
       boatLights.setColorAt(i*2+1,icol.setHex(i%2?0xff5544:0x44ff88));
     });
     worldGroup.add(boatLights);
+    /* ---- v20.34 shadow + reflection on the water ---- */
+    var blobTex=canvasTex(128,128,function(g,w,h){
+      var grad=g.createRadialGradient(64,64,4,64,64,62);
+      grad.addColorStop(0,'rgba(4,10,18,0.92)');
+      grad.addColorStop(0.62,'rgba(4,10,18,0.55)');
+      grad.addColorStop(1,'rgba(4,10,18,0)');
+      g.fillStyle=grad;g.fillRect(0,0,w,h);
+    });
+    var blobGeo=new THREE.PlaneGeometry(12.5,30);
+    blobGeo.rotateX(-Math.PI/2);
+    var blobMat=new THREE.MeshBasicMaterial({map:blobTex,
+      transparent:true,opacity:0.32,depthWrite:false});
+    nightOpacityMats.push({mat:blobMat,day:0.32,night:0.5,world:1});
+    var blobs=new THREE.InstancedMesh(blobGeo,blobMat,boats.length);
+    blobs.frustumCulled=false;blobs.renderOrder=3;
+    boats.forEach(function(b,i){
+      dummy.rotation.set(0,b.yaw,0);dummy.scale.set(b.s,1,b.s);
+      dummy.position.set(b.x+2.5,-1.60,b.z+3.5); /* shadow falls
+        away from the moon/festoon side */
+      dummy.updateMatrix();blobs.setMatrixAt(i,dummy.matrix);
+    });
+    worldGroup.add(blobs);
+    /* mirrored hull/cabin/mast, squashed, translucent */
+    var reflMat=new THREE.MeshBasicMaterial({color:0x7fa8c8,
+      transparent:true,opacity:0.1,depthWrite:false,
+      side:THREE.DoubleSide});
+    nightOpacityMats.push({mat:reflMat,day:0.10,night:0.24,world:1});
+    var reflHulls=new THREE.InstancedMesh(hullGeo,reflMat,boats.length);
+    var reflCabs=new THREE.InstancedMesh(cabGeo,reflMat,boats.length);
+    var reflMasts=new THREE.InstancedMesh(mastGeo,reflMat,boats.length);
+    [reflHulls,reflCabs,reflMasts].forEach(function(m){
+      m.frustumCulled=false;m.renderOrder=3;worldGroup.add(m);});
+    function reflPlace(mesh,idx,b,lx,wy,lz){
+      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
+      dummy.position.set(b.x+(lx*cs+lz*sn)*b.s,
+        -1.7-0.72*(wy+1.7),b.z+(-lx*sn+lz*cs)*b.s);
+      dummy.rotation.set(0,b.yaw,0);
+      dummy.scale.set(b.s,-0.72*b.s,b.s);dummy.updateMatrix();
+      mesh.setMatrixAt(idx,dummy.matrix);
+    }
+    boats.forEach(function(b,i){
+      reflPlace(reflHulls,i,b,0,-1.15,0);
+      reflPlace(reflCabs,i,b,0,0.95*b.s-0.6,-1.6);
+      reflPlace(reflMasts,i,b,0,4.4*b.s-0.6,2.2);
+    });
+    /* additive light streaks on the water: boat lights streak
+       toward the quay (-z, toward the viewer), festoon bulbs
+       streak out into the harbour (+z) */
+    var streakTex=canvasTex(64,256,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      for(var sy=0;sy<h;sy+=3){
+        var fade=Math.pow(sy/h,1.6); /* bright at the light (canvas bottom=v0=origin) */
+        var wob=Math.sin(sy*0.22)*7*(1-sy/h);
+        var grad=g.createLinearGradient(0,0,w,0);
+        grad.addColorStop(0,'rgba(255,255,255,0)');
+        grad.addColorStop(0.5,'rgba(255,255,255,'+(0.75*fade)+')');
+        grad.addColorStop(1,'rgba(255,255,255,0)');
+        g.fillStyle=grad;
+        g.fillRect(wob,sy,w,3);
+      }
+      for(var sp=0;sp<240;sp++){ /* broken sparkle in the streak */
+        var yy=Math.random()*h;
+        g.fillStyle='rgba(255,255,255,'+
+          (0.5*Math.pow(yy/h,1.5)*Math.random())+')';
+        g.fillRect(8+Math.random()*(w-16),yy,2.2,3+Math.random()*7);
+      }
+    });
+    var streakGeo=new THREE.PlaneGeometry(1,1);
+    streakGeo.rotateX(-Math.PI/2);streakGeo.translate(0,0,-0.5);
+    var streakMat=new THREE.MeshBasicMaterial({map:streakTex,
+      transparent:true,opacity:0.05,depthWrite:false,
+      blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    nightOpacityMats.push({mat:streakMat,day:0.05,night:0.55,world:1});
+    var festoonStreaks=bulbs.filter(function(bb,bi){return bi%4===0;});
+    var streaks=new THREE.InstancedMesh(streakGeo,streakMat,
+      boats.length*2+festoonStreaks.length);
+    streaks.frustumCulled=false;streaks.renderOrder=5;
+    boats.forEach(function(b,i){
+      var sx=Math.sin(b.yaw),cz=Math.cos(b.yaw);
+      dummy.rotation.set(0,0,0);
+      dummy.scale.set(1.5,1,24); /* masthead streak to the quay */
+      dummy.position.set(b.x+sx*2.2*b.s,-1.56,b.z+cz*2.2*b.s);
+      dummy.updateMatrix();streaks.setMatrixAt(i*2,dummy.matrix);
+      streaks.setColorAt(i*2,icol.setHex(0xffc98a));
+      dummy.scale.set(1.0,1,15); /* stern light streak */
+      dummy.position.set(b.x-sx*4.6*b.s,-1.56,b.z-cz*4.6*b.s);
+      dummy.updateMatrix();streaks.setMatrixAt(i*2+1,dummy.matrix);
+      streaks.setColorAt(i*2+1,icol.setHex(i%2?0xff5544:0x44ff88));
+    });
+    festoonStreaks.forEach(function(bb,bi){
+      dummy.rotation.set(0,Math.PI,0); /* streak out into harbour */
+      dummy.scale.set(0.85,1,17);
+      dummy.position.set(bb.x,-1.56,436);
+      dummy.updateMatrix();
+      streaks.setMatrixAt(boats.length*2+bi,dummy.matrix);
+      streaks.setColorAt(boats.length*2+bi,
+        icol.setHex(bulbCols[bi%bulbCols.length]));
+    });
+    worldGroup.add(streaks);
+    /* faint firework-colour reflection patches on the water */
+    var fwReflMat=new THREE.MeshBasicMaterial({map:glowTex, /* white glow: additive colour patches */
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending});
+    nightOpacityMats.push({mat:fwReflMat,day:0,night:0.30,world:1});
+    var fwPatchGeo=new THREE.PlaneGeometry(72,30);
+    fwPatchGeo.rotateX(-Math.PI/2);
+    var fwCols=[0xff6b6b,0xffc266,0x7dd3fc,0xa7f3d0,0xf9a8d4,
+      0xc4b5fd,0xfff3b0,0x5eead4];
+    var fwPatches=new THREE.InstancedMesh(fwPatchGeo,fwReflMat,8);
+    fwPatches.frustumCulled=false;fwPatches.renderOrder=5;
+    for(var fwi=0;fwi<8;fwi++){
+      dummy.rotation.set(0,(fwi%3-1)*0.14,0);
+      dummy.scale.set(1,1,1);
+      dummy.position.set(-350+fwi*100,-1.54,505+(fwi%3)*26);
+      dummy.updateMatrix();fwPatches.setMatrixAt(fwi,dummy.matrix);
+      fwPatches.setColorAt(fwi,icol.setHex(fwCols[fwi]));
+    }
+    worldGroup.add(fwPatches);
   }
   /* ---- castle on its hill, north infield ---- */
   (function(){
@@ -17438,7 +17795,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.33';
+var GAME_VERSION='v20.34';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
