@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.31';
+  var CURRENT='20.32';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.31 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.32 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -4038,7 +4038,11 @@ function buildPhotoBackdrop(){
   var cyl=new THREE.Mesh(new THREE.CylinderGeometry(2400,2400,
     summit?1000:(highland?800:(golden?700:((pine||desert||rolling)?750:640))),64,1,true),mat);
   cyl.position.y=summit?300:(highland?250:(golden?294:((pine||desert||rolling)?180:205)));
-  cyl.frustumCulled=false;cyl.userData.noMerge=true;worldGroup.add(cyl);backdropMat=mat;backdropMesh=cyl;
+  cyl.frustumCulled=false;cyl.userData.noMerge=true;
+  /* v20.32: Hogmanay backdrop first among transparents so it
+     can never paint over the fireworks (other tracks as before) */
+  if(id==='hogmanay')cyl.renderOrder=-10;
+  worldGroup.add(cyl);backdropMat=mat;backdropMesh=cyl;
   applyBackdropTexture();
 }
 function buildMountainsSteps(){
@@ -7523,8 +7527,13 @@ function buildHogmanay(){
        v20.30 (Gordon): add the low mist properly — three sprites
        per cottage plus banks over the harbour water, along the
        waterfront and wisps across the track, slightly
-       stronger at night. Still one Points draw. */
-    var mistPts=[];
+       stronger at night. Still one Points draw.
+       v20.32 (Gordon): waterfront mist was blocking the water
+       view again — harbour banks split into their own sparser,
+       fainter cloud further out over the water, and the near
+       sprite between car and water removed. Cottage/track
+       mist unchanged. */
+    var mistPts=[],waterMistPts=[];
     cottages.forEach(function(c){
       for(var mk=0;mk<3;mk++)
         mistPts.push([c.x+(rnd()-0.5)*30,c.y+1.6+mk*1.5,
@@ -7533,11 +7542,11 @@ function buildHogmanay(){
     for(var ms=0;ms<N;ms+=6){
       var msm=samples[ms];
       if(msm.pos.z>330&&Math.abs(msm.tan.x)>0.6){
-        /* harbour bank: over the water beside the straight */
-        mistPts.push([msm.pos.x+(rnd()-0.5)*36,1.2+rnd()*1.8,
-          msm.pos.z+34+rnd()*46]);
-        mistPts.push([msm.pos.x+(rnd()-0.5)*30,msm.pos.y+1.0+rnd()*1.4,
-          msm.pos.z+16+rnd()*14]);
+        /* harbour bank: sparse, low and well out over the
+           water so the view from the car stays clear */
+        if(ms%18===0)
+          waterMistPts.push([msm.pos.x+(rnd()-0.5)*36,0.8+rnd()*1.2,
+            msm.pos.z+52+rnd()*52]);
       }else if(ms%18===0){
         /* low wisps drifting across the track itself */
         mistPts.push([msm.pos.x+(rnd()-0.5)*22,msm.pos.y+1.1+rnd()*1.6,
@@ -7559,6 +7568,24 @@ function buildHogmanay(){
     mist.frustumCulled=false;mist.renderOrder=6;
     mist.userData.noMerge=true;
     worldGroup.add(mist);
+    if(waterMistPts.length){ /* v20.32 fainter waterfront mist */
+      var wMistPos=new Float32Array(waterMistPts.length*3);
+      waterMistPts.forEach(function(mp,mi){
+        wMistPos[mi*3]=mp[0];wMistPos[mi*3+1]=mp[1];
+        wMistPos[mi*3+2]=mp[2];
+      });
+      var wMistGeo=new THREE.BufferGeometry();
+      wMistGeo.setAttribute('position',
+        new THREE.BufferAttribute(wMistPos,3));
+      var wMistMat=new THREE.PointsMaterial({size:24,map:glowTex,
+        color:0xcfe0f2,transparent:true,opacity:0.03,
+        depthWrite:false,sizeAttenuation:true});
+      nightOpacityMats.push({mat:wMistMat,day:0.04,night:0.10,world:1});
+      var wMist=new THREE.Points(wMistGeo,wMistMat);
+      wMist.frustumCulled=false;wMist.renderOrder=6;
+      wMist.userData.noMerge=true;
+      worldGroup.add(wMist);
+    }
   }
   /* ---- harbour wall, bollards, festoon lights (south straight) ---- */
   var wallSegs=[],bollards=[],bulbs=[],poles=[];
@@ -7993,6 +8020,15 @@ function buildHogmanay(){
       blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
     var points=new THREE.Points(geo,mat);
     points.frustumCulled=false;points.visible=false;
+    /* v20.32 (Gordon): some fireworks were obscured by the
+       background. Backdrop cylinder and this Points cloud are
+       both transparent, depthWrite:false and centred on the
+       origin, so transparent sorting could paint the backdrop
+       over the sparks. renderOrder 50 draws fireworks after
+       the backdrop (and mist, 6), well below the lap panel
+       (996); depthTest stays on so castle/hills still occlude
+       properly — the backdrop writes no depth, so it cannot. */
+    points.renderOrder=50;
     points.userData.noMerge=true;
     worldGroup.add(points);
     animHogmanay={points:points,mat:mat,data:data,centres:centres,
@@ -17269,7 +17305,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.31';
+var GAME_VERSION='v20.32';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
