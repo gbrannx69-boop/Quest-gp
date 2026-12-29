@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.34';
+  var CURRENT='20.35';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.34 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.35 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -7312,6 +7312,7 @@ function buildRoadside(){ /* v19.06 stripped: lighthouse only */
    additive Points cloud (3 bursts x 90 sparks) updated in
    updateVisuals, night only. */
 var animHogmanay=null;
+var hogmanayGlitterTex=null,hogmanayMoonPathTex=null; /* v20.35 animated moon glitter */
 function hogPrismGeo(w,h,d){
   /* gabled roof prism, ridge along X, base at y=0 */
   var hw=w/2,hd=d/2;
@@ -7844,29 +7845,80 @@ function buildHogmanay(){
     /* v20.28 moon/festoon glitter on the harbour water: one
        additive streak plane just above the sea, bright enough to
        read as water at night from the bonnet view */
-    var glitterTex=canvasTex(512,128,function(g,w,h){
+    /* v20.35 (Gordon): moonlight on the water improved. The
+       old uniform warm speckle read as noise. Now: short
+       horizontal wave-facet dashes (silver-blue moonlight,
+       warm festoon flecks mixed in), denser and brighter,
+       plus a distinct moon-glitter PATH — a narrower, brighter
+       band angled toward the moon azimuth (NIGHT_MOON_DIR
+       x/z = 0.58/0.42, so the path runs east-of-south across
+       the harbour) with alpha concentrated in its centre and
+       broken into dashes. Both layers drift slowly (texture
+       offset animated in the fireworks update) so the sparkle
+       moves like water instead of sitting painted on. */
+    var glitterTex=canvasTex(512,256,function(g,w,h){
       g.clearRect(0,0,w,h);
-      for(var gi2=0;gi2<1500;gi2++){ /* v20.34 denser moon glitter */
+      for(var gi2=0;gi2<2600;gi2++){
         var gx2=Math.random()*w,gy2=Math.random()*h;
-        var gl=4+Math.random()*16;
-        g.fillStyle='rgba(255,240,210,'+(0.10+Math.random()*0.5)+')';
-        g.fillRect(gx2,gy2,1.6,gl); /* streaks run toward viewer */
+        var gl=5+Math.random()*22; /* facet dash length */
+        var warm=Math.random()<0.22;
+        g.fillStyle=warm?
+          'rgba(255,214,150,'+(0.10+Math.random()*0.42)+')':
+          'rgba(205,228,255,'+(0.12+Math.random()*0.55)+')';
+        g.fillRect(gx2,gy2,gl,1.5+Math.random()*1.6);
       }
-      for(var gi3=0;gi3<260;gi3++){
-        g.fillStyle='rgba(190,220,255,'+(0.12+Math.random()*0.45)+')';
-        g.fillRect(Math.random()*w,Math.random()*h,1.4,3+Math.random()*9);
+      for(var gi3=0;gi3<500;gi3++){ /* bright pin sparkles */
+        g.fillStyle='rgba(240,248,255,'+(0.35+Math.random()*0.6)+')';
+        g.fillRect(Math.random()*w,Math.random()*h,
+          2+Math.random()*5,1.6);
       }
-    },6,1);
+    },6,2);
+    glitterTex.wrapS=glitterTex.wrapT=THREE.RepeatWrapping;
     var glitterMat=new THREE.MeshBasicMaterial({map:glitterTex,
       transparent:true,opacity:0.2,depthWrite:false,
       blending:THREE.AdditiveBlending});
-    nightOpacityMats.push({mat:glitterMat,day:0.2,night:0.72,world:1}); /* v20.34 */
-    var glitter=new THREE.Mesh(new THREE.PlaneGeometry(900,120),
+    nightOpacityMats.push({mat:glitterMat,day:0.16,night:0.85,world:1});
+    var glitter=new THREE.Mesh(new THREE.PlaneGeometry(920,150),
       glitterMat);
     glitter.rotation.x=-Math.PI/2;
-    glitter.position.set(0,-1.5,486);
+    glitter.position.set(0,-1.52,492);
     glitter.renderOrder=4;glitter.frustumCulled=false;
+    glitter.userData.noMerge=true; /* v20.35 merger clones material: night opacity + renderOrder were lost */
     worldGroup.add(glitter);
+    /* the moon path itself: centre-weighted broken dashes */
+    var moonPathTex=canvasTex(256,512,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      for(var mi=0;mi<2400;mi++){
+        /* gaussian-ish concentration toward the centre line */
+        var mx=w/2+(Math.random()+Math.random()+Math.random()-1.5)*w*0.34;
+        var my=Math.random()*h;
+        var edge=1-Math.abs(mx-w/2)/(w/2);
+        var ml=(6+Math.random()*30)*(0.4+edge);
+        g.fillStyle='rgba(225,240,255,'+
+          ((0.15+Math.random()*0.65)*edge*edge)+')';
+        g.fillRect(mx-ml/2,my,ml,1.8+Math.random()*2.2);
+      }
+      for(var mj=0;mj<380;mj++){ /* hot core sparkles */
+        var cx2=w/2+(Math.random()+Math.random()-1)*w*0.20;
+        g.fillStyle='rgba(255,252,240,'+(0.5+Math.random()*0.5)+')';
+        g.fillRect(cx2,Math.random()*h,3+Math.random()*9,2.2);
+      }
+    },1,3);
+    moonPathTex.wrapS=moonPathTex.wrapT=THREE.RepeatWrapping;
+    var moonPathMat=new THREE.MeshBasicMaterial({map:moonPathTex,
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    nightOpacityMats.push({mat:moonPathMat,day:0.05,night:0.95,world:1});
+    var moonPathGeo=new THREE.PlaneGeometry(190,330);
+    moonPathGeo.rotateX(-Math.PI/2);
+    var moonPath=new THREE.Mesh(moonPathGeo,moonPathMat);
+    /* length axis toward the moon azimuth (east-of-south) */
+    moonPath.rotation.y=Math.atan2(0.58,0.42);
+    moonPath.position.set(150,-1.47,545);
+    moonPath.renderOrder=5;moonPath.frustumCulled=false;
+    moonPath.userData.noMerge=true; /* v20.35 keep night opacity/renderOrder */
+    worldGroup.add(moonPath);
+    hogmanayGlitterTex=glitterTex;hogmanayMoonPathTex=moonPathTex;
     /* v20.33: unit-height cylinders stretched from below the
        ground to the same tops as before (bollard road+1.83,
        pole road+6.3), so nothing floats and the festoon
@@ -7932,9 +7984,42 @@ function buildHogmanay(){
     hullGeo.scale(3.1,2.3,9.5);
     var hullMat=new THREE.MeshLambertMaterial({color:0xffffff,map:hullTex});
     var hulls=new THREE.InstancedMesh(hullGeo,hullMat,boats.length);
-    var bowGeo=new THREE.ConeGeometry(1,1,8);
-    bowGeo.rotateX(Math.PI/2);bowGeo.scale(3.0,2.15,6.4);
-    var bows=new THREE.InstancedMesh(bowGeo,hullMat,boats.length);
+    /* v20.35 (Gordon): the old bow was literally a cone and
+       read as one. Proper lofted bow instead: hull sections
+       tapering from full beam to a near-vertical stem with a
+       raked forefoot and a sheer rise to the deck, flat-ish
+       sides meeting at the stem like a fishing boat. */
+    var bowGeo=(function(){
+      /* sections: z, half-beam, deck y, keel y (boat-local,
+         deck ~0.55, waterline ~-1.1 in these units) */
+      var secs=[[5.2,2.62,0.72,-1.05],[8.0,2.30,0.80,-0.95],
+        [10.6,1.72,0.92,-0.72],[12.6,1.02,1.04,-0.38],
+        [14.0,0.34,1.14,0.02],[14.45,0.07,1.18,0.42]];
+      var pos=[],uv=[],idx=[];
+      secs.forEach(function(sc,si){
+        var z=sc[0],w=sc[1],dy=sc[2],ky=sc[3],kw=w*0.52;
+        /* port deck, starboard deck, starboard keel, port keel */
+        [[-w,dy],[w,dy],[kw,ky],[-kw,ky]].forEach(function(q,qi){
+          pos.push(q[0],q[1],z);
+          uv.push(qi*0.33,si/(secs.length-1));
+        });
+      });
+      for(var si2=0;si2<secs.length-1;si2++){
+        var a=si2*4,b=(si2+1)*4;
+        for(var f=0;f<4;f++){
+          var f2=(f+1)%4;
+          idx.push(a+f,b+f,a+f2, b+f,b+f2,a+f2);
+        }
+      }
+      var g2=new THREE.BufferGeometry();
+      g2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      g2.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      g2.setIndex(idx);g2.computeVertexNormals();
+      return g2;
+    })();
+    var bowMat=new THREE.MeshLambertMaterial({color:0xffffff,
+      map:hullTex,side:THREE.DoubleSide});
+    var bows=new THREE.InstancedMesh(bowGeo,bowMat,boats.length);
     var rimGeo=new THREE.CylinderGeometry(1.03,1.0,0.95,8,1,true);
     rimGeo.scale(3.1,1,9.5);
     var rimMat=new THREE.MeshLambertMaterial({color:0xffffff,
@@ -8007,7 +8092,7 @@ function buildHogmanay(){
       dummy.position.set(b.x,-1.15,b.z);dummy.updateMatrix();
       hulls.setMatrixAt(i,dummy.matrix);
       hulls.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
-      boatPlace(bows,i,b,0,0.18,11.2);
+      boatPlace(bows,i,b,0,0,0); /* v20.35 lofted bow, sections in boat-local coords */
       bows.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
       boatPlace(rims,i,b,0,0.85,0);
       rims.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
@@ -8031,7 +8116,7 @@ function buildHogmanay(){
       boatPlace(fenders,i*4+2,b,-3.18,0.1,3.4,Math.PI/2);
       boatPlace(fenders,i*4+3,b,-3.18,0.1,-3.2,Math.PI/2);
       /* rigging: forestay, backstay, shrouds, boom lift */
-      rigPoint(b,0,10.6,2.2);rigPoint(b,0,0.9,13.6);
+      rigPoint(b,0,10.6,2.2);rigPoint(b,0,1.15,14.3);
       rigPoint(b,0,10.6,2.2);rigPoint(b,0,1.3,-8.6);
       rigPoint(b,0,10.2,2.2);rigPoint(b,2.9,1.1,1.2);
       rigPoint(b,0,10.2,2.2);rigPoint(b,-2.9,1.1,1.2);
@@ -8141,29 +8226,74 @@ function buildHogmanay(){
       dummy.updateMatrix();blobs.setMatrixAt(i,dummy.matrix);
     });
     worldGroup.add(blobs);
-    /* mirrored hull/cabin/mast, squashed, translucent */
-    var reflMat=new THREE.MeshBasicMaterial({color:0x7fa8c8,
-      transparent:true,opacity:0.1,depthWrite:false,
-      side:THREE.DoubleSide});
-    nightOpacityMats.push({mat:reflMat,day:0.10,night:0.24,world:1});
-    var reflHulls=new THREE.InstancedMesh(hullGeo,reflMat,boats.length);
-    var reflCabs=new THREE.InstancedMesh(cabGeo,reflMat,boats.length);
-    var reflMasts=new THREE.InstancedMesh(mastGeo,reflMat,boats.length);
-    [reflHulls,reflCabs,reflMasts].forEach(function(m){
-      m.frustumCulled=false;m.renderOrder=3;worldGroup.add(m);});
-    function reflPlace(mesh,idx,b,lx,wy,lz){
-      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
-      dummy.position.set(b.x+(lx*cs+lz*sn)*b.s,
-        -1.7-0.72*(wy+1.7),b.z+(-lx*sn+lz*cs)*b.s);
-      dummy.rotation.set(0,b.yaw,0);
-      dummy.scale.set(b.s,-0.72*b.s,b.s);dummy.updateMatrix();
-      mesh.setMatrixAt(idx,dummy.matrix);
-    }
-    boats.forEach(function(b,i){
-      reflPlace(reflHulls,i,b,0,-1.15,0);
-      reflPlace(reflCabs,i,b,0,0.95*b.s-0.6,-1.6);
-      reflPlace(reflMasts,i,b,0,4.4*b.s-0.6,2.2);
+    /* v20.35 (Gordon: no reflections visible). Cause found:
+       the v20.34 mirrored hull/cabin/mast meshes sat BELOW
+       the ocean sheet (opaque, y=-1.7, depthWrite on), so
+       depth testing hid every fragment — renderOrder cannot
+       beat an opaque surface already in the depth buffer.
+       Fix: reflections are now painted silhouette planes
+       lying ON the water (y=-1.58, above the sheet), one
+       instanced draw: hull/cabin/mast shape at the boat,
+       streaking and breaking up toward the quay (toward the
+       viewer), tinted per boat. Depth test stays on, so the
+       quay/grass still occlude correctly. */
+    var reflTex=canvasTex(128,256,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      /* canvas top (v=1) = quay/viewer end after the plane
+         rotation below; boat silhouette at canvas bottom */
+      function band(y,hh,ww,alpha){
+        var grad=g.createLinearGradient(w/2-ww,0,w/2+ww,0);
+        grad.addColorStop(0,'rgba(255,255,255,0)');
+        grad.addColorStop(0.5,'rgba(255,255,255,'+alpha+')');
+        grad.addColorStop(1,'rgba(255,255,255,0)');
+        g.fillStyle=grad;g.fillRect(w/2-ww,y,ww*2,hh);
+      }
+      /* hull reflection: wide, strongest at the boat */
+      for(var ry=0;ry<70;ry+=3){
+        var t=ry/70; /* 0 at boat, 1 toward viewer */
+        band(h-ry-3,3,52*(1-t*0.45),0.85*(1-t*0.75));
+      }
+      /* cabin block reflection */
+      for(var cy2=0;cy2<46;cy2+=3){
+        var ct=cy2/46;
+        band(h-58-cy2,3,26*(1-ct*0.3),0.75*(1-ct*0.8));
+      }
+      /* mast: thin bright streak running toward the viewer */
+      for(var my2=0;my2<h-40;my2+=3){
+        var mt=my2/(h-40);
+        var wob=Math.sin(my2*0.16)*5*mt;
+        g.fillStyle='rgba(255,255,255,'+(0.8*(1-mt*0.85))+')';
+        g.fillRect(w/2+wob-2.2,h-46-my2,4.4,3);
+      }
+      /* break it up: erase random horizontal slices */
+      g.globalCompositeOperation='destination-out';
+      for(var ei=0;ei<260;ei++){
+        g.fillStyle='rgba(0,0,0,'+(0.35+Math.random()*0.65)+')';
+        g.fillRect(Math.random()*w,Math.random()*h,
+          8+Math.random()*46,1.5+Math.random()*3);
+      }
+      g.globalCompositeOperation='source-over';
     });
+    var reflMat=new THREE.MeshBasicMaterial({map:reflTex,
+      color:0x9fc4e4,transparent:true,opacity:0.12,
+      depthWrite:false,side:THREE.DoubleSide,
+      blending:THREE.AdditiveBlending});
+    nightOpacityMats.push({mat:reflMat,day:0.12,night:0.62,world:1});
+    var reflGeo=new THREE.PlaneGeometry(10.5,38);
+    reflGeo.rotateX(-Math.PI/2); /* canvas top -> -z (quay) */
+    var refls=new THREE.InstancedMesh(reflGeo,reflMat,boats.length);
+    refls.frustumCulled=false;refls.renderOrder=6;
+    boats.forEach(function(b,i){
+      dummy.rotation.set(0,b.yaw*0.35,0); /* mostly toward quay */
+      dummy.scale.set(b.s,1,b.s);
+      dummy.position.set(b.x,-1.58,b.z-11*b.s);
+      dummy.updateMatrix();refls.setMatrixAt(i,dummy.matrix);
+      /* tint: hull colour lightened toward moonlight blue */
+      icol.setHex(hullCols[i%hullCols.length]).lerp(
+        new THREE.Color(0xbcd8f2),0.55);
+      refls.setColorAt(i,icol);
+    });
+    worldGroup.add(refls);
     /* additive light streaks on the water: boat lights streak
        toward the quay (-z, toward the viewer), festoon bulbs
        streak out into the harbour (+z) */
@@ -17795,7 +17925,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.34';
+var GAME_VERSION='v20.35';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -20890,6 +21020,11 @@ function updateVisuals(dt){
         Math.sin(cb.a+ferris.angle)*17,0);});
   }
   if(animBeam)animBeam.rotation.y+=dt*0.45;
+  if(hogmanayGlitterTex){ /* v20.35 moon glitter drift */
+    hogmanayGlitterTex.offset.x+=dt*0.006;
+    hogmanayGlitterTex.offset.y+=dt*0.011;
+    if(hogmanayMoonPathTex)hogmanayMoonPathTex.offset.y-=dt*0.02;
+  }
   if(animHogmanay){ /* v20.25 fireworks, night only */
     var fw=animHogmanay,on=envBlend>0.25;
     fw.points.visible=on;
