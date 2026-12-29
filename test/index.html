@@ -812,7 +812,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.20';
+  var CURRENT='20.21';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -893,7 +893,7 @@
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.20 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.21 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -16375,7 +16375,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.20';
+var GAME_VERSION='v20.21';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -18734,7 +18734,7 @@ function stepPlayer(dt){
     +(player.wheelspin?0.5:0)
     +(player.braking&&Math.abs(aLatTire)>grip*0.72?0.4:0),0,1);
   player.slip=lerp(player.slip,slipTarget,Math.min(1,dt*7));
-  if(player.slip>0.42&&Math.abs(vNew)>7&&Math.random()<dt*46){
+  if(raceMode!=='night'&&player.slip>0.42&&Math.abs(vNew)>7&&Math.random()<dt*46){ /* v20.21 Gordon: no tyre smoke at night */
     var smokePos=player.mesh.position.clone().addScaledVector(fr.tan,-1.5)
       .addScaledVector(fr.right,(Math.random()<0.5?-0.92:0.92));
     smokePos.y+=0.3;
@@ -19027,7 +19027,7 @@ function stepRival(r,dt){
       *((holdLine||avoidUrgency>0.6)?0.45:1);
   r.driftYaw=lerp(r.driftYaw||0,driftTarget,
     Math.min(1,dt*(Math.abs(driftTarget)>Math.abs(r.driftYaw||0)?2.6:1.9)));
-  if(Math.abs(r.driftYaw)>0.085&&r.speed>16&&Math.random()<dt*20){
+  if(raceMode!=='night'&&Math.abs(r.driftYaw)>0.085&&r.speed>16&&Math.random()<dt*20){ /* v20.21: no AI tyre smoke at night */
     var smokeP=r.mesh.position.clone().addScaledVector(fr.tan,-1.6)
       .addScaledVector(fr.right,(Math.random()<0.5?-0.92:0.92));
     smokeP.y+=0.3;
