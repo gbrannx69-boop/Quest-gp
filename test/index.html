@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.35';
+  var CURRENT='20.36';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.35 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.36 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -7313,6 +7313,23 @@ function buildRoadside(){ /* v19.06 stripped: lighthouse only */
    updateVisuals, night only. */
 var animHogmanay=null;
 var hogmanayGlitterTex=null,hogmanayMoonPathTex=null; /* v20.35 animated moon glitter */
+var hogmanayFlag=null; /* v20.36 animated castle Saltire, exempt from merging */
+function updateHogmanayFlag(time){
+  if(!hogmanayFlag)return;
+  var pos=hogmanayFlag.mesh.geometry.attributes.position;
+  var base=hogmanayFlag.base;
+  for(var i=0;i<pos.count;i++){
+    var bx=base[i*3],by=base[i*3+1];
+    var u=Math.max(0,Math.min(1,bx/11)); /* 0 at pole, 1 at fly end */
+    pos.setXYZ(i,bx,
+      by+Math.sin(u*3.4-time*4.2)*0.38*u,
+      Math.sin(u*5.2-time*6.0+by*0.35)*0.85*u+
+        Math.sin(u*9.0-time*9.5)*0.28*u);
+  }
+  pos.needsUpdate=true;
+  hogmanayFlag.mesh.geometry.computeVertexNormals();
+  hogmanayFlag.mesh.rotation.y=Math.sin(time*0.7)*0.08;
+}
 function hogPrismGeo(w,h,d){
   /* gabled roof prism, ridge along X, base at y=0 */
   var hw=w/2,hd=d/2;
@@ -7878,10 +7895,10 @@ function buildHogmanay(){
       transparent:true,opacity:0.2,depthWrite:false,
       blending:THREE.AdditiveBlending});
     nightOpacityMats.push({mat:glitterMat,day:0.16,night:0.85,world:1});
-    var glitter=new THREE.Mesh(new THREE.PlaneGeometry(920,150),
+    var glitter=new THREE.Mesh(new THREE.PlaneGeometry(920,205),
       glitterMat);
     glitter.rotation.x=-Math.PI/2;
-    glitter.position.set(0,-1.52,492);
+    glitter.position.set(0,-1.52,532); /* v20.36 cover boats moved further out */
     glitter.renderOrder=4;glitter.frustumCulled=false;
     glitter.userData.noMerge=true; /* v20.35 merger clones material: night opacity + renderOrder were lost */
     worldGroup.add(glitter);
@@ -7973,11 +7990,18 @@ function buildHogmanay(){
      the quay, and faint firework-colour patches. No real
      lights, no render targets. */
   var boats=[];
+  /* v20.36 (Gordon): move some boats further out. Deterministic
+     rows by slot keep a few near the quay (z~462-500) and spread
+     the rest through mid-harbour to z~646, instead of every boat
+     sitting in the old 462-520 band. */
+  var boatRows=[458,548,482,612,518,578,464,596,498,626,532,474,566,614,488,552];
   for(var bx=-385;bx<=385;bx+=52){
     if(rnd()<0.18)continue;
-    boats.push({x:bx+(rnd()-0.5)*22,z:462+rnd()*58, /* v20.28 moored closer to the quay so they read from the car */
+    var bslot=Math.round((bx+385)/52);
+    var bz=boatRows[bslot%boatRows.length]+rnd()*22;
+    boats.push({x:bx+(rnd()-0.5)*22,z:bz,
       yaw:(rnd()-0.5)*0.5+(rnd()<0.5?0:Math.PI),
-      s:0.8+rnd()*0.65,tint:rnd()});
+      s:0.8+rnd()*0.65+(bz>580?0.16:0),tint:rnd()});
   }
   if(boats.length){
     var hullGeo=new THREE.CylinderGeometry(1,0.5,1,8);
@@ -8226,73 +8250,98 @@ function buildHogmanay(){
       dummy.updateMatrix();blobs.setMatrixAt(i,dummy.matrix);
     });
     worldGroup.add(blobs);
-    /* v20.35 (Gordon: no reflections visible). Cause found:
-       the v20.34 mirrored hull/cabin/mast meshes sat BELOW
-       the ocean sheet (opaque, y=-1.7, depthWrite on), so
-       depth testing hid every fragment — renderOrder cannot
-       beat an opaque surface already in the depth buffer.
-       Fix: reflections are now painted silhouette planes
-       lying ON the water (y=-1.58, above the sheet), one
-       instanced draw: hull/cabin/mast shape at the boat,
-       streaking and breaking up toward the quay (toward the
-       viewer), tinted per boat. Depth test stays on, so the
-       quay/grass still occlude correctly. */
+    /* v20.36 (Gordon: STILL no reflections). Deeper debug of
+       the v20.35 planes: they were not culled or merged away
+       (InstancedMesh, frustumCulled=false, renderOrder 6) and
+       sat above the ocean, but the broad hull/cabin silhouette
+       was painted in the far ~40% of a 38m plane centred
+       11m quay-side of the boat — i.e. almost entirely UNDER
+       the hull itself. The only part reaching open water toward
+       the viewer was the 0.36m-wide mast streak, after 260
+       destination-out erosion slices, with material colour AND
+       instance tint both multiplying it down, underneath the
+       brighter glitter (0.85) and moon path (0.95). Net: a
+       faint hairline in the sparkle — invisible from the car.
+       Fix, all of it: plane lengthened to 48m and centred 18m
+       quay-side so the silhouette starts at the boat and runs
+       ~30m toward the viewer over open water; hull/cabin bands
+       now span most of that length at near-full alpha; erosion
+       cut to 90 light slices; material colour white and the
+       instance tint kept near-white so nothing multiplies the
+       reflection away; night opacity 0.90; renderOrder 8, above
+       blob/glitter/moon-path/streaks/mist; fog:false; y=-1.46,
+       above every other water layer. Depth test stays on, so
+       quay/grass still occlude the near end correctly. */
     var reflTex=canvasTex(128,256,function(g,w,h){
       g.clearRect(0,0,w,h);
-      /* canvas top (v=1) = quay/viewer end after the plane
-         rotation below; boat silhouette at canvas bottom */
+      /* canvas bottom (v=0) = boat/far end after the plane
+         rotation below; canvas top = quay/viewer end */
       function band(y,hh,ww,alpha){
         var grad=g.createLinearGradient(w/2-ww,0,w/2+ww,0);
         grad.addColorStop(0,'rgba(255,255,255,0)');
+        grad.addColorStop(0.28,'rgba(255,255,255,'+(alpha*0.82)+')');
         grad.addColorStop(0.5,'rgba(255,255,255,'+alpha+')');
+        grad.addColorStop(0.72,'rgba(255,255,255,'+(alpha*0.82)+')');
         grad.addColorStop(1,'rgba(255,255,255,0)');
         g.fillStyle=grad;g.fillRect(w/2-ww,y,ww*2,hh);
       }
-      /* hull reflection: wide, strongest at the boat */
-      for(var ry=0;ry<70;ry+=3){
-        var t=ry/70; /* 0 at boat, 1 toward viewer */
-        band(h-ry-3,3,52*(1-t*0.45),0.85*(1-t*0.75));
+      /* hull reflection: broad and strong at the boat, tapering
+         but still plainly there most of the way to the viewer */
+      for(var ry=0;ry<168;ry+=3){
+        var t=ry/168; /* 0 at boat, 1 toward viewer */
+        var wob=Math.sin(ry*0.11)*4*t;
+        g.save();g.translate(wob,0);
+        band(h-ry-3,3,58*(1-t*0.38),0.96*(1-t*0.62));
+        g.restore();
       }
-      /* cabin block reflection */
-      for(var cy2=0;cy2<46;cy2+=3){
-        var ct=cy2/46;
-        band(h-58-cy2,3,26*(1-ct*0.3),0.75*(1-ct*0.8));
+      /* cabin/wheelhouse reflection, warm-lit block inside hull */
+      for(var cy2=0;cy2<132;cy2+=3){
+        var ct=cy2/132;
+        var cwob=Math.sin(cy2*0.13+1.2)*3*ct;
+        g.save();g.translate(cwob,0);
+        band(h-42-cy2,3,30*(1-ct*0.30),0.88*(1-ct*0.66));
+        g.restore();
       }
-      /* mast: thin bright streak running toward the viewer */
-      for(var my2=0;my2<h-40;my2+=3){
-        var mt=my2/(h-40);
-        var wob=Math.sin(my2*0.16)*5*mt;
-        g.fillStyle='rgba(255,255,255,'+(0.8*(1-mt*0.85))+')';
-        g.fillRect(w/2+wob-2.2,h-46-my2,4.4,3);
+      /* mast + rigging: wider bright streak to the viewer end */
+      for(var my2=0;my2<h-24;my2+=3){
+        var mt=my2/(h-24);
+        var mwob=Math.sin(my2*0.15)*6*mt;
+        g.fillStyle='rgba(255,255,255,'+(0.95*(1-mt*0.72))+')';
+        g.fillRect(w/2+mwob-3.4,h-30-my2,6.8,3);
       }
-      /* break it up: erase random horizontal slices */
+      /* break it up lightly — sparkle gaps, not erasure */
       g.globalCompositeOperation='destination-out';
-      for(var ei=0;ei<260;ei++){
-        g.fillStyle='rgba(0,0,0,'+(0.35+Math.random()*0.65)+')';
+      for(var ei=0;ei<90;ei++){
+        g.fillStyle='rgba(0,0,0,'+(0.16+Math.random()*0.30)+')';
         g.fillRect(Math.random()*w,Math.random()*h,
-          8+Math.random()*46,1.5+Math.random()*3);
+          8+Math.random()*38,1.5+Math.random()*2.5);
       }
       g.globalCompositeOperation='source-over';
     });
     var reflMat=new THREE.MeshBasicMaterial({map:reflTex,
-      color:0x9fc4e4,transparent:true,opacity:0.12,
-      depthWrite:false,side:THREE.DoubleSide,
+      color:0xffffff,transparent:true,opacity:0.28,
+      depthWrite:false,side:THREE.DoubleSide,fog:false,
       blending:THREE.AdditiveBlending});
-    nightOpacityMats.push({mat:reflMat,day:0.12,night:0.62,world:1});
-    var reflGeo=new THREE.PlaneGeometry(10.5,38);
+    nightOpacityMats.push({mat:reflMat,day:0.28,night:0.90,world:1});
+    var reflGeo=new THREE.PlaneGeometry(13,48);
     reflGeo.rotateX(-Math.PI/2); /* canvas top -> -z (quay) */
     var refls=new THREE.InstancedMesh(reflGeo,reflMat,boats.length);
-    refls.frustumCulled=false;refls.renderOrder=6;
+    refls.name='hogmanayBoatReflections';
+    refls.frustumCulled=false;refls.renderOrder=8;
+    refls.userData.noMerge=true;
     boats.forEach(function(b,i){
-      dummy.rotation.set(0,b.yaw*0.35,0); /* mostly toward quay */
+      dummy.rotation.set(0,b.yaw*0.22,0); /* mostly toward quay */
       dummy.scale.set(b.s,1,b.s);
-      dummy.position.set(b.x,-1.58,b.z-11*b.s);
+      /* far end ~6m past boat centre, near end ~42m quay-side:
+         the silhouette runs over open water toward the viewer */
+      dummy.position.set(b.x,-1.46,b.z-18*b.s);
       dummy.updateMatrix();refls.setMatrixAt(i,dummy.matrix);
-      /* tint: hull colour lightened toward moonlight blue */
+      /* near-white tint: a whisper of hull colour, no multiply-down */
       icol.setHex(hullCols[i%hullCols.length]).lerp(
-        new THREE.Color(0xbcd8f2),0.55);
+        new THREE.Color(0xeaf4ff),0.82);
       refls.setColorAt(i,icol);
     });
+    if(refls.instanceColor)refls.instanceColor.needsUpdate=true;
     worldGroup.add(refls);
     /* additive light streaks on the water: boat lights streak
        toward the quay (-z, toward the viewer), festoon bulbs
@@ -8362,7 +8411,7 @@ function buildHogmanay(){
     for(var fwi=0;fwi<8;fwi++){
       dummy.rotation.set(0,(fwi%3-1)*0.14,0);
       dummy.scale.set(1,1,1);
-      dummy.position.set(-350+fwi*100,-1.54,505+(fwi%3)*26);
+      dummy.position.set(-350+fwi*100,-1.54,515+(fwi%3)*48); /* v20.36 */
       dummy.updateMatrix();fwPatches.setMatrixAt(fwi,dummy.matrix);
       fwPatches.setColorAt(fwi,icol.setHex(fwCols[fwi]));
     }
@@ -8397,18 +8446,33 @@ function buildHogmanay(){
       wm.position.set(wp[0],wp[1],11.06);g.add(wm);
       var wm2=wm.clone();wm2.position.z=-11.06;wm2.rotation.y=Math.PI;g.add(wm2);
     });
-    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,10,6),
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,14,6),
       new THREE.MeshLambertMaterial({color:0x2b2f36}));
-    pole.position.set(0,42,0);g.add(pole);
-    var flagTex=canvasTex(128,80,function(gg,w,h){
+    pole.position.set(0,44,0);g.add(pole);
+    var flagTex=canvasTex(256,160,function(gg,w,h){
       gg.fillStyle='#1d5fae';gg.fillRect(0,0,w,h);
-      gg.strokeStyle='#ffffff';gg.lineWidth=17;
+      gg.strokeStyle='#ffffff';gg.lineWidth=34;
       gg.beginPath();gg.moveTo(0,0);gg.lineTo(w,h);
       gg.moveTo(w,0);gg.lineTo(0,h);gg.stroke();
     });
-    var flag=new THREE.Mesh(new THREE.PlaneGeometry(7.5,4.6),
-      new THREE.MeshLambertMaterial({map:flagTex,side:THREE.DoubleSide}));
-    flag.position.set(3.85,44.6,0);g.add(flag);
+    /* v20.36 (Gordon): Saltire bigger (7.5x4.6 -> 11x6.4) and
+       animated. Segmented plane with its hoist edge on the pole;
+       updateHogmanayFlag waves the vertices each frame, so the
+       mesh is exempt from the static merger (which would freeze
+       it into the merged scenery) and from frustum culling. */
+    var flagGeo=new THREE.PlaneGeometry(11,6.4,24,10);
+    flagGeo.translate(5.5,0,0);
+    var flagMat=new THREE.MeshLambertMaterial({map:flagTex,
+      emissive:0xffffff,emissiveMap:flagTex,emissiveIntensity:0.18,
+      side:THREE.DoubleSide});
+    nightGlowMats.push({mat:flagMat,day:0.18,night:0.55,world:1});
+    var flag=new THREE.Mesh(flagGeo,flagMat);
+    flag.name='hogmanayCastleFlag';
+    flag.position.set(0.15,47.4,0);
+    flag.frustumCulled=false;flag.userData.noMerge=true;
+    g.add(flag);
+    hogmanayFlag={mesh:flag,
+      base:flagGeo.attributes.position.array.slice()};
     /* v20.28 (Gordon): uplighters at the base of the castle
        shining up — ground fixtures, additive light cones aimed
        at the keep, a warm wash on the facades and glow pools.
@@ -17790,7 +17854,7 @@ function buildWorld(idx,onDone,sync,silent){
   nightColorMats=nightColorMats.filter(notWorld);
   nightOpacityMats=nightOpacityMats.filter(notWorld);
   animRotors=[];animBalloons=[];animFlags=[];animBeam=null;CULL_MESHES=[];lampGlowPoints=[]; /* v19.05 */
-  animLagoon=null;animArena=null;animDesert=null;animForest=null;animWeather=null;animWind=null;animHogmanay=null;aquaBlend=0;
+  animLagoon=null;animArena=null;animDesert=null;animForest=null;animWeather=null;animWind=null;animHogmanay=null;hogmanayFlag=null;aquaBlend=0;
   tropicalPonds=null;
   if(typeof playerFrame!=='undefined')playerFrame.struct=null;
   gantryLights=[];pads=[];finishFlags=[];ferris=null;
@@ -17925,7 +17989,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.35';
+var GAME_VERSION='v20.36';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -21020,6 +21084,7 @@ function updateVisuals(dt){
         Math.sin(cb.a+ferris.angle)*17,0);});
   }
   if(animBeam)animBeam.rotation.y+=dt*0.45;
+  updateHogmanayFlag(elapsed); /* v20.36 castle Saltire wave */
   if(hogmanayGlitterTex){ /* v20.35 moon glitter drift */
     hogmanayGlitterTex.offset.x+=dt*0.006;
     hogmanayGlitterTex.offset.y+=dt*0.011;
