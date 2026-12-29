@@ -752,6 +752,20 @@
       min-height:70px;font-size:17px;padding:10px 40px 9px 13px}
     #scrSettings .ghostBtn,#scrPause .ghostBtn{min-height:54px}
   }
+
+  /* v20.16 score-board selection/detail + taller Sound menu */
+  #scoreBoardSelect{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  #scoreBoardSelect .scorePick{min-height:54px;margin:0;padding:8px 10px;font-size:14px;text-align:center}
+  #scoreBoardSelect .scorePick.trackPick{grid-column:span 1}
+  #scoreBoardDetail .board{margin:8px 0}
+  #scoreBoardDetail .boards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #panel[data-screen="settings"][data-settings-cat="sound"]{height:min(94dvh,920px)}
+  #panel[data-screen="settings"][data-settings-cat="sound"] #scrSettings.on{display:flex;flex-direction:column;height:100%}
+  #panel[data-screen="settings"][data-settings-cat="sound"] #btnSettingsBack{margin-top:auto}
+  #btnAddTracksReturn{display:none}
+  #addTracksWindow.returning #btnAddTracksReturn{display:block}
+  @media (max-width:640px){#scoreBoardSelect{grid-template-columns:repeat(2,1fr)}
+    #scoreBoardDetail .boards{grid-template-columns:1fr}}
   /* ---------- v20.15 volume buttons + add-tracks window ---------- */
   #panel .volBtn{position:relative;text-align:center!important;
     padding-left:52px!important;padding-right:52px!important}
@@ -785,7 +799,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.15';
+  var CURRENT='20.16';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -865,7 +879,7 @@
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.15 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.16 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1010,26 +1024,9 @@
   <div class="screen" id="scrScores">
     <div class="kicker">HALL OF FAME</div>
     <h2>Score <em>boards</em></h2>
-    <div class="board hi" id="boardHi">
-      <h3>&#9733; HI-SCORES &mdash; TOP 10</h3>
-      <div class="hiRows" id="hiBoardRows"></div>
-      <p class="boardNote">Score = finish points &times;1,000 + pace bonus against each
-        circuit&rsquo;s par time + difficulty and grid-size bonuses. Race time breaks ties.
-        Finish in the top 10 and enter your name with the on-screen keyboard.</p>
-    </div>
-    <div class="boards">
-      <div class="board" id="boardGP">
-        <h3>&#9733; GP CHAMPIONS</h3>
-        <div id="gpBoardRows"></div>
-      </div>
-      <div class="board laps" id="boardLaps">
-        <h3>&#9201; FASTEST LAPS</h3>
-        <div id="lapBoardRows"></div>
-      </div>
-    </div>
-    <p class="boardNote">Win GP 1, GP 2 or GP 3 to join the champions. Hi-scores and your fastest
-      lap on each circuit are saved automatically on this headset/browser &mdash; beat the rivals&rsquo; marks.
-      A &#8617; marks a reverse-direction result; reverse laps are recorded separately from forward ones.</p>
+    <p class="boardNote" id="scoreBoardIntro">Pick a board &mdash; overall hi-scores, a GP championship board, or any circuit. Forward and reverse circuit results are kept separate. Everything saves automatically on this headset/browser.</p>
+    <div id="scoreBoardSelect" aria-label="Choose a score board"></div>
+    <div id="scoreBoardDetail"></div>
     <button class="bigBtn" id="btnScoresBack">&#9664; BACK</button>
   </div>
 
@@ -1233,6 +1230,7 @@
       <button class="bigBtn ghostBtn" id="btnAddTracksBrowse">BROWSE FILES</button>
       <button class="bigBtn ghostBtn" id="btnAddTracksClear">CLEAR YOUR TRACKS</button>
     </div>
+    <button class="bigBtn" id="btnAddTracksReturn">&#9654; RETURN TO VR</button>
     <button class="bigBtn" id="btnAddTracksClose">&#9664; DONE</button>
   </div>
 </div>
@@ -13037,7 +13035,7 @@ function vrMenuCurrent(){
   if(paused)return'pause';
   if(state==='finished')return'finish';
   if(state==='options')return'options-'+optionsStep;
-  if(state==='scores')return'scores';
+  if(state==='scores')return scoreBoardView==='detail'?'scores-detail':'scores';
   if(state==='settings')return'settings'+(settingsCat?'-'+settingsCat:'');
   return'title';
 }
@@ -13192,13 +13190,22 @@ function buildVRMenu(kind){
     return{title:title,sub:sub+head,items:items,layout:layout,
       cardCount:cardCount};
   }
-  if(kind==='scores'){
-    var champ=gpWinners[0];
-    return{title:'HI-SCORES',
-      sub:'TOP 10 · SCORE + RACE TIME · GP CHAMPION '+champ.name+' '+champ.points+' PTS'+head,
-      items:[
+  if(kind==='scores'||kind==='scores-detail'){
+    if(kind==='scores-detail'){
+      var bt=scoreBoardTitle(scoreBoardSel);
+      return{title:bt,layout:'scores-detail',cardCount:0,
+        sub:scoreBoardSub(scoreBoardSel)+head,items:[
+        {label:'◀ BACK — BOARDS',act:'back'},
+        {label:'MAIN MENU',act:'title'}]};
+    }
+    var picks=scoreBoardOptions().map(function(o){
+      return{label:o.label,act:'scoreBoard:'+o.id,accent:o.accent};
+    });
+    return{title:'SCORE BOARDS',layout:'scores-select',cardCount:picks.length,
+      sub:'HI-SCORES · EACH GP · EACH TRACK'+head,
+      items:picks.concat([
       {label:'◀ BACK',act:'back'},
-      {label:'MAIN MENU',act:'title'}]}; /* v20.15 EXIT VR only on title */
+      {label:'MAIN MENU',act:'title'}])};
   }
   if(kind.indexOf('settings')===0){
     /* v20.13 OPTIONS split into SOUND / CAR / CONTROLS selections.
@@ -13216,7 +13223,7 @@ function buildVRMenu(kind){
          sub:musicOwn.length?musicOwn.slice(0,3).map(function(r){return r.name;}).join(' · ')
            :'None yet — Redline Run plays in races',act:'none',accent:'#4ade80'},
         {label:'BROWSE AUDIO FILES  \u25b8',
-         sub:'Opens the file picker; if nothing shows in VR, lift the headset — the window is open on the flat screen',
+         sub:'Quest Browser cannot show files inside VR, so this steps to the browser window in your headset, then returns you to VR',
          act:'musicBrowseVR',accent:'#facc15'},
         {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
         {label:'CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':''),
@@ -13225,7 +13232,7 @@ function buildVRMenu(kind){
         {label:'◀ BACK — SOUND',act:'back'}]};
     }
     if(kind==='settings-sound'){
-      return{title:'OPTIONS — SOUND',layout:'cards',cardCount:8,
+      return{title:'OPTIONS — SOUND',layout:'cards',cardCount:8,tall:true,
         sub:'VOLUMES: LEFT SIDE \u2212 · RIGHT SIDE + — SAVED ON THIS HEADSET'+head,items:[
         {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
         {label:'MENU VOL  '+Math.round(menuVol*100)+'%',act:'vol:menu',vol:true,accent:'#c084fc'},
@@ -13509,8 +13516,10 @@ function drawVROptionsCards(g,w,h,menu,sel){
       for(i=0;i<cardCount;i++)
         boxes.push({x:110,y:166+i*80,w:804,h:70});
     }else{
-      var rows=Math.ceil(cardCount/2),bh=rows>5?36:(rows>4?42:70),
-        gap=rows>5?5:(rows>4?6:10),y0=rows>4?162:166;
+      var rows=Math.ceil(cardCount/2),
+        bh=menu.tall?54:(rows>5?36:(rows>4?42:70)),
+        gap=menu.tall?8:(rows>5?5:(rows>4?6:10)),
+        y0=menu.tall?158:(rows>4?162:166); /* v20.16 sound cards end y=398, clear of BACK y=410 */
       for(i=0;i<cardCount;i++)
         boxes.push({x:76+(i%2)*448,y:y0+Math.floor(i/2)*(bh+gap),w:424,h:bh});
     }
@@ -13764,6 +13773,78 @@ function drawVRFinishHi(g,w,h,menu,sel){
   g.textAlign='center';
   g.fillText('Point + trigger select · stick ↑↓ works too',w/2,h-18);
 }
+
+/* v20.16 score-board selection + detail in VR, start-menu cards */
+function drawVRScoreFooter(g,w,h,menu,sel){
+  var foot=menu.items.slice(menu.cardCount||0),bx=(w-618)/2;
+  foot.forEach(function(item,j){
+    var idx=(menu.cardCount||0)+j,on=idx===sel,isBack=item.act==='back';
+    vrHit(bx,416,300,54,idx,false);
+    g.fillStyle=(isBack||on)?'rgba(250,204,21,.95)':'rgba(255,255,255,.08)';
+    g.beginPath();if(g.roundRect)g.roundRect(bx,420,300,46,12);else g.rect(bx,420,300,46);g.fill();
+    g.strokeStyle=on?'#ffffff':(isBack?'#f59e0b':'rgba(165,243,252,.55)');
+    g.lineWidth=on?4:2;g.stroke();
+    g.fillStyle=(isBack||on)?'#2b1a02':'#e2e8f0';
+    g.font=((isBack||on)?'900':'700')+' 26px Rajdhani, Arial';g.textAlign='center';
+    g.fillText(item.label,bx+150,450);bx+=318;
+  });
+  g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';g.textAlign='center';
+  g.fillText('Point + trigger select · stick moves · B/Y back',w/2,h-18);
+}
+function drawVRScoreSelect(g,w,h,menu,sel){
+  menu.items.slice(0,menu.cardCount).forEach(function(item,i){
+    var b;
+    if(i<4)b={x:64+i*228,y:166,w:212,h:54};
+    else{var j=i-4;b={x:64+(j%3)*304,y:232+Math.floor(j/3)*58,w:288,h:50};}
+    var on=i===sel,accent=item.accent||'#22d3ee';
+    vrHit(b.x,b.y,b.w,b.h,i,false);
+    g.fillStyle=on?'rgba(34,211,238,.30)':'rgba(255,255,255,.07)';
+    g.beginPath();if(g.roundRect)g.roundRect(b.x,b.y,b.w,b.h,12);else g.rect(b.x,b.y,b.w,b.h);g.fill();
+    g.strokeStyle=on?'#facc15':accent;g.lineWidth=on?5:3;g.stroke();
+    g.fillStyle=accent;g.fillRect(b.x,b.y+7,9,b.h-14);
+    g.fillStyle=on?'#ffffff':'#e2e8f0';g.font='900 22px Orbitron, Arial';g.textAlign='center';
+    g.fillText(item.label,b.x+b.w/2,b.y+b.h/2+8,b.w-34);
+  });
+  drawVRScoreFooter(g,w,h,menu,sel);
+}
+function drawVRScoreRows(g,rows,x,y,colW,rowH,fs,fmt){
+  rows.slice(0,10).forEach(function(e,i){
+    var ey=y+i*rowH;
+    if(e.you||e.name==='YOU'||i%2===0){
+      g.fillStyle=(e.you||e.name==='YOU')?'rgba(250,204,21,.18)':'rgba(255,255,255,.045)';
+      g.fillRect(x,ey-fs-4,colW,rowH-2);
+    }
+    g.textAlign='left';g.fillStyle=i===0?'#facc15':i===1?'#e2e8f0':i===2?'#f59e0b':'#94a3b8';
+    g.font='900 '+fs+'px Rajdhani, Arial';g.fillText(String(i+1),x+10,ey);
+    g.fillStyle='#ffffff';g.font='900 '+(fs-1)+'px Orbitron, Arial';
+    g.fillText(e.name,x+42,ey,colW*0.34);
+    var parts=fmt(e);
+    g.textAlign='right';g.fillStyle='#fde68a';g.font='900 '+fs+'px Orbitron, Arial';
+    g.fillText(parts[0],x+colW*0.72,ey);
+    g.fillStyle='#a5f3fc';g.font='700 '+(fs-3)+'px Rajdhani, Arial';
+    g.fillText(parts[1],x+colW-10,ey);
+    g.textAlign='center';
+  });
+  if(!rows.length){g.fillStyle='#94a3b8';g.font='700 24px Rajdhani, Arial';
+    g.textAlign='center';g.fillText('No results yet',x+colW/2,y+24);}
+}
+function drawVRScoreDetail(g,w,h,menu,sel){
+  var id=scoreBoardSel;
+  if(id==='hi'){
+    drawVRHiTable(g,64,202,428,40,36,5,22);
+  }else if(id.indexOf('gp')===0){
+    drawVRScoreRows(g,gpBoards[id]||[],112,196,800,21,20,function(e){
+      return[e.points+' PTS','P'+e.pos+(e.wins?' · '+e.wins+'W':'')];});
+  }else{
+    var b=trackBoards[id]||{fwd:[],rev:[]};
+    g.textAlign='left';g.fillStyle='#facc15';g.font='900 24px Orbitron, Arial';
+    g.fillText('FORWARD',64,188);g.fillText('\u21a9 REVERSE',532,188);
+    var fmt=function(e){return[fmtTime(e.time),'P'+e.pos+(e.best?' · '+fmtTime(e.best):'')];};
+    drawVRScoreRows(g,b.fwd,64,218,428,19,18,fmt);
+    drawVRScoreRows(g,b.rev,532,218,428,19,18,fmt);
+  }
+  drawVRScoreFooter(g,w,h,menu,sel);
+}
 function drawVRMenu(){
   if(worldLoading){drawVRLoading();return;}
   vrHitBoxes=[];
@@ -13799,52 +13880,12 @@ function drawVRMenu(){
   g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
   g.fillText(menu.sub,w/2,150);
   if(kind==='scores'){
-    /* the top-10 hi-score / time table, two columns of five */
-    hiScores.slice(0,10).forEach(function(e,i){
-      var col=i<5?0:1,row=i%5,x=col?532:64,y=202+row*37;
-      if(e.you){
-        g.fillStyle='rgba(250,204,21,.2)';
-        g.beginPath();
-        if(g.roundRect)g.roundRect(x,y-27,428,34,8);else g.rect(x,y-27,428,34);
-        g.fill();
-      }else if(row%2===0){
-        g.fillStyle='rgba(255,255,255,.045)';g.fillRect(x,y-27,428,34);
-      }
-      g.textAlign='left';
-      g.fillStyle=i===0?'#facc15':i===1?'#e2e8f0':i===2?'#f59e0b':'#94a3b8';
-      g.font='900 24px Rajdhani, Arial';g.fillText(String(i+1),x+12,y);
-      g.fillStyle='#ffffff';g.font='900 22px Orbitron, Arial';
-      g.fillText(e.name,x+48,y,168);
-      g.textAlign='right';
-      g.fillStyle='#fde68a';g.font='900 24px Orbitron, Arial';
-      g.fillText(fmtScore(e.score),x+238,y);
-      g.fillStyle='#a5f3fc';g.font='800 23px Orbitron, Arial';
-      g.fillText(fmtTime(e.time),x+326,y);
-      g.textAlign='left';
-      g.fillStyle='#94a3b8';g.font='700 19px Rajdhani, Arial';
-      g.fillText((e.rev?'\u21a9 ':'')+hiTrackShort(e.track),x+336,y);
-      g.textAlign='center';
-    });
-    g.fillStyle='#94a3b8';g.font='600 24px Rajdhani, Arial';
-    g.fillText('Score: finish points + pace vs par + difficulty / grid bonuses',w/2,398);
-    var bw=[300,300],bx=(w-618)/2; /* v20.15 two footer pills */
-    menu.items.forEach(function(item,i){
-      var on=i===sel;
-      vrHit(bx,416,bw[i],54,i,false);
-      var isBack=item.act==='back';
-      g.fillStyle=(isBack||on)?'rgba(250,204,21,.95)':'rgba(255,255,255,.08)';
-      g.beginPath();
-      if(g.roundRect)g.roundRect(bx,420,bw[i],46,12);else g.rect(bx,420,bw[i],46);
-      g.fill();
-      g.strokeStyle=on?'#ffffff':(isBack?'#f59e0b':'rgba(165,243,252,.55)');
-      g.lineWidth=on?4:2;g.stroke();
-      g.fillStyle=(isBack||on)?'#2b1a02':'#e2e8f0';
-      g.font=((isBack||on)?'900':'700')+' 26px Rajdhani, Arial';
-      g.fillText(item.label,bx+bw[i]/2,450);
-      bx+=bw[i]+18;
-    });
-    g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
-    g.fillText('Point + trigger select · or thumbstick ◀ ▶ + trigger · B/Y back',w/2,h-18);
+    drawVRScoreSelect(g,w,h,menu,sel);
+    vrTex.needsUpdate=true;
+    return;
+  }
+  if(kind==='scores-detail'){
+    drawVRScoreDetail(g,w,h,menu,sel);
     vrTex.needsUpdate=true;
     return;
   }
@@ -13920,9 +13961,7 @@ function vrMenuAction(act){
   else if(act.indexOf('settingsCat:')===0){showSettingsCat(act.slice(12));drawVRMenu();}
   else if(act==='soundToggle'){toggleSound();drawVRMenu();}
   else if(act==='musicAddWindow'){showSettingsCat('tracks');drawVRMenu();}
-  else if(act==='musicBrowseVR'){openAddTracksWindow();musicPickFiles();
-    toast('FILE PICKER OPENING — IF NOTHING SHOWS, LIFT THE HEADSET: THE ADD-TRACKS WINDOW IS OPEN ON THE FLAT SCREEN',4);
-    drawVRMenu();}
+  else if(act==='musicBrowseVR'){musicBrowseFromVR();}
   else if(act.indexOf('vol:')===0){volumeAdjust(act.slice(4),0.05);drawVRMenu();}
   else if(act==='musicClear'){musicClearOwn();drawVRMenu();}
   else if(act==='comfort'){setComfort(!comfort);drawVRMenu();}
@@ -13950,6 +13989,7 @@ function vrMenuAction(act){
   else if(act==='hiEnter'){commitHiScore();}
   else if(act==='hiSkip'){skipHiScore();}
   else if(act==='scores'){openScores(state==='finished'?'finish':state);}
+  else if(act.indexOf('scoreBoard:')===0){scoreBoardSel=act.slice(11);scoreBoardView='detail';vrMenuSel['scores-detail']=0;renderScores();drawVRMenu();}
   else if(act==='back'){backAction();}
   else if(act==='primary'){finishPrimary();}
   else if(act==='exitvr'){
@@ -15424,6 +15464,69 @@ function musicClearOwn(){
     }catch(e){done();}
   });
 }
+
+/* v20.16 own tracks from VR: Quest Browser does not draw DOM or
+   show file pickers inside an immersive WebXR session (DOM overlay
+   is a handheld-AR feature), so no page can browse headset files
+   without leaving immersive mode. Best flow without taking the
+   headset off: try showOpenFilePicker in case a future browser
+   allows it; otherwise step out to the browser window (still in
+   the headset) with the add-tracks window + picker opening, then
+   automatically return to VR once files are picked or cancelled.
+   If the browser refuses auto re-entry (it wants a fresh tap),
+   the window shows a big RETURN TO VR button. */
+var musicPickReturnVR=false,musicPickAfterExit=false;
+function musicReturnToVR(){
+  if(!musicPickReturnVR)return;
+  closeAddTracksWindow();
+  var started=enterVR();
+  if(started&&started.then)started.then(function(){
+    if(renderer.xr.isPresenting)musicPickReturnVR=false;
+  });
+  setTimeout(function(){
+    if(!renderer.xr.isPresenting){
+      var w=$('addTracksWindow');if(w){w.classList.add('on');w.classList.add('returning');}
+    }
+  },1800);
+}
+function musicPickAfterExitNow(){
+  if(!musicPickAfterExit)return;
+  musicPickAfterExit=false;
+  openAddTracksWindow();
+  var w=$('addTracksWindow');if(w)w.classList.add('returning');
+  var input=$('musicFile');if(input)input.click();
+}
+function musicBrowseFromVR(){
+  initAudio();openAddTracksWindow();
+  var w=$('addTracksWindow');if(w)w.classList.add('returning');
+  musicPickReturnVR=true;
+  function stepOutAndPick(){
+    /* Clicking the file input while immersive is exactly what Quest
+       Browser ignores, so end the session first and click the input
+       the moment the browser window is back (session end handler),
+       with a timed fallback if that event is missed. */
+    musicPickAfterExit=true;
+    var session=renderer.xr.getSession();
+    if(session){try{var p=session.end();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+    else musicPickAfterExitNow();
+    setTimeout(function(){if(musicPickAfterExit)musicPickAfterExitNow();},1500);
+    toast('PICK YOUR TRACKS IN THE BROWSER WINDOW — YOU WILL RETURN TO VR AFTER',4);
+  }
+  if(window.showOpenFilePicker){
+    window.showOpenFilePicker({multiple:true,
+      types:[{description:'Audio',accept:{'audio/*':['.mp3','.m4a','.ogg','.wav','.flac','.aac']}}]
+    }).then(function(handles){
+      return Promise.all(handles.map(function(h){return h.getFile();}));
+    }).then(function(files){
+      musicPickReturnVR=false;
+      var w2=$('addTracksWindow');if(w2)w2.classList.remove('returning');
+      closeAddTracksWindow();musicAddFiles(files);drawVRMenu();
+    }).catch(function(err){
+      if(err&&err.name==='AbortError'){musicPickReturnVR=false;drawVRMenu();return;}
+      stepOutAndPick();
+    });
+  }else stepOutAndPick();
+}
 function musicPickFiles(){
   initAudio();
   var input=(typeof $==='function')?$('musicFile'):null;
@@ -15448,7 +15551,7 @@ function openAddTracksWindow(){
 }
 function closeAddTracksWindow(){
   var w=(typeof $==='function')?$('addTracksWindow'):null;
-  if(w)w.classList.remove('on');
+  if(w){w.classList.remove('on');w.classList.remove('returning');}
 }
 
 /* ---------- input ---------- */
@@ -16243,7 +16346,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.15';
+var GAME_VERSION='v20.16';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16354,6 +16457,7 @@ function raceTypeLabel(){return raceType==='single'?'SINGLE RACE':gpLabel()+' �
 function modeIcon(m){return m==='night'?'☾ NIGHT':'☀ DAY';}
 var gp={active:false,set:'gp1',raceIndex:0,modes:['day','day','day'],points:{},wins:{},results:[]};
 var scoresReturn='title';
+var scoreBoardView='select',scoreBoardSel='hi'; /* v20.16 */
 var idleT=0,idleSince=performance.now(),demoT=0,demoCamT=0,demoStuckT=0,lastDemoTrack=-1,camBeforeDemo=0,lastDemoExit=0;
 var DEMO_IDLE_SECS=30,DEMO_MAX_SECS=55;
 
@@ -16445,6 +16549,58 @@ var hiScores=[
   {name:'VOLT',score:20860,time:337.5,track:'highland',pos:5,mode:'night'},
   {name:'ROOKIE',score:18420,time:352.8,track:'forest',pos:6,mode:'day'}
 ];
+
+/* v20.16 a board for every GP and every track. Track boards hold
+   race results (position, race time, best lap) with forward and
+   reverse separate; GP boards hold championship standings (points,
+   wins, final position). Seeded from the rivals' standing marks,
+   then your finishes are recorded against them. */
+function seedTrackBoards(){
+  var out={};
+  TRACKS.forEach(function(t){
+    var laps=lapBoard.filter(function(e){return e.track===t.id;})
+      .sort(function(a,b){return a.time-b.time;});
+    function rows(mul){
+      return laps.map(function(e,i){
+        return{name:e.name,pos:i+1,time:Math.round(e.time*3.08*mul*10)/10,
+          best:Math.round(e.time*mul*10)/10,mode:e.mode};
+      });
+    }
+    out[t.id]={fwd:rows(1),rev:rows(1.018)};
+  });
+  return out;
+}
+var trackBoards=seedTrackBoards();
+function seedGPBoard(offset){
+  return gpWinners.slice(0,6).map(function(e,i){
+    var src=gpWinners[(i+offset)%gpWinners.length];
+    return{name:src.name,pos:i+1,points:Math.max(0,src.points-offset*2),
+      wins:i===0?src.wins:Math.max(0,src.wins-1)};
+  }).sort(function(a,b){return b.points-a.points||b.wins-a.wins;})
+    .map(function(e,i){e.pos=i+1;return e;});
+}
+var gpBoards={gp1:seedGPBoard(0),gp2:seedGPBoard(2),gp3:seedGPBoard(4)};
+function scoreBoardOptions(){
+  var out=[{id:'hi',label:'★ HI-SCORES',accent:'#facc15'},
+    {id:'gp1',label:'GP 1',accent:'#facc15'},
+    {id:'gp2',label:'GP 2',accent:'#f472b6'},
+    {id:'gp3',label:'GP 3',accent:'#38bdf8'}];
+  TRACKS.forEach(function(t,i){
+    out.push({id:t.id,label:t.short,accent:['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185'][i]});
+  });
+  return out;
+}
+function scoreBoardTitle(id){
+  if(id==='hi')return'HI-SCORES';
+  if(id.indexOf('gp')===0)return gpLabel(id)+' BOARD';
+  for(var i=0;i<TRACKS.length;i++)if(TRACKS[i].id===id)return TRACKS[i].name;
+  return'SCORE BOARD';
+}
+function scoreBoardSub(id){
+  if(id==='hi')return'TOP 10 · SCORE + RACE TIME';
+  if(id.indexOf('gp')===0)return'CHAMPIONSHIP POINTS · WINS · FINAL POSITION';
+  return'RACE RESULTS · FORWARD / REVERSE · BEST LAP BESIDE TIME';
+}
 var hiPending=null,hiLastName='',hiEntrySeq=0,hiKeySel=10; /* starts on Q */
 function fmtScore(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function hiTrackShort(id){
@@ -16505,21 +16661,67 @@ function sanitizeLapBoard(rows){
   var out=Object.keys(byKey).map(function(k){return byKey[k];});
   return out.length?out:null;
 }
+
+function sanitizeTrackBoards(data){
+  if(!data||typeof data!=='object')return null;
+  var out=seedTrackBoards(),any=false;
+  TRACKS.forEach(function(t){
+    var b=data[t.id];if(!b||typeof b!=='object')return;
+    ['fwd','rev'].forEach(function(dir){
+      if(!Array.isArray(b[dir]))return;
+      var rows=[];
+      b[dir].forEach(function(e){
+        if(!e||typeof e!=='object')return;
+        var name=scoreCleanName(e.name),time=Number(e.time),pos=Math.round(Number(e.pos));
+        var best=Number(e.best);
+        if(!name||!scoreValidTime(time)||pos<1||pos>10)return;
+        var clean={name:name,pos:pos,time:time,mode:e.mode==='night'?'night':'day'};
+        if(scoreValidTime(best))clean.best=best;
+        if(e.you)clean.you=true;
+        if(isFinite(e.id)&&e.id>0)clean.id=Math.round(e.id);
+        rows.push(clean);
+      });
+      if(rows.length){out[t.id][dir]=rows.sort(function(a,b2){return a.time-b2.time;}).slice(0,10);any=true;}
+    });
+  });
+  return any?out:null;
+}
+function sanitizeGPBoards(data){
+  if(!data||typeof data!=='object')return null;
+  var out={gp1:seedGPBoard(0),gp2:seedGPBoard(2),gp3:seedGPBoard(4)},any=false;
+  ['gp1','gp2','gp3'].forEach(function(id){
+    if(!Array.isArray(data[id]))return;
+    var rows=[];
+    data[id].forEach(function(e){
+      if(!e||typeof e!=='object')return;
+      var name=scoreCleanName(e.name),points=Number(e.points),wins=Math.round(Number(e.wins));
+      var pos=Math.round(Number(e.pos));
+      if(!name||!isFinite(points)||points<0||points>10000||wins<0||wins>99||pos<1||pos>10)return;
+      var clean={name:name,pos:pos,points:points,wins:wins};
+      if(e.you)clean.you=true;
+      rows.push(clean);
+    });
+    if(rows.length){out[id]=rows.sort(function(a,b){return b.points-a.points||b.wins-a.wins;}).slice(0,10);any=true;}
+  });
+  return any?out:null;
+}
 function saveScores(){
   try{
     localStorage.setItem(SCORE_STORE_KEY,JSON.stringify({
-      version:1,hiScores:hiScores,lapBoard:lapBoard,lastName:hiLastName
+      version:2,hiScores:hiScores,lapBoard:lapBoard,lastName:hiLastName,
+      trackBoards:trackBoards,gpBoards:gpBoards
     }));
     return true;
   }catch(e){return false;}
 }
 function loadScores(){
   var seedHi=hiScores.slice(),seedLaps=lapBoard.slice();
+  var seedTracks=trackBoards,seedGPs=gpBoards;
   try{
     var raw=localStorage.getItem(SCORE_STORE_KEY);
     if(raw){
       var data=JSON.parse(raw);
-      if(!data||typeof data!=='object'||data.version!==1)
+      if(!data||typeof data!=='object'||(data.version!==1&&data.version!==2))
         throw new Error('bad score store');
       var savedHi=sanitizeHiScores(data.hiScores);
       if(savedHi){
@@ -16553,6 +16755,10 @@ function loadScores(){
           else if(seed.time<found.time){found.time=seed.time;found.mode=seed.mode;}
         });
       }
+      var savedTracks=sanitizeTrackBoards(data.trackBoards);
+      if(savedTracks)trackBoards=savedTracks;
+      var savedGPs=sanitizeGPBoards(data.gpBoards);
+      if(savedGPs)gpBoards=savedGPs;
       if(typeof data.lastName==='string')
         hiLastName=hiCleanName(data.lastName).trim();
       hiScores.forEach(function(e){
@@ -16560,7 +16766,7 @@ function loadScores(){
       });
     }
   }catch(e){
-    hiScores=seedHi;lapBoard=seedLaps;
+    hiScores=seedHi;lapBoard=seedLaps;trackBoards=seedTracks;gpBoards=seedGPs;
   }
   /* first run saves the seeds; later runs save the normalised
      merged boards. Failure is silent: session-only play. */
@@ -16803,10 +17009,28 @@ function liveTrackRecord(){
     return{name:'YOU',time:bestLap};
   return rec;
 }
-function recordGPWinner(name,points,wins){
-  gpWinners.push({name:name,points:points,wins:wins});
-  gpWinners.sort(function(a,b){return b.points-a.points||b.wins-a.wins;});
-  gpWinners=gpWinners.slice(0,8);
+function recordGPBoard(set,standings){
+  if(!gpBoards[set])gpBoards[set]=[];
+  standings.forEach(function(e,i){
+    gpBoards[set].push({name:e.name,pos:i+1,points:e.points,wins:e.wins,
+      you:e.name==='YOU'||undefined});
+  });
+  gpBoards[set].sort(function(a,b){return b.points-a.points||b.wins-a.wins;});
+  gpBoards[set]=gpBoards[set].slice(0,10);
+  /* keep the old global champions list in step for any legacy text */
+  var champ=gpBoards[set][0];
+  if(champ){gpWinners.unshift({name:champ.name,points:champ.points,wins:champ.wins});
+    gpWinners=gpWinners.slice(0,8);}
+}
+function recordTrackResult(pos,time,best){
+  var dir=raceReverse?'rev':'fwd';
+  if(!trackBoards[curDef.id])trackBoards[curDef.id]={fwd:[],rev:[]};
+  var entry={name:hiLastName||'YOU',pos:pos,time:time,
+    mode:raceMode,you:true,id:Date.now()};
+  if(isFinite(best))entry.best=best;
+  trackBoards[curDef.id][dir].push(entry);
+  trackBoards[curDef.id][dir].sort(function(a,b){return a.time-b.time;});
+  trackBoards[curDef.id][dir]=trackBoards[curDef.id][dir].slice(0,10);
 }
 function scoreRow(rank,who,pts,sub){
   return '<div class="scoreRow r'+rank+(who==='YOU'?' you':'')+'">'+
@@ -16815,18 +17039,51 @@ function scoreRow(rank,who,pts,sub){
     '<span class="pts">'+pts+'</span></div>';
 }
 function renderScores(){
-  $('hiBoardRows').innerHTML=hiScores.slice(0,10).map(hiRowHTML).join('');
-  $('gpBoardRows').innerHTML=gpWinners.slice(0,6).map(function(e,i){
-    return scoreRow(i+1,e.name,e.points+' PTS',e.wins?(e.wins+(e.wins===1?' win':' wins')):'');
-  }).join('');
-  $('lapBoardRows').innerHTML=TRACKS.map(function(t){
-    var rows=lapBoard.filter(function(e){return e.track===t.id;})
-      .sort(function(a,b){return a.time-b.time;}).slice(0,4);
-    return '<h4>'+t.name+'</h4>'+rows.map(function(e,i){
-      return scoreRow(i+1,e.name,fmtTime(e.time),
-        (e.rev?'\u21a9 ':'')+(e.mode==='night'?'☾':'☀'));
+  var sel=$('scoreBoardSelect'),det=$('scoreBoardDetail');
+  if(!sel||!det)return;
+  if(scoreBoardView==='select'){
+    det.innerHTML='';
+    sel.style.display='';
+    sel.innerHTML=scoreBoardOptions().map(function(o){
+      return '<button class="bigBtn ghostBtn scorePick" data-board="'+o.id+'">'+
+        hiEscape(o.label)+'</button>';
     }).join('');
-  }).join('');
+    sel.querySelectorAll('[data-board]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        initAudio();scoreBoardSel=btn.dataset.board;scoreBoardView='detail';
+        renderScores();drawVRForScreen();
+      });
+    });
+    $('btnScoresBack').textContent='\u25c0 BACK';
+    return;
+  }
+  sel.style.display='none';
+  $('btnScoresBack').textContent='\u25c0 BACK \u2014 BOARDS';
+  var id=scoreBoardSel,html='';
+  if(id==='hi'){
+    html='<div class="board hi"><h3>&#9733; HI-SCORES &mdash; TOP 10</h3>'+
+      '<div class="hiRows">'+hiScores.slice(0,10).map(hiRowHTML).join('')+'</div>'+
+      '<p class="boardNote">Score = finish points &times;1,000 + pace bonus + difficulty/grid bonuses. Race time breaks ties.</p></div>';
+  }else if(id.indexOf('gp')===0){
+    html='<div class="board"><h3>&#9733; '+gpLabel(id)+' CHAMPIONSHIP BOARD</h3>'+
+      (gpBoards[id]||[]).slice(0,10).map(function(e,i){
+        return scoreRow(i+1,hiEscape(e.name),e.points+' PTS',
+          'P'+e.pos+(e.wins?' · '+e.wins+(e.wins===1?' win':' wins'):''));
+      }).join('')+
+      '<p class="boardNote">Every completed '+gpLabel(id)+' championship is recorded here &mdash; points, wins and final position.</p></div>';
+  }else{
+    var b=trackBoards[id]||{fwd:[],rev:[]};
+    function col(title,rows){
+      return '<div class="board"><h3>'+title+'</h3>'+
+        (rows.length?rows.slice(0,10).map(function(e,i){
+          return scoreRow(i+1,hiEscape(e.name),fmtTime(e.time),
+            'P'+e.pos+(e.best?' · best '+fmtTime(e.best):'')+' '+(e.mode==='night'?'☾':'☀'));
+        }).join(''):'<p class="boardNote">No results yet.</p>')+'</div>';
+    }
+    html='<div class="boards">'+col('FORWARD',b.fwd)+col('\u21a9 REVERSE',b.rev)+'</div>'+
+      '<p class="boardNote">Race results on '+hiEscape(scoreBoardTitle(id))+' &mdash; your finish is recorded every race, forward and reverse separately.</p>';
+  }
+  det.innerHTML=html;
 }
 function classification(){
   return allRacers.slice().sort(function(a,b){return b.dist-a.dist;});
@@ -16937,7 +17194,7 @@ function showOptionsStep(step){
 function openOptions(){optionsStep='type';showScreen('options');}
 /* v20.12 OPTIONS from the title: persistent chosen settings only */
 function showSettingsCat(cat){
-  settingsCat=cat||'';
+  settingsCat=cat||'';panel.dataset.settingsCat=settingsCat;
   document.querySelectorAll('.settingsCat').forEach(function(el){
     el.hidden=el.dataset.cat!==settingsCat;});
   var t=$('settingsTitle'),intro=$('settingsIntro'),back=$('btnSettingsBack');
@@ -16985,7 +17242,7 @@ function showScreen(name){
 function hidePanel(){panel.classList.add('hidden');}
 function openScores(from){
   if(from==='finish')commitPendingHiScore();
-  scoresReturn=from;vrMenuSel.scores=0;showScreen('scores');
+  scoresReturn=from;scoreBoardView='select';scoreBoardSel='hi';vrMenuSel.scores=0;showScreen('scores');
 }
 function backAction(){
   if(worldLoading)return;
@@ -16995,7 +17252,10 @@ function backAction(){
     if(settingsCat==='tracks'){showSettingsCat('sound');drawVRForScreen();}
     else if(settingsCat){showSettingsCat('');drawVRForScreen();}
     else showScreen('title');}
-  else if(state==='scores')showScreen(scoresReturn);
+  else if(state==='scores'){
+    if(scoreBoardView==='detail'){scoreBoardView='select';renderScores();drawVRForScreen();}
+    else showScreen(scoresReturn);
+  }
   else if(state==='finished')quitTo('options');
 }
 function quitTo(screen){
@@ -17426,6 +17686,7 @@ function finishRace(){
   var playerLapImproved=recordLap('YOU',bestLap,curDef.id,raceMode,raceReverse);
   var playerRank=lapRank('YOU',curDef.id,raceReverse);
   rivals.forEach(function(r){recordLap(r.name,r.bestLap,curDef.id,raceMode,raceReverse);});
+  recordTrackResult(finishPos,raceTime,bestLap); /* v20.16 per-track board */
   saveScores(); /* v20.00 persist fastest laps (fwd/rev separate) */
   /* hi-score / time table: score this result and, if it makes the
      top 10, offer the name entry */
@@ -17454,7 +17715,7 @@ function finishRace(){
         'Next: '+next.name+' — '+gp.modes[gp.raceIndex+1].toUpperCase()]);
     }else{
       var champ=table[0];
-      recordGPWinner(champ.name,champ.points,champ.wins);
+      recordGPBoard(gp.set,table);saveScores(); /* v20.16 per-GP board */
       finishChampion=champ.name==='YOU';
       if(finishChampion){
         finTitle=gpLabel(gp.set)+' <em>champion!</em>';
@@ -17698,12 +17959,20 @@ $('btnMusicAddPause').addEventListener('click',openAddTracksWindow);
 $('btnMusicNextPause').addEventListener('click',function(){nextMusicTrack();});
 $('btnMusicClearPause').addEventListener('click',function(){initAudio();musicClearOwn();});
 $('musicFile').addEventListener('change',function(){
-  initAudio();musicAddFiles(this.files);this.value='';
+  initAudio();var had=this.files&&this.files.length;
+  musicAddFiles(this.files);this.value='';
+  if(musicPickReturnVR)setTimeout(musicReturnToVR,had?900:250);
+});
+$('musicFile').addEventListener('cancel',function(){
+  if(musicPickReturnVR)setTimeout(musicReturnToVR,250);
+});
+$('btnAddTracksReturn').addEventListener('click',function(){
+  initAudio();musicReturnToVR();
 });
 /* v20.15 add-tracks window wiring */
 $('btnAddTracksBrowse').addEventListener('click',musicPickFiles);
 $('btnAddTracksClear').addEventListener('click',function(){initAudio();musicClearOwn();});
-$('btnAddTracksClose').addEventListener('click',function(){initAudio();closeAddTracksWindow();});
+$('btnAddTracksClose').addEventListener('click',function(){initAudio();musicPickReturnVR=false;musicPickAfterExit=false;closeAddTracksWindow();});
 $('addTracksWindow').addEventListener('click',function(e){
   if(e.target===this)closeAddTracksWindow();});
 window.addEventListener('keydown',function(e){
@@ -17839,7 +18108,10 @@ function onVRSessionStarted(session){
     if(state==='racing'||state==='countdown'){
       if(!paused)togglePause();else showScreen('pause');
     }else if(state==='finished'){showScreen('finish');}
-    else if(isMenuState()){showScreen(state);}
+    else if(isMenuState()){showScreen(state);
+      if(musicPickReturnVR){openAddTracksWindow();
+        var aw=$('addTracksWindow');if(aw)aw.classList.add('returning');
+        setTimeout(musicPickAfterExitNow,60);}}
     else{showScreen('title');}
   });
   if(paused)togglePause();
@@ -17847,6 +18119,10 @@ function onVRSessionStarted(session){
   else if(state==='options')showScreen('options');
   else if(state==='finished')finishPrimary();
   else if(state==='demo')endDemo(); /* attract demo hands over to the title */
+  else if(musicPickReturnVR&&state==='settings'){
+    musicPickReturnVR=false;closeAddTracksWindow();
+    showScreen('settings');showSettingsCat('tracks');drawVRMenu();
+  }
   else showScreen('title'); /* v19.96: headset start lands on the title screen */
   toast(actualRate&&Math.round(actualRate)!==VR_TARGET_RATE
     ?'FULL VR — '+Math.round(actualRate)+'Hz ('+VR_TARGET_RATE+'Hz NOT OFFERED)'
@@ -19754,6 +20030,10 @@ function updateVisuals(dt){
     /* title panel zoomed in 50% like the flat screen: closer and
        larger, so the logo and its flag fill more of the view */
     else if(state==='title'&&!paused){vrPanel.position.set(0,1.82,-3.35);vrPanel.scale.setScalar(1.45);}
+    else if(state==='settings'&&settingsCat==='sound'&&!paused){
+      /* v20.16 taller Sound menu so BACK sits clear below the cards */
+      vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.set(1,1.28,1);
+    }
     else{vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.setScalar(1);}
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
