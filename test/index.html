@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.38';
+  var CURRENT='20.39';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.38 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.39 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -2401,6 +2401,10 @@ var TRACKS=[
    [-440,4,365],[-380,4,382]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
+/* v20.39 (Gordon): no nitro at all on Hogmanay Harbour — no boost
+   pads, no car nitro (player or AI flames), no HUD tank. Every
+   other track unchanged. */
+function nitroAllowed(){return !curDef||curDef.id!=='hogmanay';}
 /* ---------- race direction: forward or reverse (v4.0) ----------
    Gordon asked for the option to race the tracks in reverse. The
    whole game runs in track coordinates (distance along the spline,
@@ -14490,11 +14494,16 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
   c.fillText(gear||'1',512,262);
   c.fillStyle='#a5f3fc';c.font='800 34px Rajdhani, Arial';
   c.fillText('POS '+pos+'/'+gridSize+' · LAP '+lap+'/3',512,322);
-  c.fillStyle='rgba(255,255,255,.16)';c.fillRect(422,352,180,20);
-  c.fillStyle=nitro>0.98?'#4ade80':'#22d3ee';
-  c.fillRect(422,352,180*clamp(nitro,0,1),20);
-  c.fillStyle='#94a3b8';c.font='700 25px Rajdhani, Arial';
-  c.fillText(nitro>0.98?'NITRO READY':'NITRO',512,404);
+  if(nitroAllowed()){
+    c.fillStyle='rgba(255,255,255,.16)';c.fillRect(422,352,180,20);
+    c.fillStyle=nitro>0.98?'#4ade80':'#22d3ee';
+    c.fillRect(422,352,180*clamp(nitro,0,1),20);
+    c.fillStyle='#94a3b8';c.font='700 25px Rajdhani, Arial';
+    c.fillText(nitro>0.98?'NITRO READY':'NITRO',512,404);
+  }else{ /* v20.39 Hogmanay: no nitro tank on the dash */
+    c.fillStyle='#94a3b8';c.font='700 25px Rajdhani, Arial';
+    c.fillText('NO NITRO — HOGMANAY',512,404);
+  }
   if(rpm>0.94){
     c.fillStyle='#ef4444';c.font='900 40px Orbitron, Arial';
     c.fillText('SHIFT ▲',512,150);
@@ -14955,7 +14964,7 @@ function buildVRMenu(kind){
         {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort',accent:'#f472b6'},
         {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
         {label:'STEER — THUMBSTICK · GAS/BRAKE — TRIGGERS',act:'none',accent:'#22d3ee'},
-        {label:'NITRO — GRIPS · DRIFT — A/X',act:'none',accent:'#facc15'},
+        {label:nitroAllowed()?'NITRO — GRIPS · DRIFT — A/X':'NO NITRO ON HOGMANAY · DRIFT — A/X',act:'none',accent:'#facc15'}, /* v20.39 */
         {label:'VIEW — B BUTTON · PAUSE — Y BUTTON',act:'none',accent:'#4ade80'},
         {label:'RECENTER SEATED — CLICK RIGHT THUMBSTICK',act:'none',accent:'#38bdf8'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
@@ -15773,6 +15782,7 @@ var vignette=(function(){
    boost pads stay as a separate, smaller kick. */
 var pads=[];
 function buildBoostPads(){
+  if(!nitroAllowed()){pads=[];return;} /* v20.39 Hogmanay: no pads */
   var padTex=canvasTex(256,512,function(g,w,h){
     g.fillStyle='rgba(8,47,73,.92)';g.fillRect(0,0,w,h);
     g.strokeStyle='rgba(103,232,249,.9)';g.lineWidth=8;g.strokeRect(8,8,w-16,h-16);
@@ -15973,7 +15983,7 @@ function racePosition(){
   return sorted.indexOf(player)+1;
 }
 function resetGrid(){
-  player.dist=GRID_SLOTS[PLAYER_SLOT].dist;player.lat=GRID_SLOTS[PLAYER_SLOT].lat;player.latVel=0;player.speed=0;player.nitro=1;player.boost=0;player.finished=false;player.lap=1;
+  player.dist=GRID_SLOTS[PLAYER_SLOT].dist;player.lat=GRID_SLOTS[PLAYER_SLOT].lat;player.latVel=0;player.speed=0;player.nitro=nitroAllowed()?1:0;player.boost=0;player.finished=false;player.lap=1; /* v20.39 */
   player.beta=0;player.psi=0;player.delta=0;player.gear=0;player.shiftT=0;
   player.aLong=0;player.aLat=0;player.driftAmt=0;player.slip=0;player.draft=0;player.steerInput=0;
   player.bumpCool=0;player.scrapeSide=0;player.rubSide=0;player.rubAmt=0;resetSusp(player);
@@ -18120,7 +18130,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.38';
+var GAME_VERSION='v20.39';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19186,7 +19196,7 @@ function refreshOptions(){
     :curDef.desc)+(raceReverse
       ?' \u21a9 Reverse direction: the same circuit raced the other way round — climbs become plunges, every corner runs backwards, and the jumps launch off their far side.'
       :'')+' Grid: '+gridSize+' cars, you start P'+(PLAYER_SLOT+1)+
-    '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.';
+    '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.'+(nitroAllowed()?'':' No nitro and no boost pads on Hogmanay Harbour.'); /* v20.39 */
   $('btnOptNext').textContent=optionsNextLabel();
   refreshVRButtons();
 }
@@ -19442,7 +19452,7 @@ function startCountdown(){
     (raceReverse?' \u21a9 REVERSE':''),
     [gridSize+' cars · AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
      'Right trigger: gas · Left trigger: brake',
-     'Thumbstick: steer · Squeeze: nitro · Y: pause / resume']);
+     'Thumbstick: steer · '+(nitroAllowed()?'Squeeze: nitro':'No nitro on Hogmanay')+' · Y: pause / resume']);
 }
 function startSelectedRace(){
   if(isGP())startGP();
@@ -19605,7 +19615,8 @@ function finishRace(){
       :finishPos===3?'Bronze at '+curDef.name+' — on the podium, with '+order[0].name+
         ' and '+order[1].name+' ahead. Chase them down next time.'
       :'No medal at '+curDef.name+' — '+order[0].name+' wins and the podium slips away. '+
-        'Spend your one nitro tank per lap on the long straights, hit the boost pads, and run it back.';
+        (nitroAllowed()?'Spend your one nitro tank per lap on the long straights, hit the boost pads, and run it back.'
+          :'No nitro and no boost pads on Hogmanay — carry your speed through the corners and run it back.'); /* v20.39 */
     if(playerLapImproved&&playerRank>0&&playerRank<=4)
       finText+=' Your best lap is P'+playerRank+' on the '+curDef.name+' fastest-lap board.';
     primaryLabel=(finishPos>3?'RUN IT BACK — ':'RACE AGAIN — ')+modeLabel()+
@@ -19712,7 +19723,7 @@ function setupDemo(mode){
   setRaceMode(mode,false);
   resetGrid();
   /* rolling start, already at speed and in the thick of it */
-  player.dist=30;player.lat=0;player.speed=32;player.nitro=1;
+  player.dist=30;player.lat=0;player.speed=32;player.nitro=nitroAllowed()?1:0;player.boost=0; /* v20.39 */
   var demoGrid=[[52,-4.5,34],[44,4.5,33.5],[36,-4.5,33],[24,4.5,31.5],[16,-4.5,30.5],
     [8,4.5,29.5],[0,-4.5,28.5],[-8,4.5,27.5],[-16,-4.5,26.5]];
   rivals.forEach(function(r,i){
@@ -20228,9 +20239,9 @@ function checkPlayerLapMarks(prevDist){
     if(prevDist<mark&&player.dist>=mark){
       recordPlayerLap(idx+1);
       lapStartAt=raceTime;
-      player.nitro=1; /* fresh tank for the new lap */
-      if(idx===0){toast('LAP 1 '+fmtLap(lastLap)+' — LAP 2 · NITRO REFILLED',2.6);beep(880,0.18,'triangle',0.2);}
-      else{toast('LAP 2 '+fmtLap(lastLap)+' — FINAL LAP! · NITRO REFILLED',2.8);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
+      player.nitro=nitroAllowed()?1:0; /* fresh tank for the new lap (none on Hogmanay, v20.39) */
+      if(idx===0){toast('LAP 1 '+fmtLap(lastLap)+' — LAP 2'+(nitroAllowed()?' · NITRO REFILLED':''),2.6);beep(880,0.18,'triangle',0.2);}
+      else{toast('LAP 2 '+fmtLap(lastLap)+' — FINAL LAP!'+(nitroAllowed()?' · NITRO REFILLED':''),2.8);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
     }
   });
   if(prevDist<3*trackLen&&player.dist>=3*trackLen){
@@ -20285,7 +20296,7 @@ function stepPlayer(dt){
       -(player.lat-desiredLat)*0.085-player.beta*1.2,-0.95,0.95);
     demoGas=v<target-1?1:(v<target?0.45:0);
     demoBrake=v>target+2?clamp((v-target)/8,0.3,1):0;
-    demoNitro=Math.abs(fr.curv)<0.0012&&v>34&&player.nitro>0.25&&target>v+4;
+    demoNitro=nitroAllowed()&&Math.abs(fr.curv)<0.0012&&v>34&&player.nitro>0.25&&target>v+4; /* v20.39 */
   }
   player.steerInput=steerRaw;
   player.steerVis=lerp(player.steerVis,steerRaw,Math.min(1,dt*10));
@@ -20297,8 +20308,8 @@ function stepPlayer(dt){
     :Math.max(input.brake?1:0,input.vrBrake);
   var driftHeld=(input.drift||input.vrDrift)&&v>12&&state==='racing';
   player.driftAmt=clamp(player.driftAmt+((driftHeld?1:0)-player.driftAmt)*Math.min(1,dt*5),0,1);
-  nitroActive=((state==='racing'&&(input.nitro||input.vrNitro))||(state==='demo'&&demoNitro))
-    &&player.nitro>0.01&&v>4;
+  nitroActive=nitroAllowed()&&((state==='racing'&&(input.nitro||input.vrNitro))||(state==='demo'&&demoNitro))
+    &&player.nitro>0.01&&v>4; /* v20.39 Hogmanay: car nitro disabled */
   if(player.boost>0)player.boost-=dt;
   if(state!=='racing'&&state!=='finished'&&state!=='demo'){
     player.speed=0;player.latVel=0;nitroActive=false;
@@ -20518,7 +20529,7 @@ function stepPlayer(dt){
     if(!reduced)shake=Math.max(shake,0.045);
     var back=player.mesh.position.clone().addScaledVector(fr.tan,-2.6);back.y+=0.4;
     emit(back,fr.tan.clone().multiplyScalar(-9),0.35,0x38e1ff,2.4);
-  }else if(state==='demo'&&player.nitro<=0.02){
+  }else if(state==='demo'&&nitroAllowed()&&player.nitro<=0.02){
     player.nitro=1; /* the attract-mode driver gets a fresh tank too */
   }
   if(scrapeCool>0)scrapeCool-=dt;
@@ -20530,6 +20541,7 @@ function stepPlayer(dt){
   checkBoostPads();
 }
 function checkBoostPads(){
+  if(!nitroAllowed())return; /* v20.39 */
   var ps=racerPos(player);
   pads.forEach(function(p){
     if(p.cool<=0&&!player.airborne&&Math.abs(wrapDiff(p.s,ps))<3.8&&Math.abs(p.lat-player.lat)<2.7&&player.speed>8){
@@ -21012,7 +21024,7 @@ function stepRace(dt){
     var c=Math.ceil(countT);
     if(c!==lastCount&&c>=1&&c<=3){
       lastCount=c;bigMsg('');showCount3D(String(c));setGantry(4-c);beep(440,0.22,'square',0.16);
-      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · Y: pause / resume'],String(c));
+      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · '+(nitroAllowed()?'Squeeze: nitro':'No nitro on Hogmanay')+' · Y: pause / resume'],String(c));
     }
     if(countT<=0){
       setState('racing');raceTime=0;bigMsg('');showCount3D('GO!');msgTimer=0.9;
@@ -21167,7 +21179,7 @@ function updateCarVisual(r,dt){
     /* camber change as the suspension works */
     w.rotation.z=clamp(-susp.roll*0.5+(bx>0?1:-1)*susp.wheel[wi]*0.22,-0.07,0.07);
   });
-  var flaming=r.isPlayer?(nitroActive||player.boost>0):(r.speed>52&&(state==='racing'||state==='demo'));
+  var flaming=nitroAllowed()&&(r.isPlayer?(nitroActive||player.boost>0):(r.speed>52&&(state==='racing'||state==='demo'))); /* v20.39 no nitro flames on Hogmanay, player or AI */
   r.mesh.userData.flames.forEach(function(f){
     f.visible=!!flaming;
     if(flaming)f.scale.set(1,1,0.85+Math.random()*0.8);
@@ -22059,6 +22071,11 @@ function updateVisuals(dt){
   sun.position.copy(sunTmpP).addScaledVector(sunDir,600); /* v19.81: far enough out for the 500m shadow box depth range */
   sun.target.updateMatrixWorld();
   /* HUD (write only on change) */
+  var hudNitroOn=nitroAllowed(); /* v20.39 hide tank + touch button on Hogmanay */
+  if(updateVisuals._hudNitroOn!==hudNitroOn){updateVisuals._hudNitroOn=hudNitroOn;
+    $('nitroBar').style.display=hudNitroOn?'':'none';
+    $('nitroLab').style.display=hudNitroOn?'':'none';
+    $('btnNitro').style.display=hudNitroOn?'':'none';}
   var hudPos=racePosition(),hudLap=state==='demo'?1:currentLap(player),
       hudTime=fmtTime(raceTime),hudSpeed=Math.round(Math.abs(player.speed)*3.6),
       hudNitro=Math.round(player.nitro*100);
