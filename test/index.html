@@ -14118,7 +14118,36 @@ var pTex=canvasTex(64,64,function(g){
 });
 var points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:0.55,map:pTex,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false}));
 points.frustumCulled=false;scene.add(points);
+/* v20.21 Gordon: tyre smoke blends softer on day tracks — its own
+   cloud: bigger, much lower opacity, feathered edge, so puffs melt
+   into the scene instead of reading as solid grey balls. Sparks and
+   nitro keep the punchy shared system above. Night: no tyre smoke
+   at all (gated at the two emit sites). */
 var tmpColor=new THREE.Color();
+var SMAX=260,sPos=new Float32Array(SMAX*3),sCol=new Float32Array(SMAX*3),sVel=[],sLife=new Float32Array(SMAX),sHead=0;
+for(var si2=0;si2<SMAX;si2++){sVel.push(new THREE.Vector3());sPos[si2*3+1]=-50;}
+var sGeo=new THREE.BufferGeometry();
+sGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
+sGeo.setAttribute('color',new THREE.BufferAttribute(sCol,3));
+var sTex=canvasTex(64,64,function(g){
+  var gr=g.createRadialGradient(32,32,1,32,32,31);
+  gr.addColorStop(0,'rgba(255,255,255,0.55)');
+  gr.addColorStop(0.45,'rgba(255,255,255,0.28)');
+  gr.addColorStop(0.8,'rgba(255,255,255,0.08)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,64);
+});
+var smokePoints=new THREE.Points(sGeo,new THREE.PointsMaterial({size:1.25,map:sTex,vertexColors:true,transparent:true,opacity:0.34,depthWrite:false}));
+smokePoints.frustumCulled=false;smokePoints.renderOrder=5;scene.add(smokePoints);
+function emitSmoke(pos,vel,life,colorHex,spread){
+  var i=sHead;sHead=(sHead+1)%SMAX;
+  sPos[i*3]=pos.x;sPos[i*3+1]=pos.y;sPos[i*3+2]=pos.z;
+  sVel[i].copy(vel);
+  if(spread){sVel[i].x+=(Math.random()-0.5)*spread;sVel[i].y+=Math.random()*spread*0.6;sVel[i].z+=(Math.random()-0.5)*spread;}
+  tmpColor.setHex(colorHex);
+  sCol[i*3]=tmpColor.r;sCol[i*3+1]=tmpColor.g;sCol[i*3+2]=tmpColor.b;
+  sLife[i]=life;
+}
 function emit(pos,vel,life,colorHex,spread){
   var i=pHead;pHead=(pHead+1)%PMAX;
   pPos[i*3]=pos.x;pPos[i*3+1]=pos.y;pPos[i*3+2]=pos.z;
@@ -14146,6 +14175,22 @@ function updateParticles(dt){
     pGeo.attributes.color.needsUpdate=true;
   }
   updateParticles._wasAlive=anyAlive;
+  var smokeAlive=false;
+  for(var j=0;j<SMAX;j++){
+    if(sLife[j]<=0)continue;
+    smokeAlive=true;
+    sLife[j]-=dt;
+    if(sLife[j]<=0){sPos[j*3+1]=-50;continue;}
+    sVel[j].y+=0.55*dt; /* smoke drifts up and spreads, no gravity */
+    sVel[j].multiplyScalar(1-1.1*dt);
+    sPos[j*3]+=sVel[j].x*dt;sPos[j*3+1]+=sVel[j].y*dt;sPos[j*3+2]+=sVel[j].z*dt;
+    if(sPos[j*3+1]<0.12)sPos[j*3+1]=0.12;
+  }
+  if(smokeAlive||updateParticles._smokeWasAlive){
+    sGeo.attributes.position.needsUpdate=true;
+    sGeo.attributes.color.needsUpdate=true;
+  }
+  updateParticles._smokeWasAlive=smokeAlive;
 }
 
 /* ---------- suspension state ----------
@@ -18738,8 +18783,8 @@ function stepPlayer(dt){
     var smokePos=player.mesh.position.clone().addScaledVector(fr.tan,-1.5)
       .addScaledVector(fr.right,(Math.random()<0.5?-0.92:0.92));
     smokePos.y+=0.3;
-    emit(smokePos,fr.tan.clone().multiplyScalar(-2.5).add(new THREE.Vector3(0,1.1,0)),
-      0.85,0xd8dce2,1.6);
+    emitSmoke(smokePos,fr.tan.clone().multiplyScalar(-2.5).add(new THREE.Vector3(0,1.1,0)),
+      1.05,0xd8dce2,1.6);
   }
   if(nitroActive){
     /* a full tank is about four seconds of serious shove, once a lap */
@@ -19031,8 +19076,8 @@ function stepRival(r,dt){
     var smokeP=r.mesh.position.clone().addScaledVector(fr.tan,-1.6)
       .addScaledVector(fr.right,(Math.random()<0.5?-0.92:0.92));
     smokeP.y+=0.3;
-    emit(smokeP,fr.tan.clone().multiplyScalar(-2.5)
-      .add(new THREE.Vector3(0,1.1,0)),0.8,0xd8dce2,1.6);
+    emitSmoke(smokeP,fr.tan.clone().multiplyScalar(-2.5)
+      .add(new THREE.Vector3(0,1.1,0)),1.0,0xd8dce2,1.6);
   }
   r.psi=r.beta+r.driftYaw+r.yawKick;
   r.aLat=r.speed*r.speed*fr.curv;
