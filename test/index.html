@@ -835,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.30';
+  var CURRENT='20.31';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -917,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.30 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.31 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -17269,7 +17269,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.30';
+var GAME_VERSION='v20.31';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19593,15 +19593,16 @@ function stepPlayer(dt){
      the suspension, and sustained leaning on the rail drags and
      scrapes instead of bouncing repeatedly. */
   var halfLat=1.05*Math.abs(Math.cos(player.psi))+2.48*Math.abs(Math.sin(player.psi));
-  /* v20.29: no Armco on the Hogmanay waterfront, so the limit
-     there moves out to the low stone kerb face (kerb centre
-     ROAD_HALF+15, depth 2.4) instead of leaving an invisible
-     wall where the barrier used to be; the verge beyond the
-     road already costs grip/drag via onKerb. Everywhere else
-     the rail face stays at ROAD_HALF+2.0. */
+  /* v20.29: no Armco on the Hogmanay waterfront.
+     v20.31 (Gordon): don't allow the car beyond the grass at the
+     waterfront. The grass verge ribbon runs to ROAD_HALF+8.6, so
+     the limit face sits exactly at that visible grass edge (car
+     centre stops halfLat short of it) — no running onto the
+     quay, and no invisible wall beyond the grass. Everywhere
+     else the rail face stays at ROAD_HALF+2.0. */
   var limitSide=player.lat<0?-1:1;
   var barrierLat=hogmanayWaterfront(fr,limitSide)
-    ?ROAD_HALF+13.8:ROAD_HALF+2.0;
+    ?ROAD_HALF+8.6:ROAD_HALF+2.0;
   var limit=barrierLat-halfLat-0.02;
   player.scrapeSide=0;
   var yawRate=dt>0?(player.psi-(player._prevPsi===undefined
