@@ -828,7 +828,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.28';
+  var CURRENT='20.29';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -910,7 +910,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.28 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.29 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -3072,6 +3072,17 @@ var railTex=canvasTex(512,128,function(g,w,h){
  },1,1,true);
 var railMat=sharedMat(new THREE.MeshStandardMaterial({map:railTex,bumpMap:railTex,bumpScale:0.5,
   roughness:0.36,metalness:0.82,side:THREE.DoubleSide,envMapIntensity:0.9}));
+/* v20.29 (Gordon): no race barrier along the Hogmanay waterfront.
+   The Armco at ROAD_HALF+2.0 is the race barrier; the harbour
+   railing further out (v20.28) goes too, leaving only the low
+   stone kerb at ROAD_HALF+15 (top road-2.0) so the water view
+   from the car is completely open. Water is +z in world space on
+   the harbour straight in both directions: forward the water
+   side is lat +1, in reverse lat -1 (right vector flips). */
+function hogmanayWaterfront(fr,side){
+  return curDef.id==='hogmanay'&&fr.pos.z>345
+    &&Math.abs(fr.tan.x)>0.72&&side*fr.right.z>0.72;
+}
 function rail(side){
   /* double Armco: two pressed bands with a shadow gap between them */
   var fr=newFrame(),step=6,count=Math.floor(N/step); /* v19.05 */
@@ -3085,7 +3096,12 @@ function rail(side){
       pos.push(bx+fr.up.x*band[0],by+fr.up.y*band[0],bz+fr.up.z*band[0],
                bx+fr.up.x*band[1],by+fr.up.y*band[1],bz+fr.up.z*band[1]); /* v18.6 follow bank */
       uvA.push(s/3.4,0,s/3.4,1);
-      if(i<count){var k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
+      if(i<count){
+        frameAt(s+step/N*trackLen*0.5,fr); /* segment midpoint */
+        if(!hogmanayWaterfront(fr,side)){
+          var k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);
+        }
+      }
     }
     var g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -3103,6 +3119,7 @@ function buildRailPosts(){ /* rail posts */
     var lat=side*(ROAD_HALF+2.12);
     for(var s=0;s<trackLen&&idx<count;s+=spacing){
       frameAt(s,fr);
+      if(hogmanayWaterfront(fr,side))continue; /* v20.29 */
       dummy.position.set(fr.pos.x+fr.right.x*lat*Math.cos(fr.bank)+fr.up.x*(0.48-lat*Math.sin(fr.bank)),fr.pos.y+fr.right.y*lat*Math.cos(fr.bank)+fr.up.y*(0.48-lat*Math.sin(fr.bank)),fr.pos.z+fr.right.z*lat*Math.cos(fr.bank)+fr.up.z*(0.48-lat*Math.sin(fr.bank)));
       dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z),0);
       dummy.scale.set(1,1,1);dummy.updateMatrix();
@@ -7531,9 +7548,8 @@ function buildHogmanay(){
     if(lastSeg&&Math.hypot(wx-lastSeg[0],wz-lastSeg[1])<15.5)continue;
     lastSeg=[wx,wz];
     wallSegs.push({x:wx,z:wz,y:sm.pos.y-2.0,ry:sm.pos.y,
-      /* v20.28 (Gordon): solid wall replaced — low stone kerb
-         (top road-2.0) with a see-through railing above it, so
-         the water shows through/under from the bonnet camera */
+      /* v20.28/v20.29 (Gordon): solid wall and railing gone —
+         low stone kerb only (top road-2.0), water view open */
       yaw:Math.atan2(-sm.tan.z,sm.tan.x)});
     bollards.push({x:sm.pos.x+sm.right.x*wside*(ROAD_HALF+13.1),
       z:sm.pos.z+sm.right.z*wside*(ROAD_HALF+13.1),y:sm.pos.y+0.7});
@@ -7558,28 +7574,10 @@ function buildHogmanay(){
       dummy.updateMatrix();segs.setMatrixAt(i,dummy.matrix);
     });
     worldGroup.add(segs);
-    /* v20.28 railing: posts + two rails per segment, merged into
-       one geometry, instanced per segment — see-through, so the
-       harbour water and boats read from the car */
-    var railParts=[];
-    for(var rp=0;rp<5;rp++){
-      var post=new THREE.BoxGeometry(0.16,3.1,0.16);
-      post.translate(-7.6+rp*3.8,-0.45,0);railParts.push(post);
-    }
-    [1.05,0.35].forEach(function(railY){
-      var rail=new THREE.BoxGeometry(16.4,0.13,0.13);
-      rail.translate(0,railY,0);railParts.push(rail);
-    });
-    var railGeo=mergedGeo(railParts,railParts[0]);
-    var rails=new THREE.InstancedMesh(railGeo,
-      new THREE.MeshLambertMaterial({color:0x23272f}),wallSegs.length);
-    rails.frustumCulled=false;
-    wallSegs.forEach(function(wg,i){
-      dummy.position.set(wg.x,wg.ry,wg.z); /* rails at road+0.35/+1.05 */
-      dummy.rotation.set(0,wg.yaw,0);dummy.scale.set(1,1,1);
-      dummy.updateMatrix();rails.setMatrixAt(i,dummy.matrix);
-    });
-    worldGroup.add(rails);
+    /* v20.29 (Gordon): harbour railing removed along with the
+       Armco race barrier — only the low stone kerb (top
+       road-2.0), bollards and festoon poles remain, so nothing
+       stands between the car and the water. */
     /* v20.28 moon/festoon glitter on the harbour water: one
        additive streak plane just above the sea, bright enough to
        read as water at night from the bonnet view */
@@ -17238,7 +17236,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.28';
+var GAME_VERSION='v20.29';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19562,7 +19560,16 @@ function stepPlayer(dt){
      the suspension, and sustained leaning on the rail drags and
      scrapes instead of bouncing repeatedly. */
   var halfLat=1.05*Math.abs(Math.cos(player.psi))+2.48*Math.abs(Math.sin(player.psi));
-  var limit=ROAD_HALF+2.0-halfLat-0.02;
+  /* v20.29: no Armco on the Hogmanay waterfront, so the limit
+     there moves out to the low stone kerb face (kerb centre
+     ROAD_HALF+15, depth 2.4) instead of leaving an invisible
+     wall where the barrier used to be; the verge beyond the
+     road already costs grip/drag via onKerb. Everywhere else
+     the rail face stays at ROAD_HALF+2.0. */
+  var limitSide=player.lat<0?-1:1;
+  var barrierLat=hogmanayWaterfront(fr,limitSide)
+    ?ROAD_HALF+13.8:ROAD_HALF+2.0;
+  var limit=barrierLat-halfLat-0.02;
   player.scrapeSide=0;
   var yawRate=dt>0?(player.psi-(player._prevPsi===undefined
     ?player.psi:player._prevPsi))/dt:0;
