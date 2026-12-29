@@ -812,7 +812,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.19';
+  var CURRENT='20.20';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -848,7 +848,7 @@
 </div>
 <div id="sysBtns">
   <button class="sysBtn" id="btnTrack" aria-label="Change track">TRACK</button>
-  <button class="sysBtn" id="btnCam" aria-label="Change camera: chase, far, cockpit, bonnet">CAM</button>
+  <button class="sysBtn" id="btnCam" aria-label="Change camera: chase, far, bonnet">CAM</button>
   <button class="sysBtn" id="btnSound" aria-label="Toggle sound">SOUND</button>
   <button class="sysBtn" id="btnPause" aria-label="Pause race">II</button>
 </div>
@@ -893,7 +893,7 @@
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.19 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.20 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -990,7 +990,7 @@
     <!-- STEP 5: DIFFICULTY + GRID SIZE -->
     <div class="optStep" data-step="setup">
       <h2>Race <em>setup</em></h2>
-      <p class="stepIntro">Pick the AI difficulty, then tap NEXT. Every race runs 6 cars.</p>
+      <p class="stepIntro">Pick the AI difficulty, then tap NEXT. Grid size &mdash; 6, 8 or 10 cars &mdash; is chosen on the VR race setup screen.</p>
       <div class="setupLab">AI DIFFICULTY <em>&middot; YOUR CAR: 590 HP</em></div>
       <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
         <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 700 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
@@ -1003,7 +1003,7 @@
     <div class="optStep" data-step="ready">
       <h2>Ready to <em>race</em></h2>
       <div class="readyRows" id="readyRows"></div>
-      <p id="optDesc">Three laps against five rivals.</p>
+      <p id="optDesc">Three laps against your rivals.</p>
       <button class="bigBtn btnVR" id="btnVR2">ENTER FULL VR &amp; START RACE</button>
       <p class="vrStatus" role="status" aria-live="polite"></p>
       <details class="controlsBox">
@@ -1018,7 +1018,7 @@
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
-          <b>GRID SIZE</b><span>Every race runs 6 cars &mdash; you plus five rivals, starting P4</span>
+          <b>GRID SIZE</b><span>Choose 6, 8 or 10 cars on the VR race setup screen &mdash; you start P4, P5 or P6 accordingly</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, menu, race-music and engine volumes (one button each &mdash; left side lowers, right side raises) and next track &middot; N key skips your track</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
@@ -16069,7 +16069,7 @@ function cycleCamera(silent){
   camMode=camMode===3?0:camMode===0?1:3;
   if(state!=='demo'){savedCamMode=camMode;saveSettingsPrefs();refreshSettingsUI();}
   if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1; /* re-centre on entry */
-  if(!silent)toast(['CHASE CAMERA','FAR CAMERA','COCKPIT CAMERA','BONNET CAMERA'][camMode],1.2);
+  if(!silent)toast(['CHASE CAMERA','FAR CAMERA','BONNET CAMERA','BONNET CAMERA'][camMode],1.2);
 }
 $('btnCam').addEventListener('click',function(){initAudio();cycleCamera();});
 function toggleSound(){
@@ -16375,7 +16375,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.19';
+var GAME_VERSION='v20.20';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
