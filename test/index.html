@@ -753,10 +753,23 @@
     #scrSettings .ghostBtn,#scrPause .ghostBtn{min-height:54px}
   }
 
-  /* v20.16 score-board selection/detail + taller Sound menu */
-  #scoreBoardSelect{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
-  #scoreBoardSelect .scorePick{min-height:54px;margin:0;padding:8px 10px;font-size:14px;text-align:center}
-  #scoreBoardSelect .scorePick.trackPick{grid-column:span 1}
+  /* v20.17 hi-score tables hierarchy: root -> GP/track menus -> board */
+  #scrTitle .titleSecondary{pointer-events:auto}
+  #scrTitle .titleSecondary .bigBtn{font-size:clamp(13px,4vw,18px);padding-left:8px;padding-right:8px}
+  #scoreBoardSelect{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+  #scoreBoardSelect .scorePick{min-height:68px;margin:0;padding:10px 16px;font-size:19px;text-align:left;
+    background:rgba(255,255,255,.07);border:2px solid rgba(165,243,252,.45);
+    border-left:10px solid #22d3ee;color:#e2e8f0}
+  #scoreBoardSelect .scorePick:hover{border-color:#facc15;filter:brightness(1.18)}
+  #scoreBoardSelect .scorePick small{display:block;font-family:Rajdhani,system-ui,sans-serif;
+    font-weight:700;font-size:15px;letter-spacing:.02em;color:#94a3b8;margin-top:2px;text-transform:none}
+  #scoreBoardSelect.score-tracks{grid-template-columns:repeat(3,1fr);gap:12px}
+  #scoreBoardSelect .scoreGroup{display:flex;flex-direction:column;gap:8px;min-width:0}
+  #scoreBoardSelect .scoreGroup h3{margin:0 0 2px;font-family:Orbitron,system-ui,sans-serif;
+    font-size:17px;letter-spacing:.08em;color:#facc15;text-align:center}
+  #scoreBoardSelect.score-tracks .scorePick{min-height:58px;padding:8px 10px;
+    font-size:15px;text-align:center;border-left-width:6px}
+  #scoreBoardSelect.score-tracks .scorePick small{font-size:13px}
   #scoreBoardDetail .board{margin:8px 0}
   #scoreBoardDetail .boards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   #panel[data-screen="settings"][data-settings-cat="sound"]{height:min(94dvh,920px)}
@@ -764,7 +777,7 @@
   #panel[data-screen="settings"][data-settings-cat="sound"] #btnSettingsBack{margin-top:auto}
   #btnAddTracksReturn{display:none}
   #addTracksWindow.returning #btnAddTracksReturn{display:block}
-  @media (max-width:640px){#scoreBoardSelect{grid-template-columns:repeat(2,1fr)}
+  @media (max-width:640px){#scoreBoardSelect.score-tracks{grid-template-columns:1fr}
     #scoreBoardDetail .boards{grid-template-columns:1fr}}
   /* ---------- v20.15 volume buttons + add-tracks window ---------- */
   #panel .volBtn{position:relative;text-align:center!important;
@@ -799,7 +812,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.16';
+  var CURRENT='20.17';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -875,11 +888,12 @@
         <button class="bigBtn" id="btnPressStart">&#9654; START</button>
         <button class="bigBtn btnVR" id="btnVR">VR MODE</button>
       </div>
-      <div class="btnRow musicRow">
+      <div class="btnRow titleSecondary">
+        <button class="bigBtn ghostBtn" id="btnTitleScores">&#9733; HI SCORE TABLES</button>
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
       </div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.16 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.17 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1023,8 +1037,8 @@
   <!-- SCORE BOARDS -->
   <div class="screen" id="scrScores">
     <div class="kicker">HALL OF FAME</div>
-    <h2>Score <em>boards</em></h2>
-    <p class="boardNote" id="scoreBoardIntro">Pick a board &mdash; overall hi-scores, a GP championship board, or any circuit. Forward and reverse circuit results are kept separate. Everything saves automatically on this headset/browser.</p>
+    <h2 id="scoreBoardTitle">Hi score <em>tables</em></h2>
+    <p class="boardNote" id="scoreBoardIntro">Overall hi-scores, GP championship scores, or single-track scores. Everything saves automatically on this headset/browser.</p>
     <div id="scoreBoardSelect" aria-label="Choose a score board"></div>
     <div id="scoreBoardDetail"></div>
     <button class="bigBtn" id="btnScoresBack">&#9664; BACK</button>
@@ -13035,7 +13049,7 @@ function vrMenuCurrent(){
   if(paused)return'pause';
   if(state==='finished')return'finish';
   if(state==='options')return'options-'+optionsStep;
-  if(state==='scores')return scoreBoardView==='detail'?'scores-detail':'scores';
+  if(state==='scores')return scoreBoardView==='detail'?'scores-detail':'scores'+(scoreBoardView==='root'?'':'-'+scoreBoardView);
   if(state==='settings')return'settings'+(settingsCat?'-'+settingsCat:'');
   return'title';
 }
@@ -13190,21 +13204,27 @@ function buildVRMenu(kind){
     return{title:title,sub:sub+head,items:items,layout:layout,
       cardCount:cardCount};
   }
-  if(kind==='scores'||kind==='scores-detail'){
+  if(kind==='scores'||kind==='scores-gp'||kind==='scores-tracks'||kind==='scores-detail'){
     if(kind==='scores-detail'){
       var bt=scoreBoardTitle(scoreBoardSel);
       return{title:bt,layout:'scores-detail',cardCount:0,
         sub:scoreBoardSub(scoreBoardSel)+head,items:[
-        {label:'◀ BACK — BOARDS',act:'back'},
+        {label:scoreBoardBackLabel(),act:'back'},
         {label:'MAIN MENU',act:'title'}]};
     }
-    var picks=scoreBoardOptions().map(function(o){
-      return{label:o.label,act:'scoreBoard:'+o.id,accent:o.accent};
+    var scoreView=kind==='scores'?'root':kind.slice(7);
+    var picks=scoreBoardOptions(scoreView).map(function(o){
+      return{label:o.label,sub:o.sub,act:o.act,accent:o.accent};
     });
-    return{title:'SCORE BOARDS',layout:'scores-select',cardCount:picks.length,
-      sub:'HI-SCORES · EACH GP · EACH TRACK'+head,
+    return{title:scoreView==='root'?'HI SCORE TABLES':
+        scoreView==='gp'?'GP SCORES':'TRACK SCORES',
+      layout:scoreView==='tracks'?'scores-tracks':'cards',
+      cardCount:picks.length,
+      sub:(scoreView==='root'?'HI-SCORES · GP SCORES · TRACK SCORES':
+        scoreView==='gp'?'CHOOSE A CHAMPIONSHIP':
+        'SINGLE TRACKS · GROUPED BY GP')+head,
       items:picks.concat([
-      {label:'◀ BACK',act:'back'},
+      {label:scoreView==='root'?'◀ BACK':'◀ BACK — HI SCORE TABLES',act:'back'},
       {label:'MAIN MENU',act:'title'}])};
   }
   if(kind.indexOf('settings')===0){
@@ -13274,13 +13294,14 @@ function buildVRMenu(kind){
        act:'settingsCat:controls',accent:'#f472b6'},
       {label:'◀ BACK',act:'back'}]}; /* v20.15 EXIT VR only on title */
   }
-  /* the title screen in the headset matches the flat one: just the
-     logo, START and OPTIONS (plus EXIT VR, so nobody is trapped),
-     with the starting grid visible around and through the panel */
+  /* the title screen in the headset matches the flat one: logo,
+     START, HI SCORE TABLES and OPTIONS (plus EXIT VR, so nobody
+     is trapped), with the starting grid visible around the panel */
   return{title:'QUEST GP',sub:'',items:[
-    {label:'▶ START',act:'optionsFromTitle'},
-    {label:'\u2699 OPTIONS',act:'settings'},
-    {label:'EXIT VR',act:'exitvr'}]};
+    {label:'▶ START',act:'optionsFromTitle',accent:'#facc15'},
+    {label:'★ HI SCORE TABLES',act:'scores',accent:'#facc15'},
+    {label:'\u2699 OPTIONS',act:'settings',accent:'#22d3ee'},
+    {label:'EXIT VR',act:'exitvr',accent:'#22d3ee'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
    and a medal for the podium, rain and a cracked grey medal on defeat.
@@ -13452,11 +13473,11 @@ function drawVRTitle(g,w,h,menu,sel){
   grad.addColorStop(0,'#22d3ee');grad.addColorStop(1,'#facc15');
   g.fillStyle=grad;g.fillText('GP',x0+questW,158);
   g.shadowBlur=0;g.shadowColor='transparent';
-  /* START / EXIT VR buttons */
+  /* START / HI SCORE TABLES / OPTIONS / EXIT VR buttons */
   menu.items.forEach(function(item,i){
     var bw=560,bh=menu.items.length>2?48:58,bx=(w-bw)/2,by=(menu.items.length>2?218:232)+i*(menu.items.length>2?60:74),on=i===sel;
     vrHit(bx,by,bw,bh,i,false);
-    var accent=i===0?'#facc15':'#22d3ee';
+    var accent=item.accent||(i===0?'#facc15':'#22d3ee');
     g.save();
     g.translate(bx+bw/2,by+bh/2);g.transform(1,0,-0.14,1,0,0);
     g.shadowColor=on?accent:'rgba(0,0,0,.5)';g.shadowBlur=on?30:14;g.shadowOffsetY=5;
@@ -13792,10 +13813,13 @@ function drawVRScoreFooter(g,w,h,menu,sel){
   g.fillText('Point + trigger select · stick moves · B/Y back',w/2,h-18);
 }
 function drawVRScoreSelect(g,w,h,menu,sel){
+  /* v20.17 single-track scores grouped in GP columns */
+  ['GP 1','GP 2','GP 3'].forEach(function(label,col){
+    g.fillStyle='#facc15';g.font='900 24px Orbitron, Arial';g.textAlign='center';
+    g.fillText(label,64+col*304+144,188);
+  });
   menu.items.slice(0,menu.cardCount).forEach(function(item,i){
-    var b;
-    if(i<4)b={x:64+i*228,y:166,w:212,h:54};
-    else{var j=i-4;b={x:64+(j%3)*304,y:232+Math.floor(j/3)*58,w:288,h:50};}
+    var b={x:64+Math.floor(i/3)*304,y:202+(i%3)*68,w:288,h:58};
     var on=i===sel,accent=item.accent||'#22d3ee';
     vrHit(b.x,b.y,b.w,b.h,i,false);
     g.fillStyle=on?'rgba(34,211,238,.30)':'rgba(255,255,255,.07)';
@@ -13803,7 +13827,11 @@ function drawVRScoreSelect(g,w,h,menu,sel){
     g.strokeStyle=on?'#facc15':accent;g.lineWidth=on?5:3;g.stroke();
     g.fillStyle=accent;g.fillRect(b.x,b.y+7,9,b.h-14);
     g.fillStyle=on?'#ffffff':'#e2e8f0';g.font='900 22px Orbitron, Arial';g.textAlign='center';
-    g.fillText(item.label,b.x+b.w/2,b.y+b.h/2+8,b.w-34);
+    g.fillText(item.label,b.x+b.w/2,b.y+28,b.w-34);
+    if(item.sub){
+      g.fillStyle=on?'#e2e8f0':'#94a3b8';g.font='700 19px Rajdhani, Arial';
+      g.fillText(item.sub,b.x+b.w/2,b.y+50,b.w-34);
+    }
   });
   drawVRScoreFooter(g,w,h,menu,sel);
 }
@@ -13879,7 +13907,7 @@ function drawVRMenu(){
   g.shadowBlur=0;
   g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
   g.fillText(menu.sub,w/2,150);
-  if(kind==='scores'){
+  if(kind==='scores-tracks'){
     drawVRScoreSelect(g,w,h,menu,sel);
     vrTex.needsUpdate=true;
     return;
@@ -13989,6 +14017,7 @@ function vrMenuAction(act){
   else if(act==='hiEnter'){commitHiScore();}
   else if(act==='hiSkip'){skipHiScore();}
   else if(act==='scores'){openScores(state==='finished'?'finish':state);}
+  else if(act.indexOf('scoreMenu:')===0){showScoreMenu(act.slice(10));drawVRMenu();}
   else if(act.indexOf('scoreBoard:')===0){scoreBoardSel=act.slice(11);scoreBoardView='detail';vrMenuSel['scores-detail']=0;renderScores();drawVRMenu();}
   else if(act==='back'){backAction();}
   else if(act==='primary'){finishPrimary();}
@@ -16346,7 +16375,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.16';
+var GAME_VERSION='v20.17';
 var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -16457,7 +16486,7 @@ function raceTypeLabel(){return raceType==='single'?'SINGLE RACE':gpLabel()+' �
 function modeIcon(m){return m==='night'?'☾ NIGHT':'☀ DAY';}
 var gp={active:false,set:'gp1',raceIndex:0,modes:['day','day','day'],points:{},wins:{},results:[]};
 var scoresReturn='title';
-var scoreBoardView='select',scoreBoardSel='hi'; /* v20.16 */
+var scoreBoardView='root',scoreBoardSel='hi'; /* v20.17 root|gp|tracks|detail */
 var idleT=0,idleSince=performance.now(),demoT=0,demoCamT=0,demoStuckT=0,lastDemoTrack=-1,camBeforeDemo=0,lastDemoExit=0;
 var DEMO_IDLE_SECS=30,DEMO_MAX_SECS=55;
 
@@ -16580,15 +16609,51 @@ function seedGPBoard(offset){
     .map(function(e,i){e.pos=i+1;return e;});
 }
 var gpBoards={gp1:seedGPBoard(0),gp2:seedGPBoard(2),gp3:seedGPBoard(4)};
-function scoreBoardOptions(){
-  var out=[{id:'hi',label:'★ HI-SCORES',accent:'#facc15'},
-    {id:'gp1',label:'GP 1',accent:'#facc15'},
-    {id:'gp2',label:'GP 2',accent:'#f472b6'},
-    {id:'gp3',label:'GP 3',accent:'#38bdf8'}];
-  TRACKS.forEach(function(t,i){
-    out.push({id:t.id,label:t.short,accent:['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185'][i]});
-  });
-  return out;
+function scoreBoardOptions(view){
+  view=view||scoreBoardView;
+  if(view==='gp'){
+    return [['gp1','#facc15'],['gp2','#f472b6'],['gp3','#38bdf8']]
+      .map(function(g){
+        return{id:g[0],label:gpLabel(g[0])+' SCORES',accent:g[1],
+          act:'scoreBoard:'+g[0],
+          sub:GP_SETS[g[0]].map(function(t){return TRACKS[t].short;}).join(' · ')};
+      });
+  }
+  if(view==='tracks'){
+    var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc',
+      '#2dd4bf','#38bdf8','#84cc16','#fb7185'],out=[];
+    ['gp1','gp2','gp3'].forEach(function(set){
+      GP_SETS[set].forEach(function(ti){
+        var t=TRACKS[ti];
+        out.push({id:t.id,label:t.short,accent:accents[ti],
+          act:'scoreBoard:'+t.id,sub:gpLabel(set)+' · '+t.name});
+      });
+    });
+    return out;
+  }
+  return [
+    {id:'hi',label:'★ HI-SCORES',accent:'#facc15',
+      act:'scoreBoard:hi',sub:'Overall top 10 · score and race time'},
+    {id:'gp',label:'GP SCORES  \u25b8',accent:'#f472b6',
+      act:'scoreMenu:gp',sub:'GP 1 · GP 2 · GP 3 championships'},
+    {id:'tracks',label:'TRACK SCORES  \u25b8',accent:'#38bdf8',
+      act:'scoreMenu:tracks',sub:'Single tracks · grouped by GP'}];
+}
+function scoreBoardParent(id){
+  if(id==='hi')return'root';
+  if(id.indexOf('gp')===0)return'gp';
+  return'tracks';
+}
+function scoreBoardBackLabel(){
+  var parent=scoreBoardParent(scoreBoardSel);
+  return parent==='gp'?'◀ BACK — GP SCORES':
+    parent==='tracks'?'◀ BACK — TRACK SCORES':'◀ BACK — HI SCORE TABLES';
+}
+function showScoreMenu(view){
+  if(['root','gp','tracks'].indexOf(view)<0)view='root';
+  scoreBoardView=view;
+  vrMenuSel[view==='root'?'scores':'scores-'+view]=0;
+  renderScores();
 }
 function scoreBoardTitle(id){
   if(id==='hi')return'HI-SCORES';
@@ -17041,24 +17106,52 @@ function scoreRow(rank,who,pts,sub){
 function renderScores(){
   var sel=$('scoreBoardSelect'),det=$('scoreBoardDetail');
   if(!sel||!det)return;
-  if(scoreBoardView==='select'){
+  if(scoreBoardView!=='detail'){
     det.innerHTML='';
     sel.style.display='';
-    sel.innerHTML=scoreBoardOptions().map(function(o){
-      return '<button class="bigBtn ghostBtn scorePick" data-board="'+o.id+'">'+
-        hiEscape(o.label)+'</button>';
-    }).join('');
-    sel.querySelectorAll('[data-board]').forEach(function(btn){
+    sel.className='score-'+scoreBoardView;
+    $('scoreBoardTitle').innerHTML=scoreBoardView==='root'
+      ?'Hi score <em>tables</em>':scoreBoardView==='gp'
+      ?'GP <em>scores</em>':'Track <em>scores</em>';
+    $('scoreBoardIntro').textContent=scoreBoardView==='root'
+      ?'Overall hi-scores, GP championship scores, or single-track scores. Everything saves automatically on this headset/browser.'
+      :scoreBoardView==='gp'
+      ?'Choose a championship board — points, wins and final position from every completed GP.'
+      :'Choose a circuit — forward and reverse race results are kept separate, grouped by GP.';
+    function pickButton(o){
+      return '<button class="bigBtn ghostBtn scorePick" data-score-act="'+o.act+'">'+
+        hiEscape(o.label)+(o.sub?'<small>'+hiEscape(o.sub)+'</small>':'')+'</button>';
+    }
+    if(scoreBoardView==='tracks'){
+      var opts=scoreBoardOptions('tracks');
+      sel.innerHTML=['gp1','gp2','gp3'].map(function(set,gi){
+        return '<div class="scoreGroup"><h3>'+gpLabel(set)+'</h3>'+
+          opts.slice(gi*3,gi*3+3).map(pickButton).join('')+'</div>';
+      }).join('');
+    }else{
+      sel.innerHTML=scoreBoardOptions(scoreBoardView).map(pickButton).join('');
+    }
+    sel.querySelectorAll('[data-score-act]').forEach(function(btn){
       btn.addEventListener('click',function(){
-        initAudio();scoreBoardSel=btn.dataset.board;scoreBoardView='detail';
-        renderScores();drawVRForScreen();
+        initAudio();
+        var act=btn.dataset.scoreAct;
+        if(act.indexOf('scoreMenu:')===0)showScoreMenu(act.slice(10));
+        else if(act.indexOf('scoreBoard:')===0){
+          scoreBoardSel=act.slice(11);scoreBoardView='detail';
+          vrMenuSel['scores-detail']=0;renderScores();
+        }
+        drawVRForScreen();
       });
     });
-    $('btnScoresBack').textContent='\u25c0 BACK';
+    $('btnScoresBack').textContent=scoreBoardView==='root'
+      ?'\u25c0 BACK':'\u25c0 BACK \u2014 HI SCORE TABLES';
     return;
   }
   sel.style.display='none';
-  $('btnScoresBack').textContent='\u25c0 BACK \u2014 BOARDS';
+  $('scoreBoardTitle').textContent=scoreBoardTitle(scoreBoardSel);
+  $('scoreBoardIntro').textContent=scoreBoardSub(scoreBoardSel)+
+    ' — saved automatically on this headset/browser.';
+  $('btnScoresBack').textContent=scoreBoardBackLabel().replace('◀','\u25c0');
   var id=scoreBoardSel,html='';
   if(id==='hi'){
     html='<div class="board hi"><h3>&#9733; HI-SCORES &mdash; TOP 10</h3>'+
@@ -17242,7 +17335,7 @@ function showScreen(name){
 function hidePanel(){panel.classList.add('hidden');}
 function openScores(from){
   if(from==='finish')commitPendingHiScore();
-  scoresReturn=from;scoreBoardView='select';scoreBoardSel='hi';vrMenuSel.scores=0;showScreen('scores');
+  scoresReturn=from;scoreBoardView='root';scoreBoardSel='hi';vrMenuSel.scores=0;showScreen('scores');
 }
 function backAction(){
   if(worldLoading)return;
@@ -17253,8 +17346,11 @@ function backAction(){
     else if(settingsCat){showSettingsCat('');drawVRForScreen();}
     else showScreen('title');}
   else if(state==='scores'){
-    if(scoreBoardView==='detail'){scoreBoardView='select';renderScores();drawVRForScreen();}
-    else showScreen(scoresReturn);
+    if(scoreBoardView==='detail'){
+      showScoreMenu(scoreBoardParent(scoreBoardSel));drawVRForScreen();
+    }else if(scoreBoardView==='gp'||scoreBoardView==='tracks'){
+      showScoreMenu('root');drawVRForScreen();
+    }else showScreen(scoresReturn);
   }
   else if(state==='finished')quitTo('options');
 }
@@ -17921,6 +18017,7 @@ $('btnPauseOptions').addEventListener('click',function(){initAudio();quitTo('opt
 $('btnPauseTitle').addEventListener('click',function(){initAudio();quitTo('title');});
 $('btnPause').addEventListener('click',function(){initAudio();togglePause();});
 /* v20.04 music controls (flat title + pause; VR mirrors in pause/title) */
+$('btnTitleScores').addEventListener('click',function(){initAudio();openScores('title');});
 $('btnTitleOptions').addEventListener('click',function(){initAudio();openSettings();});
 $('btnSettingsBack').addEventListener('click',function(){initAudio();backAction();});
 $('btnSettingsCatSound').addEventListener('click',function(){initAudio();showSettingsCat('sound');});
