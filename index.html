@@ -466,6 +466,15 @@
   #typeGP{border-left-color:#facc15}
   #typeGP1{border-left-color:#facc15}#typeGP2{border-left-color:#f472b6}
   #typeGP3{border-left-color:#38bdf8}
+  #typeBonus{border-left-color:#f0abfc}
+  /* v20.30 (Gordon): enlarge the GP/Bonus selection menu so the
+     BONUS card fits properly — wider panel, two-column cards */
+  #panel[data-screen="options"]:has(#scrOptions[data-step="gp"]){
+    width:min(840px,96vw)}
+  .choiceStack.gpStack{grid-template-columns:1fr 1fr}
+  .choiceStack.gpStack .bigChoice{min-height:96px}
+  @media (max-width:640px){.choiceStack.gpStack{grid-template-columns:1fr}}
+  #scrOptions.gp #typeBonus{display:none} /* v20.25 bonus is single-race only */
   #condDay{border-left:10px solid #facc15}
   #condNight{border-left:10px solid #818cf8}
   .choiceStack .bigChoice{min-height:68px}
@@ -481,13 +490,20 @@
   #track3{border-left-color:#fb923c}#track4{border-left-color:#c084fc}
   #track5{border-left-color:#2dd4bf}#track6{border-left-color:#38bdf8}
   #track7{border-left-color:#84cc16}#track8{border-left-color:#fb7185}
+  #track9{border-left-color:#f0abfc}
   /* only the chosen GP's three circuits are listed, in race order */
   #scrOptions.gp1 #trackCard3,#scrOptions.gp1 #trackCard4,#scrOptions.gp1 #trackCard5,
   #scrOptions.gp1 #trackCard6,#scrOptions.gp1 #trackCard7,#scrOptions.gp1 #trackCard8,
+  #scrOptions.gp1 #trackCard9,
   #scrOptions.gp2 #trackCard0,#scrOptions.gp2 #trackCard1,#scrOptions.gp2 #trackCard2,
   #scrOptions.gp2 #trackCard6,#scrOptions.gp2 #trackCard7,#scrOptions.gp2 #trackCard8,
+  #scrOptions.gp2 #trackCard9,
   #scrOptions.gp3 #trackCard0,#scrOptions.gp3 #trackCard1,#scrOptions.gp3 #trackCard2,
-  #scrOptions.gp3 #trackCard3,#scrOptions.gp3 #trackCard4,#scrOptions.gp3 #trackCard5{display:none}
+  #scrOptions.gp3 #trackCard3,#scrOptions.gp3 #trackCard4,#scrOptions.gp3 #trackCard5,
+  #scrOptions.gp3 #trackCard9,
+  #scrOptions.bonus #trackCard0,#scrOptions.bonus #trackCard1,#scrOptions.bonus #trackCard2,
+  #scrOptions.bonus #trackCard3,#scrOptions.bonus #trackCard4,#scrOptions.bonus #trackCard5,
+  #scrOptions.bonus #trackCard6,#scrOptions.bonus #trackCard7,#scrOptions.bonus #trackCard8{display:none}
   /* difficulty + grid on one screen; NEXT moves on to Ready */
   .setupLab{font-family:Orbitron,system-ui,sans-serif;font-size:13px;font-weight:900;
     letter-spacing:.18em;color:#a5f3fc;margin:4px 0 8px}
@@ -819,7 +835,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.23';
+  var CURRENT='20.41';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -901,7 +917,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.23 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.41 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -937,10 +953,11 @@
     <div class="optStep" data-step="gp">
       <h2>Choose <em>GP</em></h2>
       <p class="stepIntro" id="gpNote">Pick a GP, then tap NEXT.</p>
-      <div class="choiceStack" role="group" aria-label="Choose GP 1, GP 2 or GP 3">
+      <div class="choiceStack gpStack" role="group" aria-label="Choose GP 1, GP 2, GP 3 or the bonus track">
         <button class="modeBtn bigChoice modeCard" id="typeGP1" aria-pressed="true">GP 1<small>Island GP &middot; Pinewood &middot; Summit Drop</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP2" aria-pressed="false">GP 2<small>Desert Dunes &middot; Highland Moor &middot; Golden Bridge</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP3" aria-pressed="false">GP 3<small>Space Trak &middot; Rolling Hills &middot; Indoor Arena</small></button>
+        <button class="modeBtn bigChoice modeCard" id="typeBonus" aria-pressed="false">&#9733; BONUS<small>Hogmanay Harbour &middot; Scottish New Year &middot; single race</small></button>
       </div>
     </div>
 
@@ -975,6 +992,9 @@
         </div>
         <div class="trackCard" id="trackCard8">
           <button class="modeBtn trackBtn" id="track8" aria-pressed="false">INDOOR ARENA<span class="raceBadge">RACE 3</span><small>4.5 km &middot; confetti, ferris wheel &amp; big top</small></button>
+        </div>
+        <div class="trackCard" id="trackCard9">
+          <button class="modeBtn trackBtn" id="track9" aria-pressed="false">&#9733; BONUS &mdash; HOGMANAY HARBOUR<span class="raceBadge">BONUS</span><small>2.8 km &middot; fireworks, harbour &amp; castle &middot; best at night</small></button>
         </div>
       </div>
     </div>
@@ -2350,9 +2370,41 @@ var TRACKS=[
    [116,7,-182],[110,4,-80],[190,2,35],
    [270,2,152],[298,2,208],[350,2,268],[408,2,178],[434,3,58],[438,5,-92],
    [415,8,-212],[345,11,-222],[265,13,-158],[270,14,-80],[190,15,35], /* v19.36 exit spread */
-   [112,13,152],[152,10,248],[178,9,355],[112,8,442],[42,8,452]]}
+   [112,13,152],[152,10,248],[178,9,355],[112,8,442],[42,8,452]]},
+ /* v20.25 BONUS track (Gordon): Hogmanay Harbour, a Scottish New
+    Year harbour town outside the three GPs (GP_SETS unchanged, so
+    championships never include it; single race only, via the BONUS
+    card). Night is the point (fireworks, lit cottages) but day is
+    allowed too. Checked numerically offline (centripetal spline):
+    lap 2764 m, grid straight flat y=4 heading east, max slope
+    0.064, tightest corner R36 m (final hairpin onto the harbour
+    straight), no crossings (min non-adjacent plan distance 238 m).
+    Harbour water south of the start straight, town cottages, a
+    castle on its hill in the north infield, snow-dusted hills. */
+ {id:'hogmanay',name:'HOGMANAY HARBOUR',short:'HOGMANAY',banner:'HOGMANAY HARBOUR',tagline:'fireworks over the harbour at midnight',
+  desc:'Bonus track for a Scottish New Year: three laps round a harbour town at midnight — flat out along the harbour wall past the moored boats and festoon lights, through the stone cottages with their windows lit, climbing past the castle on its snow-dusted hill, then down through the pines to the final hairpin and back along the water. Fireworks over the harbour all race long. Best at night.',
+  roadHalf:11.0,seed:311219,bankK:8,bankMax:0.17,ocean:true,buildings:false,ferris:false,shafts:false,
+  sunDir:new THREE.Vector3(-0.45,0.62,-0.55).normalize(),sunMul:1.0,hemiMul:0.92,
+  sunCol:new THREE.Color(0xfff0d8),hemiGround:new THREE.Color(0x4c4f42),
+  fogDay:{col:new THREE.Color(0xc3cfd4),near:340,far:2800},
+  fogNight:{col:new THREE.Color(0x0a101e),near:200,far:1450},
+  mtnInner:1000,mtnWidth:620,mtnH:470,snowLine:215,treeLine:90,trees:0,rocks:0,bushes:0,billboardStep:150,
+  ctrl:[ /* v20.27 (Gordon): rises up the hills on BOTH sides
+     (east and west flanks), lowering towards the water — the
+     harbour straight stays flat at y=4, east side climbs
+     9->39, north top 49, west side descends 34->4 to the quay */
+   [-300,4,382],[-180,4,382],[-60,4,386],[60,4.5,392],[180,6,398],
+   [300,9,390],[400,15,340],[455,23,250],[450,30,150],[405,35,70],
+   [335,39,-15],[330,43,-120],[285,46,-205],[200,48,-260],[90,49,-285],
+   [-30,48,-270],[-150,46,-300],[-260,41,-270],[-350,34,-190],
+   [-395,26,-90],[-380,18,10],[-430,11,110],[-470,6,210],[-465,4,300],
+   [-440,4,365],[-380,4,382]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
+/* v20.39 (Gordon): no nitro at all on Hogmanay Harbour — no boost
+   pads, no car nitro (player or AI flames), no HUD tank. Every
+   other track unchanged. */
+function nitroAllowed(){return !curDef||curDef.id!=='hogmanay';}
 /* ---------- race direction: forward or reverse (v4.0) ----------
    Gordon asked for the option to race the tracks in reverse. The
    whole game runs in track coordinates (distance along the spline,
@@ -3031,6 +3083,17 @@ var railTex=canvasTex(512,128,function(g,w,h){
  },1,1,true);
 var railMat=sharedMat(new THREE.MeshStandardMaterial({map:railTex,bumpMap:railTex,bumpScale:0.5,
   roughness:0.36,metalness:0.82,side:THREE.DoubleSide,envMapIntensity:0.9}));
+/* v20.29 (Gordon): no race barrier along the Hogmanay waterfront.
+   The Armco at ROAD_HALF+2.0 is the race barrier; the harbour
+   railing further out (v20.28) goes too, leaving only the low
+   stone kerb at ROAD_HALF+15 (top road-2.0) so the water view
+   from the car is completely open. Water is +z in world space on
+   the harbour straight in both directions: forward the water
+   side is lat +1, in reverse lat -1 (right vector flips). */
+function hogmanayWaterfront(fr,side){
+  return curDef.id==='hogmanay'&&fr.pos.z>345
+    &&Math.abs(fr.tan.x)>0.72&&side*fr.right.z>0.72;
+}
 function rail(side){
   /* double Armco: two pressed bands with a shadow gap between them */
   var fr=newFrame(),step=6,count=Math.floor(N/step); /* v19.05 */
@@ -3044,7 +3107,12 @@ function rail(side){
       pos.push(bx+fr.up.x*band[0],by+fr.up.y*band[0],bz+fr.up.z*band[0],
                bx+fr.up.x*band[1],by+fr.up.y*band[1],bz+fr.up.z*band[1]); /* v18.6 follow bank */
       uvA.push(s/3.4,0,s/3.4,1);
-      if(i<count){var k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
+      if(i<count){
+        frameAt(s+step/N*trackLen*0.5,fr); /* segment midpoint */
+        if(!hogmanayWaterfront(fr,side)){
+          var k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);
+        }
+      }
     }
     var g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -3062,6 +3130,7 @@ function buildRailPosts(){ /* rail posts */
     var lat=side*(ROAD_HALF+2.12);
     for(var s=0;s<trackLen&&idx<count;s+=spacing){
       frameAt(s,fr);
+      if(hogmanayWaterfront(fr,side))continue; /* v20.29 */
       dummy.position.set(fr.pos.x+fr.right.x*lat*Math.cos(fr.bank)+fr.up.x*(0.48-lat*Math.sin(fr.bank)),fr.pos.y+fr.right.y*lat*Math.cos(fr.bank)+fr.up.y*(0.48-lat*Math.sin(fr.bank)),fr.pos.z+fr.right.z*lat*Math.cos(fr.bank)+fr.up.z*(0.48-lat*Math.sin(fr.bank)));
       dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z),0);
       dummy.scale.set(1,1,1);dummy.updateMatrix();
@@ -3161,11 +3230,11 @@ function buildGridSlots(){
   if(worldGroup)worldGroup.add(gridSlotGroup);
 }
 function buildRoad(){
-  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'?0xd8dde2:(curDef.id==='lagoon'?0xdcecf2:(curDef.id==='arena'?0xe8e2d8:0xffffff))))));
+  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'||curDef.id==='hogmanay'?0xd8dde2:(curDef.id==='lagoon'?0xdcecf2:(curDef.id==='arena'?0xe8e2d8:0xffffff))))));
   ribbon(-ROAD_HALF,ROAD_HALF,0.02,asphaltMat,13.3,5,0.07); /* v19.05 */
   ribbon(-ROAD_HALF-1.3,-ROAD_HALF,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
   ribbon(ROAD_HALF,ROAD_HALF+1.3,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
-  var verge=curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:(curDef.id==='lagoon'?moonMat:(curDef.id==='desert'||curDef.id==='tropical'?sandMat:(curDef.id==='highland'?moorMat:(curDef.id==='arena'?runoffMat:grassMat)))));
+  var verge=curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:(curDef.id==='lagoon'?moonMat:(curDef.id==='desert'||curDef.id==='tropical'?sandMat:(curDef.id==='highland'||curDef.id==='hogmanay'?moorMat:(curDef.id==='arena'?runoffMat:grassMat)))));
   ribbon(-ROAD_HALF-8.6,-ROAD_HALF-1.25,-0.04,verge,7.4,3,0); /* v19.05 */
   ribbon(ROAD_HALF+1.25,ROAD_HALF+8.6,-0.04,verge,7.4,3,0); /* v19.05 */
   rail(-1);rail(1);
@@ -3258,6 +3327,29 @@ function baseHeight(x,z){
          +(fbm2(x*0.003+37,z*0.003+53,4)-0.5)*24;
     fh+=smoothstep(660,1020,r)*(36+52*fbm2(x*0.0017+19,z*0.0017+41,3));
     return fh;
+  }
+  if(curDef.id==='hogmanay'){
+    /* v20.25 harbour town ground: rolling moor, the castle hill in
+       the north infield, snow hills at the north edge (v20.37:
+       far east/west edge hills removed for the backdrop), and the
+       harbour basin carved below the water south of the start
+       straight (z>440) so the boats float and the wall meets sea */
+    var hg=4.5*Math.sin(x*0.0044+0.9)*Math.cos(z*0.0052-0.7)
+         +2.6*Math.sin(x*0.0092-1.6)*Math.sin(z*0.0076+0.8)
+         +(fbm2(x*0.0032+47,z*0.0032+19,4)-0.5)*14+5;
+    var cdx=x+70,cdz=z+115;
+    hg+=40*Math.exp(-(cdx*cdx+cdz*cdz)/(2*165*165)); /* castle hill */
+    /* v20.37 (Gordon): remove the snow-capped hills at the far
+       left and right (east/west edges) so the backdrop shows
+       through. The edge rise fades out by sector: |x|/r near 1
+       is due east/west (removed), near 0 is due north (kept,
+       behind the castle); the south is the harbour basin below.
+       Castle hill above and the track's own hill climbs (road
+       elevation) are untouched. */
+    var edgeKeep=1-smoothstep(0.38,0.78,r>1?Math.abs(x)/r:0);
+    hg+=smoothstep(620,1010,r)*(52+46*fbm2(x*0.0017+23,z*0.0017+9,3))*edgeKeep;
+    hg=lerp(hg,-4.6,smoothstep(400,436,z)); /* v20.28 harbour basin brought to the quay (was 425-498: water started ~90m from the car) */
+    return hg;
   }
   if(curDef.id==='arena')return -0.8; /* the arena floor */
   var hi=4.2*Math.sin(x*0.005+1.7)*Math.cos(z*0.006-0.6)
@@ -3367,6 +3459,15 @@ function terrainHeight(x,z,tp){
     return lerp(tp.y-0.6,-0.8,smoothstep(24,64,tp.dist));
   }
   var hh2=lerp(tp.y-0.6,baseHeight(x,z),smoothstep(26,125,tp.dist));
+  /* v20.28 (Gordon: still can't see the water from the car): the
+     generic blend above holds ground at road-0.6 out to 26m from
+     the centreline and only reaches the basin ~90m out, so the
+     harbour was a wide dark ground strip with the sea beyond it.
+     Carve the quay edge just past the verge (z=400) down to the
+     basin by z=434: water (y=-1.7) now starts ~36m from the
+     centreline, and with the see-through railing replacing the
+     solid wall the bright glitter band is in the bonnet view. */
+  if(curDef.id==='hogmanay')hh2=lerp(hh2,-4.6,smoothstep(400,434,z));
   if(curDef.id==='lagoon'){
     /* v19.15 whole-lap cap: ground must stay below the road plane of
        EVERY stretch of circuit within 72 m in plan (banked low edge
@@ -3470,7 +3571,7 @@ function addSnowShader(mat){
   return mat;
 }
 function buildTerrainSteps(){
-  var SIZE=curDef.id==='mountain'?2050:((curDef.id==='forest'||curDef.id==='highland'||curDef.id==='hills')?1980:1920);
+  var SIZE=curDef.id==='mountain'?2050:((curDef.id==='forest'||curDef.id==='highland'||curDef.id==='hills'||curDef.id==='hogmanay')?1980:1920);
   var SEG=SOFTWARE_GL?108:(curDef.id==='mountain'?288:(curDef.id==='forest'?168:160)) /* v19.62 Gordon: finer Summit terrain (176->288, step 11.6->7.1m) so snow cover follows the hills without large bare patches; Summit only */,step=SIZE/SEG;
   var posA=[],uvA=[],colA=[],idxA=[],heights=[],blends=[],snowA=[]; /* v19.61 aSnow */
   var cSand=new THREE.Color(0xe6cd96),cGrass=new THREE.Color(0xffffff),
@@ -3483,6 +3584,7 @@ function buildTerrainSteps(){
   if(curDef.id==='lagoon'){cGrass.setHex(0x9c9ca2);cDry.setHex(0x8a8a90);cRock.setHex(0x6e6e74);cSand.setHex(0x5d5d63);} /* v19.14 regolith */
   if(curDef.id==='hills'){cGrass.setHex(0xc4e2a4);cDry.setHex(0xe0cc8e);cRock.setHex(0x8d8578);cSand.setHex(0xd8c98a);}
   if(curDef.id==='arena'){cGrass.setHex(0x9aa4b8);cDry.setHex(0x8a94a8);cRock.setHex(0x6a7488);cSand.setHex(0xaab4c8);}
+  if(curDef.id==='hogmanay'){cGrass.setHex(0xa8a37e);cDry.setHex(0x8f855e);cRock.setHex(0x7e7a72);cSand.setHex(0x9a9584);} /* v20.25 moor + stone */
   var cSnow=new THREE.Color(0xf4f7fb),cForest=new THREE.Color(0x5d7d4e);
   var cHeather=new THREE.Color(0x8a6a96),cJungle=new THREE.Color(0x2e7d46),
       cTeal=new THREE.Color(0x3e7d74),cDeep=new THREE.Color(0x1d4e5e);
@@ -3603,6 +3705,16 @@ function buildTerrainSteps(){
               tmpC.lerp(cForest,smoothstep(11,3,edgeD)*0.55);
               tmpC.lerp(cDry,smoothstep(46,72,h2)*0.4);
               tmpC.lerp(cRock,smoothstep(0.5,0.95,slope)*0.8);
+            }else if(curDef.id==='hogmanay'){
+              /* v20.25 snow-dusted hills: aSnow carries the snow past
+                 the texture multiply, as on Summit (v19.61) */
+              tmpC.lerp(cHeather,smoothstep(0.55,0.8,fbm2(x*0.007+17,z*0.007+29,3))*0.4);
+              tmpC.lerp(cDry,smoothstep(20,40,h2)*0.4);
+              tmpC.lerp(cRock,Math.max(smoothstep(0.45,0.9,slope),smoothstep(34,54,h2)*0.45));
+              snowF=smoothstep(30,52,h2)*smoothstep(0.8,0.4,slope)
+                *(0.8+0.2*fbm2(x*0.015+9,z*0.015+3,3));
+              tmpC.lerp(cSnow,snowF);
+              tmpC.lerp(cSand,smoothstep(1.0,-1.5,h2)*0.7); /* harbour shore */
             }else if(curDef.id==='arena'){
               tmpC.lerp(cDry,0.3+0.3*fbm2(x*0.01+5,z*0.01+15,3));
             }else{
@@ -3628,16 +3740,16 @@ function buildTerrainSteps(){
     tg.setAttribute('position',new THREE.Float32BufferAttribute(posA,3));
     tg.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
     tg.setAttribute('color',new THREE.Float32BufferAttribute(colA,3));
-    if(curDef.id==='mountain')tg.setAttribute('aSnow',new THREE.Float32BufferAttribute(snowA,1)); /* v19.61 */
+    if(curDef.id==='mountain'||curDef.id==='hogmanay')tg.setAttribute('aSnow',new THREE.Float32BufferAttribute(snowA,1)); /* v19.61, v20.25 */
     tg.setIndex(idxA);tg.computeVertexNormals();
-    var tTex=curDef.id==='forest'?forestFloorTex:(curDef.id==='mountain'?alpineTex:(curDef.id==='lagoon'?moonTex:(curDef.id==='desert'?sandTex:(curDef.id==='highland'?moorTex:(curDef.id==='arena'?arenaFloorTex:grassTex)))));
+    var tTex=curDef.id==='forest'?forestFloorTex:(curDef.id==='mountain'?alpineTex:(curDef.id==='lagoon'?moonTex:(curDef.id==='desert'?sandTex:(curDef.id==='highland'||curDef.id==='hogmanay'?moorTex:(curDef.id==='arena'?arenaFloorTex:grassTex)))));
     var tMat=new THREE.MeshLambertMaterial({map:tTex,vertexColors:true}); /* v19.05 */
-    if(curDef.id==='mountain')addSnowShader(tMat); /* v19.61 snow survives texture multiply */
+    if(curDef.id==='mountain'||curDef.id==='hogmanay')addSnowShader(tMat); /* v19.61 snow survives texture multiply */
     var terrain=new THREE.Mesh(tg,tMat);
     terrain.receiveShadow=true;
     terrain.castShadow=curDef.id!=='island'&&curDef.id!=='tropical'&&curDef.id!=='lagoon'&&curDef.id!=='arena'; /* hillsides shade the road in cuttings */
     if(curDef.id==='lagoon')terrain.userData.noMerge=1; /* v19.14 keep regolith vertex colours */
-    if(curDef.id==='mountain')terrain.userData.noMerge=1; /* v19.52 keep vertex colours so the snow line shows (merger drops them) */
+    if(curDef.id==='mountain'||curDef.id==='hogmanay')terrain.userData.noMerge=1; /* v19.52 keep vertex colours so the snow line shows (merger drops them) */
     worldGroup.add(terrain); /* v19.14 moon surface under Space Trak */
   });
   return steps;
@@ -3882,7 +3994,8 @@ var BACKDROP_FILES={island:{night:'island-backdrop-night.txt'},
   forest:{day:'pinewood-backdrop.txt',night:'pinewood-backdrop-night.txt'},
   desert:{day:'desert-backdrop.txt',night:'desert-backdrop-night.txt'},
   hills:{day:'rolling-backdrop.txt',night:'rolling-backdrop-night.txt'}, /* v19.59 Gordon: green summer hills + snow caps day (Pexels 27164351 Francesco Ungaro), Milky Way over snow-capped ridge night (Pexels 5694207 Setu Chhaya), Pexels free licence, mirrored-tile seamless 2642x1500 loops in rolling-backdrop*.txt - copy txt to repo root on promotion */
-  tropical:{day:'golden-backdrop-day.txt',night:'golden-backdrop-night.txt'}};
+  tropical:{day:'golden-backdrop-day.txt',night:'golden-backdrop-night.txt'},
+  hogmanay:{day:'highland-backdrop.txt',night:'highland-backdrop-night.txt'}}; /* v20.25 moonlit loch/mountains, same files as Highland (already at root+test) */
 var backdropCache={};
 function backdropFileFor(id,night){
   var f=BACKDROP_FILES[id];return f?(night?f.night:f.day):null;
@@ -3921,7 +4034,7 @@ function applyBackdropTexture(){
 function buildPhotoBackdrop(){
   var id=curDef.id;
   if(!BACKDROP_FILES[id])return; /* Island, Summit, Highland, Pinewood, Desert, Golden Bridge */
-  var summit=id==='mountain',highland=id==='highland',golden=id==='tropical',pine=id==='forest',desert=id==='desert',rolling=id==='hills';
+  var summit=id==='mountain',highland=id==='highland'||id==='hogmanay',golden=id==='tropical',pine=id==='forest',desert=id==='desert',rolling=id==='hills';
   var ac=document.createElement('canvas');ac.width=4;ac.height=256;
   var ag=ac.getContext('2d'),grd=ag.createLinearGradient(0,0,0,256);
   grd.addColorStop(0,'#000');grd.addColorStop(id==='island'?0.32:0.10,'#fff');
@@ -3938,7 +4051,11 @@ function buildPhotoBackdrop(){
   var cyl=new THREE.Mesh(new THREE.CylinderGeometry(2400,2400,
     summit?1000:(highland?800:(golden?700:((pine||desert||rolling)?750:640))),64,1,true),mat);
   cyl.position.y=summit?300:(highland?250:(golden?294:((pine||desert||rolling)?180:205)));
-  cyl.frustumCulled=false;cyl.userData.noMerge=true;worldGroup.add(cyl);backdropMat=mat;backdropMesh=cyl;
+  cyl.frustumCulled=false;cyl.userData.noMerge=true;
+  /* v20.32: Hogmanay backdrop first among transparents so it
+     can never paint over the fireworks (other tracks as before) */
+  if(id==='hogmanay')cyl.renderOrder=-10;
+  worldGroup.add(cyl);backdropMat=mat;backdropMesh=cyl;
   applyBackdropTexture();
 }
 function buildMountainsSteps(){
@@ -4165,7 +4282,18 @@ var fernTex=canvasTex(512,512,function(g,w,h){
 
 function mergedGeo(parts,fallback){
   if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries){
-    try{return THREE.BufferGeometryUtils.mergeGeometries(parts);}catch(e){}
+    try{
+      /* v20.26 mergeGeometries returns null (no throw) when parts mix
+         indexed and non-indexed geometry — that null roof geometry
+         crashed Hogmanay Harbour on load. Normalise to one index
+         convention first, and never hand back null. */
+      var anyNonIndexed=parts.some(function(p){return !p.index;});
+      var list=anyNonIndexed
+        ?parts.map(function(p){return p.index?p.toNonIndexed():p;})
+        :parts;
+      var merged=THREE.BufferGeometryUtils.mergeGeometries(list);
+      if(merged)return merged;
+    }catch(e){}
   }
   return fallback||parts[0];
 }
@@ -7186,6 +7314,1560 @@ function buildRoadside(){ /* v19.06 stripped: lighthouse only */
 }
 
 
+
+/* ---------- v20.25 Hogmanay Harbour scenery (bonus track) ----------
+   Low-cost like the 27 Dec rebuild: cottages, harbour wall,
+   bollards, festoon bulbs, boats and pines are each ONE instanced
+   draw (shared matrices where parts move together); the castle is
+   a handful of merged stone boxes/cylinders. Buildings sit on
+   flat-checked ground only, sunk below the lowest footprint
+   corner, clear of the road by clearOfTrack. Fireworks are one
+   additive Points cloud (3 bursts x 90 sparks) updated in
+   updateVisuals, night only. */
+var animHogmanay=null;
+var hogmanayGlitterTex=null,hogmanayMoonPathTex=null; /* v20.35 animated moon glitter */
+var hogmanayFlag=null; /* v20.36 animated castle Saltire, exempt from merging */
+function updateHogmanayFlag(time){
+  if(!hogmanayFlag)return;
+  var pos=hogmanayFlag.mesh.geometry.attributes.position;
+  var base=hogmanayFlag.base;
+  for(var i=0;i<pos.count;i++){
+    var bx=base[i*3],by=base[i*3+1];
+    var u=Math.max(0,Math.min(1,bx/11)); /* 0 at pole, 1 at fly end */
+    pos.setXYZ(i,bx,
+      by+Math.sin(u*3.4-time*4.2)*0.38*u,
+      Math.sin(u*5.2-time*6.0+by*0.35)*0.85*u+
+        Math.sin(u*9.0-time*9.5)*0.28*u);
+  }
+  pos.needsUpdate=true;
+  hogmanayFlag.mesh.geometry.computeVertexNormals();
+  hogmanayFlag.mesh.rotation.y=Math.sin(time*0.7)*0.08;
+}
+function hogPrismGeo(w,h,d){
+  /* gabled roof prism, ridge along X, base at y=0 */
+  var hw=w/2,hd=d/2;
+  var v=[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd],[-hw,h,0],[hw,h,0]];
+  /* v20.27 (Gordon: roofs glitching, see-through to the top of
+     the building): every face was wound INWARD, so the slopes
+     were back-face culled from above. Winding reversed so all
+     normals point out; roof material is DoubleSide as well. */
+  var tris=[[0,5,1],[0,4,5],   /* back slope */
+            [3,2,5],[3,5,4],   /* front slope */
+            [0,3,4],           /* west gable */
+            [1,5,2],           /* east gable */
+            [0,2,3],[0,1,2]];  /* underside */
+  var pos=[],uv=[];
+  tris.forEach(function(t){
+    t.forEach(function(i){pos.push(v[i][0],v[i][1],v[i][2]);
+      uv.push((v[i][0]+hw)/2.4,(v[i][1]*1.35+v[i][2])/2.4); /* slate tile scale */});
+  });
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.computeVertexNormals();
+  return g;
+}
+function buildHogmanay(){
+  if(curDef.id!=='hogmanay')return;
+  var savedSeed=seed;seed=20261231; /* own RNG: don't shift other scenery */
+  /* v20.27 (Gordon): painted textures — cottage stone/harling,
+     slate roofs, castle ashlar, boat hull planks. Light neutral
+     bases so instance tints still colour them. */
+  /* v20.33 (Gordon): richer cottage textures — 512px painted
+     stone courses with mortar, harling speckle, weather stains
+     and a dark plinth; individual slates with snow on the lips;
+     sash windows with frames/mullions/curtains (separate glow
+     map so only the panes light up at night) and panelled doors.
+     Light neutral bases so instance tints still colour them. */
+  var cottageTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#a99c84';g.fillRect(0,0,w,h); /* mortar */
+    var hash=function(a,b){var n=Math.sin(a*127.1+b*311.7)*43758.5453;
+      return n-Math.floor(n);};
+    var rows=12,rh=h/rows;
+    for(var ry=0;ry<rows;ry++){
+      var x=-(hash(ry,3)*70);
+      for(var rx=0;x<w;rx++){
+        var sw=64+hash(rx,ry)*74,v=196+hash(rx*3,ry*7)*42;
+        var warm=hash(rx,ry*13);
+        g.fillStyle='rgb('+Math.round(v)+','+Math.round(v-9-warm*8)+
+          ','+Math.round(v-26-warm*14)+')';
+        g.fillRect(x+3,ry*rh+3,sw-6,rh-6);
+        g.fillStyle='rgba(255,252,240,.28)'; /* lit top edge */
+        g.fillRect(x+3,ry*rh+3,sw-6,3);
+        g.fillStyle='rgba(74,64,50,.30)'; /* shaded foot */
+        g.fillRect(x+3,(ry+1)*rh-7,sw-6,4);
+        g.fillStyle='rgba(90,80,64,.20)';
+        g.fillRect(x+sw-6,ry*rh+3,3,rh-6); /* side shade */
+        for(var sp=0;sp<46*PAINT_K;sp++){ /* harling pebbles */
+          g.fillStyle=hash(sp,rx+ry*31)<0.5?
+            'rgba(88,78,62,.20)':'rgba(255,252,244,.20)';
+          g.fillRect(x+5+hash(sp*3,rx)* (sw-12),
+            ry*rh+5+hash(sp*7,ry)*(rh-12),2.6,2.6);
+        }
+        x+=sw;
+      }
+    }
+    for(var st=0;st<26;st++){ /* weather stains running down */
+      var sx=hash(st,91)*w,sy=hash(st,57)*h*0.7;
+      var grad=g.createLinearGradient(0,sy,0,sy+70+hash(st,13)*110);
+      grad.addColorStop(0,'rgba(70,66,54,.16)');
+      grad.addColorStop(1,'rgba(70,66,54,0)');
+      g.fillStyle=grad;g.fillRect(sx,sy,5+hash(st,29)*13,180);
+    }
+    g.fillStyle='rgba(52,48,40,.55)';g.fillRect(0,h-30,w,30); /* plinth */
+    g.fillStyle='rgba(255,252,240,.16)';g.fillRect(0,h-34,w,4);
+    g.fillStyle='rgba(60,54,44,.20)';g.fillRect(0,0,w,14); /* eaves shade */
+  },2,1);
+  var slateTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#232a34';g.fillRect(0,0,w,h);
+    var hash=function(a,b){var n=Math.sin(a*269.5+b*183.3)*28001.8384;
+      return n-Math.floor(n);};
+    var rows=13,rh=h/rows,cols=8,sw=w/cols;
+    for(var ry=0;ry<rows;ry++)for(var rx=-1;rx<cols;rx++){
+      var ox=(ry%2)*sw/2,v=48+hash(rx,ry)*34;
+      var blue=hash(rx*5,ry*3);
+      g.fillStyle='rgb('+Math.round(v-8)+','+Math.round(v)+
+        ','+Math.round(v+10+blue*16)+')';
+      g.fillRect(rx*sw+ox+2,ry*rh,sw-4,rh+14); /* overlap row below */
+      g.fillStyle='rgba(255,255,255,.10)'; /* sheen down the slate */
+      g.fillRect(rx*sw+ox+6,ry*rh+3,5,rh);
+      g.fillStyle='rgba(8,12,18,.55)'; /* shadow under the lip */
+      g.fillRect(rx*sw+ox+2,ry*rh+rh+8,sw-4,6);
+      if(hash(rx*11,ry*7)<0.72){ /* snow settled on the lip */
+        g.fillStyle='rgba(232,240,250,'+(0.35+hash(rx,ry*17)*0.45)+')';
+        var snx=rx*sw+ox+3+hash(rx*3,ry)*18;
+        g.fillRect(snx,ry*rh+rh+2,sw-16-hash(rx,ry*23)*22,5);
+      }
+      for(var sp=0;sp<16*PAINT_K;sp++){
+        g.fillStyle=hash(sp,rx+ry)<0.5?
+          'rgba(10,14,20,.25)':'rgba(210,224,240,.13)';
+        g.fillRect(rx*sw+ox+4+hash(sp*3,ry)*(sw-10),
+          ry*rh+hash(sp*7,rx)*rh,2.4,2.4);
+      }
+    }
+  },1,1);
+  var winTex=canvasTex(128,176,function(g,w,h){
+    g.fillStyle='#e8e2d2';g.fillRect(0,0,w,h); /* painted frame */
+    g.fillStyle='#c9c0aa';g.fillRect(0,h-12,w,12); /* sill */
+    var pane=function(px,py,pw,ph,seed){
+      var grad=g.createLinearGradient(px,py,px+pw,py+ph);
+      grad.addColorStop(0,'#ffe9b0');grad.addColorStop(0.55,'#ffc266');
+      grad.addColorStop(1,'#e08a3c');
+      g.fillStyle=grad;g.fillRect(px,py,pw,ph);
+      g.fillStyle='rgba(255,255,255,.30)'; /* glass reflection */
+      g.beginPath();g.moveTo(px+pw*0.12,py+ph);g.lineTo(px+pw*0.52,py);
+      g.lineTo(px+pw*0.74,py);g.lineTo(px+pw*0.34,py+ph);g.fill();
+      g.fillStyle='rgba(146,64,52,.55)'; /* curtain edge */
+      g.fillRect(px,py,7,ph);g.fillRect(px+pw-7,py,7,ph);
+      g.fillStyle='rgba(120,70,30,.35)';
+      g.fillRect(px,py+ph-9,pw,9);
+    };
+    pane(13,13,w-26,(h-44)/2,1);pane(13,20+(h-44)/2,w-26,(h-44)/2,2);
+    g.fillStyle='#f2ecdc';
+    g.fillRect(w/2-4,13,8,h-44); /* mullion */
+    g.fillRect(10,13+(h-44)/2,w-20,8); /* sash bar */
+    g.strokeStyle='rgba(90,80,62,.7)';g.lineWidth=3;
+    g.strokeRect(7,7,w-14,h-26);
+  });
+  var winGlowTex=canvasTex(128,176,function(g,w,h){
+    g.fillStyle='#000';g.fillRect(0,0,w,h); /* frame stays dark */
+    var pane=function(px,py,pw,ph){
+      var grad=g.createLinearGradient(px,py,px,py+ph);
+      grad.addColorStop(0,'#ffd98a');grad.addColorStop(1,'#ff9a3c');
+      g.fillStyle=grad;g.fillRect(px,py,pw,ph);
+    };
+    pane(13,13,w-26,(h-44)/2);pane(13,20+(h-44)/2,w-26,(h-44)/2);
+    g.fillStyle='#1a0f04';
+    g.fillRect(w/2-4,13,8,h-44);g.fillRect(10,13+(h-44)/2,w-20,8);
+  });
+  var doorTex=canvasTex(128,256,function(g,w,h){
+    g.fillStyle='#d8d8d8';g.fillRect(0,0,w,h); /* tinted per cottage */
+    g.fillStyle='#efefef';g.fillRect(0,0,w,10);
+    var panel=function(px,py,pw,ph){
+      g.fillStyle='#b9b9b9';g.fillRect(px,py,pw,ph);
+      g.fillStyle='#e2e2e2';g.fillRect(px+5,py+5,pw-10,ph-10);
+      g.strokeStyle='rgba(40,40,40,.55)';g.lineWidth=3;
+      g.strokeRect(px+3,py+3,pw-6,ph-6);
+      g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2;
+      g.strokeRect(px+8,py+8,pw-16,ph-16);
+    };
+    panel(16,20,w-32,74);panel(16,108,w-32,58);panel(16,180,w-32,58);
+    g.fillStyle='rgba(30,30,30,.75)';g.fillRect(0,h-16,w,16); /* kick plate */
+    g.fillStyle='#f5d67a';g.beginPath(); /* brass knob + letterbox */
+    g.arc(w-24,132,7,0,Math.PI*2);g.fill();
+    g.fillRect(34,158,w-68,9);
+    g.strokeStyle='rgba(40,40,40,.8)';g.lineWidth=5;g.strokeRect(3,3,w-6,h-6);
+  });
+  var castleTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#8d8577';g.fillRect(0,0,w,h);
+    for(var ry=0;ry<6;ry++)for(var rx=0;rx<3;rx++){
+      var ox=(ry%2)*43,v=128+((rx*43+ry*31)%30);
+      g.fillStyle='rgb('+v+','+(v-7)+','+(v-20)+')';
+      g.fillRect(rx*86+ox-43,ry*43,83,40);
+    }
+    g.strokeStyle='rgba(58,52,44,.65)';g.lineWidth=3;
+    for(var ly=0;ly<=6;ly++){g.beginPath();g.moveTo(0,ly*43);g.lineTo(w,ly*43);g.stroke();}
+    for(var k=0;k<2000*PAINT_K;k++){
+      g.fillStyle=Math.random()<0.5?'rgba(50,46,38,.18)':'rgba(232,226,210,.14)';
+      g.fillRect(Math.random()*w,Math.random()*h,3,3);
+    }
+  },3,3);
+  /* v20.34 (Gordon): richer boat textures — 512px hull planks
+     with caulking, rivets, boot stripe and a green waterline;
+     deck planks, wheelhouse windows/door and fish crates.
+     Light neutral bases so hull tints still colour them. */
+  var hullTex=canvasTex(512,256,function(g,w,h){
+    var hash=function(a,b){var n=Math.sin(a*157.3+b*271.9)*43758.5453;
+      return n-Math.floor(n);};
+    g.fillStyle='#cfccc2';g.fillRect(0,0,w,h);
+    var rows=9,rh=h/rows;
+    for(var ry=0;ry<rows;ry++){
+      var v=206+hash(ry,5)*34;
+      g.fillStyle='rgb('+Math.round(v)+','+Math.round(v-3)+','+
+        Math.round(v-12)+')';
+      g.fillRect(0,ry*rh,w,rh-3);
+      g.fillStyle='rgba(255,252,244,.30)';
+      g.fillRect(0,ry*rh,w,3); /* lit plank edge */
+      g.fillStyle='rgba(52,48,40,.65)';
+      g.fillRect(0,(ry+1)*rh-4,w,4); /* caulking seam */
+      for(var jx=0;jx<4;jx++){ /* butt joints + rivets */
+        var bx=((jx+hash(ry,jx))*w/4)%w;
+        g.fillStyle='rgba(70,64,54,.55)';g.fillRect(bx,ry*rh,3,rh-4);
+        g.fillStyle='rgba(40,38,34,.8)';
+        g.beginPath();g.arc(bx+9,ry*rh+rh/2,2.6,0,Math.PI*2);g.fill();
+        g.beginPath();g.arc(bx+w/8,ry*rh+rh/2,2.6,0,Math.PI*2);g.fill();
+      }
+      for(var sp=0;sp<130*PAINT_K;sp++){ /* grain + salt speckle */
+        g.fillStyle=hash(sp,ry)<0.5?'rgba(96,88,74,.16)':
+          'rgba(255,252,244,.16)';
+        g.fillRect(hash(sp*3,ry)*w,ry*rh+hash(sp*7,ry)*(rh-6),
+          8+hash(sp,ry*3)*26,1.8);
+      }
+    }
+    g.fillStyle='#f7f5ee';g.fillRect(0,8,w,26); /* white sheer stripe */
+    g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,8,w,5);
+    g.fillStyle='rgba(36,34,30,.9)';g.fillRect(0,34,w,7); /* boot stripe */
+    g.fillStyle='rgba(70,110,74,.55)'; /* algae waterline */
+    g.fillRect(0,h-34,w,20);
+    for(var al=0;al<260*PAINT_K;al++){
+      g.fillStyle='rgba(46,86,52,'+(0.2+hash(al,9)*0.4)+')';
+      g.fillRect(hash(al*3,9)*w,h-38+hash(al*7,9)*30,10+hash(al,3)*30,3);
+    }
+    g.fillStyle='rgba(30,44,40,.8)';g.fillRect(0,h-14,w,14);
+  },2,1);
+  var deckTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#8a7a5e';g.fillRect(0,0,w,h);
+    for(var px=0;px<8;px++){
+      var v=126+((px*29)%30);
+      g.fillStyle='rgb('+v+','+(v-18)+','+(v-48)+')';
+      g.fillRect(px*32+2,0,28,h);
+      g.fillStyle='rgba(255,244,220,.18)';g.fillRect(px*32+2,0,4,h);
+      g.fillStyle='rgba(40,32,22,.8)';
+      g.beginPath();g.arc(px*32+16,18,3,0,Math.PI*2);g.fill();
+      g.beginPath();g.arc(px*32+16,h-18,3,0,Math.PI*2);g.fill();
+    }
+    for(var k=0;k<900*PAINT_K;k++){
+      g.fillStyle=Math.random()<0.5?'rgba(60,48,34,.18)':
+        'rgba(240,228,200,.14)';
+      g.fillRect(Math.random()*w,Math.random()*h,2,9);
+    }
+  },1,3);
+  var cabinTex=canvasTex(256,192,function(g,w,h){
+    g.fillStyle='#e9e4d6';g.fillRect(0,0,w,h);
+    for(var ry=0;ry<7;ry++){ /* painted boarding */
+      g.fillStyle='rgba(120,110,92,.35)';
+      g.fillRect(0,ry*28+25,w,3);
+      g.fillStyle='rgba(255,252,244,.35)';g.fillRect(0,ry*28,w,3);
+    }
+    var win=function(x,y,ww,hh){
+      g.fillStyle='#3d4a54';g.fillRect(x-5,y-5,ww+10,hh+10);
+      var grad=g.createLinearGradient(x,y,x+ww,y+hh);
+      grad.addColorStop(0,'#ffe2a0');grad.addColorStop(0.6,'#d99a4a');
+      grad.addColorStop(1,'#7a5a34');
+      g.fillStyle=grad;g.fillRect(x,y,ww,hh);
+      g.fillStyle='rgba(255,255,255,.35)';
+      g.beginPath();g.moveTo(x+ww*0.15,y+hh);g.lineTo(x+ww*0.55,y);
+      g.lineTo(x+ww*0.78,y);g.lineTo(x+ww*0.38,y+hh);g.fill();
+      g.fillStyle='#f2ecdc';g.fillRect(x+ww/2-3,y,6,hh);
+    };
+    win(24,30,62,58);win(104,30,62,58);
+    g.fillStyle='#5d4a34';g.fillRect(192,42,48,h-42); /* cabin door */
+    g.strokeStyle='rgba(30,24,18,.7)';g.lineWidth=4;
+    g.strokeRect(198,52,36,58);g.strokeRect(198,122,36,52);
+    win(202,58,28,34);
+    g.fillStyle='#f5d67a';g.beginPath();
+    g.arc(202,116,5,0,Math.PI*2);g.fill();
+    g.fillStyle='rgba(70,64,54,.5)';g.fillRect(0,h-14,w,14);
+  });
+  var crateTex=canvasTex(128,128,function(g,w,h){
+    g.fillStyle='#9a7c52';g.fillRect(0,0,w,h);
+    for(var ry=0;ry<4;ry++){
+      var v=142+((ry*23)%26);
+      g.fillStyle='rgb('+v+','+(v-26)+','+(v-62)+')';
+      g.fillRect(0,ry*32+3,w,26);
+    }
+    g.strokeStyle='rgba(62,46,28,.85)';g.lineWidth=9;
+    g.strokeRect(5,5,w-10,h-10);
+    g.beginPath();g.moveTo(0,0);g.lineTo(w,h);
+    g.moveTo(w,0);g.lineTo(0,h);g.stroke();
+  });
+  var dummy=new THREE.Object3D(),icol=new THREE.Color(),fr=newFrame();
+  function flatBase(x,z,reach){
+    var y=terrainHeight(x,z),minH=y,maxH=y;
+    for(var fi=0;fi<8;fi++){
+      var fa=fi*Math.PI/4;
+      var fh=terrainHeight(x+Math.cos(fa)*reach,z+Math.sin(fa)*reach);
+      if(fh<minH)minH=fh;
+      if(fh>maxH)maxH=fh;
+    }
+    return (maxH-minH>2.4||minH<0.6)?null:minH;
+  }
+  /* ---- stone cottages: walls / roofs / lit windows, shared matrices ---- */
+  var wallGeo=new THREE.BoxGeometry(10,6,8);wallGeo.translate(0,3,0);
+  var roofParts=[hogPrismGeo(11,3.4,9.2)];
+  roofParts[0].translate(0,6,0);
+  var roofGeo=mergedGeo(roofParts,roofParts[0]);
+  /* v20.33: chimney in cottage stone with a cap slab, not slate */
+  var chimParts=[];
+  var chim=new THREE.BoxGeometry(1.1,2.6,1.1);chim.translate(3.2,9.4,0);
+  chimParts.push(chim);
+  var chimCap=new THREE.BoxGeometry(1.45,0.28,1.45);
+  chimCap.translate(3.2,10.82,0);chimParts.push(chimCap);
+  var chimPot=new THREE.CylinderGeometry(0.26,0.32,0.8,8);
+  chimPot.translate(3.2,11.3,0);chimParts.push(chimPot);
+  var chimGeo=mergedGeo(chimParts,chimParts[0]);
+  var doorGeo=new THREE.PlaneGeometry(1.25,2.55);
+  doorGeo.translate(0,1.28,4.04); /* v20.33 panelled front door */
+  var winParts=[];
+  [[-3,3.6],[0,3.6],[3,3.6],[-1.6,1.7],[1.6,1.7]].forEach(function(wp){
+    var wg=new THREE.PlaneGeometry(1.15,1.5);
+    wg.translate(wp[0],wp[1],4.03);winParts.push(wg);
+  });
+  var winGeo=mergedGeo(winParts,winParts[0]);
+  var cottages=[],placedC=[];
+  for(var s=30;s<trackLen-20;s+=46){
+    var f=s/trackLen;
+    frameAt(s,fr);
+    for(var side=-1;side<=1;side+=2){
+      /* harbour straight: town on the landward (left) side only;
+         town + north: both sides; west descent: sparse */
+      var p=f<0.30?(side<0?0.85:0):f<0.58?0.8:f<0.78?0.45:0.3;
+      if(rnd()>p)continue;
+      var off=ROAD_HALF+17+rnd()*15;
+      var x=fr.pos.x+fr.right.x*side*off+(rnd()-0.5)*10;
+      var z=fr.pos.z+fr.right.z*side*off+(rnd()-0.5)*10;
+      if(!clearOfTrack(x,z,ROAD_HALF+13))continue;
+      if(inExclusionZone(x,z))continue;
+      var clash=false;
+      for(var ci=0;ci<placedC.length;ci++)
+        if(Math.hypot(x-placedC[ci][0],z-placedC[ci][1])<27){clash=true;break;}
+      if(clash)continue;
+      var base=flatBase(x,z,6.5);
+      if(base===null)continue;
+      placedC.push([x,z]);
+      cottages.push({x:x,z:z,y:base-0.7,
+        yaw:Math.atan2(-fr.right.x*side,-fr.right.z*side)+(rnd()-0.5)*0.12,
+        sx:0.85+rnd()*0.55,sy:0.85+rnd()*0.5,sz:0.85+rnd()*0.4,
+        tint:rnd()});
+    }
+  }
+  if(cottages.length){
+    var wallMat=new THREE.MeshLambertMaterial({color:0xffffff,map:cottageTex});
+    var roofMat=new THREE.MeshLambertMaterial({color:0xffffff,map:slateTex,
+      side:THREE.DoubleSide}); /* v20.27 textured + never see-through */
+    var winMat=new THREE.MeshLambertMaterial({color:0xffffff,
+      map:winTex,emissive:0xffb84d,emissiveMap:winGlowTex,
+      emissiveIntensity:0.3}); /* v20.33 sash windows */
+    nightGlowMats.push({mat:winMat,day:0.3,night:2.7,world:1});
+    var walls=new THREE.InstancedMesh(wallGeo,wallMat,cottages.length);
+    var roofs=new THREE.InstancedMesh(roofGeo,roofMat,cottages.length);
+    var wins=new THREE.InstancedMesh(winGeo,winMat,cottages.length);
+    var chims=new THREE.InstancedMesh(chimGeo,wallMat,cottages.length);
+    var doorMat=new THREE.MeshLambertMaterial({color:0xffffff,map:doorTex});
+    var doors=new THREE.InstancedMesh(doorGeo,doorMat,cottages.length);
+    walls.castShadow=true;roofs.castShadow=true;chims.castShadow=true;
+    walls.frustumCulled=false;roofs.frustumCulled=false;wins.frustumCulled=false;
+    chims.frustumCulled=false;doors.frustumCulled=false;
+    cottages.forEach(function(c,i){
+      dummy.position.set(c.x,c.y,c.z);
+      dummy.rotation.set(0,c.yaw,0);
+      dummy.scale.set(c.sx,c.sy,c.sz);dummy.updateMatrix();
+      walls.setMatrixAt(i,dummy.matrix);
+      roofs.setMatrixAt(i,dummy.matrix);
+      wins.setMatrixAt(i,dummy.matrix);
+      chims.setMatrixAt(i,dummy.matrix);
+      doors.setMatrixAt(i,dummy.matrix);
+      doors.setColorAt(i,icol.setHex(
+        [0x8e2f26,0x27594a,0x2c4a72,0x14666b,0x5b2a63,0x9a6a1c][i%6]));
+      /* whitewash, stone grey, harbour pastel */
+      if(c.tint<0.45)icol.setHSL(0.1,0.12,0.86);
+      else if(c.tint<0.75)icol.setHSL(0.08,0.08,0.58);
+      else icol.setHSL([0.02,0.55,0.13,0.35][i%4],0.32,0.72);
+      walls.setColorAt(i,icol);
+      exclusionZones.push({x:c.x,z:c.z,r:11});
+    });
+    worldGroup.add(walls);worldGroup.add(roofs);worldGroup.add(wins);
+    worldGroup.add(chims);worldGroup.add(doors);
+    /* v20.28 (Gordon): decorative lights on some cottages — a
+       festoon string along the front gutter line, plus a pair of
+       door lights on others. One instanced draw, festive colours,
+       glowing at night like the harbour bulbs. */
+    var decoPos=[],decoCol=[];
+    var decoCols=[0xffc266,0xff6b6b,0x7dd3fc,0xa7f3d0,0xf9a8d4,0xfff3b0];
+    var lv=new THREE.Vector3();
+    cottages.forEach(function(c,ci){
+      dummy.position.set(c.x,c.y,c.z);
+      dummy.rotation.set(0,c.yaw,0);
+      dummy.scale.set(c.sx,c.sy,c.sz);dummy.updateMatrix();
+      if(ci%5!==3){ /* gutter string on most cottages */
+        for(var gi=0;gi<9;gi++){
+          var gx=-4.4+gi*1.1;
+          lv.set(gx,6.05-Math.sin(gi/8*Math.PI)*0.55,4.68)
+            .applyMatrix4(dummy.matrix);
+          decoPos.push(lv.x,lv.y,lv.z);
+          decoCol.push(decoCols[(gi+ci)%decoCols.length]);
+        }
+      }
+      if(ci%3!==1){ /* door lights */
+        [-1.05,1.05].forEach(function(dx){
+          lv.set(dx,2.35,4.12).applyMatrix4(dummy.matrix);
+          decoPos.push(lv.x,lv.y,lv.z);
+          decoCol.push(0xffd9a0);
+        });
+      }
+    });
+    if(decoPos.length){
+      var decoMat=new THREE.MeshLambertMaterial({color:0x6b4d14,
+        emissive:0xffc266,emissiveIntensity:0.4});
+      nightGlowMats.push({mat:decoMat,day:0.4,night:3.4,world:1});
+      var deco=new THREE.InstancedMesh(
+        new THREE.IcosahedronGeometry(0.17,0),decoMat /* v20.38 cheapen: 20 tris, was 80 */,decoPos.length/3);
+      deco.frustumCulled=false;
+      for(var di=0;di<decoPos.length/3;di++){
+        dummy.position.set(decoPos[di*3],decoPos[di*3+1],decoPos[di*3+2]);
+        dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+        dummy.updateMatrix();deco.setMatrixAt(di,dummy.matrix);
+        deco.setColorAt(di,icol.setHex(decoCol[di]));
+      }
+      worldGroup.add(deco);
+    }
+    /* v20.28 (Gordon): low-lying mist around the cottages — one
+       soft Points cloud, big feathered sprites hugging the ground
+       between the houses. renderOrder 6: after the scene, well
+       below the lap panel (996), depthWrite off so it never
+       occludes or sorts against the HUD.
+       v20.30 (Gordon): add the low mist properly — three sprites
+       per cottage plus banks over the harbour water, along the
+       waterfront and wisps across the track, slightly
+       stronger at night. Still one Points draw.
+       v20.32 (Gordon): waterfront mist was blocking the water
+       view again — harbour banks split into their own sparser,
+       fainter cloud further out over the water, and the near
+       sprite between car and water removed. Cottage/track
+       mist unchanged. */
+    var mistPts=[],waterMistPts=[];
+    cottages.forEach(function(c){
+      for(var mk=0;mk<3;mk++)
+        mistPts.push([c.x+(rnd()-0.5)*30,c.y+1.6+mk*1.5,
+          c.z+(rnd()-0.5)*30]);
+    });
+    for(var ms=0;ms<N;ms+=6){
+      var msm=samples[ms];
+      if(msm.pos.z>330&&Math.abs(msm.tan.x)>0.6){
+        /* harbour bank: sparse, low and well out over the
+           water so the view from the car stays clear */
+        if(ms%18===0)
+          waterMistPts.push([msm.pos.x+(rnd()-0.5)*36,0.8+rnd()*1.2,
+            msm.pos.z+52+rnd()*52]);
+      }else if(ms%18===0){
+        /* low wisps drifting across the track itself */
+        mistPts.push([msm.pos.x+(rnd()-0.5)*22,msm.pos.y+1.1+rnd()*1.6,
+          msm.pos.z+(rnd()-0.5)*22]);
+      }
+    }
+    var mistPos=new Float32Array(mistPts.length*3);
+    mistPts.forEach(function(mp,mi){
+      mistPos[mi*3]=mp[0];mistPos[mi*3+1]=mp[1];mistPos[mi*3+2]=mp[2];
+    });
+    var mistGeo=new THREE.BufferGeometry();
+    mistGeo.setAttribute('position',
+      new THREE.BufferAttribute(mistPos,3));
+    var mistMat=new THREE.PointsMaterial({size:30,map:glowTex,
+      color:0xcfe0f2,transparent:true,opacity:0.07,
+      depthWrite:false,sizeAttenuation:true});
+    nightOpacityMats.push({mat:mistMat,day:0.09,night:0.22,world:1}); /* v20.30 */
+    var mist=new THREE.Points(mistGeo,mistMat);
+    mist.frustumCulled=false;mist.renderOrder=6;
+    mist.userData.noMerge=true;
+    worldGroup.add(mist);
+    if(waterMistPts.length){ /* v20.32 fainter waterfront mist */
+      var wMistPos=new Float32Array(waterMistPts.length*3);
+      waterMistPts.forEach(function(mp,mi){
+        wMistPos[mi*3]=mp[0];wMistPos[mi*3+1]=mp[1];
+        wMistPos[mi*3+2]=mp[2];
+      });
+      var wMistGeo=new THREE.BufferGeometry();
+      wMistGeo.setAttribute('position',
+        new THREE.BufferAttribute(wMistPos,3));
+      var wMistMat=new THREE.PointsMaterial({size:24,map:glowTex,
+        color:0xcfe0f2,transparent:true,opacity:0.03,
+        depthWrite:false,sizeAttenuation:true});
+      nightOpacityMats.push({mat:wMistMat,day:0.04,night:0.10,world:1});
+      var wMist=new THREE.Points(wMistGeo,wMistMat);
+      wMist.frustumCulled=false;wMist.renderOrder=6;
+      wMist.userData.noMerge=true;
+      worldGroup.add(wMist);
+    }
+  }
+  /* ---- harbour wall, bollards, festoon lights (south straight) ---- */
+  var wallSegs=[],bollards=[],bulbs=[],poles=[];
+  var lastSeg=null;
+  for(var si=0;si<N;si+=4){
+    var sm=samples[si];
+    if(sm.pos.z<345||Math.abs(sm.tan.x)<0.72)continue;
+    /* v20.28: water side is +z in both directions (reverse right
+       hand points at the town, so flip the offset there) */
+    var wside=sm.right.z>0?1:-1;
+    var wx=sm.pos.x+sm.right.x*wside*(ROAD_HALF+15);
+    var wz=sm.pos.z+sm.right.z*wside*(ROAD_HALF+15);
+    if(lastSeg&&Math.hypot(wx-lastSeg[0],wz-lastSeg[1])<15.5)continue;
+    lastSeg=[wx,wz];
+    wallSegs.push({x:wx,z:wz,y:sm.pos.y-2.0,ry:sm.pos.y,
+      /* v20.28/v20.29 (Gordon): solid wall and railing gone —
+         low stone kerb only (top road-2.0), water view open */
+      yaw:Math.atan2(-sm.tan.z,sm.tan.x)});
+    /* v20.33 (Gordon): posts and bollards continue to the
+       ground. The quay carve drops the terrain several metres
+       below the road here, so bases anchored at road height
+       floated. Record the real ground under each one: terrain
+       for the bollards (just landward of the kerb), the kerb
+       top for the festoon poles (they stand on the kerb). */
+    var bolX=sm.pos.x+sm.right.x*wside*(ROAD_HALF+13.1);
+    var bolZ=sm.pos.z+sm.right.z*wside*(ROAD_HALF+13.1);
+    bollards.push({x:bolX,z:bolZ,y:sm.pos.y,
+      ground:terrainHeight(bolX,bolZ)});
+    if(wallSegs.length%3===1)
+      poles.push({x:sm.pos.x+sm.right.x*wside*(ROAD_HALF+14.3),
+        z:sm.pos.z+sm.right.z*wside*(ROAD_HALF+14.3),y:sm.pos.y,
+        ground:sm.pos.y-2.0}); /* kerb top */
+    for(var bi=0;bi<4;bi++){
+      var bt=bi/4,sag=Math.sin(bt*Math.PI)*0.85;
+      bulbs.push({x:wx+sm.tan.x*(bt*15.5-7.75)-sm.right.x*wside*0.7,
+        z:wz+sm.tan.z*(bt*15.5-7.75)-sm.right.z*wside*0.7,
+        y:sm.pos.y+5.6-sag});
+    }
+  }
+  if(wallSegs.length){
+    var stoneMat=new THREE.MeshLambertMaterial({color:0x6f6a61});
+    var segGeo=new THREE.BoxGeometry(16.4,4.6,2.4);
+    var segs=new THREE.InstancedMesh(segGeo,stoneMat,wallSegs.length);
+    segs.castShadow=true;segs.frustumCulled=false;
+    wallSegs.forEach(function(wg,i){
+      dummy.position.set(wg.x,wg.y-2.3,wg.z); /* kerb top at wg.y */
+      dummy.rotation.set(0,wg.yaw,0);dummy.scale.set(1,1,1);
+      dummy.updateMatrix();segs.setMatrixAt(i,dummy.matrix);
+    });
+    worldGroup.add(segs);
+    /* v20.29 (Gordon): harbour railing removed along with the
+       Armco race barrier — only the low stone kerb (top
+       road-2.0), bollards and festoon poles remain, so nothing
+       stands between the car and the water. */
+    /* v20.28 moon/festoon glitter on the harbour water: one
+       additive streak plane just above the sea, bright enough to
+       read as water at night from the bonnet view */
+    /* v20.35 (Gordon): moonlight on the water improved. The
+       old uniform warm speckle read as noise. Now: short
+       horizontal wave-facet dashes (silver-blue moonlight,
+       warm festoon flecks mixed in), denser and brighter,
+       plus a distinct moon-glitter PATH — a narrower, brighter
+       band angled toward the moon azimuth (NIGHT_MOON_DIR
+       x/z = 0.58/0.42, so the path runs east-of-south across
+       the harbour) with alpha concentrated in its centre and
+       broken into dashes. Both layers drift slowly (texture
+       offset animated in the fireworks update) so the sparkle
+       moves like water instead of sitting painted on. */
+    var glitterTex=canvasTex(512,256,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      for(var gi2=0;gi2<2600;gi2++){
+        var gx2=Math.random()*w,gy2=Math.random()*h;
+        var gl=5+Math.random()*22; /* facet dash length */
+        var warm=Math.random()<0.22;
+        g.fillStyle=warm?
+          'rgba(255,214,150,'+(0.10+Math.random()*0.42)+')':
+          'rgba(205,228,255,'+(0.12+Math.random()*0.55)+')';
+        g.fillRect(gx2,gy2,gl,1.5+Math.random()*1.6);
+      }
+      for(var gi3=0;gi3<500;gi3++){ /* bright pin sparkles */
+        g.fillStyle='rgba(240,248,255,'+(0.35+Math.random()*0.6)+')';
+        g.fillRect(Math.random()*w,Math.random()*h,
+          2+Math.random()*5,1.6);
+      }
+    },6,2);
+    glitterTex.wrapS=glitterTex.wrapT=THREE.RepeatWrapping;
+    var glitterMat=new THREE.MeshBasicMaterial({map:glitterTex,
+      transparent:true,opacity:0.2,depthWrite:false,
+      blending:THREE.AdditiveBlending});
+    nightOpacityMats.push({mat:glitterMat,day:0.16,night:0.85,world:1});
+    var glitter=new THREE.Mesh(new THREE.PlaneGeometry(920,205),
+      glitterMat);
+    glitter.rotation.x=-Math.PI/2;
+    glitter.position.set(0,-1.52,532); /* v20.36 cover boats moved further out */
+    glitter.renderOrder=4;glitter.frustumCulled=false;
+    glitter.userData.noMerge=true; /* v20.35 merger clones material: night opacity + renderOrder were lost */
+    worldGroup.add(glitter);
+    /* the moon path itself: centre-weighted broken dashes */
+    var moonPathTex=canvasTex(256,512,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      for(var mi=0;mi<2400;mi++){
+        /* gaussian-ish concentration toward the centre line */
+        var mx=w/2+(Math.random()+Math.random()+Math.random()-1.5)*w*0.34;
+        var my=Math.random()*h;
+        var edge=1-Math.abs(mx-w/2)/(w/2);
+        var ml=(6+Math.random()*30)*(0.4+edge);
+        g.fillStyle='rgba(225,240,255,'+
+          ((0.15+Math.random()*0.65)*edge*edge)+')';
+        g.fillRect(mx-ml/2,my,ml,1.8+Math.random()*2.2);
+      }
+      for(var mj=0;mj<380;mj++){ /* hot core sparkles */
+        var cx2=w/2+(Math.random()+Math.random()-1)*w*0.20;
+        g.fillStyle='rgba(255,252,240,'+(0.5+Math.random()*0.5)+')';
+        g.fillRect(cx2,Math.random()*h,3+Math.random()*9,2.2);
+      }
+    },1,3);
+    moonPathTex.wrapS=moonPathTex.wrapT=THREE.RepeatWrapping;
+    var moonPathMat=new THREE.MeshBasicMaterial({map:moonPathTex,
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    nightOpacityMats.push({mat:moonPathMat,day:0.05,night:0.95,world:1});
+    var moonPathGeo=new THREE.PlaneGeometry(190,330);
+    moonPathGeo.rotateX(-Math.PI/2);
+    var moonPath=new THREE.Mesh(moonPathGeo,moonPathMat);
+    /* length axis toward the moon azimuth (east-of-south) */
+    moonPath.rotation.y=Math.atan2(0.58,0.42);
+    moonPath.position.set(150,-1.47,545);
+    moonPath.renderOrder=5;moonPath.frustumCulled=false;
+    moonPath.userData.noMerge=true; /* v20.35 keep night opacity/renderOrder */
+    worldGroup.add(moonPath);
+    hogmanayGlitterTex=glitterTex;hogmanayMoonPathTex=moonPathTex;
+    /* v20.33: unit-height cylinders stretched from below the
+       ground to the same tops as before (bollard road+1.83,
+       pole road+6.3), so nothing floats and the festoon
+       bulbs still meet the pole tops. */
+    var bolGeo=new THREE.CylinderGeometry(0.34,0.42,1,8);
+    var bols=new THREE.InstancedMesh(bolGeo,
+      new THREE.MeshLambertMaterial({color:0x23272f}),bollards.length);
+    bols.frustumCulled=false;
+    bollards.forEach(function(b,i){
+      var top=b.y+1.83,base=Math.min(b.ground,b.y)-0.8;
+      dummy.position.set(b.x,(top+base)/2,b.z);
+      dummy.rotation.set(0,0,0);dummy.scale.set(1,top-base,1);
+      dummy.updateMatrix();bols.setMatrixAt(i,dummy.matrix);
+    });
+    worldGroup.add(bols);
+    var poleGeo=new THREE.CylinderGeometry(0.09,0.12,1,6);
+    var poleMesh=new THREE.InstancedMesh(poleGeo,
+      new THREE.MeshLambertMaterial({color:0x2b2f36}),Math.max(1,poles.length));
+    poleMesh.frustumCulled=false;
+    poles.forEach(function(pl,i){
+      var top=pl.y+6.3,base=pl.ground-0.8;
+      dummy.position.set(pl.x,(top+base)/2,pl.z);
+      dummy.rotation.set(0,0,0);dummy.scale.set(1,top-base,1);
+      dummy.updateMatrix();poleMesh.setMatrixAt(i,dummy.matrix);
+    });
+    worldGroup.add(poleMesh);
+    var bulbMat=new THREE.MeshLambertMaterial({color:0x6b4d14,
+      emissive:0xffc266,emissiveIntensity:0.4});
+    nightGlowMats.push({mat:bulbMat,day:0.4,night:3.2,world:1});
+    var bulbMesh=new THREE.InstancedMesh(
+      new THREE.IcosahedronGeometry(0.23,0),bulbMat /* v20.38 cheapen */,bulbs.length);
+    bulbMesh.frustumCulled=false;
+    var bulbCols=[0xffc266,0xff8a5c,0x7dd3fc,0xf9a8d4,0xa7f3d0];
+    bulbs.forEach(function(b,i){
+      dummy.position.set(b.x,b.y,b.z);
+      dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+      dummy.updateMatrix();bulbMesh.setMatrixAt(i,dummy.matrix);
+      bulbMesh.setColorAt(i,icol.setHex(bulbCols[i%bulbCols.length]));
+    });
+    worldGroup.add(bulbMesh);
+  }
+  /* ---- moored boats in the harbour basin ----
+     v20.34 (Gordon): more boat detail + shadow/reflection on
+     the water, all cheap fakes and instanced: pointed bow,
+     deck, bulwark rim, textured wheelhouse + roof, exhaust
+     stack, life rings, fish crates, barrels, net piles, tyre
+     fenders, boom with furled sail, rigging lines (one
+     LineSegments) and painted name boards (one merged mesh,
+     atlas UVs). Water: dark shadow blob under each boat, a
+     mirrored translucent hull/cabin/mast as the reflection,
+     additive light streaks from boat + festoon lights toward
+     the quay, and faint firework-colour patches. No real
+     lights, no render targets. */
+  var boats=[];
+  /* v20.36 (Gordon): move some boats further out. Deterministic
+     rows by slot keep a few near the quay (z~462-500) and spread
+     the rest through mid-harbour to z~646, instead of every boat
+     sitting in the old 462-520 band. */
+  var boatRows=[458,548,482,612,518,578,464,596,498,626,532,474,566,614,488,552];
+  for(var bx=-385;bx<=385;bx+=52){
+    if(rnd()<0.18)continue;
+    var bslot=Math.round((bx+385)/52);
+    var bz=boatRows[bslot%boatRows.length]+rnd()*22;
+    boats.push({x:bx+(rnd()-0.5)*22,z:bz,
+      yaw:(rnd()-0.5)*0.5+(rnd()<0.5?0:Math.PI),
+      s:0.8+rnd()*0.65+(bz>580?0.16:0),tint:rnd()});
+  }
+  if(boats.length){
+    var hullGeo=new THREE.CylinderGeometry(1,0.5,1,8);
+    hullGeo.scale(3.1,2.3,9.5);
+    var hullMat=new THREE.MeshLambertMaterial({color:0xffffff,map:hullTex});
+    var hulls=new THREE.InstancedMesh(hullGeo,hullMat,boats.length);
+    /* v20.35 (Gordon): the old bow was literally a cone and
+       read as one. Proper lofted bow instead: hull sections
+       tapering from full beam to a near-vertical stem with a
+       raked forefoot and a sheer rise to the deck, flat-ish
+       sides meeting at the stem like a fishing boat. */
+    var bowGeo=(function(){
+      /* sections: z, half-beam, deck y, keel y (boat-local,
+         deck ~0.55, waterline ~-1.1 in these units) */
+      var secs=[[5.2,2.62,0.72,-1.05],[8.0,2.30,0.80,-0.95],
+        [10.6,1.72,0.92,-0.72],[12.6,1.02,1.04,-0.38],
+        [14.0,0.34,1.14,0.02],[14.45,0.07,1.18,0.42]];
+      var pos=[],uv=[],idx=[];
+      secs.forEach(function(sc,si){
+        var z=sc[0],w=sc[1],dy=sc[2],ky=sc[3],kw=w*0.52;
+        /* port deck, starboard deck, starboard keel, port keel */
+        [[-w,dy],[w,dy],[kw,ky],[-kw,ky]].forEach(function(q,qi){
+          pos.push(q[0],q[1],z);
+          uv.push(qi*0.33,si/(secs.length-1));
+        });
+      });
+      for(var si2=0;si2<secs.length-1;si2++){
+        var a=si2*4,b=(si2+1)*4;
+        for(var f=0;f<4;f++){
+          var f2=(f+1)%4;
+          idx.push(a+f,b+f,a+f2, b+f,b+f2,a+f2);
+        }
+      }
+      var g2=new THREE.BufferGeometry();
+      g2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      g2.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      g2.setIndex(idx);g2.computeVertexNormals();
+      return g2;
+    })();
+    var bowMat=new THREE.MeshLambertMaterial({color:0xffffff,
+      map:hullTex,side:THREE.DoubleSide});
+    var bows=new THREE.InstancedMesh(bowGeo,bowMat,boats.length);
+    var rimGeo=new THREE.CylinderGeometry(1.03,1.0,0.95,8,1,true);
+    rimGeo.scale(3.1,1,9.5);
+    var rimMat=new THREE.MeshLambertMaterial({color:0xffffff,
+      map:hullTex,side:THREE.DoubleSide});
+    var rims=new THREE.InstancedMesh(rimGeo,rimMat,boats.length);
+    var deckGeo=new THREE.BoxGeometry(4.9,0.28,16.5);
+    var decks=new THREE.InstancedMesh(deckGeo,
+      new THREE.MeshLambertMaterial({color:0xffffff,map:deckTex}),
+      boats.length);
+    var cabGeo=new THREE.BoxGeometry(3.4,2.1,4.6);
+    var cabs=new THREE.InstancedMesh(cabGeo,
+      new THREE.MeshLambertMaterial({color:0xffffff,map:cabinTex}),
+      boats.length);
+    /* v20.38 cheapen (Gordon: cheapen on the fly, no visual
+       impact): the nine plain-colour boat trim parts (cabin
+       roof, mast, boom, furled sail, stack, life rings,
+       barrels, net pile, tyre fenders) were nine instanced
+       draws per frame, doubled in stereo. They never move
+       relative to the boat, so bake each part's colour into
+       its geometry, merge them in boat-local space and draw
+       the lot as ONE instanced mesh. Same shapes, same
+       colours, same places — eight fewer draws. Textured
+       parts (hull/bow/rim/deck/cabin/crates) stay separate. */
+    var boomGeo=new THREE.CylinderGeometry(0.07,0.09,8.4,6);
+    boomGeo.rotateX(Math.PI/2-0.16);
+    var sailGeo=new THREE.BoxGeometry(0.55,0.6,7.6);
+    sailGeo.rotateX(-0.16);
+    var netGeo=new THREE.SphereGeometry(1.5,8,5); /* v20.38 cheapen */
+    netGeo.scale(1,0.42,1.25);
+    var trimParts=[
+      [new THREE.BoxGeometry(3.95,0.32,5.15),0x37414c,0,2.76,-1.6,0],
+      [new THREE.CylinderGeometry(0.09,0.14,11.5,6),0x4a3a28,0,5.0,2.2,0],
+      [boomGeo,0x4a3a28,0,3.35,-1.7,0],
+      [sailGeo,0xd9d2c0,0,3.02,-1.7,0],
+      [new THREE.CylinderGeometry(0.3,0.36,1.7,8),0x2b2f36,1.05,3.35,-3.1,0],
+      [new THREE.TorusGeometry(0.52,0.17,6,10),0xf3f0e6,1.78,1.75,-1.6,Math.PI/2],
+      [new THREE.TorusGeometry(0.52,0.17,6,10),0xf3f0e6,-1.78,1.75,-1.6,Math.PI/2],
+      [new THREE.CylinderGeometry(0.55,0.55,1.25,8),0x51606e,1.55,1.32,-5.6,0],
+      [new THREE.CylinderGeometry(0.55,0.55,1.25,8),0x51606e,0.35,1.32,-6.2,0],
+      [netGeo,0x2e4a3a,-1.1,0.95,-5.9,0],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,3.18,0.1,3.4,Math.PI/2],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,3.18,0.1,-3.2,Math.PI/2],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,-3.18,0.1,3.4,Math.PI/2],
+      [new THREE.TorusGeometry(0.55,0.22,6,9),0x1d2126,-3.18,0.1,-3.2,Math.PI/2]
+    ].map(function(tp){
+      var tg=tp[0];
+      if(tp[5])tg.rotateY(tp[5]);
+      tg.translate(tp[2],tp[3],tp[4]);
+      return paintGeo(tg,function(x,y,z,c){c.setHex(tp[1]);});
+    });
+    var boatTrim=new THREE.InstancedMesh(
+      mergedGeo(trimParts,trimParts[0]),
+      new THREE.MeshLambertMaterial({vertexColors:true}),boats.length);
+    boatTrim.name='hogmanayBoatTrim';
+    var crateGeo=new THREE.BoxGeometry(1.5,0.85,1.5);
+    var crates=new THREE.InstancedMesh(crateGeo,
+      new THREE.MeshLambertMaterial({color:0xffffff,map:crateTex}),
+      boats.length*3);
+    [hulls,bows,rims,decks,cabs,boatTrim,crates].forEach(function(m){
+      m.frustumCulled=false;worldGroup.add(m);});
+    var hullCols=[0xb91c1c,0x1d4ed8,0xf1f5f9,0x15803d,0x0e7490,0x92400e];
+    /* place an instanced part at boat-local (lx,ly,lz); ly is
+       measured from the boat base line y=-0.6 (deck ~ly 0.6) */
+    function boatPlace(mesh,idx,b,lx,ly,lz,ry){
+      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
+      dummy.position.set(b.x+(lx*cs+lz*sn)*b.s,-0.6+ly*b.s,
+        b.z+(-lx*sn+lz*cs)*b.s);
+      dummy.rotation.set(0,b.yaw+(ry||0),0);
+      dummy.scale.set(b.s,b.s,b.s);dummy.updateMatrix();
+      mesh.setMatrixAt(idx,dummy.matrix);
+    }
+    var rigPts=[];
+    function rigPoint(b,lx,ly,lz){
+      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
+      rigPts.push(b.x+(lx*cs+lz*sn)*b.s,-0.6+ly*b.s,
+        b.z+(-lx*sn+lz*cs)*b.s);
+    }
+    boats.forEach(function(b,i){
+      dummy.rotation.set(0,b.yaw,0);dummy.scale.set(b.s,b.s,b.s);
+      dummy.position.set(b.x,-1.15,b.z);dummy.updateMatrix();
+      hulls.setMatrixAt(i,dummy.matrix);
+      hulls.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
+      boatPlace(bows,i,b,0,0,0); /* v20.35 lofted bow, sections in boat-local coords */
+      bows.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
+      boatPlace(rims,i,b,0,0.85,0);
+      rims.setColorAt(i,icol.setHex(hullCols[i%hullCols.length]));
+      boatPlace(decks,i,b,0,0.55,-0.4);
+      boatPlace(cabs,i,b,0,1.55,-1.6);
+      boatPlace(boatTrim,i,b,0,0,0); /* v20.38 merged trim, boat-local */
+      boatPlace(crates,i*3,b,-1.25,1.12,5.6);
+      boatPlace(crates,i*3+1,b,0.45,1.12,6.1);
+      boatPlace(crates,i*3+2,b,-0.4,1.97,5.85);
+      /* rigging: forestay, backstay, shrouds, boom lift */
+      rigPoint(b,0,10.6,2.2);rigPoint(b,0,1.15,14.3);
+      rigPoint(b,0,10.6,2.2);rigPoint(b,0,1.3,-8.6);
+      rigPoint(b,0,10.2,2.2);rigPoint(b,2.9,1.1,1.2);
+      rigPoint(b,0,10.2,2.2);rigPoint(b,-2.9,1.1,1.2);
+      rigPoint(b,0,9.4,2.2);rigPoint(b,0,4.05,-5.7);
+    });
+    var rigGeo=new THREE.BufferGeometry();
+    rigGeo.setAttribute('position',
+      new THREE.Float32BufferAttribute(rigPts,3));
+    var rigging=new THREE.LineSegments(rigGeo,
+      new THREE.LineBasicMaterial({color:0x14181e,transparent:true,
+        opacity:0.85}));
+    rigging.frustumCulled=false;worldGroup.add(rigging);
+    /* name boards: one merged mesh, 4x4 atlas of Scots names,
+       on both hull sides and the stern */
+    var boatNames=['THISTLE','BONNIE','SALTCOATS','ARRAN','CUMBRAE',
+      'SILVER DARLING','NORTH STAR','MORAG','CALEDONIA','SEAGULL',
+      'HERRING','BONNIE LASS','AULD LANG SYNE','WAVERLEY','IONA',
+      'KINTYRE'];
+    var nameTex=canvasTex(1024,512,function(g,w,h){
+      g.fillStyle='#14202e';g.fillRect(0,0,w,h);
+      g.textAlign='center';g.textBaseline='middle';
+      boatNames.forEach(function(nm,ni){
+        var cx=(ni%4)*256,cy=Math.floor(ni/4)*128;
+        g.fillStyle='#14202e';g.fillRect(cx,cy,256,128);
+        g.strokeStyle='#c9a44a';g.lineWidth=6;
+        g.strokeRect(cx+8,cy+8,240,112);
+        g.fillStyle='#f5d67a';
+        g.font='bold '+(nm.length>11?30:38)+'px Georgia,serif';
+        g.fillText(nm,cx+128,cy+58);
+        g.fillStyle='#9fc3e0';g.font='20px Georgia,serif';
+        g.fillText('· SALTCOATS ·',cx+128,cy+96);
+      });
+    });
+    var nbPos=[],nbUv=[],nbIdx=[];
+    function nameQuad(b,ni,cx,cy,cz,hw,hh,fx,fz){
+      /* quad centred boat-local (cx,cy,cz), half-width hw along
+         the hull, facing local direction (fx,fz) */
+      var cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);
+      var base=nbPos.length/3;
+      var u0=(ni%4)/4,v1=1-Math.floor(ni/4)/4,v0=v1-0.25;
+      [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].forEach(function(q,qi){
+        /* local offset: along-hull axis is z for side boards,
+           x for the stern board */
+        var lx=fx!==0?cx:cx+q[0],lz=fx!==0?cz+q[0]*fx:cz;
+        nbPos.push(b.x+(lx*cs+lz*sn)*b.s,-0.6+(cy+q[1])*b.s,
+          b.z+(-lx*sn+lz*cs)*b.s);
+        /* v20.38 (Gordon): names read reversed. On all three
+           boards the q axis runs bow-ward / toward -x, which is
+           screen-LEFT for a viewer outside that face, so u must
+           run the other way across the quad or the lettering
+           mirrors. Flipping u here fixes sides and stern. */
+        nbUv.push(qi===0||qi===3?u0+0.25:u0,qi<2?v0:v1);
+      });
+      if(fx>0||fz<0)nbIdx.push(base,base+1,base+2,base,base+2,base+3);
+      else nbIdx.push(base,base+2,base+1,base,base+3,base+2);
+    }
+    boats.forEach(function(b,i){
+      var ni=i%boatNames.length;
+      nameQuad(b,ni,3.22,0.15,3.6,2.6,0.46,1,0);
+      nameQuad(b,ni,-3.22,0.15,3.6,2.6,0.46,-1,0);
+      nameQuad(b,ni,0,0.3,-9.55,2.3,0.46,0,-1);
+    });
+    var nbGeo=new THREE.BufferGeometry();
+    nbGeo.setAttribute('position',
+      new THREE.Float32BufferAttribute(nbPos,3));
+    nbGeo.setAttribute('uv',new THREE.Float32BufferAttribute(nbUv,2));
+    nbGeo.setIndex(nbIdx);nbGeo.computeVertexNormals();
+    var nameBoards=new THREE.Mesh(nbGeo,
+      new THREE.MeshLambertMaterial({map:nameTex,
+        side:THREE.DoubleSide}));
+    nameBoards.frustumCulled=false;worldGroup.add(nameBoards);
+    /* v20.27 (Gordon): a couple of lights per boat — warm
+       masthead + red/green stern light, glowing at night */
+    var boatLightMat=new THREE.MeshLambertMaterial({color:0x6b4d14,
+      emissive:0xffc266,emissiveIntensity:0.4});
+    nightGlowMats.push({mat:boatLightMat,day:0.4,night:3.4,world:1});
+    var boatLights=new THREE.InstancedMesh(
+      new THREE.IcosahedronGeometry(0.34,0),boatLightMat /* v20.38 cheapen */,boats.length*2);
+    boatLights.frustumCulled=false;
+    boats.forEach(function(b,i){
+      var sx=Math.sin(b.yaw),cz=Math.cos(b.yaw);
+      dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+      dummy.position.set(b.x+sx*2.2*b.s,(4.4+5.9)*b.s-0.6,
+        b.z+cz*2.2*b.s);dummy.updateMatrix(); /* masthead */
+      boatLights.setMatrixAt(i*2,dummy.matrix);
+      boatLights.setColorAt(i*2,icol.setHex(0xffd9a0));
+      dummy.position.set(b.x-sx*4.6*b.s,1.9*b.s-0.6,
+        b.z-cz*4.6*b.s);dummy.updateMatrix(); /* stern */
+      boatLights.setMatrixAt(i*2+1,dummy.matrix);
+      boatLights.setColorAt(i*2+1,icol.setHex(i%2?0xff5544:0x44ff88));
+    });
+    worldGroup.add(boatLights);
+    /* ---- v20.34 shadow + reflection on the water ---- */
+    var blobTex=canvasTex(128,128,function(g,w,h){
+      var grad=g.createRadialGradient(64,64,4,64,64,62);
+      grad.addColorStop(0,'rgba(4,10,18,0.92)');
+      grad.addColorStop(0.62,'rgba(4,10,18,0.55)');
+      grad.addColorStop(1,'rgba(4,10,18,0)');
+      g.fillStyle=grad;g.fillRect(0,0,w,h);
+    });
+    var blobGeo=new THREE.PlaneGeometry(12.5,30);
+    blobGeo.rotateX(-Math.PI/2);
+    var blobMat=new THREE.MeshBasicMaterial({map:blobTex,
+      transparent:true,opacity:0.32,depthWrite:false});
+    nightOpacityMats.push({mat:blobMat,day:0.32,night:0.5,world:1});
+    var blobs=new THREE.InstancedMesh(blobGeo,blobMat,boats.length);
+    blobs.frustumCulled=false;blobs.renderOrder=3;
+    boats.forEach(function(b,i){
+      dummy.rotation.set(0,b.yaw,0);dummy.scale.set(b.s,1,b.s);
+      dummy.position.set(b.x+2.5,-1.60,b.z+3.5); /* shadow falls
+        away from the moon/festoon side */
+      dummy.updateMatrix();blobs.setMatrixAt(i,dummy.matrix);
+    });
+    worldGroup.add(blobs);
+    /* v20.36 (Gordon: STILL no reflections). Deeper debug of
+       the v20.35 planes: they were not culled or merged away
+       (InstancedMesh, frustumCulled=false, renderOrder 6) and
+       sat above the ocean, but the broad hull/cabin silhouette
+       was painted in the far ~40% of a 38m plane centred
+       11m quay-side of the boat — i.e. almost entirely UNDER
+       the hull itself. The only part reaching open water toward
+       the viewer was the 0.36m-wide mast streak, after 260
+       destination-out erosion slices, with material colour AND
+       instance tint both multiplying it down, underneath the
+       brighter glitter (0.85) and moon path (0.95). Net: a
+       faint hairline in the sparkle — invisible from the car.
+       Fix, all of it: plane lengthened to 48m and centred 18m
+       quay-side so the silhouette starts at the boat and runs
+       ~30m toward the viewer over open water; hull/cabin bands
+       now span most of that length at near-full alpha; erosion
+       cut to 90 light slices; material colour white and the
+       instance tint kept near-white so nothing multiplies the
+       reflection away; night opacity 0.90; renderOrder 8, above
+       blob/glitter/moon-path/streaks/mist; fog:false; y=-1.46,
+       above every other water layer. Depth test stays on, so
+       quay/grass still occlude the near end correctly. */
+    var reflTex=canvasTex(128,256,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      /* canvas bottom (v=0) = boat/far end after the plane
+         rotation below; canvas top = quay/viewer end */
+      function band(y,hh,ww,alpha){
+        var grad=g.createLinearGradient(w/2-ww,0,w/2+ww,0);
+        grad.addColorStop(0,'rgba(255,255,255,0)');
+        grad.addColorStop(0.28,'rgba(255,255,255,'+(alpha*0.82)+')');
+        grad.addColorStop(0.5,'rgba(255,255,255,'+alpha+')');
+        grad.addColorStop(0.72,'rgba(255,255,255,'+(alpha*0.82)+')');
+        grad.addColorStop(1,'rgba(255,255,255,0)');
+        g.fillStyle=grad;g.fillRect(w/2-ww,y,ww*2,hh);
+      }
+      /* hull reflection: broad and strong at the boat, tapering
+         but still plainly there most of the way to the viewer */
+      for(var ry=0;ry<168;ry+=3){
+        var t=ry/168; /* 0 at boat, 1 toward viewer */
+        var wob=Math.sin(ry*0.11)*4*t;
+        g.save();g.translate(wob,0);
+        band(h-ry-3,3,58*(1-t*0.38),0.96*(1-t*0.62));
+        g.restore();
+      }
+      /* cabin/wheelhouse reflection, warm-lit block inside hull */
+      for(var cy2=0;cy2<132;cy2+=3){
+        var ct=cy2/132;
+        var cwob=Math.sin(cy2*0.13+1.2)*3*ct;
+        g.save();g.translate(cwob,0);
+        band(h-42-cy2,3,30*(1-ct*0.30),0.88*(1-ct*0.66));
+        g.restore();
+      }
+      /* mast + rigging: wider bright streak to the viewer end */
+      for(var my2=0;my2<h-24;my2+=3){
+        var mt=my2/(h-24);
+        var mwob=Math.sin(my2*0.15)*6*mt;
+        g.fillStyle='rgba(255,255,255,'+(0.95*(1-mt*0.72))+')';
+        g.fillRect(w/2+mwob-3.4,h-30-my2,6.8,3);
+      }
+      /* break it up lightly — sparkle gaps, not erasure */
+      g.globalCompositeOperation='destination-out';
+      for(var ei=0;ei<90;ei++){
+        g.fillStyle='rgba(0,0,0,'+(0.16+Math.random()*0.30)+')';
+        g.fillRect(Math.random()*w,Math.random()*h,
+          8+Math.random()*38,1.5+Math.random()*2.5);
+      }
+      g.globalCompositeOperation='source-over';
+    });
+    var reflMat=new THREE.MeshBasicMaterial({map:reflTex,
+      color:0xffffff,transparent:true,opacity:0.28,
+      depthWrite:false,side:THREE.DoubleSide,fog:false,
+      blending:THREE.AdditiveBlending});
+    nightOpacityMats.push({mat:reflMat,day:0.28,night:0.90,world:1});
+    var reflGeo=new THREE.PlaneGeometry(13,48);
+    reflGeo.rotateX(-Math.PI/2); /* canvas top -> -z (quay) */
+    var refls=new THREE.InstancedMesh(reflGeo,reflMat,boats.length);
+    refls.name='hogmanayBoatReflections';
+    refls.frustumCulled=false;refls.renderOrder=8;
+    refls.userData.noMerge=true;
+    boats.forEach(function(b,i){
+      dummy.rotation.set(0,b.yaw*0.22,0); /* mostly toward quay */
+      dummy.scale.set(b.s,1,b.s);
+      /* far end ~6m past boat centre, near end ~42m quay-side:
+         the silhouette runs over open water toward the viewer */
+      dummy.position.set(b.x,-1.46,b.z-18*b.s);
+      dummy.updateMatrix();refls.setMatrixAt(i,dummy.matrix);
+      /* near-white tint: a whisper of hull colour, no multiply-down */
+      icol.setHex(hullCols[i%hullCols.length]).lerp(
+        new THREE.Color(0xeaf4ff),0.82);
+      refls.setColorAt(i,icol);
+    });
+    if(refls.instanceColor)refls.instanceColor.needsUpdate=true;
+    worldGroup.add(refls);
+    /* additive light streaks on the water: boat lights streak
+       toward the quay (-z, toward the viewer), festoon bulbs
+       streak out into the harbour (+z) */
+    var streakTex=canvasTex(64,256,function(g,w,h){
+      g.clearRect(0,0,w,h);
+      for(var sy=0;sy<h;sy+=3){
+        var fade=Math.pow(sy/h,1.6); /* bright at the light (canvas bottom=v0=origin) */
+        var wob=Math.sin(sy*0.22)*7*(1-sy/h);
+        var grad=g.createLinearGradient(0,0,w,0);
+        grad.addColorStop(0,'rgba(255,255,255,0)');
+        grad.addColorStop(0.5,'rgba(255,255,255,'+(0.75*fade)+')');
+        grad.addColorStop(1,'rgba(255,255,255,0)');
+        g.fillStyle=grad;
+        g.fillRect(wob,sy,w,3);
+      }
+      for(var sp=0;sp<240;sp++){ /* broken sparkle in the streak */
+        var yy=Math.random()*h;
+        g.fillStyle='rgba(255,255,255,'+
+          (0.5*Math.pow(yy/h,1.5)*Math.random())+')';
+        g.fillRect(8+Math.random()*(w-16),yy,2.2,3+Math.random()*7);
+      }
+    });
+    var streakGeo=new THREE.PlaneGeometry(1,1);
+    streakGeo.rotateX(-Math.PI/2);streakGeo.translate(0,0,-0.5);
+    var streakMat=new THREE.MeshBasicMaterial({map:streakTex,
+      transparent:true,opacity:0.05,depthWrite:false,
+      blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    nightOpacityMats.push({mat:streakMat,day:0.05,night:0.55,world:1});
+    var festoonStreaks=bulbs.filter(function(bb,bi){return bi%4===0;});
+    var streaks=new THREE.InstancedMesh(streakGeo,streakMat,
+      boats.length*2+festoonStreaks.length);
+    streaks.frustumCulled=false;streaks.renderOrder=5;
+    boats.forEach(function(b,i){
+      var sx=Math.sin(b.yaw),cz=Math.cos(b.yaw);
+      dummy.rotation.set(0,0,0);
+      dummy.scale.set(1.5,1,24); /* masthead streak to the quay */
+      dummy.position.set(b.x+sx*2.2*b.s,-1.56,b.z+cz*2.2*b.s);
+      dummy.updateMatrix();streaks.setMatrixAt(i*2,dummy.matrix);
+      streaks.setColorAt(i*2,icol.setHex(0xffc98a));
+      dummy.scale.set(1.0,1,15); /* stern light streak */
+      dummy.position.set(b.x-sx*4.6*b.s,-1.56,b.z-cz*4.6*b.s);
+      dummy.updateMatrix();streaks.setMatrixAt(i*2+1,dummy.matrix);
+      streaks.setColorAt(i*2+1,icol.setHex(i%2?0xff5544:0x44ff88));
+    });
+    festoonStreaks.forEach(function(bb,bi){
+      dummy.rotation.set(0,Math.PI,0); /* streak out into harbour */
+      dummy.scale.set(0.85,1,17);
+      dummy.position.set(bb.x,-1.56,436);
+      dummy.updateMatrix();
+      streaks.setMatrixAt(boats.length*2+bi,dummy.matrix);
+      streaks.setColorAt(boats.length*2+bi,
+        icol.setHex(bulbCols[bi%bulbCols.length]));
+    });
+    worldGroup.add(streaks);
+    /* faint firework-colour reflection patches on the water */
+    var fwReflMat=new THREE.MeshBasicMaterial({map:glowTex, /* white glow: additive colour patches */
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending});
+    nightOpacityMats.push({mat:fwReflMat,day:0,night:0.30,world:1});
+    var fwPatchGeo=new THREE.PlaneGeometry(72,30);
+    fwPatchGeo.rotateX(-Math.PI/2);
+    var fwCols=[0xff6b6b,0xffc266,0x7dd3fc,0xa7f3d0,0xf9a8d4,
+      0xc4b5fd,0xfff3b0,0x5eead4];
+    var fwPatches=new THREE.InstancedMesh(fwPatchGeo,fwReflMat,8);
+    fwPatches.frustumCulled=false;fwPatches.renderOrder=5;
+    for(var fwi=0;fwi<8;fwi++){
+      dummy.rotation.set(0,(fwi%3-1)*0.14,0);
+      dummy.scale.set(1,1,1);
+      dummy.position.set(-350+fwi*100,-1.54,515+(fwi%3)*48); /* v20.36 */
+      dummy.updateMatrix();fwPatches.setMatrixAt(fwi,dummy.matrix);
+      fwPatches.setColorAt(fwi,icol.setHex(fwCols[fwi]));
+    }
+    worldGroup.add(fwPatches);
+  }
+  /* ---- castle on its hill, north infield ---- */
+  (function(){
+    var cx=-70,cz=-115,cy=terrainHeight(cx,cz);
+    var g=new THREE.Group();
+    var stone=new THREE.MeshLambertMaterial({color:0xffffff,map:castleTex});
+    var slate=new THREE.MeshLambertMaterial({color:0xffffff,map:slateTex});
+    function box(w,h,d,x,y,z,mat){
+      var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||stone);
+      m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;
+    }
+    box(46,7,40,0,1.5,0);                 /* plinth / curtain base */
+    box(24,30,22,0,19,0);                 /* keep */
+    box(27,3,25,0,35.5,0,slate);          /* keep cap */
+    [[-19,-15],[19,-15],[-19,15],[19,15]].forEach(function(t){
+      var tower=new THREE.Mesh(new THREE.CylinderGeometry(5,5.8,34,10),stone);
+      tower.position.set(t[0],17,t[1]);tower.castShadow=true;g.add(tower);
+      var cap=new THREE.Mesh(new THREE.ConeGeometry(6.4,8,10),slate);
+      cap.position.set(t[0],38,t[1]);cap.castShadow=true;g.add(cap);
+    });
+    box(44,11,4,0,8.5,18);box(44,11,4,0,8.5,-18);   /* curtain walls */
+    box(4,11,36,-21,8.5,0);box(4,11,36,21,8.5,0);
+    var cwinMat=new THREE.MeshLambertMaterial({color:0x57451c,
+      emissive:0xffb84d,emissiveIntensity:0.3});
+    nightGlowMats.push({mat:cwinMat,day:0.3,night:2.7,world:1});
+    [[-7,26],[0,28],[7,26],[-7,18],[7,18],[0,12]].forEach(function(wp){
+      var wm=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.6),cwinMat);
+      wm.position.set(wp[0],wp[1],11.06);g.add(wm);
+      var wm2=wm.clone();wm2.position.z=-11.06;wm2.rotation.y=Math.PI;g.add(wm2);
+    });
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,14,6),
+      new THREE.MeshLambertMaterial({color:0x2b2f36}));
+    pole.position.set(0,44,0);g.add(pole);
+    var flagTex=canvasTex(256,160,function(gg,w,h){
+      gg.fillStyle='#1d5fae';gg.fillRect(0,0,w,h);
+      gg.strokeStyle='#ffffff';gg.lineWidth=34;
+      gg.beginPath();gg.moveTo(0,0);gg.lineTo(w,h);
+      gg.moveTo(w,0);gg.lineTo(0,h);gg.stroke();
+    });
+    /* v20.36 (Gordon): Saltire bigger (7.5x4.6 -> 11x6.4) and
+       animated. Segmented plane with its hoist edge on the pole;
+       updateHogmanayFlag waves the vertices each frame, so the
+       mesh is exempt from the static merger (which would freeze
+       it into the merged scenery) and from frustum culling. */
+    var flagGeo=new THREE.PlaneGeometry(11,6.4,18,8); /* v20.38 cheapen */
+    flagGeo.translate(5.5,0,0);
+    var flagMat=new THREE.MeshLambertMaterial({map:flagTex,
+      emissive:0xffffff,emissiveMap:flagTex,emissiveIntensity:0.18,
+      side:THREE.DoubleSide});
+    nightGlowMats.push({mat:flagMat,day:0.18,night:0.55,world:1});
+    var flag=new THREE.Mesh(flagGeo,flagMat);
+    flag.name='hogmanayCastleFlag';
+    flag.position.set(0.15,47.4,0);
+    flag.frustumCulled=false;flag.userData.noMerge=true;
+    g.add(flag);
+    hogmanayFlag={mesh:flag,
+      base:flagGeo.attributes.position.array.slice()};
+    /* v20.28 (Gordon): uplighters at the base of the castle
+       shining up — ground fixtures, additive light cones aimed
+       at the keep, a warm wash on the facades and glow pools.
+       All fake (no real lights), night-faded via opacity. */
+    var upConeMat=new THREE.MeshBasicMaterial({color:0xffc98a,
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+    nightOpacityMats.push({mat:upConeMat,day:0,night:0.13,world:1});
+    var upPoolMat=new THREE.MeshBasicMaterial({map:glowTex,
+      color:0xffbe78,transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,fog:false});
+    nightOpacityMats.push({mat:upPoolMat,day:0,night:0.3,world:1});
+    var upLensMat=new THREE.MeshLambertMaterial({color:0x6b4d14,
+      emissive:0xffc266,emissiveIntensity:0.4});
+    nightGlowMats.push({mat:upLensMat,day:0.4,night:3.6,world:1});
+    var fixMat=new THREE.MeshLambertMaterial({color:0x23272f});
+    [[-24,22],[24,22],[-24,-22],[24,-22],[0,25],[0,-25],
+     [-27,0],[27,0]].forEach(function(fp){
+      var fix=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.9,1.5),fixMat);
+      fix.position.set(fp[0],0.2,fp[1]);g.add(fix);
+      var lens=new THREE.Mesh(new THREE.CircleGeometry(0.55,10),upLensMat);
+      lens.rotation.x=-Math.PI/2;
+      lens.position.set(fp[0],0.68,fp[1]);g.add(lens);
+      var pool=new THREE.Mesh(new THREE.PlaneGeometry(15,15),upPoolMat);
+      pool.rotation.x=-Math.PI/2;
+      pool.position.set(fp[0]*0.82,0.35,fp[1]*0.82);
+      pool.renderOrder=6;g.add(pool);
+      var from=new THREE.Vector3(fp[0],0.7,fp[1]);
+      var to=new THREE.Vector3(fp[0]*0.25,27,fp[1]*0.25);
+      var dir=to.clone().sub(from),len=dir.length();
+      var cone=new THREE.Mesh(
+        new THREE.CylinderGeometry(5.2,0.7,len,8,1,true),upConeMat /* v20.38 cheapen */);
+      cone.position.copy(from).add(to).multiplyScalar(0.5);
+      cone.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0,1,0),dir.normalize());
+      cone.renderOrder=6;g.add(cone);
+    });
+    /* warm wash climbing the keep facades, brightest at the base */
+    var washTex=canvasTex(64,128,function(gg,w,h){
+      var gr=gg.createLinearGradient(0,h,0,0);
+      gr.addColorStop(0,'rgba(255,196,120,0.85)');
+      gr.addColorStop(0.55,'rgba(255,180,105,0.32)');
+      gr.addColorStop(1,'rgba(255,170,95,0)');
+      gg.fillStyle=gr;gg.fillRect(0,0,w,h);
+    });
+    var washMat=new THREE.MeshBasicMaterial({map:washTex,
+      transparent:true,opacity:0,depthWrite:false,
+      blending:THREE.AdditiveBlending,fog:false});
+    nightOpacityMats.push({mat:washMat,day:0,night:0.34,world:1});
+    [[0,19,11.15,0],[0,19,-11.15,Math.PI]].forEach(function(wp){
+      var wash=new THREE.Mesh(new THREE.PlaneGeometry(24,30),washMat);
+      wash.position.set(wp[0],wp[1],wp[2]);wash.rotation.y=wp[3];
+      wash.renderOrder=6;g.add(wash);
+    });
+    [[11.15,19,0,Math.PI/2],[-11.15,19,0,-Math.PI/2]].forEach(function(wp){
+      var wash=new THREE.Mesh(new THREE.PlaneGeometry(22,30),washMat);
+      wash.position.set(wp[0],wp[1],wp[2]);wash.rotation.y=wp[3];
+      wash.renderOrder=6;g.add(wash);
+    });
+    g.position.set(cx,cy-2.5,cz);
+    g.rotation.y=0.35;
+    worldGroup.add(g);
+    exclusionZones.push({x:cx,z:cz,r:58});
+  })();
+  /* ---- v20.27 (Gordon): same trees as Pinewood, snowy tops ----
+     CHEAP_TREE_GEO is the exact Pinewood spruce (47 tris, drooping
+     tiers, needle texture, soft edge). Cloned so Pinewood itself
+     is untouched; an aSnow attribute blends the crown to snow
+     AFTER the needle-texture multiply (the v19.61 trap: white
+     vertex colour over dark green texture renders green). */
+  var hogTreeGeo=CHEAP_TREE_GEO.clone();
+  (function(){
+    var pa=hogTreeGeo.attributes.position,snowA=[];
+    for(var i=0;i<pa.count;i++){
+      var y=pa.getY(i);
+      snowA.push(smoothstep(5.4,8.6,y)*0.92);
+    }
+    hogTreeGeo.setAttribute('aSnow',
+      new THREE.Float32BufferAttribute(snowA,1));
+  })();
+  var hogTreeMat=new THREE.MeshLambertMaterial({map:needleTex,
+    vertexColors:true,side:THREE.DoubleSide,
+    emissive:0x1c3a18,emissiveMap:SOFTWARE_GL?null:needleTex,
+    emissiveIntensity:0});
+  hogTreeMat.onBeforeCompile=function(sh){
+    sh.vertexShader='attribute float aSnow;varying float vSnow;\n'+
+      sh.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvSnow=aSnow;');
+    sh.fragmentShader='varying float vSnow;\n'+
+      sh.fragmentShader
+      .replace('#include <color_fragment>',[
+        '#include <color_fragment>',
+        'float snowDetail=0.90+0.35*dot(sampledDiffuseColor.rgb,vec3(0.3333));',
+        'diffuseColor.rgb=mix(diffuseColor.rgb,',
+        '  vec3(0.88,0.91,0.96)*snowDetail,clamp(vSnow,0.0,1.0));'
+      ].join('\n'))
+      .replace('#include <normal_fragment_begin>',[
+        '#include <normal_fragment_begin>',
+        'float treeFres=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),2.0);',
+        'float treeFade=smoothstep(0.38,0.94,treeFres);',
+        'vec3 treeHaze=vec3(dot(diffuseColor.rgb,vec3(0.35,0.5,0.15)))*vec3(0.9,1.08,0.84)+vec3(0.05,0.07,0.04);',
+        'diffuseColor.rgb=mix(diffuseColor.rgb,treeHaze,treeFade*0.6);'
+      ].join('\n'));
+  };
+  hogTreeMat.customProgramCacheKey=function(){return 'hogtree-snow-v2027';};
+  nightGlowMats.push({mat:hogTreeMat,day:0.13,night:0.012,world:1});
+  var pines=[];
+  for(var ps=20;ps<trackLen&&pines.length<170;ps+=34){
+    frameAt(ps,fr);
+    for(var pside=-1;pside<=1;pside+=2){
+      if(rnd()<0.42)continue;
+      var poff=ROAD_HALF+16+Math.pow(rnd(),1.3)*95;
+      var px=fr.pos.x+fr.right.x*pside*poff+(rnd()-0.5)*16;
+      var pz=fr.pos.z+fr.right.z*pside*poff+(rnd()-0.5)*16;
+      if(pz>400)continue; /* v20.28 not between road and harbour water */
+      if(!clearOfTrack(px,pz,ROAD_HALF+7))continue;
+      if(inExclusionZone(px,pz))continue;
+      var py=terrainHeight(px,pz);
+      if(py<0.7)continue;
+      pines.push({x:px,z:pz,y:py-0.25,s:0.85+rnd()*0.95,yaw:rnd()*Math.PI*2});
+    }
+  }
+  if(pines.length){
+    var pineMesh=new THREE.InstancedMesh(hogTreeGeo,hogTreeMat,pines.length);
+    pineMesh.castShadow=true;pineMesh.frustumCulled=false;
+    pines.forEach(function(pn,i){
+      dummy.position.set(pn.x,pn.y,pn.z);
+      dummy.rotation.set(0,pn.yaw,0);
+      dummy.scale.set(pn.s,pn.s*(0.9+rnd()*0.35),pn.s);
+      dummy.updateMatrix();pineMesh.setMatrixAt(i,dummy.matrix);
+      icol.setHSL(0.29+rnd()*0.055,0.3,0.56+rnd()*0.3); /* Pinewood tint */
+      pineMesh.setColorAt(i,icol);
+    });
+    worldGroup.add(pineMesh);
+  }
+  /* ---- v20.37 (Gordon): small bushes around castle + cottages ----
+     Same low-cost bush as Island (CHEAP_BUSH_GEO, 60 tris, opaque
+     solid soft edge via the fresnel rim), cloned so other tracks
+     are untouched, with an aSnow dusting on the crown blended
+     AFTER the leaf-texture multiply (v19.61 trap). One instanced
+     draw for all of them. Cottage bushes sit at front corners /
+     sides in cottage-local space; castle bushes ring the curtain
+     walls just outside the uplighters. All clear of the road. */
+  (function(){
+    var bushGeo=CHEAP_BUSH_GEO.clone();
+    (function(){
+      var pa=bushGeo.attributes.position,snowA=[];
+      for(var i=0;i<pa.count;i++)
+        snowA.push(smoothstep(0.72,1.28,pa.getY(i))*0.85);
+      bushGeo.setAttribute('aSnow',
+        new THREE.Float32BufferAttribute(snowA,1));
+    })();
+    var bushMat=new THREE.MeshLambertMaterial({map:leafTex,
+      vertexColors:true,emissive:0x1d3d17,
+      emissiveMap:SOFTWARE_GL?null:leafTex,emissiveIntensity:0});
+    bushMat.onBeforeCompile=function(sh){
+      sh.vertexShader='attribute float aSnow;varying float vSnow;\n'+
+        sh.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nvSnow=aSnow;');
+      sh.fragmentShader='varying float vSnow;\n'+
+        sh.fragmentShader
+        .replace('#include <color_fragment>',[
+          '#include <color_fragment>',
+          'float snowDetail=0.90+0.35*dot(sampledDiffuseColor.rgb,vec3(0.3333));',
+          'diffuseColor.rgb=mix(diffuseColor.rgb,',
+          '  vec3(0.88,0.91,0.96)*snowDetail,clamp(vSnow,0.0,1.0));'
+        ].join('\n'))
+        .replace('#include <normal_fragment_begin>',[
+          '#include <normal_fragment_begin>',
+          'float bushFres=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),1.6);',
+          'float bushFade=smoothstep(0.22,0.96,bushFres);',
+          'float bushLum=dot(diffuseColor.rgb,vec3(0.35,0.5,0.15));',
+          'vec3 bushHaze=mix(diffuseColor.rgb,vec3(bushLum)*vec3(0.88,1.1,0.8),0.72)+vec3(0.035,0.05,0.03);',
+          'diffuseColor.rgb=mix(diffuseColor.rgb,bushHaze,bushFade*0.82);'
+        ].join('\n'));
+    };
+    bushMat.customProgramCacheKey=function(){return 'hogbush-snow-v2037';};
+    nightGlowMats.push({mat:bushMat,day:0.14,night:0.012,world:1});
+    var spots=[]; /* {x,z,s} world spots, scale s */
+    var bv=new THREE.Vector3();
+    cottages.forEach(function(c,ci){
+      dummy.position.set(c.x,c.y,c.z);
+      dummy.rotation.set(0,c.yaw,0);
+      dummy.scale.set(c.sx,c.sy,c.sz);dummy.updateMatrix();
+      /* front corners on most, a side bush on some; door kept clear.
+         v20.38 (Gordon): a few more around the cottages — back
+         corners and a second front bush join the rotation. */
+      var local=[[-5.9,4.9],[5.9,4.9]];
+      if(ci%2===0)local.push([ci%4===0?-6.3:6.3,-0.6]);
+      if(ci%3===0)local.push([-3.4,5.3]);
+      if(ci%3===1)local.push([3.4,5.3]);
+      if(ci%2===1)local.push([-5.9,-4.9]);
+      if(ci%4===2)local.push([5.9,-4.9]);
+      if(ci%5===4)local.push([ci%10===4?-6.3:6.3,1.8]);
+      local.forEach(function(lp){
+        bv.set(lp[0]+(rnd()-0.5)*1.2,0,lp[1]+(rnd()-0.5)*1.2)
+          .applyMatrix4(dummy.matrix);
+        if(!clearOfTrack(bv.x,bv.z,ROAD_HALF+2.2))return;
+        if(bv.z>408)return; /* not on the quay / in the water */
+        spots.push({x:bv.x,z:bv.z,s:0.65+rnd()*0.65});
+      });
+    });
+    /* v20.38 (Gordon): bushes scattered randomly across the
+       centre area too. Ellipse over the infield, rejection
+       sampled with the usual guards: clear of the road, out of
+       the castle/cottage exclusion zones, on land, not on a
+       cliff edge, and spaced from the bushes already placed. */
+    for(var ctry=0,ccentre=0;ctry<1400&&ccentre<90;ctry++){
+      var ca=rnd()*Math.PI*2,cr=Math.sqrt(rnd());
+      var cx2=-10+Math.cos(ca)*cr*300,cz2=40+Math.sin(ca)*cr*270;
+      if(cz2>340)continue; /* stay off the harbour straight */
+      if(!clearOfTrack(cx2,cz2,ROAD_HALF+5))continue;
+      if(inExclusionZone(cx2,cz2))continue;
+      var cy2=terrainHeight(cx2,cz2);
+      if(cy2<0.7)continue;
+      if(Math.abs(terrainHeight(cx2+3,cz2)-cy2)+
+         Math.abs(terrainHeight(cx2,cz2+3)-cy2)>2.6)continue;
+      var cclash=false;
+      for(var csi=0;csi<spots.length;csi++)
+        if(Math.hypot(cx2-spots[csi].x,cz2-spots[csi].z)<7.5){
+          cclash=true;break;}
+      if(cclash)continue;
+      spots.push({x:cx2,z:cz2,s:0.7+rnd()*0.8});ccentre++;
+    }
+    /* castle ring: just outside the curtain walls, clear of the
+       uplighter fixtures at (+-24,+-22),(0,+-25),(+-27,0) */
+    var ccx=-70,ccz=-115,cyaw=0.35;
+    var ring=[];
+    for(var rx=-21;rx<=21;rx+=6){ring.push([rx+(rnd()-0.5)*2,24.6]);
+      ring.push([rx+(rnd()-0.5)*2,-24.6]);}
+    for(var rz=-15;rz<=15;rz+=6){ring.push([27.6,rz+(rnd()-0.5)*2]);
+      ring.push([-27.6,rz+(rnd()-0.5)*2]);}
+    ring.forEach(function(lp){
+      var wx=ccx+lp[0]*Math.cos(cyaw)+lp[1]*Math.sin(cyaw);
+      var wz=ccz-lp[0]*Math.sin(cyaw)+lp[1]*Math.cos(cyaw);
+      if(!clearOfTrack(wx,wz,ROAD_HALF+2.2))return;
+      spots.push({x:wx,z:wz,s:0.8+rnd()*0.7});
+    });
+    if(!spots.length)return;
+    var bushMesh=new THREE.InstancedMesh(bushGeo,bushMat,spots.length);
+    bushMesh.name='hogmanayBushes';
+    bushMesh.castShadow=true;bushMesh.frustumCulled=false;
+    spots.forEach(function(sp,i){
+      var by=terrainHeight(sp.x,sp.z);
+      dummy.position.set(sp.x,by-0.16*sp.s,sp.z);
+      dummy.rotation.set((rnd()-0.5)*0.06,rnd()*Math.PI*2,
+        (rnd()-0.5)*0.06);
+      dummy.scale.set(sp.s*(0.9+rnd()*0.35),sp.s*(0.85+rnd()*0.3),
+        sp.s*(0.9+rnd()*0.35));
+      dummy.updateMatrix();bushMesh.setMatrixAt(i,dummy.matrix);
+      icol.setHSL(0.27+rnd()*0.06,0.34,0.6+rnd()*0.28);
+      bushMesh.setColorAt(i,icol);
+    });
+    worldGroup.add(bushMesh);
+  })();
+  /* ---- v20.28 (Gordon): HAPPY NEW YEAR signs — harbour,
+     cottages, castle approach and the descent. Start-menu gold
+     style (navy, gold border, cyan rule), lit at night via
+     emissiveMap, readable from both directions (back-to-back
+     faces) so reverse races get them too. ---- */
+  (function(){
+    var signTex=canvasTex(1024,256,function(g,w,h){
+      var gr=g.createLinearGradient(0,0,0,h);
+      gr.addColorStop(0,'#1b2450');gr.addColorStop(1,'#3b1d5e');
+      g.fillStyle=gr;g.fillRect(0,0,w,h);
+      g.strokeStyle='#f5c542';g.lineWidth=10;
+      g.strokeRect(14,14,w-28,h-28);
+      g.fillStyle='#22d3ee';g.fillRect(40,34,w-80,6);
+      g.textAlign='center';g.textBaseline='middle';
+      g.fillStyle='#ffd968';
+      g.font='900 92px Orbitron,system-ui,sans-serif';
+      g.fillText('HAPPY NEW YEAR',w/2,118);
+      g.fillStyle='#a5f3fc';
+      g.font='700 44px Rajdhani,system-ui,sans-serif';
+      g.fillText('\u2605 HOGMANAY HARBOUR \u2605',w/2,198);
+      /* v20.40 (Gordon): dim the outer edges a bit — soft
+         vignette, centre/text stays bright, edges fall off */
+      var vg=g.createRadialGradient(w/2,h/2,h*0.55,w/2,h/2,w*0.58);
+      vg.addColorStop(0,'rgba(0,0,0,0)');
+      vg.addColorStop(0.72,'rgba(0,0,0,0.18)');
+      vg.addColorStop(1,'rgba(0,0,0,0.52)');
+      g.fillStyle=vg;g.fillRect(0,0,w,h);
+      var eg=g.createLinearGradient(0,0,0,h);
+      eg.addColorStop(0,'rgba(0,0,0,0.34)');
+      eg.addColorStop(0.22,'rgba(0,0,0,0)');
+      eg.addColorStop(0.78,'rgba(0,0,0,0)');
+      eg.addColorStop(1,'rgba(0,0,0,0.34)');
+      g.fillStyle=eg;g.fillRect(0,0,w,h);
+    });
+    var signMat=new THREE.MeshLambertMaterial({map:signTex,
+      emissive:0xffffff,emissiveMap:signTex,emissiveIntensity:0.25});
+    nightGlowMats.push({mat:signMat,day:0.25,night:1.7,world:1});
+    var postMat=new THREE.MeshLambertMaterial({color:0x050505}); /* v20.40 black sign posts */
+    var specs=[{f:0.045,side:-1},{f:0.13,side:-1},{f:0.34,side:1},
+      {f:0.55,side:-1},{f:0.83,side:1}];
+    specs.forEach(function(spec){
+      var placedSign=null;
+      for(var att=0;att<9&&!placedSign;att++){
+        var off=ROAD_HALF+7.5+(att%3)*4.5;
+        frameAt(spec.f*trackLen+(Math.floor(att/3)-1)*42,fr);
+        var sx2=fr.pos.x+fr.right.x*spec.side*off;
+        var sz2=fr.pos.z+fr.right.z*spec.side*off;
+        if(sz2>398)continue; /* never in the harbour */
+        if(!clearOfTrack(sx2,sz2,ROAD_HALF+4.5))continue;
+        if(inExclusionZone(sx2,sz2))continue;
+        var gy=terrainHeight(sx2,sz2);
+        if(gy<0.5)continue;
+        placedSign={x:sx2,z:sz2,gy:gy,roadY:fr.pos.y,
+          yaw:Math.atan2(-fr.tan.x,-fr.tan.z),
+          nx:-fr.tan.x,nz:-fr.tan.z};
+      }
+      if(!placedSign)return;
+      var cy2=placedSign.roadY+4.6;
+      [0.07,-0.07].forEach(function(no){
+        var face=new THREE.Mesh(new THREE.PlaneGeometry(11.5,2.9),signMat);
+        face.position.set(placedSign.x+placedSign.nx*no,cy2,
+          placedSign.z+placedSign.nz*no);
+        face.rotation.y=no>0?placedSign.yaw:placedSign.yaw+Math.PI;
+        worldGroup.add(face);
+      });
+      [-4.4,4.4].forEach(function(px2){
+        var postH=Math.max(1.5,cy2-1.2-placedSign.gy);
+        var post=new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14,0.17,postH,6),postMat);
+        var rx2=Math.cos(placedSign.yaw),rz2=-Math.sin(placedSign.yaw);
+        post.position.set(placedSign.x+rx2*px2,
+          placedSign.gy+postH/2,placedSign.z+rz2*px2);
+        post.castShadow=true;
+        worldGroup.add(post);
+      });
+      exclusionZones.push({x:placedSign.x,z:placedSign.z,r:8});
+    });
+  })();
+  /* ---- fireworks over harbour + castle (night only) ---- */
+  (function(){
+    /* v20.28 (Gordon): more fireworks — eight bursts over the
+       harbour, castle and north hills, varied sizes/colours */
+    var centres=[[-230,158,545],[40,182,575],[300,150,535],[-70,205,-115],
+      [-385,172,565],[175,208,605],[-165,192,-265],[185,178,-185]];
+    var cols=[[1,0.72,0.3],[0.45,0.8,1],[1,0.45,0.65],[0.65,1,0.75],
+      [0.8,0.55,1],[1,0.92,0.75],[0.5,1,0.9],[1,0.6,0.35]];
+    var per=110,total=centres.length*per;
+    var pos=new Float32Array(total*3),col=new Float32Array(total*3);
+    var data=[];
+    for(var bi=0;bi<centres.length;bi++){
+      for(var pi=0;pi<per;pi++){
+        var th=rnd()*Math.PI*2,ph=Math.acos(2*rnd()-1);
+        var sp=0.55+0.45*rnd();
+        data.push({burst:bi,r:0.72+0.55*rnd(),
+          dx:Math.sin(ph)*Math.cos(th)*sp,
+          dy:Math.cos(ph)*sp,
+          dz:Math.sin(ph)*Math.sin(th)*sp});
+        var cc=cols[bi%cols.length],idx=(bi*per+pi)*3;
+        col[idx]=cc[0];col[idx+1]=cc[1];col[idx+2]=cc[2];
+      }
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+    var mat=new THREE.PointsMaterial({size:2.7,sizeAttenuation:true,
+      vertexColors:true,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+    var points=new THREE.Points(geo,mat);
+    points.frustumCulled=false;points.visible=false;
+    /* v20.32 (Gordon): some fireworks were obscured by the
+       background. Backdrop cylinder and this Points cloud are
+       both transparent, depthWrite:false and centred on the
+       origin, so transparent sorting could paint the backdrop
+       over the sparks. renderOrder 50 draws fireworks after
+       the backdrop (and mist, 6), well below the lap panel
+       (996); depthTest stays on so castle/hills still occlude
+       properly — the backdrop writes no depth, so it cannot. */
+    points.renderOrder=50;
+    points.userData.noMerge=true;
+    worldGroup.add(points);
+    animHogmanay={points:points,mat:mat,data:data,centres:centres,
+      per:per,baseCol:col.slice()};
+  })();
+  seed=savedSeed;
+}
 
 /* v19.17 a few tents around Island: three small clusters (9 tents),
    instanced walls/roofs/doors (3 draws), placed off the road with a
@@ -12825,11 +14507,16 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
   c.fillText(gear||'1',512,262);
   c.fillStyle='#a5f3fc';c.font='800 34px Rajdhani, Arial';
   c.fillText('POS '+pos+'/'+gridSize+' · LAP '+lap+'/3',512,322);
-  c.fillStyle='rgba(255,255,255,.16)';c.fillRect(422,352,180,20);
-  c.fillStyle=nitro>0.98?'#4ade80':'#22d3ee';
-  c.fillRect(422,352,180*clamp(nitro,0,1),20);
-  c.fillStyle='#94a3b8';c.font='700 25px Rajdhani, Arial';
-  c.fillText(nitro>0.98?'NITRO READY':'NITRO',512,404);
+  if(nitroAllowed()){
+    c.fillStyle='rgba(255,255,255,.16)';c.fillRect(422,352,180,20);
+    c.fillStyle=nitro>0.98?'#4ade80':'#22d3ee';
+    c.fillRect(422,352,180*clamp(nitro,0,1),20);
+    c.fillStyle='#94a3b8';c.font='700 25px Rajdhani, Arial';
+    c.fillText(nitro>0.98?'NITRO READY':'NITRO',512,404);
+  }else{ /* v20.39 Hogmanay: no nitro tank on the dash */
+    c.fillStyle='#94a3b8';c.font='700 25px Rajdhani, Arial';
+    c.fillText('NO NITRO — HOGMANAY',512,404);
+  }
   if(rpm>0.94){
     c.fillStyle='#ef4444';c.font='900 40px Orbitron, Arial';
     c.fillText('SHIFT ▲',512,150);
@@ -13121,11 +14808,11 @@ function buildVRMenu(kind){
     var stepsNow=optionsSteps();
     var setupSub=function(){return 'STEP '+(stepsNow.indexOf(step)+1)+' OF '+
       stepsNow.length+' · '+(menuKind==='gp'?gpLabel(menuGP)+' — 3 RACES'
-        :'SINGLE · '+gpLabel(menuGP)+' · '+curDef.short)+
+        :'SINGLE · '+(menuGP==='bonus'?'BONUS':gpLabel(menuGP))+' · '+curDef.short)+
       ' · '+(conditionsMode()==='night'?'☾ NIGHT':'☀ DAY')+
       (raceReverse?' · \u21a9 REVERSE':'')+
       ' · '+gridSize+' CARS · AI '+aiDiff().name;};
-    var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185'];
+    var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc'];
     if(step==='type'){
       title='SINGLE RACE OR GP?';sub=setupSub();
       items=[
@@ -13138,24 +14825,27 @@ function buildVRMenu(kind){
       items.push({label:'NEXT ▶',act:'nextstep'});
       items.push({label:'★ SCORES',act:'scores'});
     }else if(step==='gp'){
-      title='CHOOSE GP';sub=setupSub();
+      title=menuKind==='single'?'CHOOSE GP OR BONUS':'CHOOSE GP';sub=setupSub();
       [['gp1','GP 1','Island · Pinewood · Summit','#facc15'],
        ['gp2','GP 2','Desert · Highland · Golden Bridge','#f472b6'],
        ['gp3','GP 3','Space Trak · Rolling Hills · Indoor Arena','#38bdf8']]
+      .concat(menuKind==='single'
+        ?[['bonus','★ BONUS','Hogmanay Harbour · Scottish New Year','#f0abfc']]:[])
       .forEach(function(g){
         items.push({label:g[1],sub:g[2],act:'selgp:'+g[0],
           on:menuGP===g[0],accent:g[3]});
       });
-      cardCount=3;
+      cardCount=items.length;
+      if(cardCount===4)layout='gpgrid'; /* v20.30 bonus fits: 2x2 */
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
     }else if(step==='track'){
       title='SELECT TRACK — '+gpLabel(menuGP);sub=setupSub();
       GP_SETS[menuGP].forEach(function(t){
-        items.push({label:TRACKS[t].name,sub:TRACKS[t].tagline,
+        items.push({label:(menuGP==='bonus'?'★ BONUS — ':'')+TRACKS[t].name,sub:TRACKS[t].tagline,
           act:'seltrack:'+t,on:t===currentTrack,accent:accents[t]});
       });
-      cardCount=3;
+      cardCount=items.length;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
     }else if(step==='conditions'){
@@ -13287,7 +14977,7 @@ function buildVRMenu(kind){
         {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort',accent:'#f472b6'},
         {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
         {label:'STEER — THUMBSTICK · GAS/BRAKE — TRIGGERS',act:'none',accent:'#22d3ee'},
-        {label:'NITRO — GRIPS · DRIFT — A/X',act:'none',accent:'#facc15'},
+        {label:nitroAllowed()?'NITRO — GRIPS · DRIFT — A/X':'NO NITRO ON HOGMANAY · DRIFT — A/X',act:'none',accent:'#facc15'}, /* v20.39 */
         {label:'VIEW — B BUTTON · PAUSE — Y BUTTON',act:'none',accent:'#4ade80'},
         {label:'RECENTER SEATED — CLICK RIGHT THUMBSTICK',act:'none',accent:'#38bdf8'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
@@ -13527,7 +15217,13 @@ function drawVRTitle(g,w,h,menu,sel){
 function drawVROptionsCards(g,w,h,menu,sel){
   var items=menu.items,cardCount=menu.cardCount||items.length;
   var boxes=[],i,item;
-  if(menu.layout==='conditions'){
+  if(menu.layout==='gpgrid'){
+    /* v20.30 (Gordon): GP 1/2/3 + BONUS as a 2x2 grid of big
+       cards. Four stacked rows ended at y=476, overlapping the
+       BACK/NEXT footer at y=410; 2x2 ends at y=384, clear. */
+    for(i=0;i<cardCount;i++)
+      boxes.push({x:76+(i%2)*448,y:i<2?178:292,w:424,h:92});
+  }else if(menu.layout==='conditions'){
     /* two rows of two wide cards: day/night, then direction */
     g.textAlign='left';g.fillStyle='#a5f3fc';
     g.font='900 23px Orbitron, Arial';
@@ -13835,13 +15531,16 @@ function drawVRScoreFooter(g,w,h,menu,sel){
   g.fillText('Point + trigger select · stick moves · B/Y back',w/2,h-18);
 }
 function drawVRScoreSelect(g,w,h,menu,sel){
-  /* v20.17 single-track scores grouped in GP columns */
-  ['GP 1','GP 2','GP 3'].forEach(function(label,col){
+  /* v20.17 single-track scores grouped in GP columns; v20.25 a
+     fourth BONUS column when the bonus board is present */
+  var cols=menu.cardCount>9?4:3;
+  var colW=cols===4?238:304,cardW=cols===4?222:288,x0=cols===4?40:64;
+  ['GP 1','GP 2','GP 3','BONUS'].slice(0,cols).forEach(function(label,col){
     g.fillStyle='#facc15';g.font='900 24px Orbitron, Arial';g.textAlign='center';
-    g.fillText(label,64+col*304+144,188);
+    g.fillText(label,x0+col*colW+cardW/2,188);
   });
   menu.items.slice(0,menu.cardCount).forEach(function(item,i){
-    var b={x:64+Math.floor(i/3)*304,y:202+(i%3)*68,w:288,h:58};
+    var b={x:x0+Math.floor(i/3)*colW,y:202+(i%3)*68,w:cardW,h:58};
     var on=i===sel,accent=item.accent||'#22d3ee';
     vrHit(b.x,b.y,b.w,b.h,i,false);
     g.fillStyle=on?'rgba(34,211,238,.30)':'rgba(255,255,255,.07)';
@@ -14096,6 +15795,7 @@ var vignette=(function(){
    boost pads stay as a separate, smaller kick. */
 var pads=[];
 function buildBoostPads(){
+  if(!nitroAllowed()){pads=[];return;} /* v20.39 Hogmanay: no pads */
   var padTex=canvasTex(256,512,function(g,w,h){
     g.fillStyle='rgba(8,47,73,.92)';g.fillRect(0,0,w,h);
     g.strokeStyle='rgba(103,232,249,.9)';g.lineWidth=8;g.strokeRect(8,8,w-16,h-16);
@@ -14296,7 +15996,7 @@ function racePosition(){
   return sorted.indexOf(player)+1;
 }
 function resetGrid(){
-  player.dist=GRID_SLOTS[PLAYER_SLOT].dist;player.lat=GRID_SLOTS[PLAYER_SLOT].lat;player.latVel=0;player.speed=0;player.nitro=1;player.boost=0;player.finished=false;player.lap=1;
+  player.dist=GRID_SLOTS[PLAYER_SLOT].dist;player.lat=GRID_SLOTS[PLAYER_SLOT].lat;player.latVel=0;player.speed=0;player.nitro=nitroAllowed()?1:0;player.boost=0;player.finished=false;player.lap=1; /* v20.39 */
   player.beta=0;player.psi=0;player.delta=0;player.gear=0;player.shiftT=0;
   player.aLong=0;player.aLat=0;player.driftAmt=0;player.slip=0;player.draft=0;player.steerInput=0;
   player.bumpCool=0;player.scrapeSide=0;player.rubSide=0;player.rubAmt=0;resetSusp(player);
@@ -16308,7 +18008,7 @@ function buildWorld(idx,onDone,sync,silent){
   nightColorMats=nightColorMats.filter(notWorld);
   nightOpacityMats=nightOpacityMats.filter(notWorld);
   animRotors=[];animBalloons=[];animFlags=[];animBeam=null;CULL_MESHES=[];lampGlowPoints=[]; /* v19.05 */
-  animLagoon=null;animArena=null;animDesert=null;animForest=null;animWeather=null;animWind=null;aquaBlend=0;
+  animLagoon=null;animArena=null;animDesert=null;animForest=null;animWeather=null;animWind=null;animHogmanay=null;hogmanayFlag=null;aquaBlend=0;
   tropicalPonds=null;
   if(typeof playerFrame!=='undefined')playerFrame.struct=null;
   gantryLights=[];pads=[];finishFlags=[];ferris=null;
@@ -16365,6 +18065,7 @@ function buildWorld(idx,onDone,sync,silent){
   if(curDef.id==='desert')steps.push(function(){buildDesertBushes();}); /* v19.26/v19.37 sandy outer+inner bushes, after scenery so exclusion zones exist */
   if(curDef.id==='desert'||curDef.id==='mountain')steps.push(function(){buildWindBlown();}); /* v19.89 blowing sand / snow; v19.92 no Space Trak moon dust (Gordon) */
   if(curDef.id==='arena')steps.push(function(){buildArena();});
+  if(curDef.id==='hogmanay')steps.push(function(){buildHogmanay();}); /* v20.25 bonus */
   steps.push(function(){reserveCanopyGates();});
   steps.push(function(){buildSunShafts();}); /* v19.17 light through Pinewood canopy back (shafts+dapple under canopy gates; lap-wide layers stay off) */
   steps.push(function(){buildCanopyGates();}); /* v19.06 Pinewood canopy kept; trees/tropical/weather removed */
@@ -16442,8 +18143,8 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.23';
-var singleModes=['day','day','day','day','day','day','day','day','day']; /* per-track day/night */
+var GAME_VERSION='v20.41';
+var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
   if(menuKind==='gp'){var i=GP_SETS[menuGP].indexOf(ti);
@@ -16520,7 +18221,7 @@ function setDirection(rev,announce){
   refreshOptions();
   if(isMenuState()||paused)drawVRForScreen();
 }
-[0,1,2,3,4,5,6,7,8].forEach(function(ti){
+[0,1,2,3,4,5,6,7,8,9].forEach(function(ti){
   $('track'+ti).addEventListener('click',function(){selectTrack(ti);});
 });
 $('btnTrack').addEventListener('click',cycleTrack);
@@ -16541,13 +18242,13 @@ var GP_POINTS=[25,18,15,12,10,8,6,4,2,1]; /* every finisher scores, P1 to P10 */
 /* GP 1 is the original three circuits, GP 2 the next three, GP 3 the
    lagoon / hills / arena set. Each GP race has its own day/night
    choice, set before the championship. */
-var GP_SETS={gp1:[0,1,2],gp2:[3,4,5],gp3:[6,7,8]};
-var gpModes={gp1:['day','day','day'],gp2:['day','day','day'],gp3:['day','day','day']};
+var GP_SETS={gp1:[0,1,2],gp2:[3,4,5],gp3:[6,7,8],bonus:[9]}; /* v20.25 bonus single-race set, never a championship */
+var gpModes={gp1:['day','day','day'],gp2:['day','day','day'],gp3:['day','day','day'],bonus:['night']};
 function isGP(){return raceType==='gp1'||raceType==='gp2'||raceType==='gp3';}
 function gpTracks(){return GP_SETS[raceType]||GP_SETS.gp1;}
 function gpLabel(set){
   var v=set||raceType;
-  return v==='gp3'?'GP 3':(v==='gp2'?'GP 2':'GP 1');
+  return v==='bonus'?'BONUS':(v==='gp3'?'GP 3':(v==='gp2'?'GP 2':'GP 1'));
 }
 function raceTypeLabel(){return raceType==='single'?'SINGLE RACE':gpLabel()+' — 3 RACES';}
 function modeIcon(m){return m==='night'?'☾ NIGHT':'☀ DAY';}
@@ -16607,7 +18308,11 @@ var lapBoard=[
   {name:'ORBIT',time:148.6,track:'arena',mode:'day'},
   {name:'VIPER',time:151.4,track:'arena',mode:'night'},
   {name:'BLAZE',time:154.3,track:'arena',mode:'day'},
-  {name:'VOLT',time:158.5,track:'arena',mode:'day'}
+  {name:'VOLT',time:158.5,track:'arena',mode:'day'},
+  {name:'VIPER',time:76.5,track:'hogmanay',mode:'night'},
+  {name:'BLAZE',time:78.6,track:'hogmanay',mode:'night'},
+  {name:'MINT',time:80.9,track:'hogmanay',mode:'night'},
+  {name:'CORAL',time:83.4,track:'hogmanay',mode:'day'}
 ];
 /* arcade hi-score / time table: the top 10 race scores, each with its
    race time. Score = finish points x1,000 (the GP points scale, so a
@@ -16622,7 +18327,7 @@ var lapBoard=[
    all driving the same pending entry. Names run to 12 characters
    and the last one entered is remembered for next time. */
 var HI_PAR_LAP={island:88.9,forest:108.5,mountain:114.2,desert:92.4,
-  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6};
+  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6,hogmanay:76.5};
 var HI_NAME_MAX=5; /* v18.65 */
 var HI_KEY_ROWS=[
   '1234567890'.split(''),
@@ -16688,7 +18393,7 @@ function scoreBoardOptions(view){
   }
   if(view==='tracks'){
     var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc',
-      '#2dd4bf','#38bdf8','#84cc16','#fb7185'],out=[];
+      '#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc'],out=[];
     ['gp1','gp2','gp3'].forEach(function(set){
       GP_SETS[set].forEach(function(ti){
         var t=TRACKS[ti];
@@ -16696,6 +18401,8 @@ function scoreBoardOptions(view){
           act:'scoreBoard:'+t.id,sub:gpLabel(set)+' · '+t.name});
       });
     });
+    out.push({id:'hogmanay',label:'HOGMANAY',accent:'#f0abfc',
+      act:'scoreBoard:hogmanay',sub:'BONUS · HOGMANAY HARBOUR'});
     return out;
   }
   return [
@@ -17194,7 +18901,8 @@ function renderScores(){
       sel.innerHTML=['gp1','gp2','gp3'].map(function(set,gi){
         return '<div class="scoreGroup"><h3>'+gpLabel(set)+'</h3>'+
           opts.slice(gi*3,gi*3+3).map(pickButton).join('')+'</div>';
-      }).join('');
+      }).join('')+'<div class="scoreGroup"><h3>BONUS</h3>'+
+        opts.slice(9).map(pickButton).join('')+'</div>';
     }else{
       sel.innerHTML=scoreBoardOptions(scoreBoardView).map(pickButton).join('');
     }
@@ -17299,8 +19007,10 @@ function optionsHint(){
   return {type:'Pick single race or GP, then tap NEXT.',
     gp:menuKind==='gp'
       ?'Pick your GP, then tap NEXT — day/night and direction come next.'
-      :'Pick a GP, then tap NEXT to choose from its three tracks.',
-    track:'The three tracks in '+gpLabel(menuGP)+' — pick one, then tap NEXT.',
+      :'Pick a GP, then tap NEXT to choose from its three tracks — or BONUS for Hogmanay Harbour.',
+    track:menuGP==='bonus'
+      ?'The bonus track — Hogmanay Harbour, best at night. Tap NEXT.'
+      :'The three tracks in '+gpLabel(menuGP)+' — pick one, then tap NEXT.',
     conditions:'Day or night, forward or reverse — then tap NEXT.',
     setup:'Pick difficulty and grid size, then tap NEXT.',
     ready:'All set — tap START, or BACK to change anything.'}[optionsStep]||'';
@@ -17342,7 +19052,7 @@ function showOptionsStep(step){
      on Ready it lands on the gold START pill */
   vrMenuSel['options-'+step]=
     step==='type'?(menuKind==='gp'?1:0):
-    step==='gp'?['gp1','gp2','gp3'].indexOf(menuGP):
+    step==='gp'?Math.max(0,['gp1','gp2','gp3','bonus'].indexOf(menuGP)):
     step==='track'?Math.max(0,GP_SETS[menuGP].indexOf(currentTrack)):
     step==='conditions'?(conditionsMode()==='night'?1:0):
       step==='setup'?aiDifficulty:2; /* v20.13 ready: START pill */
@@ -17439,10 +19149,12 @@ function refreshOptions(){
   $('typeGP1').setAttribute('aria-pressed',menuGP==='gp1');
   $('typeGP2').setAttribute('aria-pressed',menuGP==='gp2');
   $('typeGP3').setAttribute('aria-pressed',menuGP==='gp3');
+  $('typeBonus').setAttribute('aria-pressed',menuGP==='bonus');
   $('scrOptions').classList.toggle('gp',menuKind==='gp');
   $('scrOptions').classList.toggle('gp1',menuGP==='gp1');
   $('scrOptions').classList.toggle('gp2',menuGP==='gp2');
   $('scrOptions').classList.toggle('gp3',menuGP==='gp3');
+  $('scrOptions').classList.toggle('bonus',menuGP==='bonus');
   for(var di=0;di<AI_DIFFICULTIES.length;di++)
     $('diff'+di).setAttribute('aria-pressed',di===aiDifficulty);
   var cond=conditionsMode();
@@ -17472,13 +19184,15 @@ function refreshOptions(){
     ' · '+gridSize+' CARS';
   $('gpNote').textContent=menuKind==='gp'
     ?'Pick your championship, then tap NEXT. Points every race — consistency beats one lucky win.'
-    :'Pick a GP, then tap NEXT to choose one of its three tracks.';
-  $('trackTitle').innerHTML='Select <em>track</em>';
-  $('trackNote').textContent='The three circuits in '+gpLabel(menuGP)+
+    :'Pick a GP, then tap NEXT to choose one of its three tracks — or BONUS for Hogmanay Harbour.';
+  $('trackTitle').innerHTML=menuGP==='bonus'?'Bonus <em>track</em>':'Select <em>track</em>';
+  $('trackNote').textContent=menuGP==='bonus'
+    ?'Hogmanay Harbour — the Scottish New Year bonus track, best at night. Tap NEXT. Three laps, '+rivalWord()+' rivals.'
+    :'The three circuits in '+gpLabel(menuGP)+
     ' — pick one, then tap NEXT. Three laps, '+rivalWord()+' rivals.';
   var readyRows=[
     ['MODE',menuKind==='gp'?'GP — CHAMPIONSHIP':'SINGLE RACE — 3 LAPS'],
-    ['GP',gpLabel(menuGP)+' — '+GP_SETS[menuGP].map(function(t){
+    [menuGP==='bonus'?'BONUS':'GP',gpLabel(menuGP)+' — '+GP_SETS[menuGP].map(function(t){
       return TRACKS[t].short;}).join(' · ')],
     ['TRACK',menuKind==='gp'?'Three races in GP order':curDef.name],
     ['CONDITIONS',(cond==='night'?'☾ NIGHT':'☀ DAY')+' · '+directionLabel()+
@@ -17495,7 +19209,7 @@ function refreshOptions(){
     :curDef.desc)+(raceReverse
       ?' \u21a9 Reverse direction: the same circuit raced the other way round — climbs become plunges, every corner runs backwards, and the jumps launch off their far side.'
       :'')+' Grid: '+gridSize+' cars, you start P'+(PLAYER_SLOT+1)+
-    '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.';
+    '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.'+(nitroAllowed()?'':' No nitro and no boost pads on Hogmanay Harbour.'); /* v20.39 */
   $('btnOptNext').textContent=optionsNextLabel();
   refreshVRButtons();
 }
@@ -17704,12 +19418,13 @@ function previewMenuSelection(){
 function selectKind(kind){
   initAudio();
   menuKind=(kind==='gp')?'gp':'single';
+  if(menuKind==='gp'&&menuGP==='bonus')menuGP='gp1'; /* v20.25 bonus is single-race only */
   applyMenuRaceType();
   previewMenuSelection();
   beep(740,0.07,'sine',0.08);
   toast(menuKind==='gp'
     ?'GP — CHAMPIONSHIP · '+gpLabel(menuGP)
-    :'SINGLE RACE — '+gpLabel(menuGP)+' TRACKS',1.6);
+    :'SINGLE RACE — '+(menuGP==='bonus'?'BONUS TRACK':gpLabel(menuGP)+' TRACKS'),1.6);
   applyOptionsStepUI();refreshOptions();drawVRForScreen();
 }
 /* second screen: which GP — highlights only, NEXT moves on (to that
@@ -17717,7 +19432,8 @@ function selectKind(kind){
    before-the-race options for a championship) */
 function selectGPSet(gp){
   initAudio();
-  if(gp!=='gp1'&&gp!=='gp2'&&gp!=='gp3')return;
+  if(gp==='bonus'&&menuKind!=='single')return; /* v20.25 */
+  if(gp!=='gp1'&&gp!=='gp2'&&gp!=='gp3'&&gp!=='bonus')return;
   menuGP=gp;
   applyMenuRaceType();
   previewMenuSelection();
@@ -17749,7 +19465,7 @@ function startCountdown(){
     (raceReverse?' \u21a9 REVERSE':''),
     [gridSize+' cars · AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
      'Right trigger: gas · Left trigger: brake',
-     'Thumbstick: steer · Squeeze: nitro · Y: pause / resume']);
+     'Thumbstick: steer · '+(nitroAllowed()?'Squeeze: nitro':'No nitro on Hogmanay')+' · Y: pause / resume']);
 }
 function startSelectedRace(){
   if(isGP())startGP();
@@ -17912,7 +19628,8 @@ function finishRace(){
       :finishPos===3?'Bronze at '+curDef.name+' — on the podium, with '+order[0].name+
         ' and '+order[1].name+' ahead. Chase them down next time.'
       :'No medal at '+curDef.name+' — '+order[0].name+' wins and the podium slips away. '+
-        'Spend your one nitro tank per lap on the long straights, hit the boost pads, and run it back.';
+        (nitroAllowed()?'Spend your one nitro tank per lap on the long straights, hit the boost pads, and run it back.'
+          :'No nitro and no boost pads on Hogmanay — carry your speed through the corners and run it back.'); /* v20.39 */
     if(playerLapImproved&&playerRank>0&&playerRank<=4)
       finText+=' Your best lap is P'+playerRank+' on the '+curDef.name+' fastest-lap board.';
     primaryLabel=(finishPos>3?'RUN IT BACK — ':'RACE AGAIN — ')+modeLabel()+
@@ -18019,7 +19736,7 @@ function setupDemo(mode){
   setRaceMode(mode,false);
   resetGrid();
   /* rolling start, already at speed and in the thick of it */
-  player.dist=30;player.lat=0;player.speed=32;player.nitro=1;
+  player.dist=30;player.lat=0;player.speed=32;player.nitro=nitroAllowed()?1:0;player.boost=0; /* v20.39 */
   var demoGrid=[[52,-4.5,34],[44,4.5,33.5],[36,-4.5,33],[24,4.5,31.5],[16,-4.5,30.5],
     [8,4.5,29.5],[0,-4.5,28.5],[-8,4.5,27.5],[-16,-4.5,26.5]];
   rivals.forEach(function(r,i){
@@ -18061,6 +19778,7 @@ $('typeGP').addEventListener('click',function(){selectKind('gp');});
 $('typeGP1').addEventListener('click',function(){selectGPSet('gp1');});
 $('typeGP2').addEventListener('click',function(){selectGPSet('gp2');});
 $('typeGP3').addEventListener('click',function(){selectGPSet('gp3');});
+$('typeBonus').addEventListener('click',function(){selectGPSet('bonus');});
 $('condDay').addEventListener('click',function(){setConditionsMode('day');});
 $('condNight').addEventListener('click',function(){setConditionsMode('night');});
 $('dirFwd').addEventListener('click',function(){
@@ -18534,9 +20252,9 @@ function checkPlayerLapMarks(prevDist){
     if(prevDist<mark&&player.dist>=mark){
       recordPlayerLap(idx+1);
       lapStartAt=raceTime;
-      player.nitro=1; /* fresh tank for the new lap */
-      if(idx===0){toast('LAP 1 '+fmtLap(lastLap)+' — LAP 2 · NITRO REFILLED',2.6);beep(880,0.18,'triangle',0.2);}
-      else{toast('LAP 2 '+fmtLap(lastLap)+' — FINAL LAP! · NITRO REFILLED',2.8);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
+      player.nitro=nitroAllowed()?1:0; /* fresh tank for the new lap (none on Hogmanay, v20.39) */
+      if(idx===0){toast('LAP 1 '+fmtLap(lastLap)+' — LAP 2'+(nitroAllowed()?' · NITRO REFILLED':''),2.6);beep(880,0.18,'triangle',0.2);}
+      else{toast('LAP 2 '+fmtLap(lastLap)+' — FINAL LAP!'+(nitroAllowed()?' · NITRO REFILLED':''),2.8);beep(880,0.16,'triangle',0.2);beep(1174,0.3,'triangle',0.22,0.16);}
     }
   });
   if(prevDist<3*trackLen&&player.dist>=3*trackLen){
@@ -18591,7 +20309,7 @@ function stepPlayer(dt){
       -(player.lat-desiredLat)*0.085-player.beta*1.2,-0.95,0.95);
     demoGas=v<target-1?1:(v<target?0.45:0);
     demoBrake=v>target+2?clamp((v-target)/8,0.3,1):0;
-    demoNitro=Math.abs(fr.curv)<0.0012&&v>34&&player.nitro>0.25&&target>v+4;
+    demoNitro=nitroAllowed()&&Math.abs(fr.curv)<0.0012&&v>34&&player.nitro>0.25&&target>v+4; /* v20.39 */
   }
   player.steerInput=steerRaw;
   player.steerVis=lerp(player.steerVis,steerRaw,Math.min(1,dt*10));
@@ -18603,8 +20321,8 @@ function stepPlayer(dt){
     :Math.max(input.brake?1:0,input.vrBrake);
   var driftHeld=(input.drift||input.vrDrift)&&v>12&&state==='racing';
   player.driftAmt=clamp(player.driftAmt+((driftHeld?1:0)-player.driftAmt)*Math.min(1,dt*5),0,1);
-  nitroActive=((state==='racing'&&(input.nitro||input.vrNitro))||(state==='demo'&&demoNitro))
-    &&player.nitro>0.01&&v>4;
+  nitroActive=nitroAllowed()&&((state==='racing'&&(input.nitro||input.vrNitro))||(state==='demo'&&demoNitro))
+    &&player.nitro>0.01&&v>4; /* v20.39 Hogmanay: car nitro disabled */
   if(player.boost>0)player.boost-=dt;
   if(state!=='racing'&&state!=='finished'&&state!=='demo'){
     player.speed=0;player.latVel=0;nitroActive=false;
@@ -18750,7 +20468,17 @@ function stepPlayer(dt){
      the suspension, and sustained leaning on the rail drags and
      scrapes instead of bouncing repeatedly. */
   var halfLat=1.05*Math.abs(Math.cos(player.psi))+2.48*Math.abs(Math.sin(player.psi));
-  var limit=ROAD_HALF+2.0-halfLat-0.02;
+  /* v20.29: no Armco on the Hogmanay waterfront.
+     v20.31 (Gordon): don't allow the car beyond the grass at the
+     waterfront. The grass verge ribbon runs to ROAD_HALF+8.6, so
+     the limit face sits exactly at that visible grass edge (car
+     centre stops halfLat short of it) — no running onto the
+     quay, and no invisible wall beyond the grass. Everywhere
+     else the rail face stays at ROAD_HALF+2.0. */
+  var limitSide=player.lat<0?-1:1;
+  var barrierLat=hogmanayWaterfront(fr,limitSide)
+    ?ROAD_HALF+8.6:ROAD_HALF+2.0;
+  var limit=barrierLat-halfLat-0.02;
   player.scrapeSide=0;
   var yawRate=dt>0?(player.psi-(player._prevPsi===undefined
     ?player.psi:player._prevPsi))/dt:0;
@@ -18814,7 +20542,7 @@ function stepPlayer(dt){
     if(!reduced)shake=Math.max(shake,0.045);
     var back=player.mesh.position.clone().addScaledVector(fr.tan,-2.6);back.y+=0.4;
     emit(back,fr.tan.clone().multiplyScalar(-9),0.35,0x38e1ff,2.4);
-  }else if(state==='demo'&&player.nitro<=0.02){
+  }else if(state==='demo'&&nitroAllowed()&&player.nitro<=0.02){
     player.nitro=1; /* the attract-mode driver gets a fresh tank too */
   }
   if(scrapeCool>0)scrapeCool-=dt;
@@ -18826,6 +20554,7 @@ function stepPlayer(dt){
   checkBoostPads();
 }
 function checkBoostPads(){
+  if(!nitroAllowed())return; /* v20.39 */
   var ps=racerPos(player);
   pads.forEach(function(p){
     if(p.cool<=0&&!player.airborne&&Math.abs(wrapDiff(p.s,ps))<3.8&&Math.abs(p.lat-player.lat)<2.7&&player.speed>8){
@@ -19308,7 +21037,7 @@ function stepRace(dt){
     var c=Math.ceil(countT);
     if(c!==lastCount&&c>=1&&c<=3){
       lastCount=c;bigMsg('');showCount3D(String(c));setGantry(4-c);beep(440,0.22,'square',0.16);
-      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · Squeeze: nitro · Y: pause / resume'],String(c));
+      drawVRPanel('',['Right trigger: gas · Left trigger: brake','Thumbstick: steer · '+(nitroAllowed()?'Squeeze: nitro':'No nitro on Hogmanay')+' · Y: pause / resume'],String(c));
     }
     if(countT<=0){
       setState('racing');raceTime=0;bigMsg('');showCount3D('GO!');msgTimer=0.9;
@@ -19463,7 +21192,7 @@ function updateCarVisual(r,dt){
     /* camber change as the suspension works */
     w.rotation.z=clamp(-susp.roll*0.5+(bx>0?1:-1)*susp.wheel[wi]*0.22,-0.07,0.07);
   });
-  var flaming=r.isPlayer?(nitroActive||player.boost>0):(r.speed>52&&(state==='racing'||state==='demo'));
+  var flaming=nitroAllowed()&&(r.isPlayer?(nitroActive||player.boost>0):(r.speed>52&&(state==='racing'||state==='demo'))); /* v20.39 no nitro flames on Hogmanay, player or AI */
   r.mesh.userData.flames.forEach(function(f){
     f.visible=!!flaming;
     if(flaming)f.scale.set(1,1,0.85+Math.random()*0.8);
@@ -19511,6 +21240,39 @@ function updateVisuals(dt){
         Math.sin(cb.a+ferris.angle)*17,0);});
   }
   if(animBeam)animBeam.rotation.y+=dt*0.45;
+  updateHogmanayFlag(elapsed); /* v20.36 castle Saltire wave */
+  if(hogmanayGlitterTex){ /* v20.35 moon glitter drift */
+    hogmanayGlitterTex.offset.x+=dt*0.006;
+    hogmanayGlitterTex.offset.y+=dt*0.011;
+    if(hogmanayMoonPathTex)hogmanayMoonPathTex.offset.y-=dt*0.02;
+  }
+  if(animHogmanay){ /* v20.25 fireworks, night only */
+    var fw=animHogmanay,on=envBlend>0.25;
+    fw.points.visible=on;
+    if(on){
+      var posA=fw.points.geometry.attributes.position;
+      var colA=fw.points.geometry.attributes.color;
+      /* v20.38 cheapen: age/fade are per-burst, not per-spark —
+         work them out once for the eight bursts instead of
+         880 times a frame. Same numbers, same picture. */
+      var bAge=fw._bAge||(fw._bAge=[]),bFade=fw._bFade||(fw._bFade=[]);
+      for(var fb=0;fb<fw.centres.length;fb++){
+        bAge[fb]=(elapsed+fb*0.47)%3.6; /* v20.28 eight bursts, denser */
+        bFade[fb]=bAge[fb]<1.9?Math.max(0,1-bAge[fb]/1.9):0;
+      }
+      for(var fi=0;fi<fw.data.length;fi++){
+        var fd=fw.data[fi],cen=fw.centres[fd.burst];
+        var age=bAge[fd.burst],fade=bFade[fd.burst];
+        var rad=age*40*(fd.r||1);
+        posA.setXYZ(fi,cen[0]+fd.dx*rad,
+          cen[1]+fd.dy*rad-age*age*8.5,cen[2]+fd.dz*rad);
+        colA.setXYZ(fi,fw.baseCol[fi*3]*fade,
+          fw.baseCol[fi*3+1]*fade,fw.baseCol[fi*3+2]*fade);
+      }
+      posA.needsUpdate=true;colA.needsUpdate=true;
+      fw.mat.opacity=0.95*Math.min(1,(envBlend-0.25)/0.4);
+    }
+  }
   /* day <-> night cross-fade, and the rolling sky clock */
   if(envBlend!==envTarget){
     var step=dt/1.5;
@@ -20194,6 +21956,10 @@ function updateVisuals(dt){
     /* title panel zoomed in 50% like the flat screen: closer and
        larger, so the logo and its flag fill more of the view */
     else if(state==='title'&&!paused){vrPanel.position.set(0,1.82,-3.35);vrPanel.scale.setScalar(1.45);}
+    else if(state==='options'&&optionsStep==='gp'&&menuKind==='single'&&!paused){
+      /* v20.30 (Gordon): enlarged GP/Bonus selection menu */
+      vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.set(1.15,1.32,1);
+    }
     else if(state==='settings'&&settingsCat==='sound'&&!paused){
       /* v20.16 taller Sound menu so BACK sits clear below the cards */
       vrPanel.position.set(0,1.62,-3.6);vrPanel.scale.set(1,1.28,1);
@@ -20318,6 +22084,11 @@ function updateVisuals(dt){
   sun.position.copy(sunTmpP).addScaledVector(sunDir,600); /* v19.81: far enough out for the 500m shadow box depth range */
   sun.target.updateMatrixWorld();
   /* HUD (write only on change) */
+  var hudNitroOn=nitroAllowed(); /* v20.39 hide tank + touch button on Hogmanay */
+  if(updateVisuals._hudNitroOn!==hudNitroOn){updateVisuals._hudNitroOn=hudNitroOn;
+    $('nitroBar').style.display=hudNitroOn?'':'none';
+    $('nitroLab').style.display=hudNitroOn?'':'none';
+    $('btnNitro').style.display=hudNitroOn?'':'none';}
   var hudPos=racePosition(),hudLap=state==='demo'?1:currentLap(player),
       hudTime=fmtTime(raceTime),hudSpeed=Math.round(Math.abs(player.speed)*3.6),
       hudNitro=Math.round(player.nitro*100);
