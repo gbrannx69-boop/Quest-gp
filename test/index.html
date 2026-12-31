@@ -836,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.43';
+  var CURRENT='20.44';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -916,11 +916,36 @@
       <div class="btnRow titleSecondary">
         <button class="bigBtn ghostBtn" id="btnTitleScores">&#9733; HI SCORE TABLES</button>
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
+        <button class="bigBtn ghostBtn" id="btnTitleMulti">&#128101; MULTIPLAYER</button>
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.43 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.44 &middot; 72Hz</span>
     </div>
+  </div>
+
+  <!-- MULTIPLAYER (v20.44): room-code peer-to-peer, test only -->
+  <div class="screen" id="scrMulti">
+    <div class="kicker">MULTIPLAYER &middot; ROOM CODE</div>
+    <h2>Race a <em>friend</em></h2>
+    <p class="stepIntro">One player creates a room and shares the 4-letter code. The other joins with it. AI cars fill the rest of the grid. Host picks the track in race setup first, then creates the room.</p>
+    <div class="setupLab">YOUR NAME</div>
+    <input id="mpName" maxlength="10" autocomplete="off" style="width:100%;padding:14px;font-size:20px;font-weight:800;text-align:center;border-radius:12px;border:2px solid #22d3ee;background:#0f172a;color:#fff;text-transform:uppercase">
+    <div class="btnRow" style="margin-top:14px">
+      <button class="bigBtn" id="mpCreate">CREATE ROOM</button>
+    </div>
+    <div id="mpRoom" style="font-size:44px;font-weight:900;letter-spacing:.25em;text-align:center;color:#facc15;min-height:56px"></div>
+    <div class="setupLab">OR JOIN WITH A CODE</div>
+    <input id="mpCode" maxlength="4" autocomplete="off" placeholder="CODE" style="width:100%;padding:14px;font-size:28px;font-weight:900;letter-spacing:.4em;text-align:center;border-radius:12px;border:2px solid #facc15;background:#0f172a;color:#fff;text-transform:uppercase">
+    <div class="btnRow" style="margin-top:14px">
+      <button class="bigBtn" id="mpJoin">JOIN ROOM</button>
+    </div>
+    <p id="mpStatus" role="status" aria-live="polite" style="text-align:center;font-weight:700;min-height:24px">Not connected.</p>
+    <div class="btnRow">
+      <button class="bigBtn btnVR" id="mpStart" disabled>START MP RACE</button>
+      <button class="bigBtn ghostBtn" id="mpLeave">LEAVE / BACK</button>
+    </div>
+    <p class="stepIntro">Peer-to-peer over the internet via a free signalling broker. Strict NAT / some networks may block the direct connection.</p>
   </div>
 
   <!-- RACE SETUP (v4.7): single race or GP -> choose GP -> (single
@@ -14750,6 +14775,7 @@ function vrMenuCurrent(){
   if(state==='options')return'options-'+optionsStep;
   if(state==='scores')return scoreBoardView==='detail'?'scores-detail':'scores'+(scoreBoardView==='root'?'':'-'+scoreBoardView);
   if(state==='settings')return'settings'+(settingsCat?'-'+settingsCat:'');
+  if(state==='multi')return'multi';
   return'title';
 }
 function buildVRMenu(kind){
@@ -14998,6 +15024,17 @@ function buildVRMenu(kind){
        act:'settingsCat:controls',accent:'#f472b6'},
       {label:'◀ BACK',act:'back'}]}; /* v20.15 EXIT VR only on title */
   }
+  if(kind==='multi'){
+    var mpItems=[
+      {label:'CREATE ROOM',sub:'Get a 4-letter code to share',act:'mp:create',accent:'#4ade80'},
+      {label:'JOIN CODE: '+MP.joinCode.split('').join(' '),sub:'Select a letter card below to change it',act:'none',accent:'#facc15'}];
+    for(var mi=0;mi<4;mi++)mpItems.push({label:'LETTER '+(mi+1)+': '+MP.joinCode[mi]+'  \u25b8',act:'mp:char:'+mi,accent:'#38bdf8'});
+    mpItems.push({label:'JOIN ROOM '+MP.joinCode,act:'mp:join',accent:'#facc15'});
+    if(MP.connected&&MP.host)mpItems.push({label:'\u25b6 START MP RACE',sub:'Guest connected — go!',act:'mp:start',accent:'#4ade80'});
+    mpItems.push({label:'LEAVE / BACK',act:'mp:leave',accent:'#94a3b8'});
+    return{title:'MULTIPLAYER',layout:'cards',cardCount:mpItems.length,
+      sub:(MP.status||'ROOM CODE · AI FILLS THE GRID')+head,items:mpItems};
+  }
   /* the title screen in the headset matches the flat one: logo,
      START, HI SCORE TABLES and OPTIONS (plus EXIT VR, so nobody
      is trapped), with the starting grid visible around the panel */
@@ -15005,6 +15042,7 @@ function buildVRMenu(kind){
     {label:'▶ START',act:'optionsFromTitle',accent:'#facc15'},
     {label:'★ HI SCORE TABLES',act:'scores',accent:'#facc15'},
     {label:'\u2699 OPTIONS',act:'settings',accent:'#22d3ee'},
+    {label:'\u{1F465} MULTIPLAYER — ROOM CODE',act:'multi',accent:'#4ade80'},
     {label:'EXIT VR',act:'exitvr',accent:'#22d3ee'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -15179,7 +15217,7 @@ function drawVRTitle(g,w,h,menu,sel){
   g.shadowBlur=0;g.shadowColor='transparent';
   /* START / HI SCORE TABLES / OPTIONS / EXIT VR buttons */
   menu.items.forEach(function(item,i){
-    var bw=560,bh=menu.items.length>2?47:58,bx=(w-bw)/2,by=(menu.items.length>2?208:232)+i*(menu.items.length>2?57:74),on=i===sel;
+    var bw=560,bh=menu.items.length>4?40:(menu.items.length>2?47:58),bx=(w-bw)/2,by=(menu.items.length>4?196:(menu.items.length>2?208:232))+i*(menu.items.length>4?48:(menu.items.length>2?57:74)),on=i===sel;
     vrHit(bx,by,bw,bh,i,false);
     var accent=item.accent||(i===0?'#facc15':'#22d3ee');
     g.save();
@@ -15713,6 +15751,8 @@ function vrMenuAction(act){
   else if(act==='options'){quitTo('options');}
   else if(act==='optionsFromTitle'){openOptions();}
   else if(act==='settings'){openSettings();}
+  else if(act==='multi'){mpOpen();}
+  else if(act.indexOf('mp:')===0){mpAction(act.slice(3));}
   else if(act.indexOf('settingsCat:')===0){showSettingsCat(act.slice(12));drawVRMenu();}
   else if(act==='soundToggle'){toggleSound();drawVRMenu();}
   else if(act==='musicAddWindow'){showSettingsCat('tracks');drawVRMenu();}
@@ -17729,7 +17769,8 @@ function pollVRControllers(){
           else if(state==='options')backAction();
           else if(state==='scores')backAction();
           else if(state==='settings')backAction();
-          else if(state==='finished')quitTo('options');
+          else if(state==='multi')showScreen('title');
+  else if(state==='finished')quitTo('options');
           pollVRControllers._acted=true;
         }
         else if(squeeze&&!prev.sq){
@@ -18226,7 +18267,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.43';
+var GAME_VERSION='v20.44';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -18341,7 +18382,7 @@ var scoreBoardView='root',scoreBoardSel='hi'; /* v20.17 root|gp|tracks|detail */
 var idleT=0,idleSince=performance.now(),demoT=0,demoCamT=0,demoStuckT=0,lastDemoTrack=-1,camBeforeDemo=0,lastDemoExit=0;
 var DEMO_IDLE_SECS=30,DEMO_MAX_SECS=55;
 
-function isMenuState(){return state==='title'||state==='options'||state==='scores'||state==='settings';}
+function isMenuState(){return state==='title'||state==='options'||state==='scores'||state==='settings'||state==='multi';}
 function setState(s){state=s;document.body.dataset.state=s;}
 function noteInteraction(){idleT=0;idleSince=performance.now();}
 
@@ -19177,10 +19218,10 @@ function showScreen(name){
   panelMode=name;
   panel.classList.remove('hidden');
   panel.dataset.screen=name;
-  ['Title','Options','Scores','Settings','Finish','Pause'].forEach(function(n){
+  ['Title','Options','Scores','Settings','Finish','Pause','Multi'].forEach(function(n){
     $('scr'+n).classList.toggle('on',n.toLowerCase()===name);
   });
-  if(name==='title'||name==='options'||name==='scores'||name==='settings')setState(name);
+  if(name==='title'||name==='options'||name==='scores'||name==='settings'||name==='multi')setState(name);
   else if(name==='finish')setState('finished');
   if(name==='options'){applyOptionsStepUI();refreshOptions();}
   if(name==='scores')renderScores();
@@ -19887,6 +19928,11 @@ $('btnPause').addEventListener('click',function(){initAudio();togglePause();});
 /* v20.04 music controls (flat title + pause; VR mirrors in pause/title) */
 $('btnTitleScores').addEventListener('click',function(){initAudio();openScores('title');});
 $('btnTitleOptions').addEventListener('click',function(){initAudio();openSettings();});
+$('btnTitleMulti').addEventListener('click',function(){initAudio();mpOpen();});
+$('mpCreate').addEventListener('click',function(){initAudio();mpCreate();});
+$('mpJoin').addEventListener('click',function(){initAudio();mpJoin(($('mpCode').value||'').toUpperCase());});
+$('mpStart').addEventListener('click',function(){initAudio();mpStartRace();});
+$('mpLeave').addEventListener('click',function(){initAudio();mpLeave();showScreen('title');});
 $('btnSettingsBack').addEventListener('click',function(){initAudio();backAction();});
 $('btnSettingsCatSound').addEventListener('click',function(){initAudio();showSettingsCat('sound');});
 $('btnSettingsCatCar').addEventListener('click',function(){initAudio();showSettingsCat('car');});
@@ -21151,7 +21197,7 @@ function stepRace(dt){
     }else count3D.visible=false;
   }
   stepPlayer(dt);
-  rivals.forEach(function(r){stepRival(r,dt);});
+  rivals.forEach(function(r){if(MP.active&&(MP.guest||r===MP.remoteCar))return;stepRival(r,dt);});
   var preBumpDist=player.dist;
   var preBumpRivalDist=rivals.map(function(r){return r.dist;});
   checkBumps(dt);
@@ -22301,6 +22347,150 @@ if(location.pathname.indexOf('/test/')>=0){
   fpsSprite.scale.set(0.95,0.30,1);fpsSprite.position.set(-0.45,0.38,-1.2);
   fpsSprite.renderOrder=999;rig.add(fpsSprite);
 }
+
+/* ---------- MULTIPLAYER room code (v20.44, test) ----------
+   Peer-to-peer WebRTC via the free PeerJS public broker for
+   signalling only; race data flows directly between the two
+   headsets/browsers. Host is authoritative for AI + start;
+   guest AI cars are puppets of host state. Remote human drives
+   the first rival car; remaining rivals are AI, so the grid
+   stays full at the chosen size. Limits: broker must be up,
+   strict NAT can block the direct link, 2 humans max for now. */
+var MP={active:false,host:false,guest:false,connected:false,peer:null,conn:null,
+  code:'',joinCode:'ABCD',name:'',remoteName:'',remoteCar:null,status:'',
+  sendT:0,lastRx:0,started:false,libLoading:false};
+function mpSetStatus(t){MP.status=t;var e=$('mpStatus');if(e)e.textContent=t;
+  var r=$('mpRoom');if(r)r.textContent=MP.code?('CODE: '+MP.code):'';
+  var b=$('mpStart');if(b)b.disabled=!(MP.connected&&MP.host);
+  if(state==='multi')drawVRForScreen();}
+function mpOpen(){var n=$('mpName');if(n&&!n.value)n.value=(hiLastName||'PLAYER');
+  showScreen('multi');mpSetStatus(MP.status||'Create a room or join with a code.');}
+function mpMyName(){var n=$('mpName');var v=(n&&n.value?n.value:(hiLastName||'PLAYER'));
+  return String(v).toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,10)||'PLAYER';}
+function mpLoadLib(cb){
+  if(window.Peer){cb();return;}
+  if(MP.libLoading)return;MP.libLoading=true;mpSetStatus('Loading multiplayer…');
+  var sc=document.createElement('script');
+  sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  sc.onload=function(){MP.libLoading=false;cb();};
+  sc.onerror=function(){MP.libLoading=false;mpSetStatus('Could not load multiplayer library — check internet.');};
+  document.head.appendChild(sc);}
+function mpRandCode(){var c='ABCDEFGHJKMNPQRSTUVWXYZ23456789',o='';
+  for(var i=0;i<4;i++)o+=c[Math.floor(Math.random()*c.length)];return o;}
+function mpWire(conn){
+  MP.conn=conn;
+  conn.on('open',function(){
+    MP.connected=true;MP.lastRx=performance.now();
+    mpSend({t:'hello',name:mpMyName()});
+    mpSetStatus(MP.host?'Guest connected! Press START MP RACE.':'Connected — waiting for host to start…');
+    toast('MULTIPLAYER CONNECTED',2.4);});
+  conn.on('data',function(d){MP.lastRx=performance.now();mpOnData(d);});
+  conn.on('close',function(){mpDisconnected('Other player disconnected.');});
+  conn.on('error',function(e){mpSetStatus('Connection error: '+(e&&e.type||e));});}
+function mpCreate(){
+  mpLeave(true);MP.host=true;MP.guest=false;MP.name=mpMyName();
+  mpLoadLib(function(){
+    MP.code=mpRandCode();
+    MP.peer=new Peer('questgp-'+MP.code.toLowerCase());
+    mpSetStatus('Creating room '+MP.code+'…');
+    MP.peer.on('open',function(){mpSetStatus('Room '+MP.code+' — share this code. Waiting for guest…');});
+    MP.peer.on('connection',function(conn){mpWire(conn);});
+    MP.peer.on('error',function(e){
+      if(e&&e.type==='unavailable-id'){mpCreate();return;}
+      mpSetStatus('Room error: '+(e&&e.type||e)+' — try again.');});});}
+function mpJoin(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+  if(code.length<4){mpSetStatus('Enter the 4-letter room code first.');return;}
+  mpLeave(true);MP.host=false;MP.guest=true;MP.name=mpMyName();MP.code=code;
+  mpLoadLib(function(){
+    MP.peer=new Peer();
+    mpSetStatus('Joining room '+code+'…');
+    MP.peer.on('open',function(){
+      mpWire(MP.peer.connect('questgp-'+code.toLowerCase(),{reliable:true}));});
+    MP.peer.on('error',function(e){
+      mpSetStatus(e&&e.type==='peer-unavailable'
+        ?'Room '+code+' not found — check the code / host is waiting.'
+        :'Join error: '+(e&&e.type||e));});});}
+function mpSend(d){if(MP.conn&&MP.conn.open){try{MP.conn.send(d);}catch(e){}}}
+function mpConfig(){return{track:currentTrack,mode:raceMode,rev:raceReverse,
+  grid:gridSize,diff:aiDifficulty};}
+function mpApplyConfig(c){
+  if(!c)return;
+  aiDifficulty=clamp(c.diff|0,0,2);
+  if(c.grid&&c.grid!==gridSize)setGridSize(c.grid,false);
+  raceReverse=!!c.rev;setRaceMode(c.mode==='night'?'night':'day',false);
+  gp.active=false;menuKind='single';
+  if(currentTrack!==c.track||worldReverse!==raceReverse||!worldReady)
+    buildWorld(c.track,function(){resetGrid();});
+  else resetGrid();}
+function mpStartRace(){
+  if(!MP.connected||!MP.host)return;
+  mpSend({t:'start',cfg:mpConfig(),name:mpMyName()});
+  mpBeginRace();}
+function mpBeginRace(){
+  MP.active=true;MP.started=true;
+  MP.remoteCar=rivals[0]||null;
+  if(MP.remoteCar&&MP.remoteName)MP.remoteCar.name=MP.remoteName;
+  gp.active=false;startCountdown();
+  toast('MULTIPLAYER — '+(MP.remoteName||'GUEST')+' + AI GRID',2.6);}
+function mpOnData(d){
+  if(!d||!d.t)return;
+  if(d.t==='hello'){MP.remoteName=String(d.name||'PLAYER').slice(0,10);
+    mpSetStatus(MP.host?MP.remoteName+' joined! Press START MP RACE.'
+      :'Connected to '+MP.remoteName+' — waiting for host…');}
+  else if(d.t==='start'&&MP.guest){MP.remoteName=String(d.name||MP.remoteName||'HOST').slice(0,10);
+    mpApplyConfig(d.cfg);
+    /* give world build a moment, startCountdown queues itself */
+    setTimeout(mpBeginRace,350);}
+  else if(d.t==='state')mpApplyState(d);
+  else if(d.t==='bye')mpDisconnected('Other player left.');}
+function mpCarState(r){return[+r.dist.toFixed(2),+r.lat.toFixed(2),
+  +r.speed.toFixed(2),+(r.psi||0).toFixed(3),+(r.beta||0).toFixed(3),
+  +(r.steerVis||0).toFixed(3),r.finished?1:0];}
+function mpApplyCar(r,a){if(!r||!a)return;
+  /* smooth toward network state; snap if far (lap/reset) */
+  if(Math.abs(a[0]-r.dist)>25){r.dist=a[0];r.lat=a[1];}
+  else{r.dist+=(a[0]-r.dist)*0.45;r.lat+=(a[1]-r.lat)*0.45;}
+  r.speed=a[2];r.psi=a[3];r.beta=a[4];r.steerVis=a[5];r.finished=!!a[6];}
+function mpApplyState(d){
+  if(!MP.active)return;
+  if(MP.host){mpApplyCar(MP.remoteCar,d.me);}
+  else{mpApplyCar(MP.remoteCar,d.me);
+    if(d.ai)for(var i=1;i<rivals.length&&i-1<d.ai.length;i++)
+      mpApplyCar(rivals[i],d.ai[i-1]);}}
+function mpTick(dt){
+  if(!MP.connected)return;
+  if(MP.active&&(state==='racing'||state==='countdown')){
+    MP.sendT-=dt;
+    if(MP.sendT<=0){MP.sendT=1/15;
+      var d={t:'state',me:mpCarState(player)};
+      if(MP.host)d.ai=rivals.slice(1).map(mpCarState);
+      mpSend(d);}}
+  if(MP.active&&performance.now()-MP.lastRx>8000)
+    mpDisconnected('Connection lost — back to AI.');}
+function mpDisconnected(msg){
+  var was=MP.active;MP.active=false;MP.connected=false;MP.started=false;
+  if(MP.remoteCar){MP.remoteCar.name=RIVAL_DEFS[0].name;}
+  MP.remoteCar=null;mpSetStatus(msg);
+  if(was)toast(msg.toUpperCase()+' AI TAKES OVER',2.6);}
+function mpLeave(silent){
+  if(MP.conn){try{mpSend({t:'bye'});MP.conn.close();}catch(e){}}
+  if(MP.peer){try{MP.peer.destroy();}catch(e){}}
+  MP.peer=null;MP.conn=null;MP.connected=false;MP.active=false;MP.started=false;
+  MP.code='';MP.remoteCar=null;
+  if(!silent)mpSetStatus('Not connected.');}
+function mpAction(a){
+  if(a==='create')mpCreate();
+  else if(a==='join')mpJoin(MP.joinCode);
+  else if(a==='start')mpStartRace();
+  else if(a==='leave'){mpLeave();showScreen('title');}
+  else if(a.indexOf('char:')===0){
+    var i=+a.slice(5),chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    var cur=MP.joinCode[i],n=chars.indexOf(cur);
+    MP.joinCode=MP.joinCode.slice(0,i)+chars[(n+1)%chars.length]+MP.joinCode.slice(i+1);
+    var e=$('mpCode');if(e)e.value=MP.joinCode;
+    drawVRForScreen();}}
+
 function tick(now){
   try{
     if(fpsSprite){
@@ -22332,6 +22522,7 @@ function tick(now){
       }
     }
     updateDistanceCulling();
+    try{mpTick(dt);}catch(err){}
     updateVRPointers(); /* laser hover first, so a trigger pull acts on it */
     if(renderer.xr.isPresenting)pollVRControllers();pollGamepad(); /* v20.43 pad merges over Quest controllers */
     /* build the next circuit in slices between frames: a few ms per
