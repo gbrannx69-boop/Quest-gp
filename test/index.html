@@ -836,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.48';
+  var CURRENT='20.49';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -920,7 +920,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.48 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.49 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1069,7 +1069,7 @@
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; B button (right controller) changes car view (incl. bonnet) &middot; click the right thumbstick to recentre your seated position</span>
           <b>VR PAUSE</b><span>The Y button (left controller) pauses and resumes &mdash; not the left controller menu button, which the headset keeps for itself</span>
-          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at a 72Hz headset rate</span>
+          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at a 72Hz headset rate. Quest 2 is auto-detected and gets a lighter performance mode (lower VR resolution, smaller shadow map/area, lower texture filtering, fewer particles); override it in OPTIONS &rarr; GRAPHICS (Auto / Quest 3 / Quest 2)</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
@@ -1106,12 +1106,13 @@
   <div class="screen" id="scrSettings">
     <div class="kicker">QUEST GP</div>
     <h2 id="settingsTitle">Options</h2>
-    <p class="stepIntro" id="settingsIntro">Sound, car and controls &mdash; kept separate from race setup, saved on this device.</p>
+    <p class="stepIntro" id="settingsIntro">Sound, car, controls and graphics &mdash; kept separate from race setup, saved on this device.</p>
     <!-- v20.13 category selection -->
     <div class="settingsCat" data-cat="">
       <button class="bigBtn ghostBtn" id="btnSettingsCatSound">&#9834; SOUND<small class="catSub">Music, engine volume, your tracks</small></button>
       <button class="bigBtn ghostBtn" id="btnSettingsCatCar">&#128663; CAR<small class="catSub">Camera view, auto-gas</small></button>
       <button class="bigBtn ghostBtn" id="btnSettingsCatControls">&#127918; CONTROLS<small class="catSub">Comfort vignette, seated position, buttons</small></button>
+      <button class="bigBtn ghostBtn" id="btnSettingsCatGraphics">&#9889; GRAPHICS<small class="catSub">Quest 2 performance mode: Auto / Quest 3 / Quest 2</small></button>
     </div>
     <div class="settingsCat" data-cat="sound" hidden>
     <div class="setupLab">SOUND</div>
@@ -1154,6 +1155,12 @@
       <b>GAMEPAD</b><span>Bluetooth pad: left stick steer &middot; RT gas &middot; LT brake &middot; A/Cross drift &middot; X/Square nitro &middot; Y/Triangle view &middot; Start/Menu pause &middot; Back/View recentre &middot; D-pad + A/Cross menus, B/Circle back</span>
       <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; Esc back / pause</span>
     </div>
+    </div>
+    <div class="settingsCat" data-cat="graphics" hidden>
+    <div class="setupLab">GRAPHICS</div>
+    <button class="bigBtn ghostBtn" id="btnPerfMode">PERFORMANCE MODE &mdash; AUTO</button>
+    <p class="stepIntro" id="perfModeInfo">Auto detects Quest 2 and lightens the load. Quest 3 keeps full Ultra.</p>
+    <p class="stepIntro">Quest 2 mode: 1.2&times; VR resolution (Quest 3: 2.0&times;), 1024px shadows over 250m (Quest 3: 2048px over 500m), texture filtering &times;2 (Quest 3: &times;4), half particles. Resolution change applies on next VR entry.</p>
     </div>
     <button class="bigBtn" id="btnSettingsBack">&#9664; BACK</button>
   </div>
@@ -1401,6 +1408,53 @@ function addWind(mat,amp,mode){
   mat.customProgramCacheKey=function(){return 'wind'+amp+mode;};
   return mat;
 }
+/* ---------- Quest 2 performance mode (v20.49) ----------
+   Gordon tested on Quest 2 (31 Dec): it runs at about half the
+   frame rate of Quest 3. Auto-detect Quest 2 from the browser
+   user-agent, confirmed/refined by the GPU renderer string once
+   the renderer exists (Quest 2 = Adreno 650; Quest 3/3S =
+   Adreno 740, so they can never match). Effective Quest 2 mode
+   lightens: VR framebuffer 2.0x -> 1.2x, flat pixel-ratio cap
+   2 -> 1.25, shadow map 2048 -> 1024 over a 250m box (was
+   500m, same ~24cm texel), anisotropy x4 -> x2, half the
+   spark/smoke particles. Manual override in OPTIONS -> GRAPHICS
+   (Auto / Quest 3 / Quest 2), saved in the settings prefs.
+   Quest 3 effective path is unchanged. */
+var PERF_MODE_PREF='auto'; /* 'auto'|'quest3'|'quest2' */
+try{
+  var _pm=JSON.parse(localStorage.getItem('questgp-settings-v1')||'null');
+  if(_pm&&['auto','quest3','quest2'].indexOf(_pm.perfMode)>=0)
+    PERF_MODE_PREF=_pm.perfMode;
+}catch(e){}
+var DETECTED_QUEST2=/quest\s*2\b|quest2\b/i.test(navigator.userAgent||'');
+var PERF_QUEST2=PERF_MODE_PREF==='quest2'||
+  (PERF_MODE_PREF==='auto'&&DETECTED_QUEST2);
+function perfFramebufferScale(){return PERF_QUEST2?1.2:2.0;}
+function perfPixelRatioCap(){return PERF_QUEST2?1.25:2;}
+function perfShadowMapSize(){return PERF_QUEST2?1024:2048;}
+function perfShadowHalf(){return PERF_QUEST2?125:250;}
+function perfAnisoCap(){return PERF_QUEST2?2:4;}
+function perfModeLabel(){
+  return PERF_MODE_PREF==='auto'
+    ?'AUTO ('+(PERF_QUEST2?'QUEST 2':'QUEST 3')+')'
+    :PERF_MODE_PREF==='quest2'?'QUEST 2':'QUEST 3';
+}
+function cyclePerfMode(){
+  PERF_MODE_PREF=PERF_MODE_PREF==='auto'?'quest3':
+    PERF_MODE_PREF==='quest3'?'quest2':'auto';
+  PERF_QUEST2=PERF_MODE_PREF==='quest2'||
+    (PERF_MODE_PREF==='auto'&&DETECTED_QUEST2);
+  if(typeof saveSettingsPrefs==='function')saveSettingsPrefs();
+  if(typeof MAX_ANISO!=='undefined')
+    MAX_ANISO=Math.min(perfAnisoCap(),
+      renderer.capabilities.getMaxAnisotropy?
+        renderer.capabilities.getMaxAnisotropy():perfAnisoCap());
+  applyGraphics();
+  if(typeof refreshSettingsUI==='function')refreshSettingsUI();
+  if(typeof toast==='function')
+    toast('PERFORMANCE MODE: '+perfModeLabel()+
+      ' — VR RESOLUTION APPLIES ON NEXT VR ENTRY',3);
+}
 /* apply the Ultra graphics settings everywhere. Defined early but
    only called once the scene exists; everything it touches is
    looked up at call time. */
@@ -1412,22 +1466,28 @@ function applyGraphics(){
      Shadow TYPE is PCFSoft (v19.84, set once at renderer creation —
      swapping type here would recompile every material mid-session). */
   if(!SOFTWARE_GL){
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?perfPixelRatioCap():1.6));
     renderer.setSize(window.innerWidth,window.innerHeight);
     renderer.shadowMap.enabled=true; /* v19.88: shadows restored ON at 72Hz (off only for v19.87 diagnostic) */
     if(typeof sun!=='undefined'){
       sun.castShadow=true; /* v19.88: shadows back on */
-      var sm=2048; /* v19.84: 2048 PCF-soft shadow map (kept from v19.82) */
+      var sm=perfShadowMapSize(); /* v20.49 Quest 2: 1024, Quest 3: 2048 */
       if(sun.shadow.mapSize.x!==sm){
         sun.shadow.mapSize.set(sm,sm);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }
+      var sh=perfShadowHalf(); /* v20.49 Quest 2: 250m box, Quest 3: 500m */
+      if(sun.shadow.camera.right!==sh){
+        sun.shadow.camera.left=-sh;sun.shadow.camera.right=sh;
+        sun.shadow.camera.top=sh;sun.shadow.camera.bottom=-sh;
+        sun.shadow.camera.updateProjectionMatrix();
       }
       sun.shadow.radius=2; /* v19.84: PCFSoft ignores radius in three; 2 kept sensible */
     }
     /* full headset resolution in Ultra; takes effect on the next
        VR entry (the framebuffer is fixed while presenting), while
        everything else here applies the moment you tap */
-    try{renderer.xr.setFramebufferScaleFactor(2.0) /* v19.10 resolution 2.0x */ /* v18.10 super resolution test */ /* v11 strip-back */;}catch(e){}
+    try{renderer.xr.setFramebufferScaleFactor(perfFramebufferScale());}catch(e){} /* v20.49 Quest 2: 1.2x, Quest 3: 2.0x */
     if(typeof vrQualityStep!=='undefined')vrQualityStep=0;
   }
   /* the Ultra layer itself: extra foliage shells, grass, contact
@@ -1506,8 +1566,8 @@ function applyGraphics(){
 /* ---------- renderer / scene ---------- */
 var stage=document.getElementById('stage');
 var renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
-var MAX_ANISO=Math.min(4, /* v18.51 AF x8 */renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?perfPixelRatioCap():1.6));
+var MAX_ANISO=Math.min(perfAnisoCap(),renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():perfAnisoCap()); /* v20.49 Quest 2 AF x2, Quest 3 x4 */
 var SOFTWARE_GL=false;
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true; /* v19.88: shadows ON, 72Hz (software GL disables below) */
@@ -1523,13 +1583,21 @@ try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
    (itself supersampled above panel resolution) for the sharpest
    picture. If it ever judders, the auto quality ladder sheds
    shadow resolution before the fixed 72Hz rate can wobble. */
-try{renderer.xr.setFramebufferScaleFactor(2.0) /* v19.10 resolution 2.0x */ /* v18.10 super resolution test */ /* v11 strip-back */;}catch(e){}
+try{renderer.xr.setFramebufferScaleFactor(perfFramebufferScale());}catch(e){} /* v20.49 Quest 2: 1.2x, Quest 3: 2.0x */
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
    resolution and no shadow pass, so the game stays playable everywhere */
 try{
   var gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
   var gpuName=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'';
+  /* v20.49: Adreno 650 is Quest 2 only (Quest 3/3S are 740) */
+  if(/adreno[^0-9]*650\b/i.test(gpuName))DETECTED_QUEST2=true;
+  if(PERF_MODE_PREF==='auto'&&DETECTED_QUEST2&&!PERF_QUEST2){
+    PERF_QUEST2=true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,perfPixelRatioCap()));
+    MAX_ANISO=Math.min(perfAnisoCap(),MAX_ANISO);
+    try{renderer.xr.setFramebufferScaleFactor(perfFramebufferScale());}catch(e){}
+  }
   if(/swiftshader|software|llvmpipe|basic render/i.test(gpuName)){
     SOFTWARE_GL=true;
     renderer.setPixelRatio(0.4);
@@ -1558,7 +1626,7 @@ sun.castShadow=true; /* v19.88: shadows ON */
    softer-edged tree shadows across the tarmac. The auto ladder can
    drop it further if frames are missed, so the locked 72Hz never
    has to give. */
-sun.shadow.mapSize.set(2048,2048);sun.castShadow=true; /* v19.88: shadows ON */ /* v19.84: 2048 map kept, PCF soft; texel ~24cm over the 500m box */
+sun.shadow.mapSize.set(perfShadowMapSize(),perfShadowMapSize());sun.castShadow=true; /* v20.49 Quest 2: 1024 over 250m, Quest 3: 2048 over 500m; ~24cm texel both */
 /* v19.80 ROOT CAUSE of "no shadows cast by anything": these bounds
    were set since long before v19.11 but updateProjectionMatrix()
    was never called, and three r186 LightShadow.updateMatrices
@@ -1582,7 +1650,7 @@ sun.shadow.mapSize.set(2048,2048);sun.castShadow=true; /* v19.88: shadows ON */ 
    the track (clearOfTrack flags), so widening the box mainly
    brings in merged scenery/structures/terrain/cars across the
    full 500m — shadow-pass cost up, his FPS readout will tell. */
-sun.shadow.camera.left=-250;sun.shadow.camera.right=250;sun.shadow.camera.top=250;sun.shadow.camera.bottom=-250;
+sun.shadow.camera.left=-perfShadowHalf();sun.shadow.camera.right=perfShadowHalf();sun.shadow.camera.top=perfShadowHalf();sun.shadow.camera.bottom=-perfShadowHalf();
 sun.shadow.radius=2;sun.shadow.normalBias=0.12; /* v19.84: PCFSoft ignores radius; normalBias ~half the 24cm texel kept */
 sun.shadow.camera.near=50;sun.shadow.camera.far=1200;sun.shadow.bias=-0.0004;
 sun.shadow.camera.updateProjectionMatrix(); /* v19.80 the missing call */
@@ -15001,6 +15069,17 @@ function buildVRMenu(kind){
          sub:'Driving assist — saved on this headset',act:'autoGas',accent:'#22d3ee'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
+    if(kind==='settings-graphics'){
+      return{title:'OPTIONS — GRAPHICS',layout:'cards',cardCount:4,
+        sub:'QUEST 2 PERFORMANCE MODE — SAVED ON THIS HEADSET'+head,items:[
+        {label:'PERFORMANCE MODE: '+perfModeLabel()+'  \u25b8',
+         sub:'Auto detects Quest 2. Tap to cycle Auto / Quest 3 / Quest 2. VR resolution applies on next VR entry',
+         act:'perfMode',accent:'#38bdf8'},
+        {label:PERF_QUEST2?'QUEST 2 MODE: 1.2x RES · 1024 SHADOWS/250m · AF x2':'QUEST 3 MODE: 2.0x RES · 2048 SHADOWS/500m · AF x4',
+         act:'none',accent:'#4ade80'},
+        {label:'DETECTED: '+(DETECTED_QUEST2?'QUEST 2':'QUEST 3 / OTHER'),act:'none',accent:'#facc15'},
+        {label:'◀ BACK — OPTIONS',act:'back'}]};
+    }
     if(kind==='settings-controls'){
       return{title:'OPTIONS — CONTROLS',layout:'cards',cardCount:8,
         sub:'COMFORT · SEATED POSITION · BUTTONS'+head,items:[
@@ -15014,14 +15093,16 @@ function buildVRMenu(kind){
         {label:'PAD: A DRIFT · X NITRO · Y VIEW · START PAUSE · BACK RECENTRE',act:'none',accent:'#a5f3fc'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
-    return{title:'OPTIONS',layout:'cards',cardCount:3,
-      sub:'SOUND · CAR · CONTROLS — SAVED ON THIS HEADSET'+head,items:[
+    return{title:'OPTIONS',layout:'cards',cardCount:4,
+      sub:'SOUND · CAR · CONTROLS · GRAPHICS — SAVED ON THIS HEADSET'+head,items:[
       {label:'\u266a SOUND  \u25b8',sub:'Music, engine volume, your tracks',
        act:'settingsCat:sound',accent:'#facc15'},
       {label:'CAR  \u25b8',sub:'Camera view, auto-gas',
        act:'settingsCat:car',accent:'#4ade80'},
       {label:'CONTROLS  \u25b8',sub:'Comfort vignette, seated position, buttons',
        act:'settingsCat:controls',accent:'#f472b6'},
+      {label:'GRAPHICS  \u25b8',sub:'Quest 2 performance mode: '+perfModeLabel(),
+       act:'settingsCat:graphics',accent:'#38bdf8'},
       {label:'◀ BACK',act:'back'}]}; /* v20.15 EXIT VR only on title */
   }
   if(kind==='multi'){
@@ -15761,6 +15842,7 @@ function vrMenuAction(act){
   else if(act==='musicClear'){musicClearOwn();drawVRMenu();}
   else if(act==='comfort'){setComfort(!comfort);drawVRMenu();}
   else if(act==='autoGas'){setAutoGas(!autoGas);drawVRMenu();}
+  else if(act==='perfMode'){cyclePerfMode();drawVRMenu();}
   else if(act==='nextstep'){nextOptionsStep();}
   else if(act==='backstep'){prevOptionsStep();}
   else if(act.indexOf('selkind:')===0){selectKind(act.slice(8));drawVRMenu();}
@@ -15908,6 +15990,7 @@ var sTex=canvasTex(64,64,function(g){
 var smokePoints=new THREE.Points(sGeo,new THREE.PointsMaterial({size:1.25,map:sTex,vertexColors:true,transparent:true,opacity:0.34,depthWrite:false}));
 smokePoints.frustumCulled=false;smokePoints.renderOrder=5;scene.add(smokePoints);
 function emitSmoke(pos,vel,life,colorHex,spread){
+  if(PERF_QUEST2&&(emitSmoke._n=(emitSmoke._n||0)+1)%2)return; /* v20.49 half smoke */
   var i=sHead;sHead=(sHead+1)%SMAX;
   sPos[i*3]=pos.x;sPos[i*3+1]=pos.y;sPos[i*3+2]=pos.z;
   sVel[i].copy(vel);
@@ -15917,6 +16000,7 @@ function emitSmoke(pos,vel,life,colorHex,spread){
   sLife[i]=life;
 }
 function emit(pos,vel,life,colorHex,spread){
+  if(PERF_QUEST2&&(emit._n=(emit._n||0)+1)%2)return; /* v20.49 half sparks */
   var i=pHead;pHead=(pHead+1)%PMAX;
   pPos[i*3]=pos.x;pPos[i*3+1]=pos.y;pPos[i*3+2]=pos.z;
   pVel[i].copy(vel);
@@ -17412,11 +17496,12 @@ try{
     if(typeof _sp.autoGas==='boolean')autoGas=_sp.autoGas;
     if(typeof _sp.soundOn==='boolean')soundOn=_sp.soundOn;
     if([0,1,3].indexOf(_sp.camMode)>=0)savedCamMode=_sp.camMode;
+    if(['auto','quest3','quest2'].indexOf(_sp.perfMode)>=0)PERF_MODE_PREF=_sp.perfMode;
   }
 }catch(e){}
 function saveSettingsPrefs(){
   try{localStorage.setItem(SETTINGS_PREF_KEY,JSON.stringify(
-    {comfort:comfort,autoGas:autoGas,soundOn:soundOn,
+    {comfort:comfort,autoGas:autoGas,soundOn:soundOn,perfMode:PERF_MODE_PREF,
      camMode:(typeof camMode==='number'?camMode:savedCamMode)}));}catch(e){}
 }
 function refreshSettingsUI(){
@@ -17428,6 +17513,11 @@ function refreshSettingsUI(){
     a.textContent='Auto-gas: '+(autoGas?'on':'off');}
   if(sb)sb.textContent='ALL SOUND \u2014 '+(soundOn?'ON':'OFF');
   var bs=$('btnSound');if(bs)bs.textContent=soundOn?'SOUND':'MUTED';
+  var bp=$('btnPerfMode'),pi=$('perfModeInfo');
+  if(bp)bp.textContent='PERFORMANCE MODE \u2014 '+perfModeLabel();
+  if(pi)pi.textContent='Detected: '+(DETECTED_QUEST2?'Quest 2':'Quest 3 / other')+
+    '. Effective: '+(PERF_QUEST2?'Quest 2 performance mode':'Quest 3 full Ultra')+
+    '. Auto detects Quest 2 and lightens the load; Quest 3 keeps full Ultra.';
   var bc=$('btnCamSettings');
   if(bc)bc.textContent='CAMERA VIEW \u2014 '+
     ['CHASE','FAR','BONNET','BONNET'][typeof camMode==='number'?camMode:savedCamMode]+' \u25b8';
@@ -18268,7 +18358,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.48';
+var GAME_VERSION='v20.49';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19198,7 +19288,7 @@ function showSettingsCat(cat){
     settingsCat.charAt(0).toUpperCase()+settingsCat.slice(1):'Options';
   if(intro)intro.textContent=settingsCat
     ?'Saved on this device \u2014 BACK returns to the options list.'
-    :'Sound, car and controls \u2014 kept separate from race setup, saved on this device.';
+    :'Sound, car, controls and graphics \u2014 kept separate from race setup, saved on this device.';
   if(back)back.textContent=settingsCat?'\u25c0 BACK \u2014 OPTIONS':'\u25c0 BACK';
   vrMenuSel['settings'+(settingsCat?'-'+settingsCat:'')]=0;
   refreshSettingsUI();refreshMusicUI();
@@ -19482,10 +19572,16 @@ function monitorVRFrameRate(rawDt){
 function resetVRQuality(){
   vrQualityStep=0;
   sun.castShadow=true; /* v19.88: reset restores shadows on */
-  var sm=2048; /* v19.84: 2048 PCF-soft shadow map (kept) */
+  var sm=perfShadowMapSize(); /* v20.49 Quest 2 resets to 1024, Quest 3 to 2048 */
   if(sun.shadow.mapSize.x!==sm){
     sun.shadow.mapSize.set(sm,sm);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  }
+  var sh=perfShadowHalf();
+  if(sun.shadow.camera.right!==sh){
+    sun.shadow.camera.left=-sh;sun.shadow.camera.right=sh;
+    sun.shadow.camera.top=sh;sun.shadow.camera.bottom=-sh;
+    sun.shadow.camera.updateProjectionMatrix();
   }
 }
 function restoreVRQuality(){
@@ -19938,6 +20034,8 @@ $('btnSettingsBack').addEventListener('click',function(){initAudio();backAction(
 $('btnSettingsCatSound').addEventListener('click',function(){initAudio();showSettingsCat('sound');});
 $('btnSettingsCatCar').addEventListener('click',function(){initAudio();showSettingsCat('car');});
 $('btnSettingsCatControls').addEventListener('click',function(){initAudio();showSettingsCat('controls');});
+$('btnSettingsCatGraphics').addEventListener('click',function(){initAudio();showSettingsCat('graphics');refreshSettingsUI();});
+$('btnPerfMode').addEventListener('click',function(){initAudio();cyclePerfMode();});
 $('btnCamSettings').addEventListener('click',function(){initAudio();cycleCamera(true);refreshSettingsUI();});
 $('btnSeatSettings').addEventListener('click',function(){initAudio();
   if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1;
@@ -22535,7 +22633,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.48.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.49.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
