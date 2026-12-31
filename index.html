@@ -57,6 +57,7 @@
   /* toast sits ABOVE the menu panel (z 15): a VR failure message hidden
      behind the title card reads as "nothing happens when I tap it" */
   #toast{top:calc(146px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);z-index:20;max-width:94vw;text-align:center;font-family:Orbitron,system-ui,sans-serif;font-weight:800;font-size:19px;letter-spacing:.12em;color:#fde68a;background:rgba(8,12,30,.82);border:1px solid rgba(250,204,21,.45);padding:7px 18px;opacity:0;transition:opacity .2s}
+  #padBadge{top:calc(14px + env(safe-area-inset-top,0px));left:14px;z-index:20;font-family:Orbitron,system-ui,sans-serif;font-weight:800;font-size:13px;letter-spacing:.12em;color:#bbf7d0;background:rgba(8,12,30,.82);border:1px solid rgba(74,222,128,.55);padding:6px 10px;opacity:0;transition:opacity .2s;pointer-events:none}
   .vrStatus{display:none;margin:9px 0 2px;padding:8px 11px;font-size:15px;font-weight:700;line-height:1.4;color:#a5f3fc;background:rgba(8,47,73,.55);border:1px solid rgba(34,211,238,.45);text-align:left}
   .vrStatus.err{color:#fecaca;background:rgba(127,29,29,.5);border-color:rgba(248,113,113,.6)}
   /* touch / mouse driving controls */
@@ -835,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.41';
+  var CURRENT='20.50';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -877,6 +878,7 @@
 </div>
 <div class="hud" id="centerMsg"></div>
 <div class="hud" id="toast"></div>
+<div class="hud" id="padBadge" role="status"></div>
 <div class="hud" id="minimapWrap"><canvas id="minimap" width="236" height="236"></canvas></div>
 <div class="hud" id="speedo">
   <div id="speedNum">0<small> KM/H</small></div>
@@ -914,11 +916,36 @@
       <div class="btnRow titleSecondary">
         <button class="bigBtn ghostBtn" id="btnTitleScores">&#9733; HI SCORE TABLES</button>
         <button class="bigBtn ghostBtn" id="btnTitleOptions">&#9881; OPTIONS</button>
+        <button class="bigBtn ghostBtn" id="btnTitleMulti">&#128101; MULTIPLAYER</button>
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.41 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.50 &middot; 72Hz</span>
     </div>
+  </div>
+
+  <!-- MULTIPLAYER (v20.48): room-code relay, test only -->
+  <div class="screen" id="scrMulti">
+    <div class="kicker">MULTIPLAYER &middot; ROOM CODE</div>
+    <h2>Race a <em>friend</em></h2>
+    <p class="stepIntro">One player creates a room and shares the 4-letter code. The other joins with it. AI cars fill the rest of the grid. Host picks the track in race setup first, then creates the room.</p>
+    <div class="setupLab">YOUR NAME</div>
+    <input id="mpName" maxlength="10" autocomplete="off" style="width:100%;padding:14px;font-size:20px;font-weight:800;text-align:center;border-radius:12px;border:2px solid #22d3ee;background:#0f172a;color:#fff;text-transform:uppercase">
+    <div class="btnRow" style="margin-top:14px">
+      <button class="bigBtn" id="mpCreate">CREATE ROOM</button>
+    </div>
+    <div id="mpRoom" style="font-size:44px;font-weight:900;letter-spacing:.25em;text-align:center;color:#facc15;min-height:56px"></div>
+    <div class="setupLab">OR JOIN WITH A CODE</div>
+    <input id="mpCode" maxlength="4" autocomplete="off" placeholder="CODE" style="width:100%;padding:14px;font-size:28px;font-weight:900;letter-spacing:.4em;text-align:center;border-radius:12px;border:2px solid #facc15;background:#0f172a;color:#fff;text-transform:uppercase">
+    <div class="btnRow" style="margin-top:14px">
+      <button class="bigBtn" id="mpJoin">JOIN ROOM</button>
+    </div>
+    <p id="mpStatus" role="status" aria-live="polite" style="text-align:center;font-weight:700;min-height:24px">Not connected.</p>
+    <div class="btnRow">
+      <button class="bigBtn btnVR" id="mpStart" disabled>START MP RACE</button>
+      <button class="bigBtn ghostBtn" id="mpLeave">LEAVE / BACK</button>
+    </div>
+    <p class="stepIntro">Connection goes through a free public relay, so it works across home networks. Both players need the same game version.</p>
   </div>
 
   <!-- RACE SETUP (v4.7): single race or GP -> choose GP -> (single
@@ -1042,13 +1069,14 @@
           <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
           <b>VR NITRO</b><span>Squeeze either grip &mdash; one full tank per lap, refilled at the start line, so spend it where it counts &middot; A/X drifts &middot; B button (right controller) changes car view (incl. bonnet) &middot; click the right thumbstick to recentre your seated position</span>
           <b>VR PAUSE</b><span>The Y button (left controller) pauses and resumes &mdash; not the left controller menu button, which the headset keeps for itself</span>
-          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at a 72Hz headset rate</span>
+          <b>GRAPHICS</b><span>Ultra graphics are always on &mdash; denser, wind-blown trees, grass tufts, softer shadows and near-full-resolution VR, all at a 72Hz headset rate. Quest 2 is auto-detected and gets a lighter performance mode (lower VR resolution, smaller shadow map/area, lower texture filtering, fewer particles); override it in OPTIONS &rarr; GRAPHICS (Auto / Quest 3 / Quest 2)</span>
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Choose 6, 8 or 10 cars on the VR race setup screen &mdash; you start P4, P5 or P6 accordingly</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, menu, race-music and engine volumes (one button each &mdash; left side lowers, right side raises) and next track &middot; N key skips your track</span>
+          <b>GAMEPAD</b><span>Bluetooth pad paired to the headset (or this device) works flat and in VR, alongside the Quest controllers &mdash; press any pad button once so the browser sees it. Left stick steers &middot; RT gas &middot; LT brake/reverse &middot; A/Cross drift (LB too) &middot; X/Square nitro (RB too) &middot; Y/Triangle view &middot; Start/Menu pause &middot; Back/View recentres seated position &middot; D-pad or left stick + A/Cross works the VR menus, B/Circle goes back</span>
           <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; T track &middot; R reverse direction (in race setup) &middot; Esc back / pause</span>
           <b>TOUCH</b><span>On-screen pedals, or drag to steer</span>
         </div>
@@ -1078,12 +1106,13 @@
   <div class="screen" id="scrSettings">
     <div class="kicker">QUEST GP</div>
     <h2 id="settingsTitle">Options</h2>
-    <p class="stepIntro" id="settingsIntro">Sound, car and controls &mdash; kept separate from race setup, saved on this device.</p>
+    <p class="stepIntro" id="settingsIntro">Sound, car, controls and graphics &mdash; kept separate from race setup, saved on this device.</p>
     <!-- v20.13 category selection -->
     <div class="settingsCat" data-cat="">
       <button class="bigBtn ghostBtn" id="btnSettingsCatSound">&#9834; SOUND<small class="catSub">Music, engine volume, your tracks</small></button>
       <button class="bigBtn ghostBtn" id="btnSettingsCatCar">&#128663; CAR<small class="catSub">Camera view, auto-gas</small></button>
       <button class="bigBtn ghostBtn" id="btnSettingsCatControls">&#127918; CONTROLS<small class="catSub">Comfort vignette, seated position, buttons</small></button>
+      <button class="bigBtn ghostBtn" id="btnSettingsCatGraphics">&#9889; GRAPHICS<small class="catSub">Quest 2 performance mode: Auto / Quest 3 / Quest 2</small></button>
     </div>
     <div class="settingsCat" data-cat="sound" hidden>
     <div class="setupLab">SOUND</div>
@@ -1123,8 +1152,15 @@
       <b>VR GAS / BRAKE</b><span>Right trigger / left trigger</span>
       <b>VR NITRO / DRIFT</b><span>Squeeze either grip for nitro &middot; A/X drifts</span>
       <b>VR VIEW / PAUSE</b><span>B button (right controller) changes car view &middot; Y pauses and resumes &middot; click the right thumbstick to recentre your seated position</span>
+      <b>GAMEPAD</b><span>Bluetooth pad: left stick steer &middot; RT gas &middot; LT brake &middot; A/Cross drift &middot; X/Square nitro &middot; Y/Triangle view &middot; Start/Menu pause &middot; Back/View recentre &middot; D-pad + A/Cross menus, B/Circle back</span>
       <b>KEYS</b><span>WASD or arrows &middot; Shift nitro &middot; Space drift &middot; C camera &middot; Esc back / pause</span>
     </div>
+    </div>
+    <div class="settingsCat" data-cat="graphics" hidden>
+    <div class="setupLab">GRAPHICS</div>
+    <button class="bigBtn ghostBtn" id="btnPerfMode">PERFORMANCE MODE &mdash; AUTO</button>
+    <p class="stepIntro" id="perfModeInfo">Auto detects Quest 2 and lightens the load. Quest 3 keeps full Ultra.</p>
+    <p class="stepIntro">Quest 2 mode: 1.2&times; VR resolution (Quest 3: 2.0&times;), 1024px shadows over 250m (Quest 3: 2048px over 500m), texture filtering &times;2 (Quest 3: &times;4), half particles. Resolution change applies on next VR entry.</p>
     </div>
     <button class="bigBtn" id="btnSettingsBack">&#9664; BACK</button>
   </div>
@@ -1372,6 +1408,53 @@ function addWind(mat,amp,mode){
   mat.customProgramCacheKey=function(){return 'wind'+amp+mode;};
   return mat;
 }
+/* ---------- Quest 2 performance mode (v20.49) ----------
+   Gordon tested on Quest 2 (31 Dec): it runs at about half the
+   frame rate of Quest 3. Auto-detect Quest 2 from the browser
+   user-agent, confirmed/refined by the GPU renderer string once
+   the renderer exists (Quest 2 = Adreno 650; Quest 3/3S =
+   Adreno 740, so they can never match). Effective Quest 2 mode
+   lightens: VR framebuffer 2.0x -> 1.2x, flat pixel-ratio cap
+   2 -> 1.25, shadow map 2048 -> 1024 over a 250m box (was
+   500m, same ~24cm texel), anisotropy x4 -> x2, half the
+   spark/smoke particles. Manual override in OPTIONS -> GRAPHICS
+   (Auto / Quest 3 / Quest 2), saved in the settings prefs.
+   Quest 3 effective path is unchanged. */
+var PERF_MODE_PREF='auto'; /* 'auto'|'quest3'|'quest2' */
+try{
+  var _pm=JSON.parse(localStorage.getItem('questgp-settings-v1')||'null');
+  if(_pm&&['auto','quest3','quest2'].indexOf(_pm.perfMode)>=0)
+    PERF_MODE_PREF=_pm.perfMode;
+}catch(e){}
+var DETECTED_QUEST2=/quest\s*2\b|quest2\b/i.test(navigator.userAgent||'');
+var PERF_QUEST2=PERF_MODE_PREF==='quest2'||
+  (PERF_MODE_PREF==='auto'&&DETECTED_QUEST2);
+function perfFramebufferScale(){return PERF_QUEST2?1.2:2.0;}
+function perfPixelRatioCap(){return PERF_QUEST2?1.25:2;}
+function perfShadowMapSize(){return PERF_QUEST2?1024:2048;}
+function perfShadowHalf(){return PERF_QUEST2?125:250;}
+function perfAnisoCap(){return PERF_QUEST2?2:4;}
+function perfModeLabel(){
+  return PERF_MODE_PREF==='auto'
+    ?'AUTO ('+(PERF_QUEST2?'QUEST 2':'QUEST 3')+')'
+    :PERF_MODE_PREF==='quest2'?'QUEST 2':'QUEST 3';
+}
+function cyclePerfMode(){
+  PERF_MODE_PREF=PERF_MODE_PREF==='auto'?'quest3':
+    PERF_MODE_PREF==='quest3'?'quest2':'auto';
+  PERF_QUEST2=PERF_MODE_PREF==='quest2'||
+    (PERF_MODE_PREF==='auto'&&DETECTED_QUEST2);
+  if(typeof saveSettingsPrefs==='function')saveSettingsPrefs();
+  if(typeof MAX_ANISO!=='undefined')
+    MAX_ANISO=Math.min(perfAnisoCap(),
+      renderer.capabilities.getMaxAnisotropy?
+        renderer.capabilities.getMaxAnisotropy():perfAnisoCap());
+  applyGraphics();
+  if(typeof refreshSettingsUI==='function')refreshSettingsUI();
+  if(typeof toast==='function')
+    toast('PERFORMANCE MODE: '+perfModeLabel()+
+      ' — VR RESOLUTION APPLIES ON NEXT VR ENTRY',3);
+}
 /* apply the Ultra graphics settings everywhere. Defined early but
    only called once the scene exists; everything it touches is
    looked up at call time. */
@@ -1383,22 +1466,28 @@ function applyGraphics(){
      Shadow TYPE is PCFSoft (v19.84, set once at renderer creation —
      swapping type here would recompile every material mid-session). */
   if(!SOFTWARE_GL){
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?perfPixelRatioCap():1.6));
     renderer.setSize(window.innerWidth,window.innerHeight);
     renderer.shadowMap.enabled=true; /* v19.88: shadows restored ON at 72Hz (off only for v19.87 diagnostic) */
     if(typeof sun!=='undefined'){
       sun.castShadow=true; /* v19.88: shadows back on */
-      var sm=2048; /* v19.84: 2048 PCF-soft shadow map (kept from v19.82) */
+      var sm=perfShadowMapSize(); /* v20.49 Quest 2: 1024, Quest 3: 2048 */
       if(sun.shadow.mapSize.x!==sm){
         sun.shadow.mapSize.set(sm,sm);
         if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }
+      var sh=perfShadowHalf(); /* v20.49 Quest 2: 250m box, Quest 3: 500m */
+      if(sun.shadow.camera.right!==sh){
+        sun.shadow.camera.left=-sh;sun.shadow.camera.right=sh;
+        sun.shadow.camera.top=sh;sun.shadow.camera.bottom=-sh;
+        sun.shadow.camera.updateProjectionMatrix();
       }
       sun.shadow.radius=2; /* v19.84: PCFSoft ignores radius in three; 2 kept sensible */
     }
     /* full headset resolution in Ultra; takes effect on the next
        VR entry (the framebuffer is fixed while presenting), while
        everything else here applies the moment you tap */
-    try{renderer.xr.setFramebufferScaleFactor(2.0) /* v19.10 resolution 2.0x */ /* v18.10 super resolution test */ /* v11 strip-back */;}catch(e){}
+    try{renderer.xr.setFramebufferScaleFactor(perfFramebufferScale());}catch(e){} /* v20.49 Quest 2: 1.2x, Quest 3: 2.0x */
     if(typeof vrQualityStep!=='undefined')vrQualityStep=0;
   }
   /* the Ultra layer itself: extra foliage shells, grass, contact
@@ -1477,8 +1566,8 @@ function applyGraphics(){
 /* ---------- renderer / scene ---------- */
 var stage=document.getElementById('stage');
 var renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?2:1.6));
-var MAX_ANISO=Math.min(4, /* v18.51 AF x8 */renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,GFX_ULTRA?perfPixelRatioCap():1.6));
+var MAX_ANISO=Math.min(perfAnisoCap(),renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():perfAnisoCap()); /* v20.49 Quest 2 AF x2, Quest 3 x4 */
 var SOFTWARE_GL=false;
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true; /* v19.88: shadows ON, 72Hz (software GL disables below) */
@@ -1494,13 +1583,21 @@ try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
    (itself supersampled above panel resolution) for the sharpest
    picture. If it ever judders, the auto quality ladder sheds
    shadow resolution before the fixed 72Hz rate can wobble. */
-try{renderer.xr.setFramebufferScaleFactor(2.0) /* v19.10 resolution 2.0x */ /* v18.10 super resolution test */ /* v11 strip-back */;}catch(e){}
+try{renderer.xr.setFramebufferScaleFactor(perfFramebufferScale());}catch(e){} /* v20.49 Quest 2: 1.2x, Quest 3: 2.0x */
 stage.appendChild(renderer.domElement);
 /* adaptive quality: software rasterisers (and very weak GPUs) get a lower
    resolution and no shadow pass, so the game stays playable everywhere */
 try{
   var gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
   var gpuName=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'';
+  /* v20.49: Adreno 650 is Quest 2 only (Quest 3/3S are 740) */
+  if(/adreno[^0-9]*650\b/i.test(gpuName))DETECTED_QUEST2=true;
+  if(PERF_MODE_PREF==='auto'&&DETECTED_QUEST2&&!PERF_QUEST2){
+    PERF_QUEST2=true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,perfPixelRatioCap()));
+    MAX_ANISO=Math.min(perfAnisoCap(),MAX_ANISO);
+    try{renderer.xr.setFramebufferScaleFactor(perfFramebufferScale());}catch(e){}
+  }
   if(/swiftshader|software|llvmpipe|basic render/i.test(gpuName)){
     SOFTWARE_GL=true;
     renderer.setPixelRatio(0.4);
@@ -1529,7 +1626,7 @@ sun.castShadow=true; /* v19.88: shadows ON */
    softer-edged tree shadows across the tarmac. The auto ladder can
    drop it further if frames are missed, so the locked 72Hz never
    has to give. */
-sun.shadow.mapSize.set(2048,2048);sun.castShadow=true; /* v19.88: shadows ON */ /* v19.84: 2048 map kept, PCF soft; texel ~24cm over the 500m box */
+sun.shadow.mapSize.set(perfShadowMapSize(),perfShadowMapSize());sun.castShadow=true; /* v20.49 Quest 2: 1024 over 250m, Quest 3: 2048 over 500m; ~24cm texel both */
 /* v19.80 ROOT CAUSE of "no shadows cast by anything": these bounds
    were set since long before v19.11 but updateProjectionMatrix()
    was never called, and three r186 LightShadow.updateMatrices
@@ -1553,7 +1650,7 @@ sun.shadow.mapSize.set(2048,2048);sun.castShadow=true; /* v19.88: shadows ON */ 
    the track (clearOfTrack flags), so widening the box mainly
    brings in merged scenery/structures/terrain/cars across the
    full 500m — shadow-pass cost up, his FPS readout will tell. */
-sun.shadow.camera.left=-250;sun.shadow.camera.right=250;sun.shadow.camera.top=250;sun.shadow.camera.bottom=-250;
+sun.shadow.camera.left=-perfShadowHalf();sun.shadow.camera.right=perfShadowHalf();sun.shadow.camera.top=perfShadowHalf();sun.shadow.camera.bottom=-perfShadowHalf();
 sun.shadow.radius=2;sun.shadow.normalBias=0.12; /* v19.84: PCFSoft ignores radius; normalBias ~half the 24cm texel kept */
 sun.shadow.camera.near=50;sun.shadow.camera.far=1200;sun.shadow.bias=-0.0004;
 sun.shadow.camera.updateProjectionMatrix(); /* v19.80 the missing call */
@@ -14746,6 +14843,7 @@ function vrMenuCurrent(){
   if(state==='options')return'options-'+optionsStep;
   if(state==='scores')return scoreBoardView==='detail'?'scores-detail':'scores'+(scoreBoardView==='root'?'':'-'+scoreBoardView);
   if(state==='settings')return'settings'+(settingsCat?'-'+settingsCat:'');
+  if(state==='multi')return'multi';
   return'title';
 }
 function buildVRMenu(kind){
@@ -14971,8 +15069,19 @@ function buildVRMenu(kind){
          sub:'Driving assist — saved on this headset',act:'autoGas',accent:'#22d3ee'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
+    if(kind==='settings-graphics'){
+      return{title:'OPTIONS — GRAPHICS',layout:'cards',cardCount:4,
+        sub:'QUEST 2 PERFORMANCE MODE — SAVED ON THIS HEADSET'+head,items:[
+        {label:'PERFORMANCE MODE: '+perfModeLabel()+'  \u25b8',
+         sub:'Auto detects Quest 2. Tap to cycle Auto / Quest 3 / Quest 2. VR resolution applies on next VR entry',
+         act:'perfMode',accent:'#38bdf8'},
+        {label:PERF_QUEST2?'QUEST 2 MODE: 1.2x RES · 1024 SHADOWS/250m · AF x2':'QUEST 3 MODE: 2.0x RES · 2048 SHADOWS/500m · AF x4',
+         act:'none',accent:'#4ade80'},
+        {label:'DETECTED: '+(DETECTED_QUEST2?'QUEST 2':'QUEST 3 / OTHER'),act:'none',accent:'#facc15'},
+        {label:'◀ BACK — OPTIONS',act:'back'}]};
+    }
     if(kind==='settings-controls'){
-      return{title:'OPTIONS — CONTROLS',layout:'cards',cardCount:6,
+      return{title:'OPTIONS — CONTROLS',layout:'cards',cardCount:8,
         sub:'COMFORT · SEATED POSITION · BUTTONS'+head,items:[
         {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort',accent:'#f472b6'},
         {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
@@ -14980,17 +15089,32 @@ function buildVRMenu(kind){
         {label:nitroAllowed()?'NITRO — GRIPS · DRIFT — A/X':'NO NITRO ON HOGMANAY · DRIFT — A/X',act:'none',accent:'#facc15'}, /* v20.39 */
         {label:'VIEW — B BUTTON · PAUSE — Y BUTTON',act:'none',accent:'#4ade80'},
         {label:'RECENTER SEATED — CLICK RIGHT THUMBSTICK',act:'none',accent:'#38bdf8'},
+        {label:(typeof padConnected!=='undefined'&&padConnected)?'GAMEPAD CONNECTED — STICK STEER · RT GAS · LT BRAKE':'GAMEPAD — PAIR BLUETOOTH PAD, PRESS A BUTTON',act:'none',accent:'#4ade80'},
+        {label:'PAD: A DRIFT · X NITRO · Y VIEW · START PAUSE · BACK RECENTRE',act:'none',accent:'#a5f3fc'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
-    return{title:'OPTIONS',layout:'cards',cardCount:3,
-      sub:'SOUND · CAR · CONTROLS — SAVED ON THIS HEADSET'+head,items:[
+    return{title:'OPTIONS',layout:'cards',cardCount:4,
+      sub:'SOUND · CAR · CONTROLS · GRAPHICS — SAVED ON THIS HEADSET'+head,items:[
       {label:'\u266a SOUND  \u25b8',sub:'Music, engine volume, your tracks',
        act:'settingsCat:sound',accent:'#facc15'},
       {label:'CAR  \u25b8',sub:'Camera view, auto-gas',
        act:'settingsCat:car',accent:'#4ade80'},
       {label:'CONTROLS  \u25b8',sub:'Comfort vignette, seated position, buttons',
        act:'settingsCat:controls',accent:'#f472b6'},
+      {label:'GRAPHICS  \u25b8',sub:'Quest 2 performance mode: '+perfModeLabel(),
+       act:'settingsCat:graphics',accent:'#38bdf8'},
       {label:'◀ BACK',act:'back'}]}; /* v20.15 EXIT VR only on title */
+  }
+  if(kind==='multi'){
+    var mpItems=[
+      {label:'CREATE ROOM',sub:'Get a 4-letter code to share',act:'mp:create',accent:'#4ade80'},
+      {label:'JOIN CODE: '+MP.joinCode.split('').join(' '),sub:'Select a letter card below to change it',act:'none',accent:'#facc15'}];
+    for(var mi=0;mi<4;mi++)mpItems.push({label:'LETTER '+(mi+1)+': '+MP.joinCode[mi]+'  \u25b8',act:'mp:char:'+mi,accent:'#38bdf8'});
+    mpItems.push({label:'JOIN ROOM '+MP.joinCode,act:'mp:join',accent:'#facc15'});
+    if(MP.connected&&MP.host)mpItems.push({label:'\u25b6 START MP RACE',sub:'Guest connected — go!',act:'mp:start',accent:'#4ade80'});
+    mpItems.push({label:'LEAVE / BACK',act:'mp:leave',accent:'#94a3b8'});
+    return{title:'MULTIPLAYER',layout:'cards',cardCount:mpItems.length,
+      sub:(MP.status||'ROOM CODE · AI FILLS THE GRID')+head,items:mpItems};
   }
   /* the title screen in the headset matches the flat one: logo,
      START, HI SCORE TABLES and OPTIONS (plus EXIT VR, so nobody
@@ -14999,6 +15123,7 @@ function buildVRMenu(kind){
     {label:'▶ START',act:'optionsFromTitle',accent:'#facc15'},
     {label:'★ HI SCORE TABLES',act:'scores',accent:'#facc15'},
     {label:'\u2699 OPTIONS',act:'settings',accent:'#22d3ee'},
+    {label:'\u{1F465} MULTIPLAYER — ROOM CODE',act:'multi',accent:'#4ade80'},
     {label:'EXIT VR',act:'exitvr',accent:'#22d3ee'}]};
 }
 /* prize ceremony dressing for the in-headset finish panel: confetti
@@ -15173,7 +15298,7 @@ function drawVRTitle(g,w,h,menu,sel){
   g.shadowBlur=0;g.shadowColor='transparent';
   /* START / HI SCORE TABLES / OPTIONS / EXIT VR buttons */
   menu.items.forEach(function(item,i){
-    var bw=560,bh=menu.items.length>2?47:58,bx=(w-bw)/2,by=(menu.items.length>2?208:232)+i*(menu.items.length>2?57:74),on=i===sel;
+    var bw=560,bh=menu.items.length>4?40:(menu.items.length>2?47:58),bx=(w-bw)/2,by=(menu.items.length>4?196:(menu.items.length>2?208:232))+i*(menu.items.length>4?48:(menu.items.length>2?57:74)),on=i===sel;
     vrHit(bx,by,bw,bh,i,false);
     var accent=item.accent||(i===0?'#facc15':'#22d3ee');
     g.save();
@@ -15627,7 +15752,7 @@ function drawVRMenu(){
   g.fillText(menu.title,w/2,112);
   g.shadowBlur=0;
   g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
-  g.fillText(menu.sub,w/2,150);
+  g.fillText(menu.sub,w/2,150,w-90);
   if(kind==='scores-tracks'){
     drawVRScoreSelect(g,w,h,menu,sel);
     vrTex.needsUpdate=true;
@@ -15707,6 +15832,8 @@ function vrMenuAction(act){
   else if(act==='options'){quitTo('options');}
   else if(act==='optionsFromTitle'){openOptions();}
   else if(act==='settings'){openSettings();}
+  else if(act==='multi'){mpOpen();}
+  else if(act.indexOf('mp:')===0){mpAction(act.slice(3));}
   else if(act.indexOf('settingsCat:')===0){showSettingsCat(act.slice(12));drawVRMenu();}
   else if(act==='soundToggle'){toggleSound();drawVRMenu();}
   else if(act==='musicAddWindow'){showSettingsCat('tracks');drawVRMenu();}
@@ -15715,6 +15842,7 @@ function vrMenuAction(act){
   else if(act==='musicClear'){musicClearOwn();drawVRMenu();}
   else if(act==='comfort'){setComfort(!comfort);drawVRMenu();}
   else if(act==='autoGas'){setAutoGas(!autoGas);drawVRMenu();}
+  else if(act==='perfMode'){cyclePerfMode();drawVRMenu();}
   else if(act==='nextstep'){nextOptionsStep();}
   else if(act==='backstep'){prevOptionsStep();}
   else if(act.indexOf('selkind:')===0){selectKind(act.slice(8));drawVRMenu();}
@@ -15862,6 +15990,7 @@ var sTex=canvasTex(64,64,function(g){
 var smokePoints=new THREE.Points(sGeo,new THREE.PointsMaterial({size:1.25,map:sTex,vertexColors:true,transparent:true,opacity:0.34,depthWrite:false}));
 smokePoints.frustumCulled=false;smokePoints.renderOrder=5;scene.add(smokePoints);
 function emitSmoke(pos,vel,life,colorHex,spread){
+  if(PERF_QUEST2&&(emitSmoke._n=(emitSmoke._n||0)+1)%2)return; /* v20.49 half smoke */
   var i=sHead;sHead=(sHead+1)%SMAX;
   sPos[i*3]=pos.x;sPos[i*3+1]=pos.y;sPos[i*3+2]=pos.z;
   sVel[i].copy(vel);
@@ -15871,6 +16000,7 @@ function emitSmoke(pos,vel,life,colorHex,spread){
   sLife[i]=life;
 }
 function emit(pos,vel,life,colorHex,spread){
+  if(PERF_QUEST2&&(emit._n=(emit._n||0)+1)%2)return; /* v20.49 half sparks */
   var i=pHead;pHead=(pHead+1)%PMAX;
   pPos[i*3]=pos.x;pPos[i*3+1]=pos.y;pPos[i*3+2]=pos.z;
   pVel[i].copy(vel);
@@ -16015,6 +16145,7 @@ function resetGrid(){
   });
   pads.forEach(function(p){p.cool=0;});
   allRacers.forEach(function(r){placeOnTrack(r.mesh,racerPos(r),r.lat);});
+  if(typeof MP!=='undefined'&&MP.active)mpPlaceGrid(); /* v20.48 distinct human slots */
 }
 
 /* ---------- audio: a modelled muscle-car V8 ----------
@@ -17351,7 +17482,7 @@ function closeAddTracksWindow(){
 }
 
 /* ---------- input ---------- */
-var input={left:false,right:false,gas:false,brake:false,nitro:false,drift:false,steerAnalog:0,vrSteer:0,vrGas:0,vrBrake:0,vrNitro:false,vrDrift:false};
+var input={left:false,right:false,gas:false,brake:false,nitro:false,drift:false,steerAnalog:0,vrSteer:0,vrGas:0,vrBrake:0,vrNitro:false,vrDrift:false,padSteer:0,padGas:0,padBrake:0,padNitro:false,padDrift:false};
 var autoGas=false,comfort=true;
 /* v20.12 OPTIONS screen prefs: comfort/auto-gas/master sound persist
    on device alongside music prefs (music mode/volumes already save
@@ -17365,11 +17496,12 @@ try{
     if(typeof _sp.autoGas==='boolean')autoGas=_sp.autoGas;
     if(typeof _sp.soundOn==='boolean')soundOn=_sp.soundOn;
     if([0,1,3].indexOf(_sp.camMode)>=0)savedCamMode=_sp.camMode;
+    if(['auto','quest3','quest2'].indexOf(_sp.perfMode)>=0)PERF_MODE_PREF=_sp.perfMode;
   }
 }catch(e){}
 function saveSettingsPrefs(){
   try{localStorage.setItem(SETTINGS_PREF_KEY,JSON.stringify(
-    {comfort:comfort,autoGas:autoGas,soundOn:soundOn,
+    {comfort:comfort,autoGas:autoGas,soundOn:soundOn,perfMode:PERF_MODE_PREF,
      camMode:(typeof camMode==='number'?camMode:savedCamMode)}));}catch(e){}
 }
 function refreshSettingsUI(){
@@ -17381,6 +17513,11 @@ function refreshSettingsUI(){
     a.textContent='Auto-gas: '+(autoGas?'on':'off');}
   if(sb)sb.textContent='ALL SOUND \u2014 '+(soundOn?'ON':'OFF');
   var bs=$('btnSound');if(bs)bs.textContent=soundOn?'SOUND':'MUTED';
+  var bp=$('btnPerfMode'),pi=$('perfModeInfo');
+  if(bp)bp.textContent='PERFORMANCE MODE \u2014 '+perfModeLabel();
+  if(pi)pi.textContent='Detected: '+(DETECTED_QUEST2?'Quest 2':'Quest 3 / other')+
+    '. Effective: '+(PERF_QUEST2?'Quest 2 performance mode':'Quest 3 full Ultra')+
+    '. Auto detects Quest 2 and lightens the load; Quest 3 keeps full Ultra.';
   var bc=$('btnCamSettings');
   if(bc)bc.textContent='CAMERA VIEW \u2014 '+
     ['CHASE','FAR','BONNET','BONNET'][typeof camMode==='number'?camMode:savedCamMode]+' \u25b8';
@@ -17476,19 +17613,57 @@ window.addEventListener('pointermove',function(e){
 function endDrag(e){if(e.pointerId===dragId){dragId=null;input.steerAnalog=0;}}
 window.addEventListener('pointerup',endDrag);
 window.addEventListener('pointercancel',endDrag);
-/* gamepad (non-VR). Note: in an iframe whose permissions policy
-   disallows the gamepad feature (as when the game is opened via a
-   shared link in Quest Browser), navigator.getGamepads() throws a
-   SecurityError instead of returning an empty list. That must never
-   break the frame loop — catch it once, then stop asking. VR
-   controllers are unaffected: they come via WebXR input sources. */
-var gamepadBlocked=false;
+/* Bluetooth / USB gamepad, flat AND in VR (v20.43, Gordon's ask).
+   Standard mapping: left stick steer, RT(7) gas, LT(6) brake,
+   A/Cross(0) drift + menu select, B/Circle(1) menu back,
+   X/Square(2) nitro, Y/Triangle(3) view, LB(4) drift alt,
+   RB(5) nitro alt, Back/View(8) recentre, Start/Menu(9) pause,
+   D-pad(12-15) + left stick menu navigation. Pad input merges
+   with the Quest controllers (strongest steer wins, pedals take
+   the max, nitro/drift OR) so either can drive. Note: in an
+   iframe whose permissions policy disallows the gamepad feature
+   (as when the game is opened via a shared link in Quest
+   Browser), navigator.getGamepads() throws a SecurityError
+   instead of returning an empty list. That must never break the
+   frame loop — catch it once, then stop asking. VR controllers
+   are unaffected: they come via WebXR input sources. */
+var gamepadBlocked=false,padConnected=false,padName='',padPrev={};
+function padBadgeUpdate(){
+  var el=document.getElementById('padBadge');
+  if(!el)return;
+  el.textContent=padConnected?('\uD83C\uDFAE GAMEPAD CONNECTED'+(padName?' — '+padName:'')):'';
+  el.style.opacity=padConnected?1:0;
+}
+function padAnnounce(name){
+  if(padConnected&&padName===name)return;
+  padConnected=true;padName=name||'';
+  padBadgeUpdate();
+  toast('GAMEPAD CONNECTED'+(padName?' — '+padName:''),2.6);
+  if(renderer.xr.isPresenting&&(paused||isMenuState()||state==='finished'))drawVRForScreen();
+}
+try{
+  window.addEventListener('gamepadconnected',function(e){
+    if(e.gamepad)padAnnounce(String(e.gamepad.id||'').slice(0,42));
+  });
+  window.addEventListener('gamepaddisconnected',function(){
+    padConnected=false;padName='';padPrev={};padBadgeUpdate();
+    toast('GAMEPAD DISCONNECTED',2);
+  });
+}catch(e){}
 function pollGamepad(){
-  /* v18.96 reset first: a disconnected pad must not leave gas/steer stuck.
-     steerAnalog is shared with drag-steer, so only clear it when not dragging. */
-  input.vrGas=0;input.vrBrake=0;input.vrNitro=false;input.vrDrift=false;
-  if(dragId===null)input.steerAnalog=0;
-  if(renderer.xr.isPresenting||gamepadBlocked)return;
+  var presenting=renderer.xr.isPresenting;
+  /* reset pad fields every frame: a disconnected pad must not
+     leave gas/steer stuck. Flat, the vr* fields are ours to reset
+     too; in VR pollVRControllers has just filled them from the
+     Quest controllers and the pad merges on top. steerAnalog is
+     shared with drag-steer, so only clear it when not dragging. */
+  input.padSteer=0;input.padGas=0;input.padBrake=0;
+  input.padNitro=false;input.padDrift=false;
+  if(!presenting){
+    input.vrGas=0;input.vrBrake=0;input.vrNitro=false;input.vrDrift=false;
+    if(dragId===null)input.steerAnalog=0;
+  }
+  if(gamepadBlocked)return;
   var padsG;
   try{
     padsG=navigator.getGamepads?navigator.getGamepads():[];
@@ -17496,60 +17671,99 @@ function pollGamepad(){
     gamepadBlocked=true;
     return;
   }
-  if(!padsG)return;
-  for(var i=0;i<padsG.length;i++){
-    var gp=padsG[i];if(!gp||!gp.connected)continue;
-    var ax=gp.axes[0]||0;
-    if(Math.abs(ax)>0.14)input.steerAnalog=clamp(ax,-1,1);
-    else if(dragId===null)input.steerAnalog=0;
-    if(gp.buttons[7]&&gp.buttons[7].value>0.05)input.vrGas=gp.buttons[7].value;else input.vrGas=0;
-    if(gp.buttons[6]&&gp.buttons[6].value>0.05)input.vrBrake=gp.buttons[6].value;else input.vrBrake=0;
-    input.vrNitro=!!(gp.buttons[5]&&gp.buttons[5].pressed);
-    input.vrDrift=!!(gp.buttons[0]&&gp.buttons[0].pressed);
-    var anyBtn=gp.buttons.some(function(b){return b&&b.pressed;});
-    if(anyBtn&&!pollGamepad._any){
-      if(state==='demo'){initAudio();endDemo();}
-      else{
-        noteInteraction();
-        var btnA2=!!(gp.buttons[0]&&gp.buttons[0].pressed);
-        var btnB2=!!(gp.buttons[1]&&gp.buttons[1].pressed);
-        var btnStart2=!!(gp.buttons[9]&&gp.buttons[9].pressed);
-        if(state==='finished'&&hiEntryActive()){
-          /* d-pad walks the name keyboard, A presses the key,
-             B deletes, Start enters the score */
-          var dUp=!!(gp.buttons[12]&&gp.buttons[12].pressed);
-          var dDown=!!(gp.buttons[13]&&gp.buttons[13].pressed);
-          var dLeft=!!(gp.buttons[14]&&gp.buttons[14].pressed);
-          var dRight=!!(gp.buttons[15]&&gp.buttons[15].pressed);
-          initAudio();
-          if(dUp)hiKeyMove(0,-1);
-          else if(dDown)hiKeyMove(0,1);
-          else if(dLeft)hiKeyMove(-1,0);
-          else if(dRight)hiKeyMove(1,0);
-          else if(btnStart2)commitHiScore();
-          else if(btnA2){
-            if(hiKeySel>=HI_KEYS.length)
-              vrMenuAction(buildVRMenu('finish').items[hiKeySel].act);
-            else hiKeyPress(HI_KEYS[hiKeySel]);
-          }
-          else if(btnB2)hiKeyPress('⌫');
-        }
-        else if((btnA2||btnStart2)&&(isMenuState()||state==='finished')){initAudio();primaryAction();}
-        else if(btnB2&&(isMenuState()||state==='finished'))backAction();
-      }
-    }
-    pollGamepad._any=anyBtn;
-    var btnX=!!(gp.buttons[2]&&gp.buttons[2].pressed);
-    if(btnX&&!pollGamepad._x)cycleTrack();
-    pollGamepad._x=btnX;
-    /* v19.73: gamepad B cycles camera in a race (B is back in menus) */
-    var btnBpad=!!(gp.buttons[1]&&gp.buttons[1].pressed);
-    if(btnBpad&&!pollGamepad._b&&(state==='racing'||state==='countdown'))
-      cycleCamera();
-    pollGamepad._b=btnBpad;
+  var gp=null;
+  if(padsG)for(var i=0;i<padsG.length;i++){
+    var cand=padsG[i];
+    if(!cand||!cand.connected||!cand.buttons||cand.buttons.length<10||
+       !cand.axes||cand.axes.length<2)continue;
+    /* never mistake a Quest Touch controller for a pad */
+    if(/oculus|quest|touch/i.test(String(cand.id||'')))continue;
+    if(cand.mapping==='standard'){gp=cand;break;}
+    if(!gp)gp=cand;
+  }
+  if(!gp){
+    if(padConnected){padConnected=false;padName='';padBadgeUpdate();}
+    padPrev={};
     return;
   }
-  pollGamepad._any=false;pollGamepad._x=false;pollGamepad._b=false; /* v18.96 no pad: forget edge state */
+  padAnnounce(String(gp.id||'').slice(0,42));
+  function btn(n){return !!(gp.buttons[n]&&gp.buttons[n].pressed);}
+  function val(n){return gp.buttons[n]?gp.buttons[n].value:0;}
+  function edge(n){return btn(n)&&!padPrev[n];}
+  var ax=gp.axes[0]||0,ay=gp.axes[1]||0;
+  if(Math.abs(ax)>0.14)
+    input.padSteer=clamp((Math.abs(ax)-0.14)/0.86,-1,1)*(ax<0?-1:1);
+  if(val(7)>0.05)input.padGas=clamp(val(7),0,1);
+  if(val(6)>0.05)input.padBrake=clamp(val(6),0,1);
+  input.padNitro=btn(2)||btn(5);
+  input.padDrift=btn(0)||btn(4);
+  /* merge with Quest controllers / flat inputs */
+  if(presenting){
+    if(Math.abs(input.padSteer)>Math.abs(input.vrSteer))
+      input.vrSteer=input.padSteer;
+  }else if(input.padSteer)input.steerAnalog=input.padSteer;
+  input.vrGas=Math.max(input.vrGas,input.padGas);
+  input.vrBrake=Math.max(input.vrBrake,input.padBrake);
+  if(input.padNitro)input.vrNitro=true;
+  if(input.padDrift)input.vrDrift=true;
+  /* one-shot buttons */
+  var anyEdge=false;
+  for(var b=0;b<gp.buttons.length;b++)if(edge(b)){anyEdge=true;break;}
+  var stickUp=ay<-0.62&&!(padPrev.ay<-0.62),stickDown=ay>0.62&&!(padPrev.ay>0.62);
+  var stickLeft=ax<-0.62&&!(padPrev.ax<-0.62),stickRight=ax>0.62&&!(padPrev.ax>0.62);
+  if(anyEdge||stickUp||stickDown||stickLeft||stickRight){
+    initAudio();noteInteraction();
+    if(state==='demo'){endDemo();}
+    else{
+      if(edge(8)&&state!=='demo'){ /* Back/View recentres seated */
+        if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1;
+        toast('SEATED POSITION RECENTRED — EYES ON THE SET POINT',2);
+        if(paused||isMenuState()||state==='finished')drawVRForScreen();
+      }
+      else if(state==='finished'&&hiEntryActive()){
+        if(edge(12)||stickUp)hiKeyMove(0,-1);
+        else if(edge(13)||stickDown)hiKeyMove(0,1);
+        else if(edge(14)||stickLeft)hiKeyMove(-1,0);
+        else if(edge(15)||stickRight)hiKeyMove(1,0);
+        else if(edge(9))commitHiScore();
+        else if(edge(0)){
+          if(hiKeySel>=HI_KEYS.length)
+            vrMenuAction(buildVRMenu('finish').items[hiKeySel].act);
+          else hiKeyPress(HI_KEYS[hiKeySel]);
+        }
+        else if(edge(1))hiKeyPress('\u232B');
+      }
+      else if(paused||isMenuState()||state==='finished'){
+        if(edge(12)||stickUp){if(presenting)vrMenuMove(-1);}
+        else if(edge(13)||stickDown){if(presenting)vrMenuMove(1);}
+        else if(edge(14)||stickLeft){
+          if(presenting&&!vrMenuVolumeSide(-1)&&!vrMenuSide(-1)&&state==='scores')vrMenuMove(-1);
+        }
+        else if(edge(15)||stickRight){
+          if(presenting&&!vrMenuVolumeSide(1)&&!vrMenuSide(1)&&state==='scores')vrMenuMove(1);
+        }
+        else if(edge(9)){ /* Start: resume from pause, else select */
+          if(paused)togglePause();
+          else if(presenting)vrMenuSelect();
+          else primaryAction();
+        }
+        else if(edge(0)){ /* A/Cross select */
+          if(presenting)vrMenuSelect();else primaryAction();
+        }
+        else if(edge(1)){ /* B/Circle back (resume from pause) */
+          if(paused)togglePause();else backAction();
+        }
+        else if(edge(3)&&paused){cycleCamera();drawVRMenu();}
+      }
+      else if(state==='racing'||state==='countdown'){
+        if(edge(9))togglePause();
+        else if(edge(3))cycleCamera();
+      }
+    }
+  }
+  var next={ax:ax,ay:ay};
+  for(var b2=0;b2<gp.buttons.length;b2++)next[b2]=btn(b2);
+  padPrev=next;
 }
 /* Quest controllers via WebXR input sources */
 var vrPrevButtons={};
@@ -17646,7 +17860,8 @@ function pollVRControllers(){
           else if(state==='options')backAction();
           else if(state==='scores')backAction();
           else if(state==='settings')backAction();
-          else if(state==='finished')quitTo('options');
+          else if(state==='multi')showScreen('title');
+  else if(state==='finished')quitTo('options');
           pollVRControllers._acted=true;
         }
         else if(squeeze&&!prev.sq){
@@ -18143,7 +18358,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.41';
+var GAME_VERSION='v20.50';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -18258,7 +18473,7 @@ var scoreBoardView='root',scoreBoardSel='hi'; /* v20.17 root|gp|tracks|detail */
 var idleT=0,idleSince=performance.now(),demoT=0,demoCamT=0,demoStuckT=0,lastDemoTrack=-1,camBeforeDemo=0,lastDemoExit=0;
 var DEMO_IDLE_SECS=30,DEMO_MAX_SECS=55;
 
-function isMenuState(){return state==='title'||state==='options'||state==='scores'||state==='settings';}
+function isMenuState(){return state==='title'||state==='options'||state==='scores'||state==='settings'||state==='multi';}
 function setState(s){state=s;document.body.dataset.state=s;}
 function noteInteraction(){idleT=0;idleSince=performance.now();}
 
@@ -19073,7 +19288,7 @@ function showSettingsCat(cat){
     settingsCat.charAt(0).toUpperCase()+settingsCat.slice(1):'Options';
   if(intro)intro.textContent=settingsCat
     ?'Saved on this device \u2014 BACK returns to the options list.'
-    :'Sound, car and controls \u2014 kept separate from race setup, saved on this device.';
+    :'Sound, car, controls and graphics \u2014 kept separate from race setup, saved on this device.';
   if(back)back.textContent=settingsCat?'\u25c0 BACK \u2014 OPTIONS':'\u25c0 BACK';
   vrMenuSel['settings'+(settingsCat?'-'+settingsCat:'')]=0;
   refreshSettingsUI();refreshMusicUI();
@@ -19094,10 +19309,10 @@ function showScreen(name){
   panelMode=name;
   panel.classList.remove('hidden');
   panel.dataset.screen=name;
-  ['Title','Options','Scores','Settings','Finish','Pause'].forEach(function(n){
+  ['Title','Options','Scores','Settings','Finish','Pause','Multi'].forEach(function(n){
     $('scr'+n).classList.toggle('on',n.toLowerCase()===name);
   });
-  if(name==='title'||name==='options'||name==='scores'||name==='settings')setState(name);
+  if(name==='title'||name==='options'||name==='scores'||name==='settings'||name==='multi')setState(name);
   else if(name==='finish')setState('finished');
   if(name==='options'){applyOptionsStepUI();refreshOptions();}
   if(name==='scores')renderScores();
@@ -19357,10 +19572,16 @@ function monitorVRFrameRate(rawDt){
 function resetVRQuality(){
   vrQualityStep=0;
   sun.castShadow=true; /* v19.88: reset restores shadows on */
-  var sm=2048; /* v19.84: 2048 PCF-soft shadow map (kept) */
+  var sm=perfShadowMapSize(); /* v20.49 Quest 2 resets to 1024, Quest 3 to 2048 */
   if(sun.shadow.mapSize.x!==sm){
     sun.shadow.mapSize.set(sm,sm);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  }
+  var sh=perfShadowHalf();
+  if(sun.shadow.camera.right!==sh){
+    sun.shadow.camera.left=-sh;sun.shadow.camera.right=sh;
+    sun.shadow.camera.top=sh;sun.shadow.camera.bottom=-sh;
+    sun.shadow.camera.updateProjectionMatrix();
   }
 }
 function restoreVRQuality(){
@@ -19804,10 +20025,17 @@ $('btnPause').addEventListener('click',function(){initAudio();togglePause();});
 /* v20.04 music controls (flat title + pause; VR mirrors in pause/title) */
 $('btnTitleScores').addEventListener('click',function(){initAudio();openScores('title');});
 $('btnTitleOptions').addEventListener('click',function(){initAudio();openSettings();});
+$('btnTitleMulti').addEventListener('click',function(){initAudio();mpOpen();});
+$('mpCreate').addEventListener('click',function(){initAudio();mpCreate();});
+$('mpJoin').addEventListener('click',function(){initAudio();mpJoin(($('mpCode').value||'').toUpperCase());});
+$('mpStart').addEventListener('click',function(){initAudio();mpStartRace();});
+$('mpLeave').addEventListener('click',function(){initAudio();mpLeave();showScreen('title');});
 $('btnSettingsBack').addEventListener('click',function(){initAudio();backAction();});
 $('btnSettingsCatSound').addEventListener('click',function(){initAudio();showSettingsCat('sound');});
 $('btnSettingsCatCar').addEventListener('click',function(){initAudio();showSettingsCat('car');});
 $('btnSettingsCatControls').addEventListener('click',function(){initAudio();showSettingsCat('controls');});
+$('btnSettingsCatGraphics').addEventListener('click',function(){initAudio();showSettingsCat('graphics');refreshSettingsUI();});
+$('btnPerfMode').addEventListener('click',function(){initAudio();cyclePerfMode();});
 $('btnCamSettings').addEventListener('click',function(){initAudio();cycleCamera(true);refreshSettingsUI();});
 $('btnSeatSettings').addEventListener('click',function(){initAudio();
   if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1;
@@ -21068,7 +21296,7 @@ function stepRace(dt){
     }else count3D.visible=false;
   }
   stepPlayer(dt);
-  rivals.forEach(function(r){stepRival(r,dt);});
+  rivals.forEach(function(r){if(MP.active&&(MP.guest||r===MP.remoteCar))return;stepRival(r,dt);});
   var preBumpDist=player.dist;
   var preBumpRivalDist=rivals.map(function(r){return r.dist;});
   checkBumps(dt);
@@ -22218,6 +22446,374 @@ if(location.pathname.indexOf('/test/')>=0){
   fpsSprite.scale.set(0.95,0.30,1);fpsSprite.position.set(-0.45,0.38,-1.2);
   fpsSprite.renderOrder=999;rig.add(fpsSprite);
 }
+
+/* ---------- MULTIPLAYER room code (v20.48, test) ----------
+   v20.44/45 used PeerJS WebRTC: signalling found the room but the
+   data channel never opened on Gordon's wifi (mDNS host candidates
+   unresolvable, no hairpinning, public TURN relays unreachable or
+   credentials no longer valid — OpenRelay demo creds now need an
+   account). v20.46 drops WebRTC entirely: race data goes through a
+   public MQTT broker over secure WebSocket (WSS), which traverses
+   NAT/firewalls like any web page. Minimal MQTT 3.1.1 client below
+   (CONNECT/SUBSCRIBE/PUBLISH QoS0/PING), no CDN library. Brokers
+   tried in the same order on both devices: EMQX, HiveMQ, Mosquitto.
+   Host authoritative for AI + start; guest AI cars are puppets.
+   Limits: public broker (anyone who knows/guesses the code could
+   watch/inject — test only), broker must be up, 2 humans max,
+   relay latency higher than direct P2P. */
+var MP={active:false,host:false,guest:false,connected:false,ws:null,wsReady:false,
+  code:'',joinCode:'ABCD',name:'',remoteName:'',remoteCar:null,status:'',
+  sendT:0,lastRx:0,started:false,gen:0,tries:0,timers:[],intervals:[],
+  sid:'',remoteSid:'',brokerIdx:0,stage:'',rxBuf:null,helloT:0,seenHost:false,
+  seq:0,rxSeq:-1,latency:0.12,pingT:0,sendN:0,hostSlot:-1,guestSlot:-1};
+var MP_BROKERS=[
+  {name:'EMQX',url:'wss://broker.emqx.io:8084/mqtt'},
+  {name:'HiveMQ',url:'wss://broker.hivemq.com:8884/mqtt'},
+  {name:'Mosquitto',url:'wss://test.mosquitto.org:8081/mqtt'}];
+function mpSetStatus(t){MP.status=t;var e=$('mpStatus');if(e)e.textContent=t;
+  var r=$('mpRoom');if(r)r.textContent=(MP.code&&MP.host)?('CODE: '+MP.code):'';
+  var b=$('mpStart');if(b)b.disabled=!(MP.connected&&MP.host);
+  if(state==='multi')drawVRForScreen();}
+function mpOpen(){var n=$('mpName');if(n&&!n.value)n.value=(hiLastName||'PLAYER');
+  showScreen('multi');mpSetStatus(MP.status||'Create a room or join with a code.');}
+function mpMyName(){var n=$('mpName');var v=(n&&n.value?n.value:(hiLastName||'PLAYER'));
+  return String(v).toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,10)||'PLAYER';}
+function mpTimer(fn,ms){var g=MP.gen;
+  var id=setTimeout(function(){if(g===MP.gen)fn();},ms);
+  MP.timers.push(id);return id;}
+function mpEvery(fn,ms){var g=MP.gen;
+  var id=setInterval(function(){if(g===MP.gen)fn();},ms);
+  MP.intervals.push(id);return id;}
+function mpClearTimers(){MP.timers.forEach(function(id){clearTimeout(id);});MP.timers=[];
+  MP.intervals.forEach(function(id){clearInterval(id);});MP.intervals=[];}
+function mpRandCode(){var c='ABCDEFGHJKMNPQRSTUVWXYZ23456789',o='';
+  for(var i=0;i<4;i++)o+=c[Math.floor(Math.random()*c.length)];return o;}
+function mpRandSid(){var o='';for(var i=0;i<10;i++)o+='abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random()*36)];return o;}
+/* --- minimal MQTT 3.1.1 over WebSocket --- */
+function mpEncLen(n){var o=[];do{var b=n%128;n=Math.floor(n/128);if(n>0)b|=128;o.push(b);}while(n>0);return o;}
+function mpStrBytes(s){var e=new TextEncoder().encode(s);
+  var o=new Uint8Array(2+e.length);o[0]=(e.length>>8)&255;o[1]=e.length&255;o.set(e,2);return o;}
+function mpPacket(type,body){
+  var head=[type].concat(mpEncLen(body.length));
+  var o=new Uint8Array(head.length+body.length);
+  o.set(head,0);o.set(body,head.length);return o;}
+function mpWsSend(bytes){if(MP.ws&&MP.ws.readyState===1){try{MP.ws.send(bytes);}catch(e){}}}
+function mpMqttConnect(){
+  var vh=[0,4,77,81,84,84,4,2,0,30]; /* "MQTT", level 4, clean session, keepalive 30 */
+  var cid=mpStrBytes('questgp-'+MP.sid);
+  var body=new Uint8Array(vh.length+cid.length);body.set(vh,0);body.set(cid,vh.length);
+  mpWsSend(mpPacket(0x10,body));}
+function mpMqttSubscribe(topic){
+  var t=mpStrBytes(topic);var body=new Uint8Array(2+t.length+1);
+  body[0]=0;body[1]=1;body.set(t,2);body[2+t.length]=0; /* packet id 1, QoS 0 */
+  mpWsSend(mpPacket(0x82,body));}
+function mpMqttPublish(topic,payload){
+  var t=mpStrBytes(topic),p=new TextEncoder().encode(payload);
+  var body=new Uint8Array(t.length+p.length);body.set(t,0);body.set(p,t.length);
+  mpWsSend(mpPacket(0x30,body));}
+function mpTopics(){
+  var base='questgp/v1/'+MP.code.toLowerCase()+'/';
+  return{sub:base+(MP.host?'g':'h'),pub:base+(MP.host?'h':'g')};}
+function mpSend(d){
+  if(!MP.wsReady)return;
+  d.sid=MP.sid;
+  try{mpMqttPublish(mpTopics().pub,JSON.stringify(d));}catch(e){}}
+function mpOnMqttPublish(topic,payload){
+  var d;try{d=JSON.parse(payload);}catch(e){return;}
+  if(!d||!d.t||d.sid===MP.sid)return;
+  if(MP.remoteSid&&d.sid!==MP.remoteSid){
+    /* a fresh hello in the lobby replaces a departed guest/host */
+    if(d.t==='hello'&&!MP.connected&&!MP.active)MP.remoteSid='';
+    else return;}
+  if(d.t==='presence'){
+    if(MP.guest&&!MP.connected){MP.seenHost=true;
+      mpSetStatus('Room '+MP.code+' found — connecting…');
+      mpSend({t:'hello',name:mpMyName()});}
+    return;}
+  if(d.t==='hello'){
+    if(!MP.remoteSid)MP.remoteSid=d.sid;
+    MP.lastRx=performance.now();
+    if(!MP.connected){
+      MP.connected=true;MP.tries=0;
+      mpSend({t:'hello',name:mpMyName()}); /* ack so the other side connects too */
+      toast('MULTIPLAYER CONNECTED',2.4);}
+    mpOnData(d);return;}
+  if(!MP.remoteSid)return;
+  MP.lastRx=performance.now();mpOnData(d);}
+function mpMqttFeed(data,g){
+  var chunk=new Uint8Array(data);
+  var buf=MP.rxBuf?new Uint8Array(MP.rxBuf.length+chunk.length):chunk;
+  if(MP.rxBuf){buf.set(MP.rxBuf,0);buf.set(chunk,MP.rxBuf.length);}
+  var off=0;
+  while(off<buf.length){
+    var type=buf[off],mul=1,len=0,i=off+1,digit;
+    do{if(i>=buf.length){MP.rxBuf=buf.slice(off);return;}
+      digit=buf[i++];len+=(digit&127)*mul;mul*=128;}while(digit&128);
+    if(buf.length<i+len){MP.rxBuf=buf.slice(off);return;}
+    var body=buf.slice(i,i+len);off=i+len;
+    var kind=type&0xF0;
+    if(kind===0x20){ /* CONNACK */
+      if(body.length>=2&&body[1]===0)mpMqttReady(g);
+      else mpBrokerFail(g,'relay refused connection');}
+    else if(kind===0x30){ /* PUBLISH QoS0 */
+      if(body.length>=2){var tl=(body[0]<<8)|body[1];
+        if(body.length>=2+tl){
+          var topic=new TextDecoder().decode(body.slice(2,2+tl));
+          var payload=new TextDecoder().decode(body.slice(2+tl));
+          if(g===MP.gen)mpOnMqttPublish(topic,payload);}}}
+    /* SUBACK / PINGRESP: nothing to do */
+  }
+  MP.rxBuf=null;}
+function mpMqttReady(g){
+  if(g!==MP.gen)return;
+  MP.wsReady=true;MP.stage='subscribed';
+  mpMqttSubscribe(mpTopics().sub);
+  var broker=MP_BROKERS[MP.brokerIdx].name;
+  if(MP.connected){mpSend({t:'hello',name:mpMyName()});
+    mpSetStatus('Reconnected via '+broker+' relay.');}
+  else if(MP.host)mpSetStatus('Room '+MP.code+' — share code. Waiting for guest… (relay: '+broker+')');
+  else mpSetStatus('Joining room '+MP.code+' via '+broker+' relay — contacting host…');
+  /* presence/hello heartbeat until connected, ping to keep socket alive */
+  mpEvery(function(){
+    if(!MP.wsReady)return;
+    mpWsSend(new Uint8Array([0xC0,0])); /* PINGREQ */
+  },20000);
+  mpEvery(function(){
+    if(!MP.wsReady||MP.connected)return;
+    if(MP.host)mpSend({t:'presence',name:mpMyName()});
+    else mpSend({t:'hello',name:mpMyName()});
+  },1200);
+  if(MP.host)mpSend({t:'presence',name:mpMyName()});
+  else mpSend({t:'hello',name:mpMyName()});}
+function mpBrokerFail(g,why){
+  if(g!==MP.gen)return;
+  MP.wsReady=false;
+  if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
+  if(MP.connected){ /* reconnect same broker, race timeout handles give-up */
+    mpSetStatus('Relay dropped ('+why+') — reconnecting…');
+    mpTimer(function(){mpBrokerConnect(g);},1500);return;}
+  MP.brokerIdx++;
+  if(MP.brokerIdx<MP_BROKERS.length){
+    mpSetStatus('Relay '+MP_BROKERS[MP.brokerIdx-1].name+' failed — trying '+MP_BROKERS[MP.brokerIdx].name+'…');
+    mpTimer(function(){mpBrokerConnect(g);},600);}
+  else{
+    MP.tries++;
+    if(MP.tries<3){MP.brokerIdx=0;
+      mpSetStatus('No relay answered — retrying ('+(MP.tries+1)+'/3)…');
+      mpTimer(function(){mpBrokerConnect(g);},2500);}
+    else mpSetStatus('FAILED: no room relay reachable — check internet, tap '+(MP.host?'CREATE':'JOIN')+' to retry.');}}
+function mpBrokerConnect(g){
+  if(g!==MP.gen)return;
+  mpClearTimers();
+  var broker=MP_BROKERS[MP.brokerIdx];
+  MP.stage='connecting';MP.wsReady=false;MP.rxBuf=null;MP.seenHost=false;
+  mpSetStatus((MP.host?'Creating room '+MP.code:'Joining room '+MP.code)+
+    ' — connecting to '+broker.name+' relay…');
+  var ws;
+  try{ws=new WebSocket(broker.url,'mqtt');}
+  catch(e){mpBrokerFail(g,e.message);return;}
+  MP.ws=ws;ws.binaryType='arraybuffer';
+  var opened=false,connacked=false;
+  var to=mpTimer(function(){
+    if(!connacked)mpBrokerFail(g,'timeout at '+MP.stage);},10000);
+  ws.onopen=function(){if(g!==MP.gen||MP.ws!==ws)return;opened=true;
+    MP.stage='mqtt-connect';mpMqttConnect();};
+  ws.onmessage=function(ev){if(g!==MP.gen||MP.ws!==ws)return;
+    if(!connacked){connacked=true;clearTimeout(to);}
+    mpMqttFeed(ev.data,g);};
+  ws.onerror=function(){if(g!==MP.gen||MP.ws!==ws)return;
+    if(!connacked)mpBrokerFail(g,opened?'socket error':'could not reach relay');};
+  ws.onclose=function(){if(g!==MP.gen||MP.ws!==ws)return;
+    mpBrokerFail(g,connacked?'relay closed connection':'relay unreachable');};
+  /* guest: if subscribed but host never appears, host may be on the
+     next broker (its first choice failed) — cycle to find it */
+  if(MP.guest)mpTimer(function(){
+    if(!MP.connected&&MP.wsReady&&!MP.seenHost){
+      MP.brokerIdx++;
+      if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
+      if(MP.tries>=3){
+        var fc=MP.code;mpLeave(true);
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.50.');
+        return;}
+      mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
+      if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
+      MP.wsReady=false;mpClearTimers();mpBrokerConnect(g);}
+  },12000);}
+function mpCreate(){
+  mpLeave(true);MP.host=true;MP.guest=false;MP.name=mpMyName();
+  MP.code=mpRandCode();MP.sid=mpRandSid();MP.brokerIdx=0;MP.tries=0;
+  mpBrokerConnect(MP.gen);}
+function mpJoin(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+  if(code.length<4){mpSetStatus('Enter the 4-letter room code first.');return;}
+  mpLeave(true);MP.host=false;MP.guest=true;MP.name=mpMyName();MP.code=code;
+  MP.sid=mpRandSid();MP.brokerIdx=0;MP.tries=0;
+  mpBrokerConnect(MP.gen);}
+function mpComputeSlots(){
+  /* v20.48: host keeps the single-player slot (P4/P5/P6 by grid
+     size), guest takes the next slot back. Both devices derive the
+     same pair and it is also synced in the start config. */
+  MP.hostSlot=PLAYER_SLOT;
+  MP.guestSlot=Math.min(gridSize-1,PLAYER_SLOT+1);}
+function mpConfig(){mpComputeSlots();
+  return{track:currentTrack,mode:raceMode,rev:raceReverse,
+  grid:gridSize,diff:aiDifficulty,
+  hostSlot:MP.hostSlot,guestSlot:MP.guestSlot};}
+function mpAiCars(){return rivals.filter(function(r){return r!==MP.remoteCar;});}
+function mpPlaceGrid(){
+  if(!MP.active||MP.hostSlot<0||MP.guestSlot<0)return;
+  var mySlot=MP.host?MP.hostSlot:MP.guestSlot;
+  var remoteSlot=MP.host?MP.guestSlot:MP.hostSlot;
+  var mine=GRID_SLOTS[mySlot],theirs=GRID_SLOTS[remoteSlot];
+  if(mine){player.dist=mine.dist;player.lat=mine.lat;player.latVel=0;
+    placeOnTrack(player.mesh,racerPos(player),player.lat);}
+  if(MP.remoteCar&&theirs){
+    MP.remoteCar.dist=theirs.dist;MP.remoteCar.lat=theirs.lat;
+    MP.remoteCar.latTarget=theirs.lat;MP.remoteCar.speed=0;
+    MP.remoteCar._mp=null;
+    placeOnTrack(MP.remoteCar.mesh,racerPos(MP.remoteCar),MP.remoteCar.lat);}}
+function mpApplyConfig(c){
+  if(!c)return;
+  aiDifficulty=clamp(c.diff|0,0,2);
+  if(c.grid&&c.grid!==gridSize)setGridSize(c.grid,false);
+  raceReverse=!!c.rev;setRaceMode(c.mode==='night'?'night':'day',false);
+  if(typeof c.hostSlot==='number'&&typeof c.guestSlot==='number'&&
+     c.hostSlot!==c.guestSlot){MP.hostSlot=c.hostSlot;MP.guestSlot=c.guestSlot;}
+  else mpComputeSlots();
+  gp.active=false;menuKind='single';
+  if(currentTrack!==c.track||worldReverse!==raceReverse||!worldReady)
+    buildWorld(c.track,function(){resetGrid();});
+  else resetGrid();}
+function mpStartRace(){
+  if(!MP.connected||!MP.host)return;
+  mpSend({t:'start',cfg:mpConfig(),name:mpMyName()});
+  mpBeginRace();}
+function mpBeginRace(){
+  MP.active=true;MP.started=true;MP.rxSeq=-1;MP.latency=0.12;
+  rivals.forEach(function(r){r._mp=null;});
+  if(MP.hostSlot<0||MP.guestSlot<0)mpComputeSlots();
+  /* the rival object assigned the guest slot is the remote human on
+     both devices: on the host it sits in the guest slot, on the
+     guest mpPlaceGrid moves it into the host slot */
+  MP.remoteCar=rivals[RIVAL_SLOT.indexOf(MP.guestSlot)]||rivals[0]||null;
+  if(MP.remoteCar&&MP.remoteName)MP.remoteCar.name=MP.remoteName;
+  gp.active=false;startCountdown(); /* resetGrid -> mpPlaceGrid */
+  toast('MULTIPLAYER — YOU P'+((MP.host?MP.hostSlot:MP.guestSlot)+1)+
+    ' · '+(MP.remoteName||'GUEST')+' P'+((MP.host?MP.guestSlot:MP.hostSlot)+1),2.6);}
+function mpOnData(d){
+  if(!d||!d.t)return;
+  if(d.t==='hello'){MP.remoteName=String(d.name||'PLAYER').slice(0,10);
+    mpSetStatus(MP.host?MP.remoteName+' joined! Press START MP RACE.'
+      :'Connected to '+MP.remoteName+' — waiting for host…');}
+  else if(d.t==='start'&&MP.guest){MP.remoteName=String(d.name||MP.remoteName||'HOST').slice(0,10);
+    mpApplyConfig(d.cfg);
+    /* give world build a moment, startCountdown queues itself */
+    setTimeout(mpBeginRace,350);}
+  else if(d.t==='ping'){mpSend({t:'pong',ts:d.ts});}
+  else if(d.t==='pong'&&d.ts){
+    var rtt=(performance.now()-d.ts)/1000;
+    if(rtt>0&&rtt<2)MP.latency=MP.latency*0.7+Math.min(0.35,rtt/2)*0.3;}
+  else if(d.t==='state')mpApplyState(d);
+  else if(d.t==='bye'){MP.remoteSid='';MP.seenHost=false;
+    mpDisconnected('Other player left.');}}
+/* v20.47/48 smoothness + grid slots: human state at 30Hz, AI at 15Hz (alternate
+   packets), compact quantised arrays. Puppets are dead-reckoned
+   every frame from speed/latVel/aLong and eased toward the
+   authoritative snapshot extrapolated by estimated one-way relay
+   latency (ping/pong EMA) plus packet age — no more freeze-then-
+   jump between packets, and corrections are springs, not snaps
+   (snap only on lap/reset-sized jumps). */
+function mpCarState(r){return[+r.dist.toFixed(1),+r.lat.toFixed(2),
+  +r.speed.toFixed(1),+(r.psi||0).toFixed(3),+(r.beta||0).toFixed(3),
+  +(r.steerVis||0).toFixed(2),r.finished?1:0,
+  +(r.latVel||0).toFixed(2),+(r.aLong||0).toFixed(1)];}
+function mpStoreCar(r,a){
+  if(!r||!a||a.length<7)return;
+  var now=performance.now();
+  if(!r._mp||Math.abs(a[0]-r.dist)>25){
+    /* first sight / lap / reset: place exactly, then predict */
+    r.dist=a[0];r.lat=a[1];r.speed=a[2];r.psi=a[3];r.beta=a[4];
+    r.steerVis=a[5];r.latVel=a[7]||0;r.aLong=a[8]||0;}
+  r._mp={dist:a[0],lat:a[1],speed:a[2],psi:a[3],beta:a[4],
+    steer:a[5],latVel:a[7]||0,aLong:a[8]||0,rx:now};
+  r.finished=!!a[6];}
+function mpPredictCar(r,dt){
+  var t=r._mp;if(!t||dt<=0)return;
+  /* how old the snapshot is by the time we draw it: relay latency
+     estimate + time since it arrived, capped so a stall cannot
+     fling the car down the road */
+  var age=Math.min(0.45,MP.latency+(performance.now()-t.rx)/1000);
+  var wantDist=t.dist+t.speed*age+0.5*t.aLong*age*age;
+  var wantLat=t.lat+t.latVel*age;
+  var wantSpeed=Math.max(0,t.speed+t.aLong*age);
+  /* advance on our own velocity first (dead reckoning), then a
+     spring correction toward the extrapolated authority */
+  r.dist+=r.speed*dt;
+  r.lat+=(r.latVel||0)*dt;
+  var kD=1-Math.exp(-dt*7),kL=1-Math.exp(-dt*9);
+  r.dist+=(wantDist-r.dist)*kD;
+  r.lat+=(wantLat-r.lat)*kL;
+  r.speed+=(wantSpeed-r.speed)*(1-Math.exp(-dt*6));
+  r.latVel=(r.latVel||0)+(t.latVel-(r.latVel||0))*(1-Math.exp(-dt*6));
+  r.aLong=(r.aLong||0)+(t.aLong-(r.aLong||0))*(1-Math.exp(-dt*6));
+  var dp=t.psi-(r.psi||0);
+  while(dp>Math.PI)dp-=2*Math.PI;while(dp<-Math.PI)dp+=2*Math.PI;
+  r.psi=(r.psi||0)+dp*(1-Math.exp(-dt*10));
+  r.beta=(r.beta||0)+(t.beta-(r.beta||0))*(1-Math.exp(-dt*10));
+  r.steerVis=(r.steerVis||0)+(t.steer-(r.steerVis||0))*(1-Math.exp(-dt*10));}
+function mpApplyState(d){
+  if(!MP.active)return;
+  if(typeof d.q==='number'){if(d.q<=MP.rxSeq)return;MP.rxSeq=d.q;}
+  mpStoreCar(MP.remoteCar,d.me);
+  if(!MP.host&&d.ai){var ai=mpAiCars();
+    for(var i=0;i<ai.length&&i<d.ai.length;i++)mpStoreCar(ai[i],d.ai[i]);}}
+function mpTick(dt){
+  if(!MP.connected)return;
+  if(MP.active&&(state==='racing'||state==='countdown')){
+    /* predict every puppet every frame */
+    if(MP.remoteCar)mpPredictCar(MP.remoteCar,dt);
+    if(MP.guest)mpAiCars().forEach(function(r){mpPredictCar(r,dt);});
+    MP.sendT-=dt;
+    if(MP.sendT<=0){MP.sendT=1/30;MP.sendN++;
+      var d={t:'state',q:++MP.seq,me:mpCarState(player)};
+      /* AI at 15Hz on alternate packets: half the broker load,
+         prediction covers the gaps */
+      if(MP.host&&(MP.sendN%2===0))d.ai=mpAiCars().map(mpCarState);
+      mpSend(d);}
+    MP.pingT-=dt;
+    if(MP.pingT<=0){MP.pingT=2;mpSend({t:'ping',ts:performance.now()});}}
+  if(MP.active&&performance.now()-MP.lastRx>8000)
+    mpDisconnected('Connection lost — back to AI.');}
+function mpDisconnected(msg){
+  var was=MP.active;MP.active=false;MP.connected=false;MP.started=false;
+  if(MP.remoteCar){var ri=rivals.indexOf(MP.remoteCar);
+    if(ri>=0)MP.remoteCar.name=RIVAL_DEFS[ri].name;}
+  rivals.forEach(function(r){r._mp=null;});
+  MP.remoteCar=null;
+  if(was)mpLeave(true);
+  mpSetStatus(msg);
+  if(was)toast(msg.toUpperCase()+' AI TAKES OVER',2.6);}
+function mpLeave(silent){
+  if(MP.wsReady)mpSend({t:'bye'});
+  MP.gen++;mpClearTimers();
+  if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.onmessage=null;
+    mpWsSend(new Uint8Array([0xE0,0]));MP.ws.close();}catch(e){}}
+  MP.ws=null;MP.wsReady=false;MP.connected=false;MP.active=false;MP.started=false;
+  MP.code='';MP.remoteCar=null;MP.remoteSid='';MP.rxBuf=null;MP.seenHost=false;
+  MP.seq=0;MP.rxSeq=-1;MP.sendN=0;MP.pingT=0;
+  if(typeof rivals!=='undefined')rivals.forEach(function(r){r._mp=null;});
+  if(!silent)mpSetStatus('Not connected.');}
+function mpAction(a){
+  if(a==='create')mpCreate();
+  else if(a==='join')mpJoin(MP.joinCode);
+  else if(a==='start')mpStartRace();
+  else if(a==='leave'){mpLeave();showScreen('title');}
+  else if(a.indexOf('char:')===0){
+    var i=+a.slice(5),chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    var cur=MP.joinCode[i],n=chars.indexOf(cur);
+    MP.joinCode=MP.joinCode.slice(0,i)+chars[(n+1)%chars.length]+MP.joinCode.slice(i+1);
+    var e=$('mpCode');if(e)e.value=MP.joinCode;
+    drawVRForScreen();}}
 function tick(now){
   try{
     if(fpsSprite){
@@ -22249,8 +22845,9 @@ function tick(now){
       }
     }
     updateDistanceCulling();
+    try{mpTick(dt);}catch(err){}
     updateVRPointers(); /* laser hover first, so a trigger pull acts on it */
-    if(renderer.xr.isPresenting)pollVRControllers();else pollGamepad();
+    if(renderer.xr.isPresenting)pollVRControllers();pollGamepad(); /* v20.43 pad merges over Quest controllers */
     /* build the next circuit in slices between frames: a few ms per
        frame keeps the loading bar moving and head tracking live */
     processWorldLoad(6);
