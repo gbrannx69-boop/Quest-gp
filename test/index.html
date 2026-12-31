@@ -836,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.44';
+  var CURRENT='20.45';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -920,11 +920,11 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.44 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.45 &middot; 72Hz</span>
     </div>
   </div>
 
-  <!-- MULTIPLAYER (v20.44): room-code peer-to-peer, test only -->
+  <!-- MULTIPLAYER (v20.45): room-code peer-to-peer, test only -->
   <div class="screen" id="scrMulti">
     <div class="kicker">MULTIPLAYER &middot; ROOM CODE</div>
     <h2>Race a <em>friend</em></h2>
@@ -15671,7 +15671,7 @@ function drawVRMenu(){
   g.fillText(menu.title,w/2,112);
   g.shadowBlur=0;
   g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
-  g.fillText(menu.sub,w/2,150);
+  g.fillText(menu.sub,w/2,150,w-90);
   if(kind==='scores-tracks'){
     drawVRScoreSelect(g,w,h,menu,sel);
     vrTex.needsUpdate=true;
@@ -18267,7 +18267,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.44';
+var GAME_VERSION='v20.45';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -22348,7 +22348,7 @@ if(location.pathname.indexOf('/test/')>=0){
   fpsSprite.renderOrder=999;rig.add(fpsSprite);
 }
 
-/* ---------- MULTIPLAYER room code (v20.44, test) ----------
+/* ---------- MULTIPLAYER room code (v20.45, test) ----------
    Peer-to-peer WebRTC via the free PeerJS public broker for
    signalling only; race data flows directly between the two
    headsets/browsers. Host is authoritative for AI + start;
@@ -22358,59 +22358,161 @@ if(location.pathname.indexOf('/test/')>=0){
    strict NAT can block the direct link, 2 humans max for now. */
 var MP={active:false,host:false,guest:false,connected:false,peer:null,conn:null,
   code:'',joinCode:'ABCD',name:'',remoteName:'',remoteCar:null,status:'',
-  sendT:0,lastRx:0,started:false,libLoading:false};
+  sendT:0,lastRx:0,started:false,libLoading:false,libQueue:[],gen:0,tries:0,timers:[]};
 function mpSetStatus(t){MP.status=t;var e=$('mpStatus');if(e)e.textContent=t;
-  var r=$('mpRoom');if(r)r.textContent=MP.code?('CODE: '+MP.code):'';
+  var r=$('mpRoom');if(r)r.textContent=(MP.code&&MP.host&&MP.peer&&!MP.peer.destroyed)?('CODE: '+MP.code):'';
   var b=$('mpStart');if(b)b.disabled=!(MP.connected&&MP.host);
   if(state==='multi')drawVRForScreen();}
 function mpOpen(){var n=$('mpName');if(n&&!n.value)n.value=(hiLastName||'PLAYER');
   showScreen('multi');mpSetStatus(MP.status||'Create a room or join with a code.');}
 function mpMyName(){var n=$('mpName');var v=(n&&n.value?n.value:(hiLastName||'PLAYER'));
   return String(v).toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,10)||'PLAYER';}
+/* v20.45: explicit ICE servers. Default PeerJS config is one STUN
+   plus its own TURN on UDP 3478 only; on same-wifi the direct host
+   candidates are mDNS names the other device may not resolve, the
+   public-address candidate needs router hairpinning, and UDP TURN
+   can be blocked — so signalling succeeded but the data channel
+   never opened, with no error. Relay over TCP/TLS on 80/443
+   (OpenRelay public servers) gets through those networks. */
+function mpPeerOpts(){return{config:{iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:'stun:stun1.l.google.com:19302'},
+  {urls:'stun:stun.cloudflare.com:3478'},
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],
+   username:'peerjs',credential:'peerjsp'},
+  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:80?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+  ],sdpSemantics:'unified-plan'}};}
+function mpTimer(fn,ms){var g=MP.gen;
+  var id=setTimeout(function(){if(g===MP.gen)fn();},ms);
+  MP.timers.push(id);return id;}
+function mpClearTimers(){MP.timers.forEach(function(id){clearTimeout(id);});MP.timers=[];}
 function mpLoadLib(cb){
   if(window.Peer){cb();return;}
-  if(MP.libLoading)return;MP.libLoading=true;mpSetStatus('Loading multiplayer…');
-  var sc=document.createElement('script');
-  sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-  sc.onload=function(){MP.libLoading=false;cb();};
-  sc.onerror=function(){MP.libLoading=false;mpSetStatus('Could not load multiplayer library — check internet.');};
-  document.head.appendChild(sc);}
+  MP.libQueue.push(cb);
+  if(MP.libLoading)return;MP.libLoading=true;
+  var cdns=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
+  var i=0;
+  (function attempt(){
+    if(window.Peer){mpLibDone(true);return;}
+    if(i>=cdns.length){mpLibDone(false);return;}
+    mpSetStatus('Loading multiplayer'+(i?' (retry '+(i+1)+')':'')+'…');
+    var sc=document.createElement('script'),done=false;
+    var to=setTimeout(function(){if(!done){done=true;i++;attempt();}},10000);
+    sc.onload=function(){if(done)return;done=true;clearTimeout(to);
+      if(window.Peer)mpLibDone(true);else{i++;attempt();}};
+    sc.onerror=function(){if(done)return;done=true;clearTimeout(to);i++;attempt();};
+    sc.src=cdns[i];document.head.appendChild(sc);
+  })();
+  function mpLibDone(ok){MP.libLoading=false;var q=MP.libQueue;MP.libQueue=[];
+    if(!ok){mpSetStatus('FAILED: could not load multiplayer — check internet, tap again.');return;}
+    q.forEach(function(f){f();});}}
 function mpRandCode(){var c='ABCDEFGHJKMNPQRSTUVWXYZ23456789',o='';
   for(var i=0;i<4;i++)o+=c[Math.floor(Math.random()*c.length)];return o;}
-function mpWire(conn){
+function mpWire(conn,g){
   MP.conn=conn;
+  mpSetStatus(MP.host?'Guest found — connecting…':'Room found — connecting…');
+  var pc=conn.peerConnection;
+  if(pc)pc.oniceconnectionstatechange=function(){
+    if(g!==MP.gen||MP.connected)return;
+    var s=pc.iceConnectionState;
+    if(s==='checking')mpSetStatus('Connecting to other player…');
+    else if(s==='failed'||s==='disconnected')
+      mpSetStatus('Direct link failed — trying relay…');};
   conn.on('open',function(){
-    MP.connected=true;MP.lastRx=performance.now();
+    if(g!==MP.gen)return;
+    MP.connected=true;MP.tries=0;MP.lastRx=performance.now();
     mpSend({t:'hello',name:mpMyName()});
     mpSetStatus(MP.host?'Guest connected! Press START MP RACE.':'Connected — waiting for host to start…');
     toast('MULTIPLAYER CONNECTED',2.4);});
   conn.on('data',function(d){MP.lastRx=performance.now();mpOnData(d);});
-  conn.on('close',function(){mpDisconnected('Other player disconnected.');});
-  conn.on('error',function(e){mpSetStatus('Connection error: '+(e&&e.type||e));});}
-function mpCreate(){
+  conn.on('close',function(){if(g===MP.gen&&MP.connected)mpDisconnected('Other player disconnected.');});
+  conn.on('error',function(e){if(g===MP.gen&&!MP.connected)
+    mpSetStatus('Connection error: '+(e&&e.type||e)+' — tap '+(MP.host?'CREATE':'JOIN')+' to retry.');});}
+function mpCreate(keepCode,keepTries){
   mpLeave(true);MP.host=true;MP.guest=false;MP.name=mpMyName();
+  if(!keepCode&&!keepTries)MP.tries=0;
+  var g=MP.gen;
   mpLoadLib(function(){
-    MP.code=mpRandCode();
-    MP.peer=new Peer('questgp-'+MP.code.toLowerCase());
-    mpSetStatus('Creating room '+MP.code+'…');
-    MP.peer.on('open',function(){mpSetStatus('Room '+MP.code+' — share this code. Waiting for guest…');});
-    MP.peer.on('connection',function(conn){mpWire(conn);});
+    if(g!==MP.gen)return;
+    MP.code=keepCode||mpRandCode();
+    mpSetStatus('Creating room…');
+    try{MP.peer=new Peer('questgp-'+MP.code.toLowerCase(),mpPeerOpts());}
+    catch(e){mpSetStatus('FAILED: '+e.message+' — tap CREATE to retry.');return;}
+    var opened=false;
+    mpTimer(function(){
+      if(!opened&&!MP.connected){
+        if(MP.tries<2){MP.tries++;mpSetStatus('Room server slow — retrying…');mpCreate(MP.code);}
+        else mpSetStatus('FAILED: room server not answering — tap CREATE to retry.');}
+    },15000);
+    MP.peer.on('open',function(){if(g!==MP.gen)return;opened=true;MP.tries=0;
+      mpSetStatus('Room '+MP.code+' — share code. Waiting for guest…');});
+    MP.peer.on('connection',function(conn){if(g===MP.gen)mpWire(conn,g);});
+    MP.peer.on('disconnected',function(){
+      if(g!==MP.gen||MP.connected)return;
+      mpSetStatus('Room connection dropped — reconnecting…');
+      try{MP.peer.reconnect();}catch(e){}});
     MP.peer.on('error',function(e){
-      if(e&&e.type==='unavailable-id'){mpCreate();return;}
-      mpSetStatus('Room error: '+(e&&e.type||e)+' — try again.');});});}
-function mpJoin(code){
+      if(g!==MP.gen)return;
+      var t=e&&e.type;
+      if(t==='unavailable-id'){
+        if(MP.tries<4){MP.tries++;mpCreate(null,true);} /* code taken: new code */
+        else mpSetStatus('FAILED: could not get a room code — tap CREATE to retry.');
+        return;}
+      if(!opened&&(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')){
+        if(MP.tries<2){MP.tries++;mpSetStatus('Room server error — retrying…');
+          mpTimer(function(){mpCreate(MP.code);},2000);}
+        else mpSetStatus('FAILED: room server unreachable — check internet, tap CREATE.');
+        return;}
+      if(!MP.connected)mpSetStatus('Room error: '+t+' — tap CREATE to retry.');});});}
+function mpJoin(code,retry){
   code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
   if(code.length<4){mpSetStatus('Enter the 4-letter room code first.');return;}
   mpLeave(true);MP.host=false;MP.guest=true;MP.name=mpMyName();MP.code=code;
+  if(!retry)MP.tries=0;
+  var g=MP.gen;
   mpLoadLib(function(){
-    MP.peer=new Peer();
+    if(g!==MP.gen)return;
     mpSetStatus('Joining room '+code+'…');
+    try{MP.peer=new Peer(undefined,mpPeerOpts());}
+    catch(e){mpSetStatus('FAILED: '+e.message+' — tap JOIN to retry.');return;}
+    var opened=false;
+    mpTimer(function(){
+      if(!MP.connected){
+        if(MP.tries<2){MP.tries++;
+          mpSetStatus('Still connecting — retrying ('+(MP.tries+1)+'/3)…');
+          mpJoin(code,true);}
+        else mpSetStatus('FAILED to connect — host waiting? Both v20.45? Tap JOIN to retry.');}
+    },16000);
     MP.peer.on('open',function(){
-      mpWire(MP.peer.connect('questgp-'+code.toLowerCase(),{reliable:true}));});
+      if(g!==MP.gen)return;opened=true;
+      mpSetStatus('Joining room '+code+' — contacting host…');
+      var conn;
+      try{conn=MP.peer.connect('questgp-'+code.toLowerCase(),{reliable:true});}
+      catch(e){mpSetStatus('FAILED: '+e.message+' — tap JOIN to retry.');return;}
+      if(conn)mpWire(conn,g);
+      else mpSetStatus('FAILED: could not start connection — tap JOIN to retry.');});
     MP.peer.on('error',function(e){
-      mpSetStatus(e&&e.type==='peer-unavailable'
-        ?'Room '+code+' not found — check the code / host is waiting.'
-        :'Join error: '+(e&&e.type||e));});});}
+      if(g!==MP.gen||MP.connected)return;
+      var t=e&&e.type;
+      if(t==='peer-unavailable'){
+        /* host may still be registering, or code wrong */
+        if(MP.tries<3){MP.tries++;
+          mpSetStatus('Room '+code+' not found yet — retrying ('+(MP.tries+1)+'/4)…');
+          mpTimer(function(){mpJoin(code,true);},2500);}
+        else mpSetStatus('FAILED: room '+code+' not found — check code, host must be waiting.');
+        return;}
+      if(!opened&&(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')){
+        if(MP.tries<2){MP.tries++;mpSetStatus('Room server error — retrying…');
+          mpTimer(function(){mpJoin(code,true);},2000);}
+        else mpSetStatus('FAILED: room server unreachable — check internet, tap JOIN.');
+        return;}
+      mpSetStatus('Join error: '+t+' — tap JOIN to retry.');});});}
 function mpSend(d){if(MP.conn&&MP.conn.open){try{MP.conn.send(d);}catch(e){}}}
 function mpConfig(){return{track:currentTrack,mode:raceMode,rev:raceReverse,
   grid:gridSize,diff:aiDifficulty};}
@@ -22474,6 +22576,7 @@ function mpDisconnected(msg){
   MP.remoteCar=null;mpSetStatus(msg);
   if(was)toast(msg.toUpperCase()+' AI TAKES OVER',2.6);}
 function mpLeave(silent){
+  MP.gen++;mpClearTimers();
   if(MP.conn){try{mpSend({t:'bye'});MP.conn.close();}catch(e){}}
   if(MP.peer){try{MP.peer.destroy();}catch(e){}}
   MP.peer=null;MP.conn=null;MP.connected=false;MP.active=false;MP.started=false;
@@ -22490,7 +22593,6 @@ function mpAction(a){
     MP.joinCode=MP.joinCode.slice(0,i)+chars[(n+1)%chars.length]+MP.joinCode.slice(i+1);
     var e=$('mpCode');if(e)e.value=MP.joinCode;
     drawVRForScreen();}}
-
 function tick(now){
   try{
     if(fpsSprite){
