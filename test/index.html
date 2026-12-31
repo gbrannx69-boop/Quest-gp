@@ -836,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.46';
+  var CURRENT='20.47';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -920,11 +920,11 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.46 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.47 &middot; 72Hz</span>
     </div>
   </div>
 
-  <!-- MULTIPLAYER (v20.46): room-code peer-to-peer, test only -->
+  <!-- MULTIPLAYER (v20.47): room-code relay, test only -->
   <div class="screen" id="scrMulti">
     <div class="kicker">MULTIPLAYER &middot; ROOM CODE</div>
     <h2>Race a <em>friend</em></h2>
@@ -18267,7 +18267,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.46';
+var GAME_VERSION='v20.47';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -22348,7 +22348,7 @@ if(location.pathname.indexOf('/test/')>=0){
   fpsSprite.renderOrder=999;rig.add(fpsSprite);
 }
 
-/* ---------- MULTIPLAYER room code (v20.46, test) ----------
+/* ---------- MULTIPLAYER room code (v20.47, test) ----------
    v20.44/45 used PeerJS WebRTC: signalling found the room but the
    data channel never opened on Gordon's wifi (mDNS host candidates
    unresolvable, no hairpinning, public TURN relays unreachable or
@@ -22365,7 +22365,8 @@ if(location.pathname.indexOf('/test/')>=0){
 var MP={active:false,host:false,guest:false,connected:false,ws:null,wsReady:false,
   code:'',joinCode:'ABCD',name:'',remoteName:'',remoteCar:null,status:'',
   sendT:0,lastRx:0,started:false,gen:0,tries:0,timers:[],intervals:[],
-  sid:'',remoteSid:'',brokerIdx:0,stage:'',rxBuf:null,helloT:0,seenHost:false};
+  sid:'',remoteSid:'',brokerIdx:0,stage:'',rxBuf:null,helloT:0,seenHost:false,
+  seq:0,rxSeq:-1,latency:0.12,pingT:0,sendN:0};
 var MP_BROKERS=[
   {name:'EMQX',url:'wss://broker.emqx.io:8084/mqtt'},
   {name:'HiveMQ',url:'wss://broker.hivemq.com:8884/mqtt'},
@@ -22533,7 +22534,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.46.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.47.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
@@ -22565,7 +22566,8 @@ function mpStartRace(){
   mpSend({t:'start',cfg:mpConfig(),name:mpMyName()});
   mpBeginRace();}
 function mpBeginRace(){
-  MP.active=true;MP.started=true;
+  MP.active=true;MP.started=true;MP.rxSeq=-1;MP.latency=0.12;
+  rivals.forEach(function(r){r._mp=null;});
   MP.remoteCar=rivals[0]||null;
   if(MP.remoteCar&&MP.remoteName)MP.remoteCar.name=MP.remoteName;
   gp.active=false;startCountdown();
@@ -22579,36 +22581,85 @@ function mpOnData(d){
     mpApplyConfig(d.cfg);
     /* give world build a moment, startCountdown queues itself */
     setTimeout(mpBeginRace,350);}
+  else if(d.t==='ping'){mpSend({t:'pong',ts:d.ts});}
+  else if(d.t==='pong'&&d.ts){
+    var rtt=(performance.now()-d.ts)/1000;
+    if(rtt>0&&rtt<2)MP.latency=MP.latency*0.7+Math.min(0.35,rtt/2)*0.3;}
   else if(d.t==='state')mpApplyState(d);
   else if(d.t==='bye'){MP.remoteSid='';MP.seenHost=false;
     mpDisconnected('Other player left.');}}
-function mpCarState(r){return[+r.dist.toFixed(2),+r.lat.toFixed(2),
-  +r.speed.toFixed(2),+(r.psi||0).toFixed(3),+(r.beta||0).toFixed(3),
-  +(r.steerVis||0).toFixed(3),r.finished?1:0];}
-function mpApplyCar(r,a){if(!r||!a)return;
-  /* smooth toward network state; snap if far (lap/reset) */
-  if(Math.abs(a[0]-r.dist)>25){r.dist=a[0];r.lat=a[1];}
-  else{r.dist+=(a[0]-r.dist)*0.45;r.lat+=(a[1]-r.lat)*0.45;}
-  r.speed=a[2];r.psi=a[3];r.beta=a[4];r.steerVis=a[5];r.finished=!!a[6];}
+/* v20.47 smoothness: human state at 30Hz, AI at 15Hz (alternate
+   packets), compact quantised arrays. Puppets are dead-reckoned
+   every frame from speed/latVel/aLong and eased toward the
+   authoritative snapshot extrapolated by estimated one-way relay
+   latency (ping/pong EMA) plus packet age — no more freeze-then-
+   jump between packets, and corrections are springs, not snaps
+   (snap only on lap/reset-sized jumps). */
+function mpCarState(r){return[+r.dist.toFixed(1),+r.lat.toFixed(2),
+  +r.speed.toFixed(1),+(r.psi||0).toFixed(3),+(r.beta||0).toFixed(3),
+  +(r.steerVis||0).toFixed(2),r.finished?1:0,
+  +(r.latVel||0).toFixed(2),+(r.aLong||0).toFixed(1)];}
+function mpStoreCar(r,a){
+  if(!r||!a||a.length<7)return;
+  var now=performance.now();
+  if(!r._mp||Math.abs(a[0]-r.dist)>25){
+    /* first sight / lap / reset: place exactly, then predict */
+    r.dist=a[0];r.lat=a[1];r.speed=a[2];r.psi=a[3];r.beta=a[4];
+    r.steerVis=a[5];r.latVel=a[7]||0;r.aLong=a[8]||0;}
+  r._mp={dist:a[0],lat:a[1],speed:a[2],psi:a[3],beta:a[4],
+    steer:a[5],latVel:a[7]||0,aLong:a[8]||0,rx:now};
+  r.finished=!!a[6];}
+function mpPredictCar(r,dt){
+  var t=r._mp;if(!t||dt<=0)return;
+  /* how old the snapshot is by the time we draw it: relay latency
+     estimate + time since it arrived, capped so a stall cannot
+     fling the car down the road */
+  var age=Math.min(0.45,MP.latency+(performance.now()-t.rx)/1000);
+  var wantDist=t.dist+t.speed*age+0.5*t.aLong*age*age;
+  var wantLat=t.lat+t.latVel*age;
+  var wantSpeed=Math.max(0,t.speed+t.aLong*age);
+  /* advance on our own velocity first (dead reckoning), then a
+     spring correction toward the extrapolated authority */
+  r.dist+=r.speed*dt;
+  r.lat+=(r.latVel||0)*dt;
+  var kD=1-Math.exp(-dt*7),kL=1-Math.exp(-dt*9);
+  r.dist+=(wantDist-r.dist)*kD;
+  r.lat+=(wantLat-r.lat)*kL;
+  r.speed+=(wantSpeed-r.speed)*(1-Math.exp(-dt*6));
+  r.latVel=(r.latVel||0)+(t.latVel-(r.latVel||0))*(1-Math.exp(-dt*6));
+  r.aLong=(r.aLong||0)+(t.aLong-(r.aLong||0))*(1-Math.exp(-dt*6));
+  var dp=t.psi-(r.psi||0);
+  while(dp>Math.PI)dp-=2*Math.PI;while(dp<-Math.PI)dp+=2*Math.PI;
+  r.psi=(r.psi||0)+dp*(1-Math.exp(-dt*10));
+  r.beta=(r.beta||0)+(t.beta-(r.beta||0))*(1-Math.exp(-dt*10));
+  r.steerVis=(r.steerVis||0)+(t.steer-(r.steerVis||0))*(1-Math.exp(-dt*10));}
 function mpApplyState(d){
   if(!MP.active)return;
-  if(MP.host){mpApplyCar(MP.remoteCar,d.me);}
-  else{mpApplyCar(MP.remoteCar,d.me);
-    if(d.ai)for(var i=1;i<rivals.length&&i-1<d.ai.length;i++)
-      mpApplyCar(rivals[i],d.ai[i-1]);}}
+  if(typeof d.q==='number'){if(d.q<=MP.rxSeq)return;MP.rxSeq=d.q;}
+  mpStoreCar(MP.remoteCar,d.me);
+  if(!MP.host&&d.ai)for(var i=1;i<rivals.length&&i-1<d.ai.length;i++)
+    mpStoreCar(rivals[i],d.ai[i-1]);}
 function mpTick(dt){
   if(!MP.connected)return;
   if(MP.active&&(state==='racing'||state==='countdown')){
+    /* predict every puppet every frame */
+    if(MP.remoteCar)mpPredictCar(MP.remoteCar,dt);
+    if(MP.guest)for(var i=1;i<rivals.length;i++)mpPredictCar(rivals[i],dt);
     MP.sendT-=dt;
-    if(MP.sendT<=0){MP.sendT=1/15;
-      var d={t:'state',me:mpCarState(player)};
-      if(MP.host)d.ai=rivals.slice(1).map(mpCarState);
-      mpSend(d);}}
+    if(MP.sendT<=0){MP.sendT=1/30;MP.sendN++;
+      var d={t:'state',q:++MP.seq,me:mpCarState(player)};
+      /* AI at 15Hz on alternate packets: half the broker load,
+         prediction covers the gaps */
+      if(MP.host&&(MP.sendN%2===0))d.ai=rivals.slice(1).map(mpCarState);
+      mpSend(d);}
+    MP.pingT-=dt;
+    if(MP.pingT<=0){MP.pingT=2;mpSend({t:'ping',ts:performance.now()});}}
   if(MP.active&&performance.now()-MP.lastRx>8000)
     mpDisconnected('Connection lost — back to AI.');}
 function mpDisconnected(msg){
   var was=MP.active;MP.active=false;MP.connected=false;MP.started=false;
   if(MP.remoteCar){MP.remoteCar.name=RIVAL_DEFS[0].name;}
+  rivals.forEach(function(r){r._mp=null;});
   MP.remoteCar=null;
   if(was)mpLeave(true);
   mpSetStatus(msg);
@@ -22620,6 +22671,8 @@ function mpLeave(silent){
     mpWsSend(new Uint8Array([0xE0,0]));MP.ws.close();}catch(e){}}
   MP.ws=null;MP.wsReady=false;MP.connected=false;MP.active=false;MP.started=false;
   MP.code='';MP.remoteCar=null;MP.remoteSid='';MP.rxBuf=null;MP.seenHost=false;
+  MP.seq=0;MP.rxSeq=-1;MP.sendN=0;MP.pingT=0;
+  if(typeof rivals!=='undefined')rivals.forEach(function(r){r._mp=null;});
   if(!silent)mpSetStatus('Not connected.');}
 function mpAction(a){
   if(a==='create')mpCreate();
