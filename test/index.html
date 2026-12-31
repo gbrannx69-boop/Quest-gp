@@ -836,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.47';
+  var CURRENT='20.48';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -920,11 +920,11 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.47 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.48 &middot; 72Hz</span>
     </div>
   </div>
 
-  <!-- MULTIPLAYER (v20.47): room-code relay, test only -->
+  <!-- MULTIPLAYER (v20.48): room-code relay, test only -->
   <div class="screen" id="scrMulti">
     <div class="kicker">MULTIPLAYER &middot; ROOM CODE</div>
     <h2>Race a <em>friend</em></h2>
@@ -16061,6 +16061,7 @@ function resetGrid(){
   });
   pads.forEach(function(p){p.cool=0;});
   allRacers.forEach(function(r){placeOnTrack(r.mesh,racerPos(r),r.lat);});
+  if(typeof MP!=='undefined'&&MP.active)mpPlaceGrid(); /* v20.48 distinct human slots */
 }
 
 /* ---------- audio: a modelled muscle-car V8 ----------
@@ -18267,7 +18268,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.47';
+var GAME_VERSION='v20.48';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -22348,7 +22349,7 @@ if(location.pathname.indexOf('/test/')>=0){
   fpsSprite.renderOrder=999;rig.add(fpsSprite);
 }
 
-/* ---------- MULTIPLAYER room code (v20.47, test) ----------
+/* ---------- MULTIPLAYER room code (v20.48, test) ----------
    v20.44/45 used PeerJS WebRTC: signalling found the room but the
    data channel never opened on Gordon's wifi (mDNS host candidates
    unresolvable, no hairpinning, public TURN relays unreachable or
@@ -22366,7 +22367,7 @@ var MP={active:false,host:false,guest:false,connected:false,ws:null,wsReady:fals
   code:'',joinCode:'ABCD',name:'',remoteName:'',remoteCar:null,status:'',
   sendT:0,lastRx:0,started:false,gen:0,tries:0,timers:[],intervals:[],
   sid:'',remoteSid:'',brokerIdx:0,stage:'',rxBuf:null,helloT:0,seenHost:false,
-  seq:0,rxSeq:-1,latency:0.12,pingT:0,sendN:0};
+  seq:0,rxSeq:-1,latency:0.12,pingT:0,sendN:0,hostSlot:-1,guestSlot:-1};
 var MP_BROKERS=[
   {name:'EMQX',url:'wss://broker.emqx.io:8084/mqtt'},
   {name:'HiveMQ',url:'wss://broker.hivemq.com:8884/mqtt'},
@@ -22534,7 +22535,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.47.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.48.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
@@ -22550,13 +22551,37 @@ function mpJoin(code){
   mpLeave(true);MP.host=false;MP.guest=true;MP.name=mpMyName();MP.code=code;
   MP.sid=mpRandSid();MP.brokerIdx=0;MP.tries=0;
   mpBrokerConnect(MP.gen);}
-function mpConfig(){return{track:currentTrack,mode:raceMode,rev:raceReverse,
-  grid:gridSize,diff:aiDifficulty};}
+function mpComputeSlots(){
+  /* v20.48: host keeps the single-player slot (P4/P5/P6 by grid
+     size), guest takes the next slot back. Both devices derive the
+     same pair and it is also synced in the start config. */
+  MP.hostSlot=PLAYER_SLOT;
+  MP.guestSlot=Math.min(gridSize-1,PLAYER_SLOT+1);}
+function mpConfig(){mpComputeSlots();
+  return{track:currentTrack,mode:raceMode,rev:raceReverse,
+  grid:gridSize,diff:aiDifficulty,
+  hostSlot:MP.hostSlot,guestSlot:MP.guestSlot};}
+function mpAiCars(){return rivals.filter(function(r){return r!==MP.remoteCar;});}
+function mpPlaceGrid(){
+  if(!MP.active||MP.hostSlot<0||MP.guestSlot<0)return;
+  var mySlot=MP.host?MP.hostSlot:MP.guestSlot;
+  var remoteSlot=MP.host?MP.guestSlot:MP.hostSlot;
+  var mine=GRID_SLOTS[mySlot],theirs=GRID_SLOTS[remoteSlot];
+  if(mine){player.dist=mine.dist;player.lat=mine.lat;player.latVel=0;
+    placeOnTrack(player.mesh,racerPos(player),player.lat);}
+  if(MP.remoteCar&&theirs){
+    MP.remoteCar.dist=theirs.dist;MP.remoteCar.lat=theirs.lat;
+    MP.remoteCar.latTarget=theirs.lat;MP.remoteCar.speed=0;
+    MP.remoteCar._mp=null;
+    placeOnTrack(MP.remoteCar.mesh,racerPos(MP.remoteCar),MP.remoteCar.lat);}}
 function mpApplyConfig(c){
   if(!c)return;
   aiDifficulty=clamp(c.diff|0,0,2);
   if(c.grid&&c.grid!==gridSize)setGridSize(c.grid,false);
   raceReverse=!!c.rev;setRaceMode(c.mode==='night'?'night':'day',false);
+  if(typeof c.hostSlot==='number'&&typeof c.guestSlot==='number'&&
+     c.hostSlot!==c.guestSlot){MP.hostSlot=c.hostSlot;MP.guestSlot=c.guestSlot;}
+  else mpComputeSlots();
   gp.active=false;menuKind='single';
   if(currentTrack!==c.track||worldReverse!==raceReverse||!worldReady)
     buildWorld(c.track,function(){resetGrid();});
@@ -22568,10 +22593,15 @@ function mpStartRace(){
 function mpBeginRace(){
   MP.active=true;MP.started=true;MP.rxSeq=-1;MP.latency=0.12;
   rivals.forEach(function(r){r._mp=null;});
-  MP.remoteCar=rivals[0]||null;
+  if(MP.hostSlot<0||MP.guestSlot<0)mpComputeSlots();
+  /* the rival object assigned the guest slot is the remote human on
+     both devices: on the host it sits in the guest slot, on the
+     guest mpPlaceGrid moves it into the host slot */
+  MP.remoteCar=rivals[RIVAL_SLOT.indexOf(MP.guestSlot)]||rivals[0]||null;
   if(MP.remoteCar&&MP.remoteName)MP.remoteCar.name=MP.remoteName;
-  gp.active=false;startCountdown();
-  toast('MULTIPLAYER — '+(MP.remoteName||'GUEST')+' + AI GRID',2.6);}
+  gp.active=false;startCountdown(); /* resetGrid -> mpPlaceGrid */
+  toast('MULTIPLAYER — YOU P'+((MP.host?MP.hostSlot:MP.guestSlot)+1)+
+    ' · '+(MP.remoteName||'GUEST')+' P'+((MP.host?MP.guestSlot:MP.hostSlot)+1),2.6);}
 function mpOnData(d){
   if(!d||!d.t)return;
   if(d.t==='hello'){MP.remoteName=String(d.name||'PLAYER').slice(0,10);
@@ -22588,7 +22618,7 @@ function mpOnData(d){
   else if(d.t==='state')mpApplyState(d);
   else if(d.t==='bye'){MP.remoteSid='';MP.seenHost=false;
     mpDisconnected('Other player left.');}}
-/* v20.47 smoothness: human state at 30Hz, AI at 15Hz (alternate
+/* v20.47/48 smoothness + grid slots: human state at 30Hz, AI at 15Hz (alternate
    packets), compact quantised arrays. Puppets are dead-reckoned
    every frame from speed/latVel/aLong and eased toward the
    authoritative snapshot extrapolated by estimated one-way relay
@@ -22637,20 +22667,20 @@ function mpApplyState(d){
   if(!MP.active)return;
   if(typeof d.q==='number'){if(d.q<=MP.rxSeq)return;MP.rxSeq=d.q;}
   mpStoreCar(MP.remoteCar,d.me);
-  if(!MP.host&&d.ai)for(var i=1;i<rivals.length&&i-1<d.ai.length;i++)
-    mpStoreCar(rivals[i],d.ai[i-1]);}
+  if(!MP.host&&d.ai){var ai=mpAiCars();
+    for(var i=0;i<ai.length&&i<d.ai.length;i++)mpStoreCar(ai[i],d.ai[i]);}}
 function mpTick(dt){
   if(!MP.connected)return;
   if(MP.active&&(state==='racing'||state==='countdown')){
     /* predict every puppet every frame */
     if(MP.remoteCar)mpPredictCar(MP.remoteCar,dt);
-    if(MP.guest)for(var i=1;i<rivals.length;i++)mpPredictCar(rivals[i],dt);
+    if(MP.guest)mpAiCars().forEach(function(r){mpPredictCar(r,dt);});
     MP.sendT-=dt;
     if(MP.sendT<=0){MP.sendT=1/30;MP.sendN++;
       var d={t:'state',q:++MP.seq,me:mpCarState(player)};
       /* AI at 15Hz on alternate packets: half the broker load,
          prediction covers the gaps */
-      if(MP.host&&(MP.sendN%2===0))d.ai=rivals.slice(1).map(mpCarState);
+      if(MP.host&&(MP.sendN%2===0))d.ai=mpAiCars().map(mpCarState);
       mpSend(d);}
     MP.pingT-=dt;
     if(MP.pingT<=0){MP.pingT=2;mpSend({t:'ping',ts:performance.now()});}}
@@ -22658,7 +22688,8 @@ function mpTick(dt){
     mpDisconnected('Connection lost — back to AI.');}
 function mpDisconnected(msg){
   var was=MP.active;MP.active=false;MP.connected=false;MP.started=false;
-  if(MP.remoteCar){MP.remoteCar.name=RIVAL_DEFS[0].name;}
+  if(MP.remoteCar){var ri=rivals.indexOf(MP.remoteCar);
+    if(ri>=0)MP.remoteCar.name=RIVAL_DEFS[ri].name;}
   rivals.forEach(function(r){r._mp=null;});
   MP.remoteCar=null;
   if(was)mpLeave(true);
