@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.73';
+  var CURRENT='20.74';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.73 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.74 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1113,7 +1113,7 @@
         <button class="modeBtn bigChoice" id="grid8" aria-pressed="false">8 CARS<small>You + 7 rivals &middot; start P5</small></button>
         <button class="modeBtn bigChoice" id="grid10" aria-pressed="false">10 CARS<small>You + 9 rivals &middot; start P6</small></button>
       </div>
-      <div class="setupLab">GHOST CAR <em>&middot; RACE YOUR SAVED BEST LAP</em></div>
+      <div class="setupLab" id="setupGhostLab">GHOST CAR <em>&middot; RACE YOUR SAVED BEST LAP</em></div>
       <div class="setupRow two" role="group" aria-label="Choose whether your best-lap ghost car races with you">
         <button class="modeBtn bigChoice" id="ghostOn" aria-pressed="true">GHOST ON<small id="ghostOnSub">Your best lap, translucent &middot; delta on the lap panel</small></button>
         <button class="modeBtn bigChoice" id="ghostOff" aria-pressed="false">GHOST OFF<small>Still saves a faster best lap for later</small></button>
@@ -1164,7 +1164,7 @@
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Choose 6, 8 or 10 cars on the race setup screen &mdash; you start P4, P5 or P6 accordingly</span>
-          <b>GHOST CAR</b><span>Your best lap on each track and direction is saved on this device and races beside you translucent next time &mdash; the GHOST delta is green when you are ahead of it, red when behind. Toggle it on the race setup screen. On the flat screen you can also export that ghost as a file or code, and import someone else's to race theirs &mdash; your own best stays saved underneath</span>
+          <b>GHOST CAR</b><span>Your best lap on each track and direction is saved on this device and races beside you translucent next time &mdash; the GHOST delta is green when you are ahead of it, red when behind. Time Trial and normal races have separate on/off choices on the race setup screen (normal races default off). On the flat screen you can also export that ghost as a file or code, and import someone else's to race theirs &mdash; your own best stays saved underneath</span>
           <b>TIME TRIAL</b><span>Solo, no AI, unlimited laps against your ghost. RESTART LAP (button, R key, or pause menu) puts you back before the start line at speed for a fresh flying lap. Best laps save to the lap board and the ghost straight away</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, menu, race-music and engine volumes (one button each &mdash; left side lowers, right side raises) and next track &middot; N key skips your track</span>
@@ -15304,7 +15304,7 @@ function buildVRMenu(kind){
   var head=(rate?' · '+rate:'');
   if(kind==='pause'){
     /* v20.14 pause uses the start-menu cards + footer pills */
-    return{title:'PAUSED',layout:'cards',cardCount:10,
+    return{title:'PAUSED',layout:'cards',cardCount:isTT()?10:11,
       sub:curDef.name+' · '+modeLabel()+
       (raceReverse?' · \u21a9 REVERSE':'')+
       (isTT()?' · TIME TRIAL · LAP '+currentLap(player)
@@ -15315,8 +15315,9 @@ function buildVRMenu(kind){
         :{label:'RESTART RACE',act:'restart',accent:'#22d3ee'},
       {label:'CAMERA: '+['CHASE','FAR','BONNET','BONNET'][camMode]+'  ▸',act:'camera',accent:'#4ade80'},
       {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
-      isTT()?{label:'GHOST CAR: '+(ghostEnabled?'ON':'OFF')+'  ▸',act:'ghosttoggle',accent:'#a5f3fc'}
-        :{label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty',accent:'#f87171'},
+      {label:'GHOST CAR: '+(ghostOn()?'ON':'OFF')+'  ▸',act:'ghosttoggle',accent:'#a5f3fc'}]
+      .concat(isTT()?[]:[{label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty',accent:'#f87171'}])
+      .concat([
       {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
       /* v20.15 one button per volume: laser left side lowers,
          right side raises; stick left/right adjusts highlighted */
@@ -15325,7 +15326,7 @@ function buildVRMenu(kind){
       {label:'ENGINE VOL  '+Math.round(engineVol*100)+'%',act:'vol:engine',vol:true,accent:'#fb923c'},
       {label:'NEXT TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
       {label:'◀ RACE SETUP',act:'options'},
-      {label:'MAIN MENU',act:'title'}]}; /* v20.15 EXIT VR only on title */
+      {label:'MAIN MENU',act:'title'}])}; /* v20.15 EXIT VR only on title */
   }
   if(kind==='finish'){
     if(hiEntryActive()){
@@ -15443,10 +15444,10 @@ function buildVRMenu(kind){
       items.push({label:'GHOST ON',
         sub:_ght?'Imported ghost '+fmtLap(_ght.time)+' active'
           :_gho?'Best lap '+fmtLap(_gho.time)+' saved':'Saves your best lap',
-        section:'GHOST CAR',act:'selghost:on',on:ghostEnabled,
+        section:'GHOST CAR',act:'selghost:on',on:ghostEnabledTT,
         accent:'#a5f3fc'});
       items.push({label:'GHOST OFF',sub:'Export/import on flat screen — VR has no file picker',
-        section:'GHOST CAR',act:'selghost:off',on:!ghostEnabled,
+        section:'GHOST CAR',act:'selghost:off',on:!ghostEnabledTT,
         accent:'#94a3b8'});
       items.push({label:'UPLOAD MY GHOST',
         sub:(typeof lbLastStatus!=='undefined'&&lbLastStatus)?
@@ -15481,10 +15482,10 @@ function buildVRMenu(kind){
         ghostLoad(curDef.id,raceReverse):null;
       items.push({label:'GHOST ON',
         sub:_gh?'Best lap '+fmtLap(_gh.time)+' saved':'Saves your best lap',
-        section:'GHOST CAR',act:'selghost:on',on:ghostEnabled,
+        section:'GHOST CAR',act:'selghost:on',on:ghostEnabledRace,
         accent:'#a5f3fc'});
-      items.push({label:'GHOST OFF',sub:'No ghost car',
-        section:'GHOST CAR',act:'selghost:off',on:!ghostEnabled,
+      items.push({label:'GHOST OFF',sub:'Off in normal races — best lap still saved',
+        section:'GHOST CAR',act:'selghost:off',on:!ghostEnabledRace,
         accent:'#94a3b8'});
       cardCount=8;
       items.push({label:'◀ BACK',act:'backstep'});
@@ -16384,7 +16385,7 @@ function vrMenuAction(act){
     toast('SEATED POSITION SET — EYES ON THE SET POINT',2);drawVRForScreen();}
   else if(act==='restart'){startCountdown();}
   else if(act==='restartlap'){restartLap();}
-  else if(act==='ghosttoggle'){setGhostEnabled(!ghostEnabled,true);
+  else if(act==='ghosttoggle'){setGhostEnabled(!ghostOn(),true);
     drawVRMenu();}
   else if(act==='camera'){cycleCamera(true);drawVRMenu();}
   else if(act==='options'){quitTo('options');}
@@ -16727,8 +16728,15 @@ applyGridSelection();
    in multiplayer, where the other human is the point. In a GP
    each race loads that track's ghost. */
 var GHOST_KEY='questgp-ghost-v1-',GHOST_RATE=1/12;
-var ghostEnabled=true;
-try{ghostEnabled=localStorage.getItem('questgp-ghost-on-v1')!=='0';}catch(e){}
+/* v20.74 separate choices: Time Trial ghost defaults ON (existing
+   saved choice), normal single/GP races default OFF so the ghost
+   is not forced on every race. Recording/saving a faster best lap
+   continues either way. */
+var ghostEnabledTT=true,ghostEnabledRace=false;
+try{ghostEnabledTT=localStorage.getItem('questgp-ghost-on-v1')!=='0';}catch(e){}
+try{ghostEnabledRace=localStorage.getItem('questgp-ghost-race-on-v1')==='1';}catch(e){}
+function ghostContextTT(){return state==='options'?menuKind==='tt':isTT();}
+function ghostOn(){return ghostContextTT()?ghostEnabledTT:ghostEnabledRace;}
 var ghostData=null,ghostMesh=null,ghostMeshKey='';
 var ghostRec=null,ghostRecMark=0,ghostDelta=null;
 function ghostStorageKey(trackId,rev){return GHOST_KEY+trackId+(rev?'-rev':'-fwd');}
@@ -16975,7 +16983,7 @@ function ghostTimeAtDist(samples,d){
 }
 function ghostUpdate(dt){
   ghostSample();
-  var show=ghostEnabled&&ghostData&&ghostMesh&&!ghostMP()&&
+  var show=ghostOn()&&ghostData&&ghostMesh&&!ghostMP()&&
     state==='racing'&&lapStartAt!==null&&!paused;
   ghostDelta=null;
   if(show){
@@ -17001,12 +17009,13 @@ function ghostDeltaText(){
   return(ghostDelta<=0?'−':'+')+Math.abs(ghostDelta).toFixed(2);
 }
 function setGhostEnabled(on,announce){
-  ghostEnabled=!!on;
-  try{localStorage.setItem('questgp-ghost-on-v1',
-    ghostEnabled?'1':'0');}catch(e){}
-  if(ghostMesh&&!ghostEnabled)ghostMesh.visible=false;
-  if(announce)toast(ghostEnabled?
-    'GHOST CAR ON — RACE YOUR BEST LAP':'GHOST CAR OFF',1.8);
+  var tt=ghostContextTT();
+  if(tt)ghostEnabledTT=!!on;else ghostEnabledRace=!!on;
+  try{localStorage.setItem(tt?'questgp-ghost-on-v1':
+    'questgp-ghost-race-on-v1',on?'1':'0');}catch(e){}
+  if(ghostMesh&&!ghostOn())ghostMesh.visible=false;
+  if(announce)toast((on?'GHOST CAR ON':'GHOST CAR OFF')+
+    (tt?' — TIME TRIAL':' — NORMAL RACES'),1.8);
   refreshOptions();
 }
 
@@ -19491,7 +19500,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.73';
+var GAME_VERSION='v20.74';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -20462,8 +20471,8 @@ function showScreen(name){
     (isTT()?' · TIME TRIAL · LAP '+currentLap(player):'')+
     (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
     if($('btnPauseRestartLap'))$('btnPauseRestartLap').style.display=isTT()?'':'none';
-    if($('btnPauseGhost')){$('btnPauseGhost').style.display=isTT()?'':'none';
-      $('btnPauseGhost').textContent='GHOST CAR — '+(ghostEnabled?'ON':'OFF');}
+    if($('btnPauseGhost')){$('btnPauseGhost').style.display='';
+      $('btnPauseGhost').textContent='GHOST CAR — '+(ghostOn()?'ON':'OFF');}
     if($('btnPauseDifficulty'))$('btnPauseDifficulty').style.display=isTT()?'none':'';}
   noteInteraction();
   drawVRForScreen();
@@ -20521,8 +20530,11 @@ function refreshOptions(){
     $('grid'+n).setAttribute('aria-pressed',n===gridSize);
   });
   if($('ghostOn')){
-    $('ghostOn').setAttribute('aria-pressed',ghostEnabled);
-    $('ghostOff').setAttribute('aria-pressed',!ghostEnabled);
+    $('ghostOn').setAttribute('aria-pressed',ghostOn());
+    $('ghostOff').setAttribute('aria-pressed',!ghostOn());
+    if($('setupGhostLab'))$('setupGhostLab').innerHTML=
+      (menuKind==='tt'?'GHOST CAR <em>&middot; TIME TRIAL</em>':
+       'GHOST CAR <em>&middot; NORMAL RACES &middot; OFF UNLESS YOU PICK ON</em>');
     var _gh2=(typeof ghostLoad==='function'&&curDef)?
       ghostLoad(curDef.id,raceReverse):null;
     var _ghi=(typeof ghostLoadImported==='function'&&curDef)?
@@ -20564,7 +20576,7 @@ function refreshOptions(){
   if($('setupGridLab'))$('setupGridLab').style.display=_tt?'none':'';
   if($('setupIntro'))$('setupIntro').textContent=_tt?
     'Time trial: solo, unlimited laps. Set the ghost, then tap NEXT.':
-    'Pick the AI difficulty and grid size, then tap NEXT. Your car was chosen on the previous screen.';
+    'Pick the AI difficulty, grid size and ghost car, then tap NEXT. Your car was chosen on the previous screen.';
   $('btnPauseDifficulty').textContent='AI DIFFICULTY — '+aiDifficultyLabel();
   for(var ti=0;ti<TRACKS.length;ti++)
     $('track'+ti).setAttribute('aria-pressed',ti===currentTrack);
@@ -20603,7 +20615,7 @@ function refreshOptions(){
     ['SETUP',menuKind==='tt'?'SOLO — NO AI · RESTART LAP ANY TIME':
       aiDifficultyLabel()+' RIVALS · '+gridSize+
       ' CARS · YOU START P'+(PLAYER_SLOT+1)],
-    ['GHOST',ghostEnabled?'ON — RACE YOUR BEST LAP':'OFF']
+    ['GHOST',ghostOn()?'ON — RACE YOUR BEST LAP':'OFF']
   ];
   $('readyRows').innerHTML=readyRows.map(function(r){
     return '<div class="readyRow"><span class="rl">'+r[0]+
@@ -21266,8 +21278,8 @@ $('btnRestartLap').addEventListener('click',function(){initAudio();restartLap();
 if($('btnPauseRestartLap'))$('btnPauseRestartLap').addEventListener('click',
   function(){initAudio();restartLap();});
 if($('btnPauseGhost'))$('btnPauseGhost').addEventListener('click',function(){
-  initAudio();setGhostEnabled(!ghostEnabled,true);
-  $('btnPauseGhost').textContent='GHOST CAR — '+(ghostEnabled?'ON':'OFF');});
+  initAudio();setGhostEnabled(!ghostOn(),true);
+  $('btnPauseGhost').textContent='GHOST CAR — '+(ghostOn()?'ON':'OFF');});
 $('btnPauseDifficulty').addEventListener('click',function(){initAudio();cycleAIDifficulty();});
 $('btnFinishPrimary').addEventListener('click',function(){initAudio();finishPrimary();});
 $('btnFinOptions').addEventListener('click',function(){initAudio();quitTo('options');});
@@ -23951,7 +23963,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.73.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.74.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
