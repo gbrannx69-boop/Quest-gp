@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.67';
+  var CURRENT='20.68';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -896,14 +896,14 @@
 <div id="stage" aria-label="3D racing game view"></div>
 
 <div class="hud" id="topHud">
-  <div class="plate"><div class="lab">POSITION</div><div class="val"><span id="posNum">6</span><small id="posTotal">/10</small>&nbsp;&nbsp;<small>LAP</small> <span id="lapNum">1</span><small>/3</small></div>
+  <div class="plate"><div class="lab" id="posLab">POSITION</div><div class="val"><span id="posNum">6</span><small id="posTotal">/10</small>&nbsp;&nbsp;<small>LAP</small> <span id="lapNum">1</span><small id="lapTotal">/3</small></div>
     <div id="lapTimes">
       <div><span class="ltLab">LAP&nbsp;</span><span id="curLapNum">--</span></div>
       <div id="lastLapRow"><span class="ltLab">LAST&nbsp;</span><span id="lastLapNum">--</span></div>
       <div class="best"><span class="ltLab">BEST&nbsp;</span><span id="bestLapNum">--</span></div>
       <div class="record"><span class="ltLab">RECORD <span id="recordName"></span>&nbsp;</span><span id="recordLapNum">--</span></div>
       <div><span class="ltLab">GHOST&nbsp;</span><span id="ghostDeltaNum">--</span></div>
-      <div id="lapList"><span class="ltLab">L1&nbsp;</span><span id="lap1Num">--</span>&nbsp;&nbsp;<span class="ltLab">L2&nbsp;</span><span id="lap2Num">--</span>&nbsp;&nbsp;<span class="ltLab">L3&nbsp;</span><span id="lap3Num">--</span></div>
+      <div id="lapList"><span class="ltLab" id="lap1Lab">L1&nbsp;</span><span id="lap1Num">--</span>&nbsp;&nbsp;<span class="ltLab" id="lap2Lab">L2&nbsp;</span><span id="lap2Num">--</span>&nbsp;&nbsp;<span class="ltLab" id="lap3Lab">L3&nbsp;</span><span id="lap3Num">--</span></div>
     </div></div>
   <div class="plate" id="timePlate"><div class="lab">RACE TIME</div><div class="val" id="timeNum">0:00.0</div></div>
 </div>
@@ -911,6 +911,7 @@
   <button class="sysBtn" id="btnTrack" aria-label="Change track">TRACK</button>
   <button class="sysBtn" id="btnCam" aria-label="Change camera: chase, far, bonnet">CAM</button>
   <button class="sysBtn" id="btnSound" aria-label="Toggle sound">SOUND</button>
+  <button class="sysBtn" id="btnRestartLap" aria-label="Restart lap" style="display:none">RESTART LAP</button>
   <button class="sysBtn" id="btnPause" aria-label="Pause race">II</button>
 </div>
 <div class="hud" id="centerMsg"></div>
@@ -957,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.67 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.68 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1002,11 +1003,12 @@
 
     <!-- STEP 1: SINGLE RACE OR GP -->
     <div class="optStep on" data-step="type">
-      <h2>Single race <em>or GP?</em></h2>
+      <h2>Race <em>mode?</em></h2>
       <p class="stepIntro">Pick one, then tap NEXT.</p>
-      <div class="choiceStack" role="group" aria-label="Choose a single race or a GP championship">
+      <div class="choiceStack" role="group" aria-label="Choose a single race, a GP championship or time trial">
         <button class="modeBtn bigChoice modeCard" id="typeSingle" aria-pressed="true">SINGLE RACE<small>One circuit &middot; 3 laps &middot; you pick the track</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP" aria-pressed="false">GP<small>Championship &middot; three races &middot; points every race, one champion</small></button>
+        <button class="modeBtn bigChoice modeCard" id="typeTT" aria-pressed="false">TIME TRIAL<small>Solo &middot; unlimited laps &middot; ghost car, delta and best times</small></button>
       </div>
       <div class="btnRow">
         <button class="bigBtn ghostBtn" id="btnOptScores">&#9733; SCORE BOARDS</button>
@@ -1098,15 +1100,15 @@
     <!-- STEP 5: DIFFICULTY + GRID SIZE -->
     <div class="optStep" data-step="setup">
       <h2>Race <em>setup</em></h2>
-      <p class="stepIntro">Pick the AI difficulty and grid size, then tap NEXT. Your car was chosen on the previous screen.</p>
+      <p class="stepIntro" id="setupIntro">Pick the AI difficulty and grid size, then tap NEXT. Your car was chosen on the previous screen.</p>
       <div class="setupLab" id="setupLabDiff">AI DIFFICULTY <em>&middot; YOUR CAR: AURELION GT &middot; 610 HP</em></div>
-      <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
+      <div class="setupRow" id="setupDiffRow" role="group" aria-label="Choose AI difficulty and rival car power">
         <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 700 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
         <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 880 HP<small>More power than you &mdash; they draft and defend</small><span class="powerBar"><i style="width:90%"></i></span></button>
         <button class="modeBtn bigChoice diffBtn" id="diff2" aria-pressed="false">ACE &middot; 980 HP<small>Brutal pace, late brakes, ruthless overtakes</small><span class="powerBar"><i style="width:100%"></i></span></button>
       </div>
-      <div class="setupLab">GRID SIZE</div>
-      <div class="setupRow" role="group" aria-label="Choose grid size: 6, 8 or 10 cars">
+      <div class="setupLab" id="setupGridLab">GRID SIZE</div>
+      <div class="setupRow" id="setupGridRow" role="group" aria-label="Choose grid size: 6, 8 or 10 cars">
         <button class="modeBtn bigChoice" id="grid6" aria-pressed="true">6 CARS<small>You + 5 rivals &middot; start P4</small></button>
         <button class="modeBtn bigChoice" id="grid8" aria-pressed="false">8 CARS<small>You + 7 rivals &middot; start P5</small></button>
         <button class="modeBtn bigChoice" id="grid10" aria-pressed="false">10 CARS<small>You + 9 rivals &middot; start P6</small></button>
@@ -1116,6 +1118,17 @@
         <button class="modeBtn bigChoice" id="ghostOn" aria-pressed="true">GHOST ON<small id="ghostOnSub">Your best lap, translucent &middot; delta on the lap panel</small></button>
         <button class="modeBtn bigChoice" id="ghostOff" aria-pressed="false">GHOST OFF<small>Still saves a faster best lap for later</small></button>
       </div>
+      <div class="setupLab">SHARE A GHOST <em>&middot; FLAT SCREEN &middot; VR HAS NO FILE PICKER</em></div>
+      <div class="setupRow" role="group" aria-label="Export or import a ghost car">
+        <button class="modeBtn bigChoice" id="ghostExport">EXPORT GHOST<small>Save this track's ghost as a file to send</small></button>
+        <button class="modeBtn bigChoice" id="ghostImport">IMPORT GHOST<small>Race someone else's ghost &middot; your best stays saved</small></button>
+        <button class="modeBtn bigChoice" id="ghostClearImport">CLEAR IMPORT<small>Back to racing your own best lap</small></button>
+      </div>
+      <div class="setupRow two" role="group" aria-label="Copy or paste a ghost code">
+        <button class="modeBtn bigChoice" id="ghostCopy">COPY GHOST CODE<small>Copy this ghost to paste anywhere</small></button>
+        <button class="modeBtn bigChoice" id="ghostPaste">PASTE GHOST CODE<small>Import a code someone sent you</small></button>
+      </div>
+      <input type="file" id="ghostFile" accept=".json,.txt,application/json,text/plain" style="display:none">
     </div>
 
     <!-- STEP 6: READY -->
@@ -1138,7 +1151,8 @@
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
           <b>GRID SIZE</b><span>Choose 6, 8 or 10 cars on the race setup screen &mdash; you start P4, P5 or P6 accordingly</span>
-          <b>GHOST CAR</b><span>Your best lap on each track and direction is saved on this device and races beside you translucent next time &mdash; the GHOST delta is green when you are ahead of it, red when behind. Toggle it on the race setup screen</span>
+          <b>GHOST CAR</b><span>Your best lap on each track and direction is saved on this device and races beside you translucent next time &mdash; the GHOST delta is green when you are ahead of it, red when behind. Toggle it on the race setup screen. On the flat screen you can also export that ghost as a file or code, and import someone else's to race theirs &mdash; your own best stays saved underneath</span>
+          <b>TIME TRIAL</b><span>Solo, no AI, unlimited laps against your ghost. RESTART LAP (button, R key, or pause menu) puts you back before the start line at speed for a fresh flying lap. Best laps save to the lap board and the ghost straight away</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, menu, race-music and engine volumes (one button each &mdash; left side lowers, right side raises) and next track &middot; N key skips your track</span>
           <b>GAMEPAD</b><span>Bluetooth pad paired to the headset (or this device) works flat and in VR, alongside the Quest controllers &mdash; press any pad button once so the browser sees it. Left stick steers &middot; RT gas &middot; LT brake/reverse &middot; A/Cross drift (LB too) &middot; X/Square nitro (RB too) &middot; Y/Triangle view &middot; Start/Menu pause &middot; Back/View recentres seated position &middot; D-pad or left stick + A/Cross works the VR menus, B/Circle goes back</span>
@@ -1338,6 +1352,8 @@
       Day or night is set before the race and stays fixed until the finish.</p>
     <button class="bigBtn" id="btnResume" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#2b1a02">&#9654; RESUME RACE &mdash; Y BUTTON</button>
     <button class="bigBtn ghostBtn" id="btnPauseDifficulty">AI DIFFICULTY &mdash; PRO &middot; 880 HP</button>
+    <button class="bigBtn ghostBtn" id="btnPauseRestartLap" style="display:none">RESTART LAP &mdash; ROLLING START</button>
+    <button class="bigBtn ghostBtn" id="btnPauseGhost" style="display:none">GHOST CAR &mdash; ON</button>
     <button class="bigBtn ghostBtn" id="btnMusicModePause">&#9834; MUSIC &mdash; ON</button>
     <button class="bigBtn ghostBtn volBtn" id="btnMenuVol" aria-label="Menu volume: left side lowers, right side raises">MENU VOL &middot; 60%</button>
     <button class="bigBtn ghostBtn volBtn" id="btnMusicVol" aria-label="Race music volume: left side lowers, right side raises">RACE MUSIC VOL &middot; 60%</button>
@@ -15016,7 +15032,7 @@ function drawDash(speedKmh,pos,lap,nitro,msg,gear,rpmN){
   c.fillStyle='#ffffff';c.font='900 italic 118px Orbitron, Arial';
   c.fillText(gear||'1',512,262);
   c.fillStyle='#a5f3fc';c.font='800 34px Rajdhani, Arial';
-  c.fillText('POS '+pos+'/'+gridSize+' · LAP '+lap+'/3',512,322);
+  c.fillText((typeof isTT==='function'&&isTT())?'TIME TRIAL · LAP '+lap:'POS '+pos+'/'+gridSize+' · LAP '+lap+'/3',512,322);
   if(nitroAllowed()){
     c.fillStyle='rgba(255,255,255,.16)';c.fillRect(422,352,180,20);
     c.fillStyle=nitro>0.98?'#4ade80':'#22d3ee';
@@ -15100,7 +15116,7 @@ function drawLapPanel(curStr,rec){
   g.fillStyle='#22d3ee';g.fillRect(24,10,w-48,5);
   g.textBaseline='middle';
   g.textAlign='left';g.fillStyle='#a5f3fc';g.font='800 30px Rajdhani, Arial';
-  g.fillText('LAP '+(typeof currentLap==='function'?currentLap(player):1)+'/3',28,44);
+  g.fillText('LAP '+(typeof currentLap==='function'?currentLap(player):1)+((typeof isTT==='function'&&isTT())?'':'/3'),28,44);
   g.textAlign='right';g.fillStyle='#e2e8f0';g.font='700 30px Orbitron, Arial';
   g.fillText(fmtTime(raceTime),484,44);
   function row(y,lab,val,col,flash){
@@ -15121,7 +15137,9 @@ function drawLapPanel(curStr,rec){
      into YOUR time live once your best lap beats it */
   row(252,'RECORD'+(rec?' '+rec.name:''),rec?fmtLap(rec.time):'--','#7dd3fc',false);
   g.textAlign='center';g.fillStyle='#cbd5e1';g.font='700 27px Orbitron, Arial';
-  g.fillText('L1 '+fmtLap(lapTimes[0])+'   L2 '+fmtLap(lapTimes[1])+'   L3 '+fmtLap(lapTimes[2]),w/2,300);
+  var _li=Math.max(0,lapTimes.length-3);
+  g.fillText('L'+(_li+1)+' '+fmtLap(lapTimes[_li])+'   L'+(_li+2)+' '+
+    fmtLap(lapTimes[_li+1])+'   L'+(_li+3)+' '+fmtLap(lapTimes[_li+2]),w/2,300);
   lapTex.needsUpdate=true;
 }
 function drawVRPanel(title,lines,big){
@@ -15238,7 +15256,7 @@ var settingsCat=''; /* v20.13 ''|sound|car|controls */ /* 'type'|'gp'|'track'|'c
    screen which GP (menuGP). A GP then goes straight to the
    before-the-race options; a single race lists that GP's three
    tracks to pick from first. raceType is derived from these two. */
-var menuKind='single'; /* 'single' | 'gp' */
+var menuKind='single'; /* 'single' | 'gp' | 'tt' */
 var menuGP='gp1'; /* 'gp1' | 'gp2' | 'gp3' */
 var vrFinishTitle='',vrFinishSub='';
 /* prize ceremony state: 'gold'|'silver'|'bronze' for a podium finish,
@@ -15274,13 +15292,17 @@ function buildVRMenu(kind){
     /* v20.14 pause uses the start-menu cards + footer pills */
     return{title:'PAUSED',layout:'cards',cardCount:10,
       sub:curDef.name+' · '+modeLabel()+
-      (raceReverse?' · \u21a9 REVERSE':'')+' · AI '+aiDifficultyLabel()+
+      (raceReverse?' · \u21a9 REVERSE':'')+
+      (isTT()?' · TIME TRIAL · LAP '+currentLap(player)
+        :' · AI '+aiDifficultyLabel())+
       (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'')+head,items:[
       {label:'▶ RESUME RACE — Y BUTTON',act:'resume',accent:'#facc15'},
-      {label:'RESTART RACE',act:'restart',accent:'#22d3ee'},
+      isTT()?{label:'RESTART LAP — ROLLING START',act:'restartlap',accent:'#22d3ee'}
+        :{label:'RESTART RACE',act:'restart',accent:'#22d3ee'},
       {label:'CAMERA: '+['CHASE','FAR','BONNET','BONNET'][camMode]+'  ▸',act:'camera',accent:'#4ade80'},
       {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
-      {label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty',accent:'#f87171'},
+      isTT()?{label:'GHOST CAR: '+(ghostEnabled?'ON':'OFF')+'  ▸',act:'ghosttoggle',accent:'#a5f3fc'}
+        :{label:'AI DIFFICULTY: '+aiDifficultyLabel()+'  ▸',act:'difficulty',accent:'#f87171'},
       {label:'\u266a MUSIC: '+musicLabel()+'  \u25b8',act:'musicMode',accent:'#facc15'},
       /* v20.15 one button per volume: laser left side lowers,
          right side raises; stick left/right adjusts highlighted */
@@ -15327,19 +15349,23 @@ function buildVRMenu(kind){
     var stepsNow=optionsSteps();
     var setupSub=function(){return 'STEP '+(stepsNow.indexOf(step)+1)+' OF '+
       stepsNow.length+' · '+(menuKind==='gp'?gpLabel(menuGP)+' — 3 RACES'
+        :menuKind==='tt'?'TIME TRIAL · '+curDef.short
         :'SINGLE · '+(menuGP==='bonus'?'BONUS':gpLabel(menuGP))+' · '+curDef.short)+
       ' · '+(conditionsMode()==='night'?'☾ NIGHT':'☀ DAY')+
       (raceReverse?' · \u21a9 REVERSE':'')+
-      ' · '+carModel().short+' · '+gridSize+' CARS · AI '+aiDiff().name;};
+      ' · '+carModel().short+
+      (menuKind==='tt'?' · SOLO':' · '+gridSize+' CARS · AI '+aiDiff().name);};
     var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc'];
     if(step==='type'){
-      title='SINGLE RACE OR GP?';sub=setupSub();
+      title='RACE MODE?';sub=setupSub();
       items=[
         {label:'SINGLE RACE',sub:'One circuit · 3 laps · you pick the track',
          act:'selkind:single',on:menuKind==='single',accent:'#22d3ee'},
         {label:'GP',sub:'Championship · three races · points every race',
-         act:'selkind:gp',on:menuKind==='gp',accent:'#facc15'}];
-      cardCount=2;
+         act:'selkind:gp',on:menuKind==='gp',accent:'#facc15'},
+        {label:'TIME TRIAL',sub:'Solo · unlimited laps · ghost + delta',
+         act:'selkind:tt',on:menuKind==='tt',accent:'#4ade80'}];
+      cardCount=3;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
       items.push({label:'★ SCORES',act:'scores'});
@@ -15394,6 +15420,23 @@ function buildVRMenu(kind){
       cardCount=4;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
+    }else if(step==='setup'&&menuKind==='tt'){
+      title='TIME TRIAL SETUP';sub=setupSub();layout='setuptt';
+      var _ght=(typeof ghostLoadImported==='function'&&curDef)?
+        ghostLoadImported(curDef.id,raceReverse):null;
+      var _gho=(typeof ghostLoad==='function'&&curDef)?
+        ghostLoad(curDef.id,raceReverse):null;
+      items.push({label:'GHOST ON',
+        sub:_ght?'Imported ghost '+fmtLap(_ght.time)+' active'
+          :_gho?'Best lap '+fmtLap(_gho.time)+' saved':'Saves your best lap',
+        section:'GHOST CAR',act:'selghost:on',on:ghostEnabled,
+        accent:'#a5f3fc'});
+      items.push({label:'GHOST OFF',sub:'Export/import on flat screen — VR has no file picker',
+        section:'GHOST CAR',act:'selghost:off',on:!ghostEnabled,
+        accent:'#94a3b8'});
+      cardCount=2;
+      items.push({label:'◀ BACK',act:'backstep'});
+      items.push({label:'NEXT ▶',act:'nextstep'});
     }else if(step==='setup'){
       title='RACE SETUP';sub=setupSub();layout='setup';
       AI_DIFFICULTIES.forEach(function(d,i){
@@ -15423,10 +15466,12 @@ function buildVRMenu(kind){
       sub=(isGP()
         ?gpLabel()+' · '+gpTracks().map(function(t){
           return TRACKS[t].short;}).join(' · ')
+        :isTT()?'TIME TRIAL · '+curDef.name+' · SOLO · UNLIMITED LAPS'
         :'SINGLE · '+curDef.name)+
           ' · '+(conditionsMode()==='night'?'☾ NIGHT':'☀ DAY')+
           (raceReverse?' · \u21a9 REVERSE':'')+
-          ' · '+carModel().name+' · '+gridSize+' CARS · AI '+aiDifficultyLabel();
+          ' · '+carModel().name+
+          (isTT()?'':' · '+gridSize+' CARS · AI '+aiDifficultyLabel());
       /* v20.13 Ready: score boards + exit VR removed (Gordon);
          one centred MAIN MENU card, BACK / gold START footer */
       layout='ready';
@@ -15435,7 +15480,7 @@ function buildVRMenu(kind){
          act:'title',accent:'#94a3b8'}];
       cardCount=1;
       items.push({label:'◀ BACK',act:'backstep'});
-      items.push({label:isGP()?'▶ START '+gpLabel():'▶ START RACE',act:'start'});
+      items.push({label:isGP()?'▶ START '+gpLabel():isTT()?'▶ START TIME TRIAL':'▶ START RACE',act:'start'});
     }
     return{title:title,sub:sub+head,items:items,layout:layout,
       cardCount:cardCount};
@@ -15797,6 +15842,13 @@ function drawVROptionsCards(g,w,h,menu,sel){
     g.textAlign='center';
     for(i=0;i<cardCount;i++)
       boxes.push({x:76+(i%2)*448,y:i<2?194:302,w:424,h:82});
+  }else if(menu.layout==='setuptt'){
+    g.textAlign='left';g.fillStyle='#a5f3fc';
+    g.font='900 23px Orbitron, Arial';
+    g.fillText('GHOST CAR — RACE YOUR SAVED BEST LAP',76,196);
+    g.textAlign='center';
+    boxes.push({x:76,y:210,w:424,h:92});
+    boxes.push({x:524,y:210,w:424,h:92});
   }else if(menu.layout==='setup'){
     /* v20.67 three compact rows: difficulty, grid size, ghost */
     g.textAlign='left';g.fillStyle='#a5f3fc';
@@ -16286,6 +16338,9 @@ function vrMenuAction(act){
   else if(act==='seat'){if(typeof vrEyeCal!=='undefined')vrEyeCal.mode=-1;
     toast('SEATED POSITION SET — EYES ON THE SET POINT',2);drawVRForScreen();}
   else if(act==='restart'){startCountdown();}
+  else if(act==='restartlap'){restartLap();}
+  else if(act==='ghosttoggle'){setGhostEnabled(!ghostEnabled,true);
+    drawVRMenu();}
   else if(act==='camera'){cycleCamera(true);drawVRMenu();}
   else if(act==='options'){quitTo('options');}
   else if(act==='optionsFromTitle'){openOptions();}
@@ -16596,9 +16651,14 @@ var rivalPool=RIVAL_DEFS.map(function(d,i){
    stays hidden in the pits and out of every race system */
 var rivals=[],allRacers=[player];
 function applyGridSelection(){
-  rivals=rivalPool.slice(0,gridSize-1);
+  /* v20.68 time trial is solo: no AI field at all (hidden, unstepped,
+     no collisions, position is just you). Multiplayer always fields
+     the grid, whatever the menu last said. */
+  var solo=(typeof raceType!=='undefined'&&raceType==='tt')&&
+    !(typeof MP!=='undefined'&&MP.active);
+  rivals=solo?[]:rivalPool.slice(0,gridSize-1);
   allRacers=[player].concat(rivals);
-  rivalPool.forEach(function(r,i){r.mesh.visible=i<gridSize-1;});
+  rivalPool.forEach(function(r,i){r.mesh.visible=!solo&&i<gridSize-1;});
 }
 applyGridSelection();
 
@@ -16636,7 +16696,7 @@ function ghostEncode(samples,meta){
   var bytes=new Uint8Array(buf),bin='';
   for(var i=0;i<bytes.length;i+=8192)
     bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-  return JSON.stringify({v:1,time:meta.time,model:meta.model,
+  return JSON.stringify({v:1,time:meta.time,model:meta.model,track:meta.track,rev:!!meta.rev,
     color:meta.color,accent:meta.accent,min:min,max:max,
     samples:btoa(bin)});
 }
@@ -16669,7 +16729,7 @@ function ghostSaveIfBest(samples,time,trackId,rev,model){
   if(old&&time>=old.time)return false;
   var m=CAR_MODELS[model]||carModel();
   try{localStorage.setItem(ghostStorageKey(trackId,rev),
-    ghostEncode(samples,{time:time,model:model,
+    ghostEncode(samples,{time:time,model:model,track:trackId,rev:rev,
       color:m.color,accent:m.accent}));}
   catch(e){return false;}
   return true;
@@ -16698,10 +16758,102 @@ function ghostBuildMesh(){
   (ghostMesh.userData.nightKit||[]).forEach(function(m){m.visible=false;});
   ghostMesh.visible=false;scene.add(ghostMesh);
 }
+/* v20.68 imported ghosts live in their own slot and take precedence
+   for playback, so racing someone else's ghost never overwrites
+   your own saved best underneath. */
+function ghostImportKey(trackId,rev){
+  return 'questgp-ghost-import-v1-'+trackId+(rev?'-rev':'-fwd');}
+function ghostLoadImported(trackId,rev){
+  try{return ghostDecode(localStorage.getItem(
+    ghostImportKey(trackId,rev))||'');}catch(e){return null;}
+}
+function ghostActiveRaw(trackId,rev){
+  try{return localStorage.getItem(ghostImportKey(trackId,rev))||
+    localStorage.getItem(ghostStorageKey(trackId,rev));}
+  catch(e){return null;}
+}
 function ghostLoadForRace(){
-  ghostData=(typeof curDef!=='undefined'&&curDef)?
-    ghostLoad(curDef.id,raceReverse):null;
+  ghostData=null;
+  if(typeof curDef!=='undefined'&&curDef){
+    ghostData=ghostLoadImported(curDef.id,raceReverse);
+    if(ghostData)ghostData.imported=true;
+    else ghostData=ghostLoad(curDef.id,raceReverse);
+  }
   ghostDelta=null;ghostBuildMesh();
+}
+/* import a ghost from file/code text. Validates shape, time and car;
+   saves into the imported slot for its own track/direction (older
+   exports without track fields land on the current track). */
+function ghostImportText(text){
+  var g=ghostDecode(String(text||'').trim());
+  /* validation: format version (in ghostDecode), sane lap time and
+     car, finite bounds/colours, samples running forwards in time
+     and distance and ending near the stated lap time */
+  var sane=g&&isFinite(g.time)&&g.time>=20&&g.time<=600&&
+    g.model>=0&&g.model<CAR_MODELS.length&&
+    isFinite(g.color)&&isFinite(g.accent)&&
+    g.min&&g.max&&g.min.every(isFinite)&&g.max.every(isFinite)&&
+    g.decoded.length<=20000;
+  if(sane){
+    var sm=g.decoded;
+    if(Math.abs(sm[sm.length-1][0]-g.time)>2)sane=false;
+    for(var i=1;sane&&i<sm.length;i++)
+      if(!(sm[i][0]>sm[i-1][0])||sm[i][7]<sm[i-1][7]-5||
+         !sm[i].every(isFinite))sane=false;
+  }
+  if(!sane){
+    toast('THAT GHOST FILE DID NOT READ — NOT IMPORTED',2.4);return false;}
+  var trackId=g.track,rev=!!g.rev,known=false;
+  TRACKS.forEach(function(t){if(t.id===trackId)known=true;});
+  if(g.track&&!known){
+    toast('GHOST IS FOR AN UNKNOWN TRACK — NOT IMPORTED',2.4);return false;}
+  if(!known){trackId=curDef.id;rev=raceReverse;} /* legacy export */
+  try{localStorage.setItem(ghostImportKey(trackId,rev),
+    JSON.stringify({v:1,time:g.time,model:g.model,track:trackId,
+      rev:rev,color:g.color,accent:g.accent,min:g.min,max:g.max,
+      samples:g.samples}));}
+  catch(e){toast('GHOST IMPORT FAILED — STORAGE FULL',2.4);return false;}
+  ghostLoadForRace();refreshOptions();
+  toast('GHOST IMPORTED — '+trackId.toUpperCase()+(rev?' REVERSE':'')+
+    ' · '+fmtLap(g.time)+' · RACE IT IN TIME TRIAL',2.8);
+  return true;
+}
+function ghostExportText(){
+  if(!curDef)return null;
+  return ghostActiveRaw(curDef.id,raceReverse);
+}
+function ghostExportFile(){
+  var text=ghostExportText();
+  if(!text){toast('NO GHOST SAVED ON THIS TRACK YET — SET A LAP FIRST',2.4);return;}
+  try{
+    var blob=new Blob([text],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='questgp-ghost-'+curDef.id+(raceReverse?'-rev':'-fwd')+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    toast('GHOST EXPORTED — SEND THE FILE TO ANYONE',2.4);
+  }catch(e){toast('EXPORT FAILED ON THIS BROWSER',2.4);}
+}
+function ghostCopyCode(){
+  var text=ghostExportText();
+  if(!text){toast('NO GHOST SAVED ON THIS TRACK YET — SET A LAP FIRST',2.4);return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      toast('GHOST CODE COPIED — PASTE IT ANYWHERE',2.4);
+    },function(){toast('COPY BLOCKED — USE EXPORT FILE',2.4);});
+  }else toast('COPY NOT AVAILABLE — USE EXPORT FILE',2.4);
+}
+function ghostPasteCode(){
+  var text=window.prompt('Paste the ghost code someone sent you:','');
+  if(text)ghostImportText(text);
+}
+function ghostClearImport(){
+  if(!curDef)return;
+  try{localStorage.removeItem(ghostImportKey(curDef.id,raceReverse));}
+  catch(e){}
+  ghostLoadForRace();refreshOptions();
+  toast('IMPORT CLEARED — BACK TO YOUR OWN BEST GHOST',2.2);
 }
 function ghostMP(){return typeof MP!=='undefined'&&MP.active;}
 function ghostStartLap(mark){
@@ -16792,7 +16944,8 @@ function setGhostEnabled(on,announce){
 }
 
 function racerPos(r){return ((r.dist%trackLen)+trackLen)%trackLen;}
-function currentLap(r){return clamp(Math.floor(Math.max(0,r.dist)/trackLen)+1,1,3);}
+function currentLap(r){var n=Math.floor(Math.max(0,r.dist)/trackLen)+1;
+  return (typeof isTT==='function'&&isTT())?n:clamp(n,1,3); /* v20.68 unlimited TT laps */}
 function racePosition(){
   var sorted=allRacers.slice().sort(function(a,b){return b.dist-a.dist;});
   return sorted.indexOf(player)+1;
@@ -16818,6 +16971,25 @@ function resetGrid(){
   pads.forEach(function(p){p.cool=0;});
   allRacers.forEach(function(r){placeOnTrack(r.mesh,racerPos(r),r.lat);});
   if(typeof MP!=='undefined'&&MP.active)mpPlaceGrid(); /* v20.48 distinct human slots */
+}
+/* v20.68 time trial restart lap: back to 40m before this lap's start
+   line, rolling at speed, fresh nitro, timer and ghost restart when
+   you cross the line. Works from the pause menu too. */
+function restartLap(){
+  if(!isTT()||(state!=='racing'&&!paused))return;
+  var mark=Math.max(0,Math.floor(Math.max(0,player.dist)/trackLen)*trackLen);
+  player.dist=mark-40;player.lat=0;player.latVel=0;player.speed=28;
+  player.beta=0;player.psi=0;player.delta=0;player.boost=0;
+  player.nitro=nitroAllowed()?1:0;player.finished=false;
+  player.airY=0;player.airVy=0;player.airPitch=0;player.airborne=false;
+  player.airPrevS=racerPos(player);resetSusp(player);
+  lapStartAt=null;ghostRec=null;ghostDelta=null;ttNextMark=mark;
+  if(ghostMesh)ghostMesh.visible=false;
+  placeOnTrack(player.mesh,racerPos(player),0);
+  snapCamera=true;
+  if(paused){paused=false;$('btnPause').textContent='II';hidePanel();}
+  toast('LAP RESTARTED — FLYING LAP FROM THE LINE',1.8);
+  beep(740,0.12,'triangle',0.16);
 }
 
 /* ---------- audio: a modelled muscle-car V8 ----------
@@ -17791,7 +17963,7 @@ function musicScheduleRaceStep(step,t,stepDur){
      same shared chains, just busier scheduling */
   var hot=(typeof state!=='undefined'&&state==='racing'&&
     typeof currentLap==='function'&&typeof player!=='undefined'&&
-    currentLap(player)>=3);
+    currentLap(player)>=3&&!(typeof isTT==='function'&&isTT()));
   /* driving drums: four-on-the-floor kick with a push into the
      snare, snare 2+4, sixteenth-note hats */
   if(s16%4===0||s16===10)musicKick(t,s16===10?0.42:0.58);
@@ -18262,6 +18434,7 @@ window.addEventListener('keydown',function(e){
   if(e.code==='KeyC')cycleCamera();
   if(e.code==='KeyT')cycleTrack();
   if(e.code==='KeyR'&&state==='options'){initAudio();setDirection(!raceReverse,true);}
+  if(e.code==='KeyR'&&isTT()&&(state==='racing'||paused)){initAudio();restartLap();}
   if(e.code==='KeyP')togglePause();
   if(e.code==='Escape'){
     if(state==='racing'||state==='countdown')togglePause();
@@ -19030,7 +19203,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.67';
+var GAME_VERSION='v20.68';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19124,7 +19297,8 @@ var finishPrimaryLabel='RACE AGAIN';
 var lapStartAt=null,bestLap=Infinity,finishPos=0,shake=0,scrapeCool=0,bumpCool=0,elapsed=0;
 var lapTimes=[],lastLap=Infinity,bestLapNo=0,lapFlashT=0; /* v19.83 lap timing HUD */
 var playerFrame=newFrame(),nitroActive=false;
-var raceType='single'; /* 'single' | 'gp1' | 'gp2' | 'gp3' */
+var raceType='single'; /* 'single' | 'gp1' | 'gp2' | 'gp3' | 'tt' */
+var ttNextMark=0; /* v20.68 time trial: next lap line to cross */
 var GP_POINTS=[25,18,15,12,10,8,6,4,2,1]; /* every finisher scores, P1 to P10 */
 /* GP 1 is the original three circuits, GP 2 the next three, GP 3 the
    lagoon / hills / arena set. Each GP race has its own day/night
@@ -19132,12 +19306,13 @@ var GP_POINTS=[25,18,15,12,10,8,6,4,2,1]; /* every finisher scores, P1 to P10 */
 var GP_SETS={gp1:[0,1,2],gp2:[3,4,5],gp3:[6,7,8],bonus:[9]}; /* v20.25 bonus single-race set, never a championship */
 var gpModes={gp1:['day','day','day'],gp2:['day','day','day'],gp3:['day','day','day'],bonus:['night']};
 function isGP(){return raceType==='gp1'||raceType==='gp2'||raceType==='gp3';}
+function isTT(){return raceType==='tt';}
 function gpTracks(){return GP_SETS[raceType]||GP_SETS.gp1;}
 function gpLabel(set){
   var v=set||raceType;
   return v==='bonus'?'BONUS':(v==='gp3'?'GP 3':(v==='gp2'?'GP 2':'GP 1'));
 }
-function raceTypeLabel(){return raceType==='single'?'SINGLE RACE':gpLabel()+' — 3 RACES';}
+function raceTypeLabel(){return raceType==='tt'?'TIME TRIAL':raceType==='single'?'SINGLE RACE':gpLabel()+' — 3 RACES';}
 function modeIcon(m){return m==='night'?'☾ NIGHT':'☀ DAY';}
 var gp={active:false,set:'gp1',raceIndex:0,modes:['day','day','day'],points:{},wins:{},results:[]};
 var scoresReturn='title';
@@ -19885,6 +20060,7 @@ function optionsBackLabel(){
 function optionsNextLabel(){
   if(optionsStep==='ready')return isGP()
     ?'▶ START '+gpLabel()+' — 3 RACES'+(raceReverse?' \u21a9':'')
+    :isTT()?'▶ START TIME TRIAL — '+curDef.short+(raceReverse?' \u21a9':'')
     :'▶ START RACE — '+curDef.short+(raceReverse?' \u21a9':'');
   return {type:'NEXT — CHOOSE GP ▶',
     gp:menuKind==='gp'?'NEXT — CONDITIONS ▶':'NEXT — CHOOSE TRACK ▶',
@@ -19892,7 +20068,7 @@ function optionsNextLabel(){
     car:'NEXT — SETUP ▶',setup:'NEXT — READY ▶'}[optionsStep]||'NEXT ▶';
 }
 function optionsHint(){
-  return {type:'Pick single race or GP, then tap NEXT.',
+  return {type:'Pick single race, GP or time trial, then tap NEXT.',
     gp:menuKind==='gp'
       ?'Pick your GP, then tap NEXT — day/night and direction come next.'
       :'Pick a GP, then tap NEXT to choose from its three tracks — or BONUS for Hogmanay Harbour.',
@@ -19901,7 +20077,7 @@ function optionsHint(){
       :'The three tracks in '+gpLabel(menuGP)+' — pick one, then tap NEXT.',
     conditions:'Day or night, forward or reverse — then tap NEXT.',
     car:'Pick your car — cornering, speed and acceleration all drive differently — then tap NEXT.',
-    setup:'Pick difficulty and grid size, then tap NEXT.',
+    setup:menuKind==='tt'?'Solo time trial — just the ghost to set, then tap NEXT.':'Pick difficulty and grid size, then tap NEXT.',
     ready:'All set — tap START, or BACK to change anything.'}[optionsStep]||'';
 }
 function applyOptionsStepUI(){
@@ -19940,7 +20116,7 @@ function showOptionsStep(step){
   /* land the VR highlight on the current choice for this screen;
      on Ready it lands on the gold START pill */
   vrMenuSel['options-'+step]=
-    step==='type'?(menuKind==='gp'?1:0):
+    step==='type'?(menuKind==='gp'?1:menuKind==='tt'?2:0):
     step==='gp'?Math.max(0,['gp1','gp2','gp3','bonus'].indexOf(menuGP)):
     step==='track'?Math.max(0,GP_SETS[menuGP].indexOf(currentTrack)):
     step==='conditions'?(conditionsMode()==='night'?1:0):
@@ -19993,9 +20169,14 @@ function showScreen(name){
   if(name==='scores')renderScores();
   if(name==='settings'){refreshSettingsUI();refreshMusicUI();}
   if(name==='finish')renderHiEntry();
-  if(name==='pause')$('pauseKicker').textContent='PAUSED · '+curDef.name+' · '+modeLabel()+
+  if(name==='pause'){$('pauseKicker').textContent='PAUSED · '+curDef.name+' · '+modeLabel()+
     (raceReverse?' · \u21a9 REVERSE':'')+
+    (isTT()?' · TIME TRIAL · LAP '+currentLap(player):'')+
     (gp.active?' · '+gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+'/3':'');
+    if($('btnPauseRestartLap'))$('btnPauseRestartLap').style.display=isTT()?'':'none';
+    if($('btnPauseGhost')){$('btnPauseGhost').style.display=isTT()?'':'none';
+      $('btnPauseGhost').textContent='GHOST CAR — '+(ghostEnabled?'ON':'OFF');}
+    if($('btnPauseDifficulty'))$('btnPauseDifficulty').style.display=isTT()?'none':'';}
   noteInteraction();
   drawVRForScreen();
 }
@@ -20036,6 +20217,7 @@ function drawVRForScreen(){
 function refreshOptions(){
   $('typeSingle').setAttribute('aria-pressed',menuKind==='single');
   $('typeGP').setAttribute('aria-pressed',menuKind==='gp');
+  if($('typeTT'))$('typeTT').setAttribute('aria-pressed',menuKind==='tt');
   $('typeGP1').setAttribute('aria-pressed',menuGP==='gp1');
   $('typeGP2').setAttribute('aria-pressed',menuGP==='gp2');
   $('typeGP3').setAttribute('aria-pressed',menuGP==='gp3');
@@ -20055,7 +20237,11 @@ function refreshOptions(){
     $('ghostOff').setAttribute('aria-pressed',!ghostEnabled);
     var _gh2=(typeof ghostLoad==='function'&&curDef)?
       ghostLoad(curDef.id,raceReverse):null;
-    $('ghostOnSub').textContent=_gh2?
+    var _ghi=(typeof ghostLoadImported==='function'&&curDef)?
+      ghostLoadImported(curDef.id,raceReverse):null;
+    $('ghostOnSub').textContent=_ghi?
+      'Imported ghost '+fmtLap(_ghi.time)+' active · your best stays saved':
+      _gh2?
       'Best lap '+fmtLap(_gh2.time)+' saved on this track · delta on the lap panel':
       'No ghost saved here yet — your best lap will be kept';
   }
@@ -20081,30 +20267,43 @@ function refreshOptions(){
     'day or night, forward or reverse, then tap NEXT.';
   $('dirFwd').setAttribute('aria-pressed',!raceReverse);
   $('dirRev').setAttribute('aria-pressed',raceReverse);
-  $('posTotal').textContent='/'+gridSize;
+  $('posTotal').textContent=menuKind==='tt'?'':'/'+gridSize;
+  /* v20.68 TT setup: no AI difficulty or grid to pick */
+  var _tt=menuKind==='tt';
+  if($('setupDiffRow'))$('setupDiffRow').style.display=_tt?'none':'';
+  if($('setupLabDiff'))$('setupLabDiff').style.display=_tt?'none':'';
+  if($('setupGridRow'))$('setupGridRow').style.display=_tt?'none':'';
+  if($('setupGridLab'))$('setupGridLab').style.display=_tt?'none':'';
+  if($('setupIntro'))$('setupIntro').textContent=_tt?
+    'Time trial: solo, unlimited laps. Set the ghost, then tap NEXT.':
+    'Pick the AI difficulty and grid size, then tap NEXT. Your car was chosen on the previous screen.';
   $('btnPauseDifficulty').textContent='AI DIFFICULTY — '+aiDifficultyLabel();
   for(var ti=0;ti<TRACKS.length;ti++)
     $('track'+ti).setAttribute('aria-pressed',ti===currentTrack);
   /* summary chips + per-step notes + the ready screen's run-down */
-  $('chipModeVal').textContent=menuKind==='gp'?'GP':'SINGLE';
+  $('chipModeVal').textContent=menuKind==='gp'?'GP':menuKind==='tt'?'TIME TRIAL':'SINGLE';
   $('chipGPVal').textContent=gpLabel(menuGP);
   $('chipTrackVal').textContent=menuKind==='gp'
     ?GP_SETS[menuGP].map(function(t){return TRACKS[t].short;}).join(' · ')
     :curDef.short;
   $('chipSetupVal').textContent=carModel().short+' · '+
     (cond==='night'?'☾ NIGHT':'☀ DAY')+
-    (raceReverse?' · \u21a9 REV':' · FWD')+' · '+aiDiff().name+
-    ' · '+gridSize+' CARS';
+    (raceReverse?' · \u21a9 REV':' · FWD')+
+    (menuKind==='tt'?' · SOLO':' · '+aiDiff().name+' · '+gridSize+' CARS');
   $('gpNote').textContent=menuKind==='gp'
     ?'Pick your championship, then tap NEXT. Points every race — consistency beats one lucky win.'
+    :menuKind==='tt'
+    ?'Pick a GP, then tap NEXT to choose your time trial track — or BONUS for Hogmanay Harbour.'
     :'Pick a GP, then tap NEXT to choose one of its three tracks — or BONUS for Hogmanay Harbour.';
   $('trackTitle').innerHTML=menuGP==='bonus'?'Bonus <em>track</em>':'Select <em>track</em>';
-  $('trackNote').textContent=menuGP==='bonus'
+  $('trackNote').textContent=menuKind==='tt'
+    ?'Solo, unlimited laps against your ghost. Tap NEXT.'
+    :menuGP==='bonus'
     ?'Hogmanay Harbour — the Scottish New Year bonus track, best at night. Tap NEXT. Three laps, '+rivalWord()+' rivals.'
     :'The three circuits in '+gpLabel(menuGP)+
     ' — pick one, then tap NEXT. Three laps, '+rivalWord()+' rivals.';
   var readyRows=[
-    ['MODE',menuKind==='gp'?'GP — CHAMPIONSHIP':'SINGLE RACE — 3 LAPS'],
+    ['MODE',menuKind==='gp'?'GP — CHAMPIONSHIP':menuKind==='tt'?'TIME TRIAL — SOLO · UNLIMITED LAPS':'SINGLE RACE — 3 LAPS'],
     [menuGP==='bonus'?'BONUS':'GP',gpLabel(menuGP)+' — '+GP_SETS[menuGP].map(function(t){
       return TRACKS[t].short;}).join(' · ')],
     ['TRACK',menuKind==='gp'?'Three races in GP order':curDef.name],
@@ -20113,7 +20312,8 @@ function refreshOptions(){
     ['CAR',carModel().name+' · '+carModel().hp+' HP · CORNER '+
       carModel().corner+' · SPEED '+carModel().speed+
       ' · ACCEL '+carModel().accel],
-    ['SETUP',aiDifficultyLabel()+' RIVALS · '+gridSize+
+    ['SETUP',menuKind==='tt'?'SOLO — NO AI · RESTART LAP ANY TIME':
+      aiDifficultyLabel()+' RIVALS · '+gridSize+
       ' CARS · YOU START P'+(PLAYER_SLOT+1)],
     ['GHOST',ghostEnabled?'ON — RACE YOUR BEST LAP':'OFF']
   ];
@@ -20121,13 +20321,14 @@ function refreshOptions(){
     return '<div class="readyRow"><span class="rl">'+r[0]+
       '</span><span class="rv">'+r[1]+'</span></div>';
   }).join('');
-  $('optDesc').textContent=(isGP()
+    $('optDesc').textContent=(isTT()
+    ?'Time trial on '+curDef.name+': solo, unlimited laps against your best-lap ghost, delta on the lap panel. Restart the lap any time for a fresh flying lap; best times and the ghost save as you set them. Quit from pause when you are done.'
+    :isGP()
     ?gpLabel()+': three races, three laps each, one champion. Every finish earns points — consistency beats one lucky win.'
     :curDef.desc)+(raceReverse
       ?' \u21a9 Reverse direction: the same circuit raced the other way round — climbs become plunges, every corner runs backwards, and the jumps launch off their far side.'
-      :'')+' Grid: '+gridSize+' cars, you start P'+(PLAYER_SLOT+1)+
-    '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.'+(nitroAllowed()?'':' No nitro and no boost pads on Hogmanay Harbour.'); /* v20.39 */
-  $('btnOptNext').textContent=optionsNextLabel();
+      :'')+(isTT()?'':' Grid: '+gridSize+' cars, you start P'+(PLAYER_SLOT+1)+
+    '. AI difficulty: '+aiDifficultyLabel()+' — '+aiDiff().blurb+'.')+(nitroAllowed()?'':' No nitro and no boost pads on Hogmanay Harbour.'); /* v20.39 */
   refreshVRButtons();
 }
 /* VR entry state. vrSupported is only a hint from isSessionSupported():
@@ -20306,17 +20507,20 @@ function refreshVRButtons(){
   var retry=vrFailed?'TRY ':'';
   $('btnVR').textContent=retry+'VR MODE';
   $('btnVR2').textContent=retry+(isGP()
-    ?'ENTER FULL VR & START '+gpLabel():'ENTER FULL VR & START RACE');
+    ?'ENTER FULL VR & START '+gpLabel()
+    :isTT()?'ENTER FULL VR & START TIME TRIAL'
+    :'ENTER FULL VR & START RACE');
 }
 /* raceType is derived from the two menu choices: single race, or
    the chosen GP championship */
 function applyMenuRaceType(){
-  raceType=menuKind==='gp'?menuGP:'single';
+  raceType=menuKind==='gp'?menuGP:(menuKind==='tt'?'tt':'single');
+  applyGridSelection(); /* v20.68 TT fields no AI */
 }
 function setRaceType(type){
   if(type==='gp1'||type==='gp2'||type==='gp3'){
     menuKind='gp';menuGP=type;
-  }else menuKind='single';
+  }else menuKind=(type==='tt')?'tt':'single';
   applyMenuRaceType();
   refreshOptions();
   if(state==='options')drawVRForScreen();
@@ -20340,13 +20544,15 @@ function previewMenuSelection(){
 /* first screen: single race or GP — highlights only, NEXT moves on */
 function selectKind(kind){
   initAudio();
-  menuKind=(kind==='gp')?'gp':'single';
+  menuKind=(kind==='gp'||kind==='tt')?kind:'single';
   if(menuKind==='gp'&&menuGP==='bonus')menuGP='gp1'; /* v20.25 bonus is single-race only */
   applyMenuRaceType();
   previewMenuSelection();
   beep(740,0.07,'sine',0.08);
   toast(menuKind==='gp'
     ?'GP — CHAMPIONSHIP · '+gpLabel(menuGP)
+    :menuKind==='tt'
+    ?'TIME TRIAL — SOLO · UNLIMITED LAPS · GHOST + DELTA'
     :'SINGLE RACE — '+(menuGP==='bonus'?'BONUS TRACK':gpLabel(menuGP)+' TRACKS'),1.6);
   applyOptionsStepUI();refreshOptions();drawVRForScreen();
 }
@@ -20355,7 +20561,7 @@ function selectKind(kind){
    before-the-race options for a championship) */
 function selectGPSet(gp){
   initAudio();
-  if(gp==='bonus'&&menuKind!=='single')return; /* v20.25 */
+  if(gp==='bonus'&&menuKind==='gp')return; /* v20.25 bonus never a championship; TT allowed */
   if(gp!=='gp1'&&gp!=='gp2'&&gp!=='gp3'&&gp!=='bonus')return;
   menuGP=gp;
   applyMenuRaceType();
@@ -20381,13 +20587,16 @@ function startCountdown(){
   setState('countdown');paused=false;countT=3.4;lastCount=4;
   raceTime=0;lapStartAt=null;bestLap=Infinity;shake=0;
   lapTimes=[];lastLap=Infinity;bestLapNo=0;lapFlashT=0; /* v19.83 */
-  ghostRec=null;ghostLoadForRace(); /* v20.67 this track's ghost */
+  ghostRec=null;ttNextMark=0;ghostLoadForRace(); /* v20.67 ghost, v20.68 TT */
+  applyGridSelection();
   hidePanel();bigMsg('');setGantry(0);snapCamera=true;
-  toast((gp.active?gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name+' · ':'')
+  toast(isTT()?'TIME TRIAL — '+curDef.name+' · SOLO · UNLIMITED LAPS'
+    :(gp.active?gpLabel(gp.set)+' RACE '+(gp.raceIndex+1)+' OF 3 — '+curDef.name+' · ':'')
     +(raceReverse?'\u21a9 REVERSE · ':'')+gridSize+' cars · AI '+aiDifficultyLabel(),2.6);
-  drawVRPanel((gp.active?gpLabel(gp.set)+' '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel()+
+  drawVRPanel((isTT()?'TIME TRIAL · ':gp.active?gpLabel(gp.set)+' '+(gp.raceIndex+1)+'/3 · ':'')+curDef.short+' — '+modeLabel()+
     (raceReverse?' \u21a9 REVERSE':''),
-    [gridSize+' cars · AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
+    [isTT()?'Solo · unlimited laps · ghost delta on the lap panel'
+      :gridSize+' cars · AI rivals: '+aiDifficultyLabel()+' — '+aiDiff().blurb,
      'Right trigger: gas · Left trigger: brake',
      'Thumbstick: steer · '+(nitroAllowed()?'Squeeze: nitro':'No nitro on Hogmanay')+' · Y: pause / resume']);
 }
@@ -20656,6 +20865,7 @@ function startDemo(){
 }
 function setupDemo(mode){
   if(state==='demo')return;
+  if(isTT()){menuKind='single';raceType='single';applyGridSelection();}
   if(performance.now()-idleSince<10000)return; /* player came back mid-load */
   setRaceMode(mode,false);
   resetGrid();
@@ -20699,6 +20909,7 @@ $('btnOptBack').addEventListener('click',function(){initAudio();prevOptionsStep(
 $('btnOptNext').addEventListener('click',function(){initAudio();nextOptionsStep();});
 $('typeSingle').addEventListener('click',function(){selectKind('single');});
 $('typeGP').addEventListener('click',function(){selectKind('gp');});
+if($('typeTT'))$('typeTT').addEventListener('click',function(){selectKind('tt');});
 $('typeGP1').addEventListener('click',function(){selectGPSet('gp1');});
 $('typeGP2').addEventListener('click',function(){selectGPSet('gp2');});
 $('typeGP3').addEventListener('click',function(){selectGPSet('gp3');});
@@ -20730,6 +20941,23 @@ $('ghostOn').addEventListener('click',function(){
   initAudio();setGhostEnabled(true,true);});
 $('ghostOff').addEventListener('click',function(){
   initAudio();setGhostEnabled(false,true);});
+$('ghostExport').addEventListener('click',function(){initAudio();ghostExportFile();});
+$('ghostCopy').addEventListener('click',function(){initAudio();ghostCopyCode();});
+$('ghostPaste').addEventListener('click',function(){initAudio();ghostPasteCode();});
+$('ghostClearImport').addEventListener('click',function(){initAudio();ghostClearImport();});
+$('ghostImport').addEventListener('click',function(){initAudio();$('ghostFile').click();});
+$('ghostFile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  f.text().then(function(t){ghostImportText(t);},
+    function(){toast('GHOST FILE DID NOT READ',2.4);});
+  e.target.value='';
+});
+$('btnRestartLap').addEventListener('click',function(){initAudio();restartLap();});
+if($('btnPauseRestartLap'))$('btnPauseRestartLap').addEventListener('click',
+  function(){initAudio();restartLap();});
+if($('btnPauseGhost'))$('btnPauseGhost').addEventListener('click',function(){
+  initAudio();setGhostEnabled(!ghostEnabled,true);
+  $('btnPauseGhost').textContent='GHOST CAR — '+(ghostEnabled?'ON':'OFF');});
 $('btnPauseDifficulty').addEventListener('click',function(){initAudio();cycleAIDifficulty();});
 $('btnFinishPrimary').addEventListener('click',function(){initAudio();finishPrimary();});
 $('btnFinOptions').addEventListener('click',function(){initAudio();quitTo('options');});
@@ -21191,8 +21419,25 @@ function recordPlayerLap(lapNo){
   lapTimes[lapNo-1]=t;lastLap=t;lapFlashT=4;
   if(t<bestLap){bestLap=t;bestLapNo=lapNo;}
   ghostFinishLap(t); /* v20.67 saves only if it beats the ghost */
+  /* v20.68 time trial: best times save to the lap board straight
+     away, not at a finish that never comes */
+  if(isTT()&&curDef&&recordLap('YOU',t,curDef.id,raceMode,raceReverse))
+    saveScores();
 }
 function checkPlayerLapMarks(prevDist){
+  if(isTT()){
+    /* unlimited laps: every crossing of the next line ends one lap
+       and starts the next; ttNextMark stops a reverse-over-the-line
+       wobble double-counting */
+    if(prevDist<ttNextMark&&player.dist>=ttNextMark){
+      if(lapStartAt!==null)recordPlayerLap(ttNextMark/trackLen);
+      lapStartAt=raceTime;ghostStartLap(ttNextMark);
+      ttNextMark+=trackLen;
+      player.nitro=nitroAllowed()?1:0;
+      beep(880,0.16,'triangle',0.2);
+    }
+    return;
+  }
   if(prevDist<0&&player.dist>=0){lapStartAt=raceTime;ghostStartLap(0);}
   [trackLen,2*trackLen].forEach(function(mark,idx){
     if(prevDist<mark&&player.dist>=mark){
@@ -23064,10 +23309,16 @@ function updateVisuals(dt){
     $('nitroBar').style.display=hudNitroOn?'':'none';
     $('nitroLab').style.display=hudNitroOn?'':'none';
     $('btnNitro').style.display=hudNitroOn?'':'none';}
-  var hudPos=racePosition(),hudLap=state==='demo'?1:currentLap(player),
+  var hudTT=isTT()&&state!=='demo';
+  if(updateVisuals._hudTT!==hudTT){updateVisuals._hudTT=hudTT;
+    $('posLab').textContent=hudTT?'TIME TRIAL':'POSITION';
+    $('lapTotal').textContent=hudTT?'':'/3';
+    $('btnRestartLap').style.display=hudTT?'':'none';}
+  var hudPos=hudTT?'SOLO':racePosition(),hudLap=state==='demo'?1:currentLap(player),
       hudTime=fmtTime(raceTime),hudSpeed=Math.round(Math.abs(player.speed)*3.6),
       hudNitro=Math.round(player.nitro*100);
-  if(updateVisuals._hudPos!==hudPos){updateVisuals._hudPos=hudPos;$('posNum').textContent=hudPos;}
+  if(updateVisuals._hudPos!==hudPos){updateVisuals._hudPos=hudPos;$('posNum').textContent=hudPos;
+    $('posTotal').textContent=hudTT?'':'/'+gridSize;}
   if(updateVisuals._hudLap!==hudLap){updateVisuals._hudLap=hudLap;$('lapNum').textContent=hudLap;}
   if(updateVisuals._hudTime!==hudTime){updateVisuals._hudTime=hudTime;$('timeNum').textContent=hudTime;}
   if(updateVisuals._hudSpeed!==hudSpeed){updateVisuals._hudSpeed=hudSpeed;
@@ -23096,11 +23347,16 @@ function updateVisuals(dt){
   if(updateVisuals._hudRec!==hudRecKey){updateVisuals._hudRec=hudRecKey;
     $('recordName').textContent=hudRec?hudRec.name:'';
     $('recordLapNum').textContent=hudRec?fmtLap(hudRec.time):'--';}
-  var hudLapList=fmtLap(lapTimes[0])+'|'+fmtLap(lapTimes[1])+'|'+fmtLap(lapTimes[2]);
+  var _li2=Math.max(0,lapTimes.length-3);
+  var hudLapList=_li2+'|'+fmtLap(lapTimes[_li2])+'|'+
+    fmtLap(lapTimes[_li2+1])+'|'+fmtLap(lapTimes[_li2+2]);
   if(updateVisuals._hudLapList!==hudLapList){updateVisuals._hudLapList=hudLapList;
-    $('lap1Num').textContent=fmtLap(lapTimes[0]);
-    $('lap2Num').textContent=fmtLap(lapTimes[1]);
-    $('lap3Num').textContent=fmtLap(lapTimes[2]);}
+    $('lap1Lab').innerHTML='L'+(_li2+1)+'&nbsp;';
+    $('lap2Lab').innerHTML='L'+(_li2+2)+'&nbsp;';
+    $('lap3Lab').innerHTML='L'+(_li2+3)+'&nbsp;';
+    $('lap1Num').textContent=fmtLap(lapTimes[_li2]);
+    $('lap2Num').textContent=fmtLap(lapTimes[_li2+1]);
+    $('lap3Num').textContent=fmtLap(lapTimes[_li2+2]);}
   var hudGhost=ghostDeltaText();
   if(updateVisuals._hudGhost!==hudGhost){updateVisuals._hudGhost=hudGhost;
     $('ghostDeltaNum').textContent=hudGhost;
@@ -23385,7 +23641,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.67.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.68.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
@@ -23432,7 +23688,7 @@ function mpApplyConfig(c){
   if(typeof c.hostSlot==='number'&&typeof c.guestSlot==='number'&&
      c.hostSlot!==c.guestSlot){MP.hostSlot=c.hostSlot;MP.guestSlot=c.guestSlot;}
   else mpComputeSlots();
-  gp.active=false;menuKind='single';
+  gp.active=false;menuKind='single';raceType='single';applyGridSelection();
   if(currentTrack!==c.track||worldReverse!==raceReverse||!worldReady)
     buildWorld(c.track,function(){resetGrid();});
   else resetGrid();}
