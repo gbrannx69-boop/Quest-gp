@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.71';
+  var CURRENT='20.72';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.71 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.72 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -16995,7 +16995,7 @@ function setGhostEnabled(on,announce){
   refreshOptions();
 }
 
-/* ---------- v20.71 online leaderboard (opt-in, live) ----------
+/* ---------- v20.72 online leaderboard (opt-in, live) ----------
    LB_API is the deployed Cloudflare Worker address. A flat-screen
    SET SERVER button can store an
    address on this device for testing before it is baked in.
@@ -17033,15 +17033,44 @@ function lbRefresh(){
     'export/import sharing still works.');
   else if(up)lbStatus('Server set. Upload sends only your name '+
     'and this track ghost lap.');
+  if(on)lbCheckHealth();
 }
 function lbFetch(path,opts){
   var api=lbApi();
   if(!api)return Promise.reject(new Error('offline'));
-  return fetch(api+path,opts).then(function(r){
-    return r.json().catch(function(){return{ok:false,error:'server '+r.status};})
+  /* v20.72: a Worker exception page has no CORS headers, so the
+     browser only said "failed to fetch" and the board looked empty.
+     Name the likely fault, time out instead of hanging, and keep
+     the server's own error wording when it sends JSON. */
+  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort();},15000):null;
+  var o={};opts=opts||{};
+  for(var k in opts)o[k]=opts[k];
+  if(ctl)o.signal=ctl.signal;
+  return fetch(api+path,o).then(function(r){
+    if(timer)clearTimeout(timer);
+    return r.json().catch(function(){return{ok:false,
+      error:'leaderboard server error '+r.status+
+        ' (storage may not be connected on the server)'};})
       .then(function(j){if(!r.ok||!j.ok)
         throw new Error(j.error||('server '+r.status));return j;});
+  },function(err){
+    if(timer)clearTimeout(timer);
+    throw new Error(err&&err.name==='AbortError'?
+      'leaderboard server timed out — check connection':
+      'cannot reach leaderboard server — if this keeps happening '+
+      'the server storage is not connected');
   });
+}
+var lbHealthChecked=false;
+function lbCheckHealth(){
+  if(lbHealthChecked||!lbApi())return;lbHealthChecked=true;
+  lbFetch('/health').then(function(j){
+    if(j.storage&&/NOT CONNECTED/.test(j.storage))
+      lbStatus('Leaderboard storage is NOT connected on the '+
+        'server yet — uploads cannot save until the KV binding '+
+        'LEADERBOARD is added in Cloudflare.');
+  },function(){});
 }
 /* v20.71: resample to exact 12Hz before upload. Recorded samples
    can bunch or gap when the headset hitches, and the server
@@ -19429,7 +19458,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.71';
+var GAME_VERSION='v20.72';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -23889,7 +23918,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.71.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.72.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
