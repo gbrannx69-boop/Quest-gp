@@ -491,17 +491,17 @@
   #track3{border-left-color:#fb923c}#track4{border-left-color:#c084fc}
   #track5{border-left-color:#2dd4bf}#track6{border-left-color:#38bdf8}
   #track7{border-left-color:#84cc16}#track8{border-left-color:#fb7185}
-  #track9{border-left-color:#f0abfc}
+  #track9{border-left-color:#f0abfc}#track10{border-left-color:#22d3ee}
   /* only the chosen GP's three circuits are listed, in race order */
   #scrOptions.gp1 #trackCard3,#scrOptions.gp1 #trackCard4,#scrOptions.gp1 #trackCard5,
   #scrOptions.gp1 #trackCard6,#scrOptions.gp1 #trackCard7,#scrOptions.gp1 #trackCard8,
-  #scrOptions.gp1 #trackCard9,
+  #scrOptions.gp1 #trackCard9,#scrOptions.gp1 #trackCard10,
   #scrOptions.gp2 #trackCard0,#scrOptions.gp2 #trackCard1,#scrOptions.gp2 #trackCard2,
   #scrOptions.gp2 #trackCard6,#scrOptions.gp2 #trackCard7,#scrOptions.gp2 #trackCard8,
-  #scrOptions.gp2 #trackCard9,
+  #scrOptions.gp2 #trackCard9,#scrOptions.gp2 #trackCard10,
   #scrOptions.gp3 #trackCard0,#scrOptions.gp3 #trackCard1,#scrOptions.gp3 #trackCard2,
   #scrOptions.gp3 #trackCard3,#scrOptions.gp3 #trackCard4,#scrOptions.gp3 #trackCard5,
-  #scrOptions.gp3 #trackCard9,
+  #scrOptions.gp3 #trackCard9,#scrOptions.gp3 #trackCard10,
   #scrOptions.bonus #trackCard0,#scrOptions.bonus #trackCard1,#scrOptions.bonus #trackCard2,
   #scrOptions.bonus #trackCard3,#scrOptions.bonus #trackCard4,#scrOptions.bonus #trackCard5,
   #scrOptions.bonus #trackCard6,#scrOptions.bonus #trackCard7,#scrOptions.bonus #trackCard8{display:none}
@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.77';
+  var CURRENT='20.78';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.77 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.78 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1023,7 +1023,7 @@
         <button class="modeBtn bigChoice modeCard" id="typeGP1" aria-pressed="true">GP 1<small>Island GP &middot; Pinewood &middot; Summit Drop</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP2" aria-pressed="false">GP 2<small>Desert Dunes &middot; Highland Moor &middot; Golden Bridge</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP3" aria-pressed="false">GP 3<small>Space Trak &middot; Rolling Hills &middot; Indoor Arena</small></button>
-        <button class="modeBtn bigChoice modeCard" id="typeBonus" aria-pressed="false">&#9733; BONUS<small>Hogmanay Harbour &middot; Scottish New Year &middot; single race</small></button>
+        <button class="modeBtn bigChoice modeCard" id="typeBonus" aria-pressed="false">&#9733; BONUS<small>Hogmanay Harbour &middot; Crystal Caverns cave &middot; single race / time trial</small></button>
       </div>
     </div>
 
@@ -1061,6 +1061,9 @@
         </div>
         <div class="trackCard" id="trackCard9">
           <button class="modeBtn trackBtn" id="track9" aria-pressed="false">&#9733; BONUS &mdash; HOGMANAY HARBOUR<span class="raceBadge">BONUS</span><small>2.8 km &middot; fireworks, harbour &amp; castle &middot; best at night</small></button>
+        </div>
+        <div class="trackCard" id="trackCard10">
+          <button class="modeBtn trackBtn" id="track10" aria-pressed="false">&#9733; BONUS &mdash; CRYSTAL CAVERNS<span class="raceBadge">BONUS</span><small>2.3 km &middot; enclosed cave tunnels &middot; wall-riding banked corners</small></button>
         </div>
       </div>
     </div>
@@ -2298,13 +2301,14 @@ function applyEnvBlend(t){
   /* v19.00 aggressive distance LOD: fog closes at 660m outdoors so
      distant chunks can cull behind it; arena/space keep the old range */
   var fogExempt=(typeof curDef!=='undefined'&&curDef&&(curDef.id==='arena'||curDef.id==='lagoon'));
+  var inCave=(typeof curDef!=='undefined'&&curDef&&curDef.id==='cave'); /* v20.78 enclosed: short dark fog, headlights always */
   var fogOff=(typeof curDef!=='undefined'&&curDef&&curDef.id==='highland'); /* v19.62 Gordon: fog back on Rolling Hills (normal 520/950); Highland stays fog-free */
   /* v19.46 Gordon: no fog on Highland (backdrop already fog:false);
      near/far beyond the 3600m far plane so nothing is fogged */
   var fogSummit=(typeof curDef!=='undefined'&&curDef&&curDef.id==='mountain'); /* v19.72 Gordon: Summit fog same as Rolling Hills v19.71, brought in so visible at outer edges (near 700/far 1600; 2000/3200 was invisible), day+night, Summit only */
   var fogHills=(typeof curDef!=='undefined'&&curDef&&curDef.id==='hills'); /* v19.71 Gordon: Rolling Hills fog brought in so visible at outer edges (near 700/far 1600; 1500/2700 was invisible as terrain/range edges sit well inside 1500m and backdrop is fog:false), day+night, Rolling Hills only */
-  scene.fog.far=fogOff?7200:(fogExempt?1180:(fogSummit?1600:(fogHills?1600:950))); /* v19.09 fog pushed back */
-  scene.fog.near=fogOff?3600:(fogExempt?700:(fogSummit?700:(fogHills?700:520)));
+  scene.fog.far=inCave?430:(fogOff?7200:(fogExempt?1180:(fogSummit?1600:(fogHills?1600:950)))); /* v19.09 fog pushed back */
+  scene.fog.near=inCave?55:(fogOff?3600:(fogExempt?700:(fogSummit?700:(fogHills?700:520))));
   hemi.color.copy(A.hemiSky).lerp(B.hemiSky,t);
   hemi.groundColor.copy((typeof curDef!=='undefined'&&curDef&&curDef.hemiGround)?curDef.hemiGround:A.hemiGround).lerp(B.hemiGround,t);
   hemi.intensity=lerp(A.hemiInt*((typeof curDef!=='undefined'&&curDef)?curDef.hemiMul:1),B.hemiInt,t);
@@ -2329,12 +2333,12 @@ function applyEnvBlend(t){
   cloudU.uNight.value=t;
   /* silver lining follows the sun by day, the moon by night */
   cloudU.uSunAz.value.set(sunDir.x,sunDir.z).normalize();
-  headConeMat.uniforms.uOpacity.value=t*0.15; /* v19.12 brighter near lamp, fades to nothing */
-  headPoolMat.uniforms.uOpacity.value=t*0.34; /* v19.12 shader pool */
-  headGlowMat.opacity=t*0.8;
+  headConeMat.uniforms.uOpacity.value=Math.max(t,inCave?0.85:0)*0.15; /* v19.12 brighter near lamp, fades to nothing */
+  headPoolMat.uniforms.uOpacity.value=Math.max(t,inCave?0.85:0)*0.34; /* v19.12 shader pool */
+  headGlowMat.opacity=Math.max(t,inCave?0.85:0)*0.8;
   tailGlowMat.opacity=t*0.32;
   lampGlowMat.opacity=t*0.5;
-  playerSpots.forEach(function(sp){sp.intensity=t*85;sp.visible=t>0.03;}); /* v19.05 */
+  playerSpots.forEach(function(sp){var lt=Math.max(t,inCave?0.9:0);sp.intensity=lt*85;sp.visible=lt>0.03;}); /* v19.05 */
   nightGlowMats.forEach(function(e){
     /* gfx entries (backlit-leaf glow) exist only in Ultra */
     var day=e.gfx?(GFX_ULTRA?e.day:0):e.day;
@@ -2589,7 +2593,32 @@ var TRACKS=[
    [335,39,-15],[330,43,-120],[285,46,-205],[200,48,-260],[90,49,-285],
    [-30,48,-270],[-150,46,-300],[-260,41,-270],[-350,34,-190],
    [-395,26,-90],[-380,18,10],[-430,11,110],[-470,6,210],[-465,4,300],
-   [-440,4,365],[-380,4,382]]}
+   [-440,4,365],[-380,4,382]]},
+ /* v20.78 BONUS track (Gordon, just for fun): Crystal Caverns, a
+    totally enclosed cave tunnel system — full rock shell, walls
+    and ceiling round the whole lap, no sky or open sections.
+    Twisting S-bends climb and dive through the cavern; banking
+    is far steeper than any championship track (bankK 26,
+    bankMax 0.82 rad / 47 deg) so the road rides up the cave
+    walls on the corners, car orientation following the bank.
+    Checked numerically offline (centripetal spline): lap
+    2283 m, grid straight flat y=0, max slope 0.070, tightest
+    corner R29 m, no crossings (min non-adjacent plan distance
+    92 m), ~25% of lap banked over 20 deg. */
+ {id:'cave',name:'CRYSTAL CAVERNS',short:'CAVERNS',banner:'CRYSTAL CAVERNS',tagline:'wall-riding corners in an enclosed cave',
+  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, climbing and diving past stalactites and glowing crystal clusters, and the corners are banked so steeply the car rides up the cave walls. Headlights on, whichever mode you pick.',
+  roadHalf:12.4,seed:202701,bankK:26,bankMax:0.82,ocean:false,buildings:false,ferris:false,shafts:false,
+  sunDir:new THREE.Vector3(0,1,0),sunMul:0.38,hemiMul:1.55,
+  sunCol:new THREE.Color(0xbfd9ff),hemiGround:new THREE.Color(0x2a2438),
+  fogDay:{col:new THREE.Color(0x0b0e18),near:55,far:430},
+  fogNight:{col:new THREE.Color(0x070912),near:45,far:380},
+  mtnInner:900,mtnWidth:500,mtnH:200,snowLine:999,treeLine:999,trees:0,rocks:0,bushes:0,billboardStep:9999,
+  structures:[],
+  ctrl:[
+   [-280,0,320],[-140,0,320],[0,0,320],[140,2,305],[250,6,240],
+   [295,12,130],[235,18,35],[295,25,-75],[250,32,-190],[130,36,-255],
+   [15,31,-205],[-85,37,-270],[-205,31,-235],[-305,23,-145],
+   [-240,17,-40],[-315,11,65],[-285,5,185],[-350,2,285]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
 /* v20.39 (Gordon): no nitro at all on Hogmanay Harbour — no boost
@@ -3421,15 +3450,20 @@ function buildGridSlots(){
   if(worldGroup)worldGroup.add(gridSlotGroup);
 }
 function buildRoad(){
-  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'||curDef.id==='hogmanay'?0xd8dde2:(curDef.id==='lagoon'?0xdcecf2:(curDef.id==='arena'?0xe8e2d8:0xffffff))))));
+  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'||curDef.id==='hogmanay'?0xd8dde2:(curDef.id==='lagoon'?0xdcecf2:(curDef.id==='arena'?0xe8e2d8:(curDef.id==='cave'?0xb9c4d6:0xffffff)))))));
   ribbon(-ROAD_HALF,ROAD_HALF,0.02,asphaltMat,13.3,5,0.07); /* v19.05 */
   ribbon(-ROAD_HALF-1.3,-ROAD_HALF,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
   ribbon(ROAD_HALF,ROAD_HALF+1.3,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
-  var verge=curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:(curDef.id==='lagoon'?moonMat:(curDef.id==='desert'||curDef.id==='tropical'?sandMat:(curDef.id==='highland'||curDef.id==='hogmanay'?moorMat:(curDef.id==='arena'?runoffMat:grassMat)))));
-  ribbon(-ROAD_HALF-8.6,-ROAD_HALF-1.25,-0.04,verge,7.4,3,0); /* v19.05 */
-  ribbon(ROAD_HALF+1.25,ROAD_HALF+8.6,-0.04,verge,7.4,3,0); /* v19.05 */
-  rail(-1);rail(1);
-  buildRailPosts();
+  var verge=curDef.id==='cave'?moonMat:(curDef.id==='forest'?forestFloorMat:(curDef.id==='mountain'?alpineMat:(curDef.id==='lagoon'?moonMat:(curDef.id==='desert'||curDef.id==='tropical'?sandMat:(curDef.id==='highland'||curDef.id==='hogmanay'?moorMat:(curDef.id==='arena'?runoffMat:grassMat))))));
+  if(curDef.id==='cave'){ /* v20.78 rock floor out to the cave wall feet, no Armco */
+    ribbon(-ROAD_HALF-8.2,-ROAD_HALF-1.25,-0.04,verge,7.4,3,0);
+    ribbon(ROAD_HALF+1.25,ROAD_HALF+8.2,-0.04,verge,7.4,3,0);
+  }else{
+    ribbon(-ROAD_HALF-8.6,-ROAD_HALF-1.25,-0.04,verge,7.4,3,0); /* v19.05 */
+    ribbon(ROAD_HALF+1.25,ROAD_HALF+8.6,-0.04,verge,7.4,3,0); /* v19.05 */
+    rail(-1);rail(1);
+    buildRailPosts();
+  }
   buildStartLine();
 }
 
@@ -7557,6 +7591,154 @@ function hogPrismGeo(w,h,d){
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.computeVertexNormals();
   return g;
+}
+
+/* v20.78 Crystal Caverns: totally enclosed cave shell. One rock
+   tube swept round the whole lap in the banked track frame, so
+   walls and ceiling follow the wall-riding corners with no sky
+   or open section anywhere. Profile is an arch in road-local
+   coordinates (lat across the banked road, h along its normal),
+   feet buried below the verge ribbons. Stalactites hang from
+   the crown, crystal clusters and glow strips line the walls,
+   and a ring of coloured point lights does the lighting with
+   the headlights. */
+function cavePoint(fr,lat,h,out){
+  var cb=Math.cos(fr.bank),sb=Math.sin(fr.bank);
+  /* across = right*cos - up*sin ; normal = right*sin + up*cos */
+  out.copy(fr.pos)
+    .addScaledVector(fr.right,lat*cb+h*sb)
+    .addScaledVector(fr.up,-lat*sb+h*cb);
+  return out;
+}
+function buildCave(){
+  var rockTex2=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#4a4238';g.fillRect(0,0,w,h);
+    for(var k=0;k<260;k++){
+      var x=Math.random()*w,y=Math.random()*h,r=18+Math.random()*90;
+      var v=42+Math.random()*58|0;
+      g.fillStyle='rgba('+v+','+(v*0.92|0)+','+(v*0.78|0)+',0.55)';
+      g.beginPath();g.ellipse(x,y,r,r*0.55,Math.random()*3,0,7);g.fill();
+    }
+    for(var c2=0;c2<90;c2++){ /* cracks */
+      g.strokeStyle='rgba(18,15,12,'+(0.25+Math.random()*0.4)+')';
+      g.lineWidth=1+Math.random()*2;g.beginPath();
+      var cx=Math.random()*w,cy=Math.random()*h;g.moveTo(cx,cy);
+      for(var seg=0;seg<5;seg++){cx+=(Math.random()-0.5)*70;cy+=Math.random()*46;g.lineTo(cx,cy);}
+      g.stroke();
+    }
+    for(var m=0;m<160;m++){ /* mineral flecks */
+      g.fillStyle=Math.random()<0.5?'rgba(125,211,252,0.5)':'rgba(196,181,253,0.45)';
+      g.fillRect(Math.random()*w,Math.random()*h,2,2);
+    }
+  },1,1);
+  rockTex2.wrapS=rockTex2.wrapT=THREE.MirroredRepeatWrapping;
+  var W=ROAD_HALF+7.6,H=17.5,PROF=21,step=6,rows=Math.floor(N/step);
+  var pos=[],uv=[],col=[],idx=[],fr=newFrame(),pt=new THREE.Vector3();
+  var cLow=new THREE.Color(0x9a8a72),cHigh=new THREE.Color(0xd8c9ae),
+      cTint=new THREE.Color(0x7dd3fc),tmpC=new THREE.Color();
+  for(var ri=0;ri<=rows;ri++){
+    var sDist=(ri%rows)*step/N*trackLen;frameAt(sDist,fr);
+    /* cavern breathes: width/height swell and pinch along the lap */
+    var swell=1+0.10*Math.sin(sDist*0.011+1.3)+0.06*Math.sin(sDist*0.0047);
+    for(var c=0;c<=PROF;c++){
+      var t=c/PROF,ang=Math.PI*(1-t); /* left foot -> crown -> right foot */
+      var lat=Math.cos(ang)*W*swell;
+      var h=Math.sin(ang)*H*swell-1.6;
+      /* rocky displacement, smooth along the lap, rougher round it */
+      var disp=1+0.055*Math.sin(sDist*0.055+c*1.7)
+                  +0.04*Math.sin(sDist*0.013-c*3.1)
+                  +0.03*Math.sin(c*5.3+sDist*0.021);
+      cavePoint(fr,lat*disp,Math.max(h*disp,-1.8),pt);
+      pos.push(pt.x,pt.y,pt.z);
+      uv.push(t*6,sDist/16);
+      tmpC.copy(cLow).lerp(cHigh,Math.sin(ang));
+      if(Math.sin(sDist*0.017+c*2.3)>0.86)tmpC.lerp(cTint,0.35);
+      col.push(tmpC.r,tmpC.g,tmpC.b);
+    }
+    if(ri<rows){
+      var k2=ri*(PROF+1);
+      for(var q=0;q<PROF;q++)
+        idx.push(k2+q,k2+q+PROF+1,k2+q+1,k2+q+1,k2+q+PROF+1,k2+q+PROF+2);
+    }
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  var shell=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    map:rockTex2,bumpMap:rockTex2,bumpScale:1.6,vertexColors:true,
+    roughness:1,flatShading:true,side:THREE.DoubleSide,envMapIntensity:0.15,
+    emissive:0x241d33,emissiveIntensity:0.55}));
+  shell.name='caveShell';shell.receiveShadow=true;
+  shell.userData.noMerge=true;worldGroup.add(shell);
+  /* stalactites from the crown, clear of the road centre */
+  var dummy=new THREE.Object3D(),pt2=new THREE.Vector3();
+  var stalCount=340;
+  var stal=new THREE.InstancedMesh(
+    new THREE.ConeGeometry(0.55,3.4,6),
+    new THREE.MeshStandardMaterial({color:0x8a7c68,roughness:1,flatShading:true}),
+    stalCount);
+  for(var si=0;si<stalCount;si++){
+    var ss=rnd()*trackLen;frameAt(ss,fr);
+    var side=rnd()<0.5?-1:1,latS=side*(2.5+rnd()*11);
+    var hS=H*Math.sqrt(Math.max(0,1-Math.pow(latS/W,2)))-1.6;
+    cavePoint(fr,latS,hS-1.2,pt2);
+    dummy.position.copy(pt2);
+    dummy.rotation.set(Math.PI+(rnd()-0.5)*0.24,Math.atan2(fr.tan.x,fr.tan.z),
+      fr.bank+(rnd()-0.5)*0.24);
+    var sc=0.55+rnd()*1.5;dummy.scale.set(sc,sc*(0.8+rnd()*1.1),sc);
+    dummy.updateMatrix();stal.setMatrixAt(si,dummy.matrix);
+  }
+  stal.name='caveStalactites';worldGroup.add(stal);
+  /* glowing crystal clusters at the wall feet */
+  var cryCount=260;
+  var cry=new THREE.InstancedMesh(
+    new THREE.OctahedronGeometry(0.62,0),
+    new THREE.MeshStandardMaterial({color:0x164e63,emissive:0x22d3ee,
+      emissiveIntensity:1.15,roughness:0.25,flatShading:true}),
+    cryCount);
+  var cryCol=new THREE.Color();
+  for(var ci=0;ci<cryCount;ci++){
+    var cs=rnd()*trackLen;frameAt(cs,fr);
+    var cside=rnd()<0.5?-1:1;
+    cavePoint(fr,cside*(ROAD_HALF+3.4+rnd()*2.6),0.25+rnd()*0.7,pt2);
+    dummy.position.copy(pt2);
+    dummy.rotation.set((rnd()-0.5)*0.9,rnd()*6.28,(rnd()-0.5)*0.9+fr.bank);
+    dummy.scale.set(0.45+rnd()*0.6,0.8+rnd()*1.5,0.45+rnd()*0.6);
+    dummy.updateMatrix();cry.setMatrixAt(ci,dummy.matrix);
+    cry.setColorAt(ci,cryCol.setHex(
+      [0x22d3ee,0xa78bfa,0x34d399,0xf0abfc][ci%4]));
+  }
+  cry.name='caveCrystals';worldGroup.add(cry);
+  /* glow strips on both walls, alternating cyan/violet */
+  var stripEvery=26,stripCount=Math.floor(trackLen/stripEvery)*2;
+  var strips=new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.18,0.34,3.6),
+    new THREE.MeshBasicMaterial({color:0xffffff}),stripCount);
+  var placed=0;
+  for(var gi=0;gi<stripCount/2;gi++){
+    frameAt(gi*stripEvery,fr);
+    for(var gs=-1;gs<=1;gs+=2){
+      cavePoint(fr,gs*(ROAD_HALF+5.4),2.3,pt2);
+      dummy.position.copy(pt2);
+      dummy.rotation.order='YXZ';
+      dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z),fr.bank);
+      dummy.scale.set(1,1,1);dummy.updateMatrix();
+      strips.setMatrixAt(placed,dummy.matrix);
+      strips.setColorAt(placed,cryCol.setHex(
+        (gi+(gs>0?1:0))%2?0xa78bfa:0x22d3ee));
+      placed++;
+    }
+  }
+  strips.count=placed;strips.name='caveGlowStrips';worldGroup.add(strips);
+  /* coloured cavern lights round the lap */
+  for(var li=0;li<8;li++){
+    frameAt(li/8*trackLen,fr);
+    cavePoint(fr,0,11,pt2);
+    var pl=new THREE.PointLight(li%2?0xa78bfa:0x67e8f9,620,155,1.7);
+    pl.position.copy(pt2);worldGroup.add(pl);
+  }
 }
 function buildHogmanay(){
   if(curDef.id!=='hogmanay')return;
@@ -15370,7 +15552,7 @@ function buildVRMenu(kind){
       (raceReverse?' · \u21a9 REVERSE':'')+
       ' · '+carModel().short+
       (menuKind==='tt'?' · SOLO':' · '+gridSize+' CARS · AI '+aiDiff().name);};
-    var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc'];
+    var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc','#22d3ee'];
     if(step==='type'){
       title='RACE MODE?';sub=setupSub();
       items=[
@@ -15390,7 +15572,7 @@ function buildVRMenu(kind){
        ['gp2','GP 2','Desert · Highland · Golden Bridge','#f472b6'],
        ['gp3','GP 3','Space Trak · Rolling Hills · Indoor Arena','#38bdf8']]
       .concat(menuKind==='single'
-        ?[['bonus','★ BONUS','Hogmanay Harbour · Scottish New Year','#f0abfc']]:[])
+        ?[['bonus','★ BONUS','Hogmanay Harbour · Crystal Caverns','#f0abfc']]:[])
       .forEach(function(g){
         items.push({label:g[1],sub:g[2],act:'selgp:'+g[0],
           on:menuGP===g[0],accent:g[3]});
@@ -19407,14 +19589,14 @@ function buildWorld(idx,onDone,sync,silent){
   var steps=[];
   steps.push(function(){buildTrackSpline(curDef);});
   steps.push(function(){buildRoad();});
-  steps=steps.concat(buildTerrainSteps());
+  if(curDef.id!=='cave')steps=steps.concat(buildTerrainSteps()); /* v20.78 enclosed cave: no terrain */
   steps.push(function(){
     /* the indoor arena has its own roof: no sky, clouds or sea */
-    sky.visible=curDef.id!=='arena';
-    clouds.visible=curDef.id!=='arena'&&curDef.id!=='lagoon'; /* v19.08 clouds restored; none in arena/space */
+    sky.visible=curDef.id!=='arena'&&curDef.id!=='cave'; /* v20.78 no sky in the cave */
+    clouds.visible=curDef.id!=='arena'&&curDef.id!=='lagoon'&&curDef.id!=='cave'; /* v19.08 clouds restored; none in arena/space */
     clouds.count=(curDef.id==='highland'||curDef.id==='mountain')?96:(SOFTWARE_GL?56:64); /* v19.09 more clouds, extra on summit/highland */
     summitClouds.visible=curDef.id==='mountain'; /* v19.10 cloud bank on the summit peak */
-    scene.background=curDef.id==='arena'?new THREE.Color(0x141c2c):null;
+    scene.background=curDef.id==='arena'?new THREE.Color(0x141c2c):(curDef.id==='cave'?new THREE.Color(0x070912):null);
     ocean.visible=curDef.ocean&&curDef.id!=='lagoon';
     /* v15.5 space: no ocean */ /* sea with portal slots */
     forestGround.visible=curDef.id==='forest'||curDef.id==='desert'||curDef.id==='hills'||curDef.id==='lagoon'; /* v19.14 */
@@ -19434,16 +19616,16 @@ function buildWorld(idx,onDone,sync,silent){
     }
   });
   /* v14.0 no background mountains/hills (fog cropping) */
-  steps.push(function(){buildFloodlights();}); /* v19.06 lights kept, incl. arena */
+  if(curDef.id!=='cave')steps.push(function(){buildFloodlights();}); /* v19.06 lights kept, incl. arena; cave has its own */
   /* the arena bowl is the grandstand there — the trackside stand
      alongside the grid only blocked the countdown view */
   if(curDef.id==='lagoon')steps.push(function(){buildSpaceScenery();}); /* v19.06 grandstand removed */
   if(curDef.ferris)steps.push(function(){buildFerris();});
   steps.push(function(){buildGantry();});
   /* v18.50 marshals removed */
-  steps.push(function(){buildRoadside();});
+  if(curDef.id!=='cave')steps.push(function(){buildRoadside();});
   /* v19.18 Island tents removed at Gordon's request */
-  steps.push(function(){buildStructures();});
+  if(curDef.id!=='cave')steps.push(function(){buildStructures();});
   if(BACKDROP_FILES[curDef.id])steps.push(function(){buildPhotoBackdrop();}); /* v19.38-v19.47 seamless backdrops: Island, Summit, Highland, Golden Bridge */
   if(curDef.id==='island')steps.push(function(){buildCheapBushes();}); /* v19.23 low-cost bush volume test, Island only */
   /* v15.7 space: no fish/particles/scenery */
@@ -19452,9 +19634,10 @@ function buildWorld(idx,onDone,sync,silent){
   if(curDef.id==='desert'||curDef.id==='mountain')steps.push(function(){buildWindBlown();}); /* v19.89 blowing sand / snow; v19.92 no Space Trak moon dust (Gordon) */
   if(curDef.id==='arena')steps.push(function(){buildArena();});
   if(curDef.id==='hogmanay')steps.push(function(){buildHogmanay();}); /* v20.25 bonus */
-  steps.push(function(){reserveCanopyGates();});
-  steps.push(function(){buildSunShafts();}); /* v19.17 light through Pinewood canopy back (shafts+dapple under canopy gates; lap-wide layers stay off) */
-  steps.push(function(){buildCanopyGates();}); /* v19.06 Pinewood canopy kept; trees/tropical/weather removed */
+  if(curDef.id==='cave')steps.push(function(){buildCave();}); /* v20.78 bonus cave */
+  if(curDef.id!=='cave')steps.push(function(){reserveCanopyGates();});
+  if(curDef.id!=='cave')steps.push(function(){buildSunShafts();}); /* v19.17 light through Pinewood canopy back (shafts+dapple under canopy gates; lap-wide layers stay off) */
+  if(curDef.id!=='cave')steps.push(function(){buildCanopyGates();}); /* v19.06 Pinewood canopy kept; trees/tropical/weather removed */
   if(curDef.id==='forest')steps.push(function(){buildCheapPinewoodTrees();}); /* v19.30 low-cost trees at volume in Pinewood, canopy/light kept */
   if(curDef.id==='mountain')steps.push(function(){buildSummitStartPlanting();}); /* v19.33 few trees+bushes left of Summit start */
   if(curDef.id==='tropical')steps.push(function(){buildCheapGoldenBuildings();}); /* v19.34 low-cost buildings, Golden Bridge */
@@ -19529,7 +19712,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.77';
+var GAME_VERSION='v20.78';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19629,8 +19812,8 @@ var GP_POINTS=[25,18,15,12,10,8,6,4,2,1]; /* every finisher scores, P1 to P10 */
 /* GP 1 is the original three circuits, GP 2 the next three, GP 3 the
    lagoon / hills / arena set. Each GP race has its own day/night
    choice, set before the championship. */
-var GP_SETS={gp1:[0,1,2],gp2:[3,4,5],gp3:[6,7,8],bonus:[9]}; /* v20.25 bonus single-race set, never a championship */
-var gpModes={gp1:['day','day','day'],gp2:['day','day','day'],gp3:['day','day','day'],bonus:['night']};
+var GP_SETS={gp1:[0,1,2],gp2:[3,4,5],gp3:[6,7,8],bonus:[9,10]}; /* v20.25 bonus single-race set, never a championship; v20.78 cave added */
+var gpModes={gp1:['day','day','day'],gp2:['day','day','day'],gp3:['day','day','day'],bonus:['night','night']};
 function isGP(){return raceType==='gp1'||raceType==='gp2'||raceType==='gp3';}
 function isTT(){return raceType==='tt';}
 function gpTracks(){return GP_SETS[raceType]||GP_SETS.gp1;}
@@ -19700,7 +19883,11 @@ var lapBoard=[
   {name:'VIPER',time:76.5,track:'hogmanay',mode:'night'},
   {name:'BLAZE',time:78.6,track:'hogmanay',mode:'night'},
   {name:'MINT',time:80.9,track:'hogmanay',mode:'night'},
-  {name:'CORAL',time:83.4,track:'hogmanay',mode:'day'}
+  {name:'CORAL',time:83.4,track:'hogmanay',mode:'day'},
+  {name:'VIPER',time:63.8,track:'cave',mode:'night'},
+  {name:'BLAZE',time:65.6,track:'cave',mode:'night'},
+  {name:'MINT',time:67.9,track:'cave',mode:'night'},
+  {name:'CORAL',time:70.4,track:'cave',mode:'day'}
 ];
 /* arcade hi-score / time table: the top 10 race scores, each with its
    race time. Score = finish points x1,000 (the GP points scale, so a
@@ -19715,7 +19902,7 @@ var lapBoard=[
    all driving the same pending entry. Names run to 12 characters
    and the last one entered is remembered for next time. */
 var HI_PAR_LAP={island:88.9,forest:108.5,mountain:114.2,desert:92.4,
-  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6,hogmanay:76.5};
+  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6,hogmanay:76.5,cave:63.8};
 var HI_NAME_MAX=5; /* v18.65 */
 var HI_KEY_ROWS=[
   '1234567890'.split(''),
@@ -19781,7 +19968,7 @@ function scoreBoardOptions(view){
   }
   if(view==='tracks'){
     var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc',
-      '#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc'],out=[];
+      '#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc','#22d3ee'],out=[];
     ['gp1','gp2','gp3'].forEach(function(set){
       GP_SETS[set].forEach(function(ti){
         var t=TRACKS[ti];
@@ -19791,6 +19978,8 @@ function scoreBoardOptions(view){
     });
     out.push({id:'hogmanay',label:'HOGMANAY',accent:'#f0abfc',
       act:'scoreBoard:hogmanay',sub:'BONUS · HOGMANAY HARBOUR'});
+    out.push({id:'cave',label:'CAVERNS',accent:'#22d3ee',
+      act:'scoreBoard:cave',sub:'BONUS · CRYSTAL CAVERNS'});
     return out;
   }
   return [
@@ -20397,9 +20586,9 @@ function optionsHint(){
   return {type:'Pick single race, GP or time trial, then tap NEXT.',
     gp:menuKind==='gp'
       ?'Pick your GP, then tap NEXT — day/night and direction come next.'
-      :'Pick a GP, then tap NEXT to choose from its three tracks — or BONUS for Hogmanay Harbour.',
+      :'Pick a GP, then tap NEXT to choose from its three tracks — or BONUS for Hogmanay Harbour and Crystal Caverns.',
     track:menuGP==='bonus'
-      ?'The bonus track — Hogmanay Harbour, best at night. Tap NEXT.'
+      ?'Bonus tracks — Hogmanay Harbour and Crystal Caverns. Tap NEXT.'
       :'The three tracks in '+gpLabel(menuGP)+' — pick one, then tap NEXT.',
     conditions:'Day or night, forward or reverse — then tap NEXT.',
     car:'Pick your car — cornering, speed and acceleration all drive differently — then tap NEXT.',
@@ -20622,13 +20811,13 @@ function refreshOptions(){
   $('gpNote').textContent=menuKind==='gp'
     ?'Pick your championship, then tap NEXT. Points every race — consistency beats one lucky win.'
     :menuKind==='tt'
-    ?'Pick a GP, then tap NEXT to choose your time trial track — or BONUS for Hogmanay Harbour.'
-    :'Pick a GP, then tap NEXT to choose one of its three tracks — or BONUS for Hogmanay Harbour.';
+    ?'Pick a GP, then tap NEXT to choose your time trial track — or BONUS for Hogmanay Harbour and Crystal Caverns.'
+    :'Pick a GP, then tap NEXT to choose one of its three tracks — or BONUS for Hogmanay Harbour and Crystal Caverns.';
   $('trackTitle').innerHTML=menuGP==='bonus'?'Bonus <em>track</em>':'Select <em>track</em>';
   $('trackNote').textContent=menuKind==='tt'
     ?'Solo, unlimited laps against your ghost. Tap NEXT.'
     :menuGP==='bonus'
-    ?'Hogmanay Harbour — the Scottish New Year bonus track, best at night. Tap NEXT. Three laps, '+rivalWord()+' rivals.'
+    ?'Bonus tracks — Hogmanay Harbour and the enclosed Crystal Caverns cave. Tap NEXT. Three laps, '+rivalWord()+' rivals.'
     :'The three circuits in '+gpLabel(menuGP)+
     ' — pick one, then tap NEXT. Three laps, '+rivalWord()+' rivals.';
   var readyRows=[
@@ -22021,7 +22210,7 @@ function stepPlayer(dt){
      else the rail face stays at ROAD_HALF+2.0. */
   var limitSide=player.lat<0?-1:1;
   var barrierLat=hogmanayWaterfront(fr,limitSide)
-    ?ROAD_HALF+8.6:ROAD_HALF+2.0;
+    ?ROAD_HALF+8.6:(curDef.id==='cave'?ROAD_HALF+5.6:ROAD_HALF+2.0); /* v20.78 cave wall is the barrier, room to ride high */
   var limit=barrierLat-halfLat-0.02;
   player.scrapeSide=0;
   var yawRate=dt>0?(player.psi-(player._prevPsi===undefined
@@ -23992,7 +24181,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.77.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.78.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
