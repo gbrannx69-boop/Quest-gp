@@ -836,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.52';
+  var CURRENT='20.53';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -920,7 +920,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.52 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.53 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1045,12 +1045,18 @@
     <!-- STEP 5: DIFFICULTY + GRID SIZE -->
     <div class="optStep" data-step="setup">
       <h2>Race <em>setup</em></h2>
-      <p class="stepIntro">Pick the AI difficulty, then tap NEXT. Grid size &mdash; 6, 8 or 10 cars &mdash; is chosen on the VR race setup screen.</p>
+      <p class="stepIntro">Pick the AI difficulty and grid size, then tap NEXT.</p>
       <div class="setupLab">AI DIFFICULTY <em>&middot; YOUR CAR: 590 HP</em></div>
       <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
         <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 700 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
         <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 880 HP<small>More power than you &mdash; they draft and defend</small><span class="powerBar"><i style="width:90%"></i></span></button>
         <button class="modeBtn bigChoice diffBtn" id="diff2" aria-pressed="false">ACE &middot; 980 HP<small>Brutal pace, late brakes, ruthless overtakes</small><span class="powerBar"><i style="width:100%"></i></span></button>
+      </div>
+      <div class="setupLab">GRID SIZE</div>
+      <div class="setupRow" role="group" aria-label="Choose grid size: 6, 8 or 10 cars">
+        <button class="modeBtn bigChoice" id="grid6" aria-pressed="true">6 CARS<small>You + 5 rivals &middot; start P4</small></button>
+        <button class="modeBtn bigChoice" id="grid8" aria-pressed="false">8 CARS<small>You + 7 rivals &middot; start P5</small></button>
+        <button class="modeBtn bigChoice" id="grid10" aria-pressed="false">10 CARS<small>You + 9 rivals &middot; start P6</small></button>
       </div>
     </div>
 
@@ -1073,7 +1079,7 @@
           <b>DAY / NIGHT</b><span>Chosen on the Before the race screen &mdash; for a GP it applies to all three races. It cannot be changed during a race</span>
           <b>DIRECTION</b><span>FORWARD or &#8617; REVERSE on the Before the race screen &mdash; reverse races the same circuit the other way round, grid, gantry, braking boards, jumps and all; in a GP every race runs in the chosen direction. Like day/night it is fixed once the race starts. Fastest laps and hi-scores marked &#8617; were set in reverse and are recorded separately</span>
           <b>AI POWER</b><span>Club 700 HP &middot; Pro 880 HP &middot; Ace 980 HP &mdash; set on the race setup screen, or from pause. Rivals use the slipstream, commit to overtakes and cover the inside when you close in &mdash; and the tow works for you too: tuck in behind a rival on a straight and the drag falls away</span>
-          <b>GRID SIZE</b><span>Choose 6, 8 or 10 cars on the VR race setup screen &mdash; you start P4, P5 or P6 accordingly</span>
+          <b>GRID SIZE</b><span>Choose 6, 8 or 10 cars on the race setup screen &mdash; you start P4, P5 or P6 accordingly</span>
           <b>HI-SCORES</b><span>Finish in the top 10 scores and enter your name on the finish screen &mdash; tap the on-screen keyboard or just type it; in VR point at the keys and pull the trigger, then ENTER</span>
           <b>MUSIC</b><span>Chrome Highway electric-guitar rock on the menus, Redline Run &mdash; a faster, bass-heavier tune in the same style &mdash; while racing. Add your own audio files from the OPTIONS screen on the title (saved on this device) and they take over in races instead. OPTIONS (title screen) and pause: music on/off, menu, race-music and engine volumes (one button each &mdash; left side lowers, right side raises) and next track &middot; N key skips your track</span>
           <b>GAMEPAD</b><span>Bluetooth pad paired to the headset (or this device) works flat and in VR, alongside the Quest controllers &mdash; press any pad button once so the browser sees it. Left stick steers &middot; RT gas &middot; LT brake/reverse &middot; A/Cross drift (LB too) &middot; X/Square nitro (RB too) &middot; Y/Triangle view &middot; Start/Menu pause &middot; Back/View recentres seated position &middot; D-pad or left stick + A/Cross works the VR menus, B/Circle goes back</span>
@@ -18358,7 +18364,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.52';
+var GAME_VERSION='v20.53';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19372,6 +19378,9 @@ function refreshOptions(){
   $('scrOptions').classList.toggle('bonus',menuGP==='bonus');
   for(var di=0;di<AI_DIFFICULTIES.length;di++)
     $('diff'+di).setAttribute('aria-pressed',di===aiDifficulty);
+  GRID_SIZES.forEach(function(n){
+    $('grid'+n).setAttribute('aria-pressed',n===gridSize);
+  });
   var cond=conditionsMode();
   $('condDay').setAttribute('aria-pressed',cond==='day');
   $('condNight').setAttribute('aria-pressed',cond==='night');
@@ -20011,6 +20020,11 @@ $('dirRev').addEventListener('click',function(){
 [0,1,2].forEach(function(di){
   $('diff'+di).addEventListener('click',function(){
     initAudio();setAIDifficulty(di,true);
+  });
+});
+GRID_SIZES.forEach(function(n){
+  $('grid'+n).addEventListener('click',function(){
+    initAudio();setGridSize(n,true);
   });
 });
 $('btnPauseDifficulty').addEventListener('click',function(){initAudio();cycleAIDifficulty();});
@@ -22634,7 +22648,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.52.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.53.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
