@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.63';
+  var CURRENT='20.64';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -956,7 +956,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.63 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.64 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -13671,7 +13671,9 @@ function mergeStaticByMaterial(root,exclude,allowTransparent,chunk){
    launch torque + traction. Totals are balanced (22-23) so the
    choice is about character, not a strictly best car. Rivals
    field all four models in rotation with the same character,
-   softened so difficulty tiers still dominate. */
+   softened so difficulty tiers still dominate.
+   v20.64: suspension stiffness follows the speed stat (see
+   suspensionTune below), so the fastest car is also the firmest. */
 var CAR_MODELS=[
   {id:'aurelion',name:'AURELION GT',short:'AURELION',hp:610,
    style:'Long-bonnet luxury GT',blurb:'balanced everywhere',
@@ -16492,6 +16494,26 @@ function updateParticles(dt){
    by 1/1.3, natural frequencies by sqrt(1.3)~1.14, and damping ratios
    rise ~12% so damper rates are also ~30% up: noticeably less roll,
    pitch and heave, a firmer ride, and no extra bounce. */
+/* v20.64 (Gordon): the higher a car's top-speed stat, the stiffer
+   its suspension. Stiffness is 0.80 at SPEED 6 (SOLENNE, softest),
+   1.08 at SPEED 8 (AURELION/VELORA) and 1.22 at SPEED 9 (REGENT,
+   stiffest): +14 points of spring rate per speed point. Static
+   deflection scales by 1/stiffness, natural frequency by its square
+   root, and damping ratio by its square root too, so the damper rate
+   rises in step with the spring rate. The result is visibly less
+   roll, pitch, heave and wheel travel in the fast cars, settling
+   quicker with less bounce, while the soft car leans and floats
+   more. This is body-motion only; grip and handling are untouched,
+   so the cars stay as stable as they were. */
+function suspensionTune(model){
+  if(!model)model=CAR_MODELS[0];
+  if(!model._suspTune){
+    var stiff=0.80+Math.max(0,model.speed-6)*0.14;
+    model._suspTune={stiff:stiff,deflect:1/stiff,
+      freq:Math.sqrt(stiff),zeta:Math.sqrt(stiff)};
+  }
+  return model._suspTune;
+}
 function newSusp(){
   return{roll:0,rollVel:0,pitch:0,pitchVel:0,heave:0,heaveVel:0,
     wheel:[0,0,0,0],wheelVel:[0,0,0,0]};
@@ -18793,7 +18815,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.63';
+var GAME_VERSION='v20.64';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -21814,38 +21836,53 @@ function updateCarVisual(r,dt){
      Road profile ahead/behind the axles feeds pitch and heave so hills
      move the body the way a real chassis would. */
   var susp=r.susp||(r.susp=newSusp());
+  /* v20.64: this car's suspension tune from its speed stat; the
+     player follows the selected model, rivals their fielded model */
+  var tune=suspensionTune(r.isPlayer?carModel():CAR_MODELS[r.model||0]);
   var aLat=clamp(r.aLat||0,-19,19),aLong=clamp(r.aLong||0,-18,14);
   var speedFrac=clamp(Math.abs(r.speed)/72,0,1);
   var frAhead=frameAt(racerPos(r)+1.45,updateCarVisual._a||(updateCarVisual._a=newFrame()));
   var frBehind=frameAt(racerPos(r)-1.45,updateCarVisual._b||(updateCarVisual._b=newFrame()));
   var vertCurv=(frAhead.slope-frBehind.slope)/2.9; /* crest < 0, dip > 0 */
   var vertAccel=clamp(-r.speed*r.speed*vertCurv,-14,14); /* unload over crests */
-  /* load targets divided by 1.3: 30% stiffer springs deflect less */
-  var rollTarget=clamp(-aLat*0.00323,-0.065,0.065)
-    +(r.isPlayer?clamp(-player.steerInput*speedFrac*0.0092,-0.0108,0.0108):0);
-  var pitchTarget=clamp(-aLong*0.0030,-0.040,0.052)
-    +clamp(vertAccel*0.00123,-0.0154,0.0154);
-  var heaveTarget=-0.0092-speedFrac*speedFrac*0.0346
+  /* load targets divided by 1.3: 30% stiffer springs deflect less.
+     v20.64: then scaled by this car's deflection factor, so a stiff
+     high-top-speed car leans, dives and compresses less under the
+     same load and the soft car moves more. */
+  var rollTarget=(clamp(-aLat*0.00323,-0.065,0.065)
+    +(r.isPlayer?clamp(-player.steerInput*speedFrac*0.0092,-0.0108,0.0108):0))
+    *tune.deflect;
+  var pitchTarget=(clamp(-aLong*0.0030,-0.040,0.052)
+    +clamp(vertAccel*0.00123,-0.0154,0.0154))*tune.deflect;
+  var heaveTarget=(-0.0092-speedFrac*speedFrac*0.0346
     +clamp(vertAccel*0.00346,-0.042,0.058)
-    -clamp(Math.abs(aLat)*0.00085,0,0.0154);
+    -clamp(Math.abs(aLat)*0.00085,0,0.0154))*tune.deflect;
   if(dt>0){
     /* substep the springs so they stay stable at any frame rate */
     var sub=Math.max(1,Math.ceil(dt/(1/120))),sdt=dt/sub,res;
     for(var si=0;si<sub;si++){
       /* freq x1.14 (sqrt of the 30% rate rise), zeta up ~12% so the
          dampers are ~30% stronger too and the firmer springs settle
-         without bouncing */
-      res=springStep(susp.roll,susp.rollVel,rollTarget,1.65,0.56,sdt);
+         without bouncing. v20.64: both then scale by sqrt(stiffness)
+         for this car, so stiff cars respond and settle faster with
+         less overshoot and soft cars wallow a little longer. */
+      res=springStep(susp.roll,susp.rollVel,rollTarget,
+        1.65*tune.freq,0.56*tune.zeta,sdt);
       susp.roll=res[0];susp.rollVel=res[1];
-      res=springStep(susp.pitch,susp.pitchVel,pitchTarget,1.88,0.60,sdt);
+      res=springStep(susp.pitch,susp.pitchVel,pitchTarget,
+        1.88*tune.freq,0.60*tune.zeta,sdt);
       susp.pitch=res[0];susp.pitchVel=res[1];
-      res=springStep(susp.heave,susp.heaveVel,heaveTarget,2.11,0.56,sdt);
+      res=springStep(susp.heave,susp.heaveVel,heaveTarget,
+        2.11*tune.freq,0.56*tune.zeta,sdt);
       susp.heave=res[0];susp.heaveVel=res[1];
     }
   }
-  susp.roll=clamp(susp.roll,-0.10,0.10);
-  susp.pitch=clamp(susp.pitch,-0.077,0.092);
-  susp.heave=clamp(susp.heave,-0.085,0.10);
+  /* v20.64: travel limits follow the tune (bounded, so impacts in
+     the soft car still cannot fold the body over) */
+  var travelLim=Math.min(tune.deflect,1.18);
+  susp.roll=clamp(susp.roll,-0.10*travelLim,0.10*travelLim);
+  susp.pitch=clamp(susp.pitch,-0.077*travelLim,0.092*travelLim);
+  susp.heave=clamp(susp.heave,-0.085*travelLim,0.10*travelLim);
   /* v18.92 boost tilt eases in and back out smoothly */
   var boostTiltTarget=(r.isPlayer&&(nitroActive||player.boost>0))?-0.03:0;
   r.boostTilt=(r.boostTilt||0)+(boostTiltTarget-(r.boostTilt||0))*Math.min(1,dt*3.5);
@@ -21869,23 +21906,28 @@ function updateCarVisual(r,dt){
     var bx=w.userData.baseX,bz=w.userData.baseZ;
     /* local +X is the driver's left: in a right-hander (aLat>0) the left
        wheels are the loaded outer pair and travel up into their arches */
-    var travelTarget=clamp((bx/0.93)*aLat*0.00446,-0.065,0.077)
-      +clamp((bz/1.44)*(-aLong)*0.00323,-0.054,0.065)
+    /* v20.64: wheel travel under load scales with deflection too */
+    var travelTarget=(clamp((bx/0.93)*aLat*0.00446,-0.065,0.077)
+      +clamp((bz/1.44)*(-aLong)*0.00323,-0.054,0.065))*tune.deflect
       -susp.heave*0.55-(r.airborne?0.07:0); /* wheels droop in the air */
     /* driver-right wheels sit at local -X, so the kerb side flips sign */
     if(onKerbSide!==0&&Math.sign(-bx)===onKerbSide){
-      travelTarget+=Math.sin(r.dist*7.4+wi*1.7)*0.023*speedFrac
-        +Math.sin(r.dist*17.0+wi)*0.010*speedFrac;
+      /* kerb strikes are road input: a stiff wheel hops less over
+         them, a soft one follows the rumble more */
+      travelTarget+=(Math.sin(r.dist*7.4+wi*1.7)*0.023*speedFrac
+        +Math.sin(r.dist*17.0+wi)*0.010*speedFrac)
+        *(0.65+0.35*tune.deflect);
     }
     if(dt>0){
       var sub2=Math.max(1,Math.ceil(dt/(1/240))),sdt2=dt/sub2,res2;
       for(var sj=0;sj<sub2;sj++){
         res2=springStep(susp.wheel[wi],susp.wheelVel[wi],
-          clamp(travelTarget,-0.085,0.10),10.8,0.36,sdt2);
+          clamp(travelTarget,-0.085*travelLim,0.10*travelLim),
+          10.8*tune.freq,0.36*tune.zeta,sdt2);
         susp.wheel[wi]=res2[0];susp.wheelVel[wi]=res2[1];
       }
     }
-    w.position.y=w.userData.baseY+clamp(susp.wheel[wi],-0.095,0.11);
+    w.position.y=w.userData.baseY+clamp(susp.wheel[wi],-0.095*travelLim,0.11*travelLim);
     /* camber change as the suspension works */
     w.rotation.z=clamp(-susp.roll*0.5+(bx>0?1:-1)*susp.wheel[wi]*0.22,-0.07,0.07);
   });
@@ -23106,7 +23148,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.63.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.64.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
