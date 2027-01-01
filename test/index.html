@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.74';
+  var CURRENT='20.75';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.74 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.75 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -15429,7 +15429,7 @@ function buildVRMenu(kind){
       title='CHOOSE YOUR CAR';sub=setupSub();layout='gpgrid';
       CAR_MODELS.forEach(function(m,i){
         items.push({label:m.name+' · '+m.hp+' HP',
-          sub:m.style+' — '+m.blurb,stats:[m.corner,m.speed,m.accel],
+          sub:m.style,stats:[m.corner,m.speed,m.accel],
           act:'selcar:'+i,on:i===selectedCarModel,accent:m.css});
       });
       cardCount=4;
@@ -15451,7 +15451,7 @@ function buildVRMenu(kind){
         accent:'#94a3b8'});
       items.push({label:'UPLOAD MY GHOST',
         sub:(typeof lbLastStatus!=='undefined'&&lbLastStatus)?
-          lbLastStatus.slice(0,72):
+          lbLastStatus.slice(0,44):
           'As '+(typeof lbName==='function'?lbName():'PLAYER')+' — sends name + best lap',
         section:'ONLINE LEADERBOARD',act:'lb:upload',accent:'#facc15'});
       items.push({label:'VIEW LEADERBOARD',
@@ -15469,7 +15469,7 @@ function buildVRMenu(kind){
     }else if(step==='setup'){
       title='RACE SETUP';sub=setupSub();layout='setup';
       AI_DIFFICULTIES.forEach(function(d,i){
-        items.push({label:d.name+' · '+d.hp+' HP',sub:d.blurb,section:'AI DIFFICULTY',
+        items.push({label:d.name+' · '+d.hp+' HP',sub:['Sharp, still beatable','Draft, defend, commit','Late brakes, ruthless'][i],section:'AI DIFFICULTY',
           act:'seldiff:'+i,on:i===aiDifficulty,
           accent:['#22d3ee','#facc15','#f87171'][i]});
       });
@@ -15562,10 +15562,10 @@ function buildVRMenu(kind){
       return{title:'ADD YOUR TRACKS',layout:'cards',cardCount:5,
         sub:'YOUR FILES PLAY IN RACES — SAVED ON THIS HEADSET'+head,items:[
         {label:'ON THIS DEVICE: '+musicOwn.length+' TRACK'+(musicOwn.length===1?'':'S'),
-         sub:musicOwn.length?musicOwn.slice(0,3).map(function(r){return r.name;}).join(' · ')
+         sub:musicOwn.length?(musicOwn[0].name.slice(0,34)+(musicOwn.length>1?' +'+(musicOwn.length-1)+' more':''))
            :'None yet — Redline Run plays in races',act:'none',accent:'#4ade80'},
         {label:'BROWSE AUDIO FILES  \u25b8',
-         sub:'Quest Browser cannot show files inside VR, so this steps to the browser window in your headset, then returns you to VR',
+         sub:'Steps to browser window, then back to VR',
          act:'musicBrowseVR',accent:'#facc15'},
         {label:'NEXT RACE TRACK \u25b6\u25b6',act:'musicNext',accent:'#f472b6'},
         {label:'CLEAR YOUR TRACKS'+(musicOwn.length?' ('+musicOwn.length+')':''),
@@ -15598,10 +15598,11 @@ function buildVRMenu(kind){
     if(kind==='settings-graphics'){
       return{title:'OPTIONS — GRAPHICS',layout:'cards',cardCount:4,
         sub:'QUEST 2 PERFORMANCE MODE — SAVED ON THIS HEADSET'+head,items:[
-        {label:'PERFORMANCE MODE: '+perfModeLabel()+'  \u25b8',
-         sub:'Auto detects Quest 2. Tap to cycle Auto / Quest 3 / Quest 2. VR resolution applies on next VR entry',
+        {label:'PERFORMANCE: '+perfModeLabel()+'  \u25b8',
+         sub:'Tap: Auto / Quest 3 / Quest 2',
          act:'perfMode',accent:'#38bdf8'},
-        {label:PERF_QUEST2?'QUEST 2 MODE: 1.2x RES · 1024 SHADOWS/250m · AF x2':'QUEST 3 MODE: 2.0x RES · 2048 SHADOWS/500m · AF x4',
+        {label:PERF_QUEST2?'QUEST 2 MODE':'QUEST 3 MODE',
+         sub:PERF_QUEST2?'1.2x res · 1024 shadows · AF x2':'2.0x res · 2048 shadows · AF x4',
          act:'none',accent:'#4ade80'},
         {label:'DETECTED: '+(DETECTED_QUEST2?'QUEST 2':'QUEST 3 / OTHER'),act:'none',accent:'#facc15'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
@@ -15611,12 +15612,12 @@ function buildVRMenu(kind){
         sub:'COMFORT · SEATED POSITION · BUTTONS'+head,items:[
         {label:'COMFORT VIGNETTE: '+(comfort?'ON':'OFF')+'  \u25b8',act:'comfort',accent:'#f472b6'},
         {label:'SET SEATED POSITION',act:'seat',accent:'#38bdf8'},
-        {label:'STEER — THUMBSTICK · GAS/BRAKE — TRIGGERS',act:'none',accent:'#22d3ee'},
-        {label:nitroAllowed()?'NITRO — GRIPS · DRIFT — A/X':'NO NITRO ON HOGMANAY · DRIFT — A/X',act:'none',accent:'#facc15'}, /* v20.39 */
-        {label:'VIEW — B BUTTON · PAUSE — Y BUTTON',act:'none',accent:'#4ade80'},
-        {label:'RECENTER SEATED — CLICK RIGHT THUMBSTICK',act:'none',accent:'#38bdf8'},
-        {label:(typeof padConnected!=='undefined'&&padConnected)?'GAMEPAD CONNECTED — STICK STEER · RT GAS · LT BRAKE':'GAMEPAD — PAIR BLUETOOTH PAD, PRESS A BUTTON',act:'none',accent:'#4ade80'},
-        {label:'PAD: A DRIFT · X NITRO · Y VIEW · START PAUSE · BACK RECENTRE',act:'none',accent:'#a5f3fc'},
+        {label:'STEER · GAS/BRAKE',sub:'Thumbstick · triggers',act:'none',accent:'#22d3ee'},
+        {label:nitroAllowed()?'NITRO · DRIFT':'NO NITRO HERE',sub:nitroAllowed()?'Grips · A/X buttons':'Drift — A/X buttons',act:'none',accent:'#facc15'}, /* v20.39 */
+        {label:'VIEW · PAUSE',sub:'B button · Y button',act:'none',accent:'#4ade80'},
+        {label:'RECENTER SEATED',sub:'Click right thumbstick',act:'none',accent:'#38bdf8'},
+        {label:'GAMEPAD',sub:(typeof padConnected!=='undefined'&&padConnected)?'Connected — stick steer · RT/LT':'Pair Bluetooth pad, press a button',act:'none',accent:'#4ade80'},
+        {label:'PAD BUTTONS',sub:'A drift · X nitro · Y view · Start pause',act:'none',accent:'#a5f3fc'},
         {label:'◀ BACK — OPTIONS',act:'back'}]};
     }
     return{title:'OPTIONS',layout:'cards',cardCount:4,
@@ -15865,6 +15866,16 @@ function drawVRTitle(g,w,h,menu,sel){
 /* big chunky option cards for the setup screens in VR: the
    highlighted card is outlined in gold, the chosen option carries
    a tick, and BACK / NEXT (gold) are footer pills on every screen. */
+/* v20.75 VR menu audit: shrink the font to fit its card instead of
+   letting fillText maxWidth squash the glyphs sideways */
+function vrFitFont(g,text,weight,size,family,maxW,minSize){
+  var fs=size;
+  g.font=weight+' '+fs+'px '+family;
+  var tw=g.measureText(text).width;
+  if(tw>maxW&&tw>0)fs=Math.max(minSize||13,Math.floor(size*maxW/tw));
+  g.font=weight+' '+fs+'px '+family;
+  return fs;
+}
 function drawVROptionsCards(g,w,h,menu,sel){
   var items=menu.items,cardCount=menu.cardCount||items.length;
   var boxes=[],i,item;
@@ -15878,37 +15889,37 @@ function drawVROptionsCards(g,w,h,menu,sel){
     /* two rows of two wide cards: day/night, then direction */
     g.textAlign='left';g.fillStyle='#a5f3fc';
     g.font='900 23px Orbitron, Arial';
-    g.fillText('DAY OR NIGHT',76,184);
-    g.fillText('DIRECTION — SAME CIRCUIT, EITHER WAY ROUND',76,292);
+    g.fillText('DAY OR NIGHT',76,182);
+    g.fillText('DIRECTION — SAME CIRCUIT, EITHER WAY ROUND',76,288);
     g.textAlign='center';
     for(i=0;i<cardCount;i++)
-      boxes.push({x:76+(i%2)*448,y:i<2?194:302,w:424,h:82});
+      boxes.push({x:76+(i%2)*448,y:i<2?188:294,w:424,h:80});
   }else if(menu.layout==='setuptt'){
     g.textAlign='left';g.fillStyle='#a5f3fc';
-    g.font='900 23px Orbitron, Arial';
-    g.fillText('GHOST CAR — RACE YOUR SAVED BEST LAP',76,182);
-    g.fillText('ONLINE LEADERBOARD — OPT-IN',76,268);
+    g.font='900 20px Orbitron, Arial';
+    g.fillText('GHOST CAR — RACE YOUR SAVED BEST LAP',76,180);
+    g.fillText('ONLINE LEADERBOARD — OPT-IN',76,262);
     g.textAlign='center';
-    boxes.push({x:76,y:190,w:424,h:62});
-    boxes.push({x:524,y:190,w:424,h:62});
-    boxes.push({x:76,y:276,w:424,h:56});
-    boxes.push({x:524,y:276,w:424,h:56});
-    boxes.push({x:76,y:338,w:424,h:56});
-    boxes.push({x:524,y:338,w:424,h:56});
+    boxes.push({x:76,y:186,w:424,h:58});
+    boxes.push({x:524,y:186,w:424,h:58});
+    boxes.push({x:76,y:268,w:424,h:56});
+    boxes.push({x:524,y:268,w:424,h:56});
+    boxes.push({x:76,y:330,w:424,h:56});
+    boxes.push({x:524,y:330,w:424,h:56});
   }else if(menu.layout==='setup'){
     /* v20.67 three compact rows: difficulty, grid size, ghost */
     g.textAlign='left';g.fillStyle='#a5f3fc';
-    g.font='900 22px Orbitron, Arial';
-    g.fillText('AI DIFFICULTY — YOUR CAR: '+carModel().name+' · '+carModel().hp+' HP',76,172);
+    g.font='900 20px Orbitron, Arial';
+    g.fillText('AI DIFFICULTY — YOUR CAR: '+carModel().name+' · '+carModel().hp+' HP',76,170);
     g.fillStyle='#facc15';
-    g.fillText('GRID SIZE',76,256);
+    g.fillText('GRID SIZE',76,250);
     g.fillStyle='#a5f3fc';
-    g.fillText('GHOST CAR — RACE YOUR SAVED BEST LAP',76,340);
+    g.fillText('GHOST CAR — RACE YOUR SAVED BEST LAP',76,330);
     g.textAlign='center';
     for(i=0;i<6;i++)
-      boxes.push({x:76+(i%3)*296,y:i<3?182:266,w:280,h:64});
-    boxes.push({x:76,y:350,w:424,h:50});
-    boxes.push({x:524,y:350,w:424,h:50});
+      boxes.push({x:76+(i%3)*296,y:i<3?176:256,w:280,h:56});
+    boxes.push({x:76,y:336,w:424,h:56});
+    boxes.push({x:524,y:336,w:424,h:56});
   }else if(menu.layout==='ready'){
     /* v20.13 one centred card above the BACK / START footer */
     boxes.push({x:180,y:205,w:664,h:104});
@@ -15923,9 +15934,12 @@ function drawVROptionsCards(g,w,h,menu,sel){
         boxes.push({x:110,y:166+i*80,w:804,h:70});
     }else{
       var rows=Math.ceil(cardCount/2),
-        bh=menu.tall?54:(rows>5?36:(rows>4?42:70)),
         gap=menu.tall?8:(rows>5?5:(rows>4?6:10)),
-        y0=menu.tall?158:(rows>4?162:166); /* v20.16 sound cards end y=398, clear of BACK y=410 */
+        y0=menu.tall?158:(rows>4?162:166),
+        /* v20.75 fit every row above the footer pills (y=410):
+           4 rows at bh=70 ended at 476, under BACK (Controls) */
+        bh=Math.min(menu.tall?54:(rows>5?36:(rows>4?42:70)),
+          Math.floor((404-y0-(rows-1)*gap)/rows));
       for(i=0;i<cardCount;i++)
         boxes.push({x:76+(i%2)*448,y:y0+Math.floor(i/2)*(bh+gap),w:424,h:bh});
     }
@@ -15934,8 +15948,9 @@ function drawVROptionsCards(g,w,h,menu,sel){
     for(i=0;i<cardCount;i++)
       boxes.push({x:110,y:172+i*118,w:804,h:104});
   }else{
+    var pitch=cardCount>6?Math.min(24,Math.floor(258/cardCount)):80;
     for(i=0;i<cardCount;i++)
-      boxes.push(cardCount>6?{x:110,y:146+i*24,w:804,h:21}:{x:110,y:166+i*80,w:804,h:70}); /* v18.80 fit 10 */
+      boxes.push(cardCount>6?{x:110,y:146+i*pitch,w:804,h:pitch-3}:{x:110,y:166+i*80,w:804,h:70}); /* v20.75 12 cards fit above footer */
   }
   for(i=0;i<cardCount;i++){
     item=items[i];var b=boxes[i],on=i===sel,accent=item.accent||'#22d3ee';
@@ -15970,35 +15985,41 @@ function drawVROptionsCards(g,w,h,menu,sel){
     }
     g.textAlign='left';
     g.fillStyle=on?'#ffffff':'#e2e8f0';
-    g.font='900 '+(b.h>90?42:(b.h<44?21:(b.h<60?24:(b.w<340?23:31))))+'px Orbitron, Arial';
+    var compact=item.sub&&b.h>=50&&b.h<70; /* v20.75 label+sub in short cards */
+    vrFitFont(g,item.label,'900',
+      b.h>90?42:(b.h<44?21:(b.h<60?24:(b.w<340?23:31))),
+      'Orbitron, Arial',item.stats?272:textW,15);
     g.fillText(item.label,b.x+(b.w<340?20:28),
-      b.y+((item.sub&&b.h>=60)?34:b.h/2+8),item.stats?238:textW);
+      b.y+(compact?25:((item.sub&&b.h>=70)?36:b.h/2+8)));
     if(item.stats){ /* v20.55 car cards: stat bars on the right */
       g.fillStyle=on?'#e2e8f0':'#94a3b8';
-      g.font='600 19px Rajdhani, Arial';
-      g.fillText(item.sub,b.x+28,b.y+b.h-12,232);
+      vrFitFont(g,item.sub,'600',19,'Rajdhani, Arial',272,14);
+      g.fillText(item.sub,b.x+28,b.y+b.h-12);
       var statNames=['CORNER','SPEED','ACCEL'];
       for(var si=0;si<3;si++){
-        var sy=b.y+16+si*24;
-        g.fillStyle='#a5f3fc';g.font='800 15px Rajdhani, Arial';
-        g.fillText(statNames[si],b.x+272,sy+12);
+        var sy=b.y+26+si*22;
+        g.fillStyle='#a5f3fc';g.font='800 12px Rajdhani, Arial';
+        g.fillText(statNames[si],b.x+304,sy+10);
         g.fillStyle='rgba(255,255,255,.16)';
-        g.fillRect(b.x+338,sy,58,9);
+        g.fillRect(b.x+358,sy,42,9);
         g.fillStyle=accent;
-        g.fillRect(b.x+338,sy,58*item.stats[si]/10,9);
+        g.fillRect(b.x+358,sy,42*item.stats[si]/10,9);
       }
-    }else if(item.sub&&b.h>=60){
+    }else if(item.sub&&b.h>=50){
       g.fillStyle=on?'#e2e8f0':'#94a3b8';
-      g.font='600 '+(b.w<340?19:23)+'px Rajdhani, Arial';
-      g.fillText(item.sub,b.x+(b.w<340?20:28),b.y+b.h-14,textW);
+      vrFitFont(g,item.sub,'600',compact?18:(b.w<340?19:23),
+        'Rajdhani, Arial',textW,13);
+      g.fillText(item.sub,b.x+(b.w<340?20:28),
+        b.y+(compact?b.h-9:b.h-14));
     }
     if(item.on){
-      var tickR=b.h<60?12:16,tickY=b.h<60?b.y+b.h/2:b.y+30;
+      var tickR=item.stats?11:(b.h<60?12:16),
+        tickY=item.stats?b.y+16:(b.h<60?b.y+b.h/2:b.y+30);
       g.fillStyle='#facc15';g.beginPath();
-      g.arc(b.x+b.w-34,tickY,tickR,0,Math.PI*2);g.fill();
+      g.arc(item.stats?b.x+b.w-14:b.x+b.w-34,tickY,tickR,0,Math.PI*2);g.fill();
       g.fillStyle='#2b1a02';g.font='900 '+(b.h<60?17:22)+'px Rajdhani, Arial';
       g.textAlign='center';
-      g.fillText('✓',b.x+b.w-34,tickY+8);
+      g.fillText('✓',item.stats?b.x+b.w-14:b.x+b.w-34,tickY+(item.stats?6:8));
     }
     g.textAlign='center';
   }
@@ -16018,8 +16039,8 @@ function drawVROptionsCards(g,w,h,menu,sel){
     g.strokeStyle=on?'#ffffff':(isNext?'#f59e0b':'rgba(165,243,252,.55)');
     g.lineWidth=on?4:2;g.stroke();
     g.fillStyle=(on||isNext)?'#2b1a02':'#e2e8f0';
-    g.font=((on||isNext)?'900':'700')+' 26px Rajdhani, Arial';
-    g.fillText(f.label,fx+(fw-12)/2,447,fw-24);
+    vrFitFont(g,f.label,(on||isNext)?'900':'700',26,'Rajdhani, Arial',fw-36,16);
+    g.fillText(f.label,fx+(fw-12)/2,447);
     fx+=fw;
   });
   g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
@@ -16115,12 +16136,13 @@ function drawVRHiTable(g,x,y,colW,gap,rowH,perCol,fs){
     g.fillText(e.name,ex+40,ey,colW*0.30);
     g.textAlign='right';
     g.fillStyle='#fde68a';g.font='900 '+(fs+1)+'px Orbitron, Arial';
-    g.fillText(fmtScore(e.score),ex+colW*0.63,ey);
+    g.fillText(fmtScore(e.score),ex+colW*0.58,ey);
     g.fillStyle='#a5f3fc';g.font='800 '+fs+'px Orbitron, Arial';
-    g.fillText(fmtTime(e.time),ex+colW*0.85,ey);
+    g.fillText(fmtTime(e.time),ex+colW*0.79,ey);
     g.textAlign='left';
-    g.fillStyle='#94a3b8';g.font='700 '+(fs-4)+'px Rajdhani, Arial';
-    g.fillText((e.rev?'\u21a9 ':'')+hiTrackShort(e.track),ex+colW*0.87,ey,colW*0.13);
+    g.fillStyle='#94a3b8';
+    vrFitFont(g,(e.rev?'\u21a9 ':'')+hiTrackShort(e.track),'700',fs-4,'Rajdhani, Arial',colW*0.185,9);
+    g.fillText((e.rev?'\u21a9 ':'')+hiTrackShort(e.track),ex+colW*0.815,ey);
     g.textAlign='center';
   });
 }
@@ -16136,28 +16158,32 @@ function drawVRFinishHi(g,w,h,menu,sel){
     g.fillText('CHAMPIONSHIP STANDINGS',64,186);
     if(sel===0){g.strokeStyle='#facc15';g.lineWidth=2;
       g.strokeRect(58,162,400,32);}
+    var _sn=gpStandings().length,_rows=_sn+(gp.raceIndex>=2?1:0),
+      _pitch=Math.min(27,Math.floor(186/Math.max(1,_rows))),
+      _fs=Math.max(15,Math.min(23,_pitch-3));
     gpStandings().forEach(function(e,i){
-      var y=216+i*27;
+      var y=216+i*_pitch;
       if(e.name==='YOU'){g.fillStyle='rgba(250,204,21,.16)';
-        g.fillRect(60,y-21,398,26);}
+        g.fillRect(60,y-_fs+2,398,_pitch-1);}
       if(sel===i+1){g.strokeStyle='#facc15';g.lineWidth=2;
-        g.strokeRect(58,y-22,402,28);}
+        g.strokeRect(58,y-_fs+1,402,_pitch+1);}
       g.textAlign='left';
       g.fillStyle=e.name==='YOU'?'#ffffff':'#e2e8f0';
-      g.font='700 23px Rajdhani, Arial';
+      g.font='700 '+_fs+'px Rajdhani, Arial';
       g.fillText((i+1)+'. '+e.name,76,y);
       g.textAlign='right';g.fillStyle='#fde68a';
-      g.font='900 22px Orbitron, Arial';
+      g.font='900 '+(_fs-1)+'px Orbitron, Arial';
       g.fillText(e.points+' PTS'+(e.wins?' · '+e.wins+'W':''),452,y);
     });
     if(gp.raceIndex>=2){
-      var py=216+gpStandings().length*27+10;
+      var py=216+_sn*_pitch+8;
       if(sel===gpStandings().length+1){g.strokeStyle='#facc15';
         g.lineWidth=2;g.strokeRect(58,py-22,402,28);}
       g.textAlign='left';g.fillStyle='#facc15';
-      g.font='800 21px Rajdhani, Arial';
+      vrFitFont(g,'🏆 PODIUM: '+gpStandings().slice(0,3).map(function(e,i){
+        return (i+1)+' '+e.name;}).join(' · '),'800',Math.min(21,_fs),'Rajdhani, Arial',398,13);
       g.fillText('🏆 PODIUM: '+gpStandings().slice(0,3).map(function(e,i){
-        return (i+1)+' '+e.name;}).join(' · '),64,py,398);
+        return (i+1)+' '+e.name;}).join(' · '),64,py);
     }
     g.strokeStyle='rgba(165,243,252,.3)';g.lineWidth=2;
     g.beginPath();g.moveTo(492,168);g.lineTo(492,396);g.stroke();
@@ -16184,9 +16210,9 @@ function drawVRFinishHi(g,w,h,menu,sel){
     g.strokeStyle=on?'#ffffff':(isNext?'#f59e0b':'rgba(165,243,252,.55)');
     g.lineWidth=on?4:2;g.stroke();
     g.fillStyle=(on||isNext)?'#2b1a02':'#e2e8f0';
-    g.font=((on||isNext)?'900':'700')+' 26px Rajdhani, Arial';
     g.textAlign='center';
-    g.fillText(f.label,fx+(fw-12)/2,447,fw-24);
+    vrFitFont(g,f.label,(on||isNext)?'900':'700',26,'Rajdhani, Arial',fw-36,16);
+    g.fillText(f.label,fx+(fw-12)/2,447);
     fx+=fw;
   });
   g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';
@@ -16204,8 +16230,8 @@ function drawVRScoreFooter(g,w,h,menu,sel){
     g.beginPath();if(g.roundRect)g.roundRect(bx,420,300,46,12);else g.rect(bx,420,300,46);g.fill();
     g.strokeStyle=on?'#ffffff':(isBack?'#f59e0b':'rgba(165,243,252,.55)');
     g.lineWidth=on?4:2;g.stroke();
-    g.fillStyle=(isBack||on)?'#2b1a02':'#e2e8f0';
-    g.font=((isBack||on)?'900':'700')+' 26px Rajdhani, Arial';g.textAlign='center';
+    g.fillStyle=(isBack||on)?'#2b1a02':'#e2e8f0';g.textAlign='center';
+    vrFitFont(g,item.label,(isBack||on)?'900':'700',26,'Rajdhani, Arial',272,16);
     g.fillText(item.label,bx+150,450);bx+=318;
   });
   g.fillStyle='#94a3b8';g.font='600 26px Rajdhani, Arial';g.textAlign='center';
@@ -16228,11 +16254,13 @@ function drawVRScoreSelect(g,w,h,menu,sel){
     g.beginPath();if(g.roundRect)g.roundRect(b.x,b.y,b.w,b.h,12);else g.rect(b.x,b.y,b.w,b.h);g.fill();
     g.strokeStyle=on?'#facc15':accent;g.lineWidth=on?5:3;g.stroke();
     g.fillStyle=accent;g.fillRect(b.x,b.y+7,9,b.h-14);
-    g.fillStyle=on?'#ffffff':'#e2e8f0';g.font='900 22px Orbitron, Arial';g.textAlign='center';
-    g.fillText(item.label,b.x+b.w/2,b.y+28,b.w-34);
+    g.fillStyle=on?'#ffffff':'#e2e8f0';g.textAlign='center';
+    vrFitFont(g,item.label,'900',22,'Orbitron, Arial',b.w-34,14);
+    g.fillText(item.label,b.x+b.w/2,b.y+28);
     if(item.sub){
-      g.fillStyle=on?'#e2e8f0':'#94a3b8';g.font='700 19px Rajdhani, Arial';
-      g.fillText(item.sub,b.x+b.w/2,b.y+50,b.w-34);
+      g.fillStyle=on?'#e2e8f0':'#94a3b8';
+      vrFitFont(g,item.sub,'700',19,'Rajdhani, Arial',b.w-34,13);
+      g.fillText(item.sub,b.x+b.w/2,b.y+50);
     }
   });
   drawVRScoreFooter(g,w,h,menu,sel);
@@ -16307,8 +16335,9 @@ function drawVRMenu(){
   if(prize){g.shadowColor=prize.main;g.shadowBlur=26;}
   g.fillText(menu.title,w/2,112);
   g.shadowBlur=0;
-  g.fillStyle='#a5f3fc';g.font='700 31px Rajdhani, Arial';
-  g.fillText(menu.sub,w/2,150,w-90);
+  g.fillStyle='#a5f3fc';
+  vrFitFont(g,menu.sub,'700',31,'Rajdhani, Arial',w-90,20);
+  g.fillText(menu.sub,w/2,150);
   if(kind==='scores-tracks'){
     drawVRScoreSelect(g,w,h,menu,sel);
     vrTex.needsUpdate=true;
@@ -19500,7 +19529,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.74';
+var GAME_VERSION='v20.75';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -23963,7 +23992,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.74.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.75.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
