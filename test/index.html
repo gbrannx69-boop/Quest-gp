@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.56';
+  var CURRENT='20.57';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -956,7 +956,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.56 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.57 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -13971,16 +13971,44 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
       bg.translate(x,y,z);list.push(bg);
     }
     var paintParts=[],blackParts=[],carbonParts=[],accentParts=[],ledParts=[],glassParts=[];
-    /* muscular haunch crowns over each wheel, blended into the flanks */
+    /* v20.57 (Gordon): haunch crowns curved to follow the wheel
+       shape before tapering into the bodywork — tapered ellipsoid
+       segments swept along the tyre's arc (wheel centre y 0.37,
+       tyre radius 0.37), fullest over the crown, shrinking and
+       pulling inboard at both ends so they melt into the flank
+       instead of reading as one flat ellipse over the wheel */
+    function haunch(s,wz,R,sx0,sy0,x0){
+      for(var hi=0;hi<=8;hi++){
+        var th=(hi/8-0.5)*2.38; /* -68..+68 degrees from vertical */
+        var taper=Math.pow(Math.cos(th*0.82),1.6); /* 1 at crown, ~0.25 at ends */
+        ell(paintParts,
+          sx0*(0.45+0.55*taper),          /* lateral width tapers */
+          sy0*(0.4+0.6*taper),            /* radial thickness tapers */
+          0.1+0.045*taper,                /* tangential length */
+          s*(x0-0.1*(1-taper)),           /* ends pull into the flank */
+          0.37+R*Math.cos(th),
+          wz+R*Math.sin(th),
+          th,0,0);                        /* local y radial, z tangential */
+      }
+    }
     [-1,1].forEach(function(s){
-      ell(paintParts,0.34,0.13,0.76,s*0.72,0.66,1.42,0,-s*0.04,0);
-      ell(paintParts,0.36,0.14,0.82,s*0.74,0.7,-1.45,0,s*0.03,0);
-      /* smooth arch lips */
-      [[s*1.02,1.42],[s*1.05,-1.45]].forEach(function(wp){
-        var flare=new THREE.TorusGeometry(0.5,0.055,5,14,Math.PI) /* v19.05 */;
-        flare.rotateY(Math.PI/2);
-        flare.translate(wp[0],0.37,wp[1]);
-        paintParts.push(flare);
+      haunch(s,1.42,0.36,0.32,0.085,0.72);   /* front crown top ~0.81 */
+      haunch(s,-1.45,0.39,0.34,0.09,0.74);   /* rear crown top ~0.85 */
+      /* v20.57 arch lips: tapered segments on the tyre's arc
+         (radius 0.45, was a plain 0.5 torus hoop) — fullest over
+         the crown, thinning and pulling inboard at both ends so
+         the lip tapers into the bodywork instead of ending as a
+         hoop standing proud of the flank */
+      [[1.02,1.42],[1.05,-1.45]].forEach(function(wp){
+        for(var ai=0;ai<=14;ai++){
+          var ath=(ai/14-0.5)*2.79; /* -80..+80 degrees */
+          var ataper=Math.pow(Math.cos(ath*0.78),1.5);
+          var tube=0.02+0.032*ataper;
+          ell(paintParts,tube,tube,0.085+0.035*ataper,
+            s*(wp[0]-0.09*(1-ataper)),
+            0.37+0.45*Math.cos(ath),wp[1]+0.45*Math.sin(ath),
+            ath,0,0,true);
+        }
       });
       /* mirror: painted housing, black bezel and glass as nested
          ellipsoids sharing the housing's centre-line and yaw, each
@@ -18694,7 +18722,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.56';
+var GAME_VERSION='v20.57';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -23007,7 +23035,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.56.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.57.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
