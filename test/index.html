@@ -836,7 +836,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.53';
+  var CURRENT='20.54';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -920,7 +920,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.53 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.54 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -14755,18 +14755,23 @@ function drawVRPanel(title,lines,big){
    a leader down for you (rubberMin), so a rival ahead has to be
    caught properly. Individual rivals keep their own skill spread
    inside each level. */
+/* v20.54 Gordon: AI too slow in the corners — corner commitment
+   up at every level (corner .09/.15/.185 -> .20/.30/.38), braking
+   later (14/16.2/17.4 -> 15.5/18/19.2), harder drive out
+   (traction .81/.88/.91 -> .88/.94/.97) and more drift gain in
+   tight corners. Tiers stay distinct; top speed/power unchanged. */
 var AI_DIFFICULTIES=[
-  {name:'CLUB',hp:700,power:1.187,top:70.9,corner:0.09,traction:0.81,
-   brake:14.0,skillAdd:0.01,lane:1.08,wander:0.7,rubberMin:-2.2,rubberMax:4.2,
-   aggr:0.35,defend:0.25,draft:0.9,drift:0.10,driftGain:0.014,iq:0.55,err:0.0045,errMag:0.055,react:0.34,
+  {name:'CLUB',hp:700,power:1.187,top:70.9,corner:0.20,traction:0.88,
+   brake:15.5,skillAdd:0.01,lane:1.08,wander:0.7,rubberMin:-2.2,rubberMax:4.2,
+   aggr:0.35,defend:0.25,draft:0.9,drift:0.10,driftGain:0.020,iq:0.55,err:0.0045,errMag:0.055,react:0.34,
    blurb:'sharp racecraft, still beatable'},
-  {name:'PRO',hp:880,power:1.492,top:76.1,corner:0.15,traction:0.88,
-   brake:16.2,skillAdd:0.03,lane:1.3,wander:0.25,rubberMin:-1.2,rubberMax:2.2,
-   aggr:1.2,defend:0.6,draft:1.45,drift:0.14,driftGain:0.024,iq:0.8,err:0.0022,errMag:0.04,react:0.2,
+  {name:'PRO',hp:880,power:1.492,top:76.1,corner:0.30,traction:0.94,
+   brake:18.0,skillAdd:0.03,lane:1.3,wander:0.25,rubberMin:-1.2,rubberMax:2.2,
+   aggr:1.2,defend:0.6,draft:1.45,drift:0.14,driftGain:0.034,iq:0.8,err:0.0022,errMag:0.04,react:0.2,
    blurb:'they draft, defend and commit — use the nitro'},
-  {name:'ACE',hp:980,power:1.661,top:78.8,corner:0.185,traction:0.91,
-   brake:17.4,skillAdd:0.04,lane:1.4,wander:0.1,rubberMin:-0.7,rubberMax:1.2,
-   aggr:1.6,defend:0.75,draft:1.7,drift:0.18,driftGain:0.034,iq:1.0,err:0.0009,errMag:0.028,react:0.11,
+  {name:'ACE',hp:980,power:1.661,top:78.8,corner:0.38,traction:0.97,
+   brake:19.2,skillAdd:0.04,lane:1.4,wander:0.1,rubberMin:-0.7,rubberMax:1.2,
+   aggr:1.6,defend:0.75,draft:1.7,drift:0.18,driftGain:0.046,iq:1.0,err:0.0009,errMag:0.028,react:0.11,
    blurb:'980 hp, late brakes, ruthless overtakes'}
 ];
 var aiDifficulty=1; /* PRO by default: the step up Gordon asked for */
@@ -18364,7 +18369,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.53';
+var GAME_VERSION='v20.54';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -20950,8 +20955,8 @@ function stepRival(r,dt){
   var cMid=frameAt(racerPos(r)+Math.max(26,v*0.85),stepRival._l||(stepRival._l=newFrame())).curv;
   var cFar=frameAt(racerPos(r)+Math.max(55,v*1.7),stepRival._l2||(stepRival._l2=newFrame())).curv;
   var lineCurv=cNow*0.22+cMid*0.5+cFar*0.28;
-  var roadUse=ROAD_HALF-(4.1-diff.iq*1.1);
-  var racingLat=clamp(lineCurv*430*(0.82+diff.iq*0.24)
+  var roadUse=ROAD_HALF-(3.4-diff.iq*0.9); /* v20.54 use more road */
+  var racingLat=clamp(lineCurv*470*(0.88+diff.iq*0.22) /* v20.54 wider line */
     +Math.sin(r.phase)*diff.wander,-roadUse,roadUse);
   if(r.errT>0)racingLat=clamp(racingLat+r.errLat,-roadUse,roadUse);
   /* overtake commitment (v5.0): once a rival picks an escape lane
@@ -21001,7 +21006,7 @@ function stepRival(r,dt){
     :racingLat;
   r.latTarget=lerp(r.latTarget,desiredLat,
     Math.min(1,dt*((avoidLat!==null||r.commitT>0)?2.2+avoidUrgency*2.6
-      :r.defendT>0?1.5:r.recoverT>0?1.7:1.0)*diff.lane)); /* v19.78 line rate up */
+      :r.defendT>0?1.5:r.recoverT>0?1.7:1.25)*diff.lane)); /* v20.54 line rate up again */
   /* longitudinal: the level's engine power (570 / 640 / 710 hp against
      your 590), with traction to match, through the same drag and
      brake limits as the player — minus the slipstream's share of
@@ -21035,7 +21040,7 @@ function stepRival(r,dt){
   r.aLong=lerp(r.aLong,aLong,Math.min(1,dt*8));
   r.speed=clamp(v+aLong*dt,0,80);
   /* lateral: weighty lane changes, faster at speed but never teleporting */
-  var latCap=(2.4+r.speed*0.11)*diff.lane*(1+avoidUrgency*0.95); /* v19.78 */
+  var latCap=(3.0+r.speed*0.13)*diff.lane*(1+avoidUrgency*0.95); /* v20.54 */
   var latVelTarget=clamp((r.latTarget-r.lat)*(0.85+avoidUrgency*0.9)*diff.lane,
     -latCap,latCap)*(r.airborne?0.15:1); /* lane is fixed while flying */
   r.latVel=lerp(r.latVel,latVelTarget,Math.min(1,dt*(3+avoidUrgency*3)));
@@ -22648,7 +22653,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.53.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.54.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
