@@ -517,6 +517,27 @@
   .setupRow.two .bigChoice{min-height:76px}
   #dirFwd{border-left:10px solid #22d3ee}
   #dirRev{border-left:10px solid #f472b6}
+  /* v20.55 car choice: four luxury sports cars, 2x2, stat bars */
+  #panel[data-screen="options"]:has(#scrOptions[data-step="car"]){
+    width:min(860px,96vw)}
+  .carGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .carGrid .bigChoice{min-height:132px;padding:11px 40px 10px 14px;font-size:19px;
+    border-left:10px solid #22d3ee}
+  .carGrid .bigChoice small{font-size:13.5px}
+  #car1{border-left-color:#c084fc}#car2{border-left-color:#f59e0b}
+  #car3{border-left-color:#4ade80}
+  .statRows{display:block;margin-top:8px}
+  .statRow{display:flex;align-items:center;gap:7px;margin-top:3px;
+    font-family:Rajdhani,system-ui,sans-serif;font-size:11px;font-weight:800;
+    letter-spacing:.14em;color:#a5f3fc}
+  .statRow b{flex:0 0 74px;text-align:left}
+  .statBar{flex:1;height:7px;background:rgba(255,255,255,.16);
+    transform:skewX(-14deg);overflow:hidden}
+  .statBar i{display:block;height:100%;
+    background:linear-gradient(90deg,#0891b2,#22d3ee,#facc15)}
+  .statRow em{flex:0 0 34px;font-style:normal;text-align:right;color:#fde68a}
+  @media (max-width:640px){.carGrid{grid-template-columns:1fr}
+    .carGrid .bigChoice{min-height:118px}}
   .powerBar{display:block;height:7px;margin-top:9px;background:rgba(255,255,255,.16);
     transform:skewX(-14deg);overflow:hidden}
   .powerBar i{display:block;height:100%;background:linear-gradient(90deg,#0891b2,#22d3ee,#facc15)}
@@ -836,7 +857,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.54';
+  var CURRENT='20.55';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -920,7 +941,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.54 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.55 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1042,11 +1063,23 @@
       </div>
     </div>
 
+    <!-- STEP: CHOOSE YOUR CAR (v20.55) -->
+    <div class="optStep" data-step="car">
+      <h2>Choose your <em>car</em></h2>
+      <p class="stepIntro">Four luxury sports cars, each with its own strengths &mdash; cornering, top speed and acceleration all drive differently. Pick one, then tap NEXT.</p>
+      <div class="carGrid" role="group" aria-label="Choose your car">
+        <button class="modeBtn bigChoice" id="car0" aria-pressed="false">AURELION GT &middot; 610 HP<small>Long-bonnet luxury GT &middot; balanced everywhere</small><span class="statRows"><span class="statRow"><b>CORNERING</b><span class="statBar"><i style="width:70%"></i></span><em>7/10</em></span><span class="statRow"><b>SPEED</b><span class="statBar"><i style="width:80%"></i></span><em>8/10</em></span><span class="statRow"><b>ACCEL</b><span class="statBar"><i style="width:70%"></i></span><em>7/10</em></span></span></button>
+        <button class="modeBtn bigChoice" id="car1" aria-pressed="false">VELORA S &middot; 590 HP<small>Mid-engine wedge &middot; corners like it is on rails</small><span class="statRows"><span class="statRow"><b>CORNERING</b><span class="statBar"><i style="width:90%"></i></span><em>9/10</em></span><span class="statRow"><b>SPEED</b><span class="statBar"><i style="width:80%"></i></span><em>8/10</em></span><span class="statRow"><b>ACCEL</b><span class="statBar"><i style="width:60%"></i></span><em>6/10</em></span></span></button>
+        <button class="modeBtn bigChoice" id="car2" aria-pressed="false">REGENT R &middot; 650 HP<small>Muscular grand tourer &middot; fastest in a straight line</small><span class="statRows"><span class="statRow"><b>CORNERING</b><span class="statBar"><i style="width:60%"></i></span><em>6/10</em></span><span class="statRow"><b>SPEED</b><span class="statBar"><i style="width:90%"></i></span><em>9/10</em></span><span class="statRow"><b>ACCEL</b><span class="statBar"><i style="width:80%"></i></span><em>8/10</em></span></span></button>
+        <button class="modeBtn bigChoice" id="car3" aria-pressed="false">SOLENNE &middot; 600 HP<small>Curvy rear-engine coupe &middot; launches hardest</small><span class="statRows"><span class="statRow"><b>CORNERING</b><span class="statBar"><i style="width:80%"></i></span><em>8/10</em></span><span class="statRow"><b>SPEED</b><span class="statBar"><i style="width:60%"></i></span><em>6/10</em></span><span class="statRow"><b>ACCEL</b><span class="statBar"><i style="width:90%"></i></span><em>9/10</em></span></span></button>
+      </div>
+    </div>
+
     <!-- STEP 5: DIFFICULTY + GRID SIZE -->
     <div class="optStep" data-step="setup">
       <h2>Race <em>setup</em></h2>
-      <p class="stepIntro">Pick the AI difficulty and grid size, then tap NEXT.</p>
-      <div class="setupLab">AI DIFFICULTY <em>&middot; YOUR CAR: 590 HP</em></div>
+      <p class="stepIntro">Pick the AI difficulty and grid size, then tap NEXT. Your car was chosen on the previous screen.</p>
+      <div class="setupLab" id="setupLabDiff">AI DIFFICULTY <em>&middot; YOUR CAR: AURELION GT &middot; 610 HP</em></div>
       <div class="setupRow" role="group" aria-label="Choose AI difficulty and rival car power">
         <button class="modeBtn bigChoice diffBtn" id="diff0" aria-pressed="false">CLUB &middot; 700 HP<small>Down on power, sharp racecraft &mdash; beatable</small><span class="powerBar"><i style="width:80%"></i></span></button>
         <button class="modeBtn bigChoice diffBtn" id="diff1" aria-pressed="true">PRO &middot; 880 HP<small>More power than you &mdash; they draft and defend</small><span class="powerBar"><i style="width:90%"></i></span></button>
@@ -13609,7 +13642,61 @@ function mergeStaticByMaterial(root,exclude,allowTransparent,chunk){
     }
   });
 }
-function makeCar(color,accent,isPlayer,number){
+
+/* ---------- v20.55: four selectable luxury sports cars ----------
+   Original designs inspired by famous luxury sports-car shapes
+   (long-bonnet GT, mid-engine wedge, muscular grand tourer,
+   curvy rear-engine coupe) — no badges or trademark names.
+   Stats are real: cornering drives tyre grip + steering rate,
+   speed drives power/drag/rev ceiling, acceleration drives
+   launch torque + traction. Totals are balanced (22-23) so the
+   choice is about character, not a strictly best car. Rivals
+   field all four models in rotation with the same character,
+   softened so difficulty tiers still dominate. */
+var CAR_MODELS=[
+  {id:'aurelion',name:'AURELION GT',short:'AURELION',hp:610,
+   style:'Long-bonnet luxury GT',blurb:'balanced everywhere',
+   corner:7,speed:8,accel:7,color:0x06b6d4,accent:0xfacc15,css:'#22d3ee',
+   grip:1.00,power:1.02,launch:1.00,drag:0.97,rev:1.015,traction:1.00,steer:1.00},
+  {id:'velora',name:'VELORA S',short:'VELORA',hp:590,
+   style:'Mid-engine wedge',blurb:'corners like it is on rails',
+   corner:9,speed:8,accel:6,color:0x7c3aed,accent:0xe9d5ff,css:'#c084fc',
+   grip:1.085,power:0.96,launch:0.87,drag:0.94,rev:1.015,traction:0.91,steer:1.10},
+  {id:'regent',name:'REGENT R',short:'REGENT',hp:650,
+   style:'Muscular grand tourer',blurb:'fastest in a straight line',
+   corner:6,speed:9,accel:8,color:0xb45309,accent:0xfde68a,css:'#f59e0b',
+   grip:0.945,power:1.07,launch:1.11,drag:0.92,rev:1.035,traction:1.09,steer:0.93},
+  {id:'solenne',name:'SOLENNE',short:'SOLENNE',hp:600,
+   style:'Curvy rear-engine coupe',blurb:'launches hardest',
+   corner:8,speed:6,accel:9,color:0x059669,accent:0xfef3c7,css:'#4ade80',
+   grip:1.04,power:1.01,launch:1.12,drag:1.06,rev:0.98,traction:1.10,steer:1.05}
+];
+var selectedCarModel=0;
+try{var _cm=parseInt(localStorage.getItem('questgp-car-v1'),10);
+  if(_cm>=0&&_cm<CAR_MODELS.length)selectedCarModel=_cm;}catch(e){}
+function carModel(){return CAR_MODELS[selectedCarModel];}
+function setCarModel(idx,announce){
+  idx=((idx%CAR_MODELS.length)+CAR_MODELS.length)%CAR_MODELS.length;
+  var changed=idx!==selectedCarModel;
+  selectedCarModel=idx;
+  try{localStorage.setItem('questgp-car-v1',String(idx));}catch(e){}
+  /* swap the player's mesh for the chosen model, in place */
+  if(typeof player!=='undefined'&&player&&player.mesh&&
+     player.mesh.userData.modelIdx!==idx){
+    var old=player.mesh,m=carModel();
+    var nm=makeCar(m.color,m.accent,true,7,idx);
+    nm.position.copy(old.position);nm.quaternion.copy(old.quaternion);
+    nm.visible=old.visible;
+    scene.add(nm);scene.remove(old);player.mesh=nm;
+  }
+  if(typeof refreshOptions==='function')refreshOptions();
+  if(announce&&changed)toast('YOUR CAR — '+carModel().name+' · '+
+    carModel().hp+' HP · CORNER '+carModel().corner+
+    ' · SPEED '+carModel().speed+' · ACCEL '+carModel().accel,2.6);
+  if(typeof drawVRForScreen==='function')drawVRForScreen();
+}
+function makeCar(color,accent,isPlayer,number,modelIdx){
+  modelIdx=(modelIdx===undefined?0:modelIdx);
   var car=new THREE.Group();
   var detailParts=[],nightKit=[],inCarHidden=[]; /* mirrors/wiper, hidden in-car */ /* LOD groups, filled in as parts are added */
   var paint=new THREE.MeshStandardMaterial({color:color,map:flakeTex,roughness:0.21,metalness:0.16,envMapIntensity:1.5});
@@ -13619,14 +13706,35 @@ function makeCar(color,accent,isPlayer,number){
      wheels, pinched waist, broad rear haunches and a tapered Kamm tail.
      Overall length, width and heights are unchanged, so the cockpit,
      bonnet camera and collision box stay exactly where they were. */
+  /* v20.55 four silhouettes, same overall footprint (collision and
+     bonnet camera unchanged): 0 long-bonnet GT, 1 cab-forward wedge,
+     2 tall muscular tourer, 3 curvy fastback coupe */
   var BODY_SECTIONS=[
-    [2.5,0.1,0.26,0.42],[2.42,0.38,0.2,0.47],[2.22,0.66,0.16,0.53],
-    [1.95,0.84,0.145,0.59],[1.68,0.96,0.14,0.65],[1.42,1.03,0.14,0.7],
-    [1.08,0.99,0.14,0.725],[0.62,0.96,0.14,0.745],[0.1,0.955,0.14,0.755],
-    [-0.45,0.97,0.14,0.77],[-0.95,1.01,0.14,0.79],[-1.45,1.06,0.14,0.805],
-    [-1.82,1.0,0.155,0.78],[-2.12,0.9,0.19,0.735],[-2.34,0.74,0.24,0.68],
-    [-2.46,0.55,0.3,0.63]
-  ];
+    [[2.5,0.1,0.26,0.4],[2.42,0.4,0.2,0.45],[2.2,0.68,0.16,0.5],
+     [1.92,0.86,0.145,0.56],[1.65,0.97,0.14,0.62],[1.4,1.02,0.14,0.67],
+     [1.05,0.98,0.14,0.7],[0.6,0.95,0.14,0.73],[0.08,0.95,0.14,0.75],
+     [-0.45,0.97,0.14,0.77],[-0.95,1.02,0.14,0.8],[-1.45,1.06,0.14,0.81],
+     [-1.82,1.0,0.155,0.79],[-2.12,0.9,0.19,0.74],[-2.34,0.73,0.24,0.68],
+     [-2.46,0.54,0.3,0.62]],
+    [[2.5,0.16,0.22,0.34],[2.4,0.52,0.17,0.4],[2.16,0.8,0.145,0.47],
+     [1.88,0.95,0.135,0.54],[1.6,1.02,0.135,0.6],[1.35,1.04,0.135,0.65],
+     [1.0,1.0,0.135,0.69],[0.55,0.97,0.135,0.72],[0.05,0.98,0.135,0.75],
+     [-0.45,1.01,0.135,0.79],[-0.95,1.06,0.135,0.83],[-1.45,1.08,0.135,0.85],
+     [-1.82,1.04,0.15,0.83],[-2.12,0.96,0.18,0.79],[-2.34,0.82,0.23,0.72],
+     [-2.46,0.64,0.29,0.66]],
+    [[2.5,0.22,0.28,0.5],[2.42,0.55,0.22,0.57],[2.2,0.8,0.18,0.64],
+     [1.92,0.96,0.16,0.7],[1.65,1.03,0.155,0.75],[1.4,1.06,0.155,0.79],
+     [1.05,1.03,0.155,0.81],[0.6,1.0,0.155,0.83],[0.08,1.0,0.155,0.84],
+     [-0.45,1.01,0.155,0.85],[-0.95,1.05,0.155,0.87],[-1.45,1.08,0.155,0.88],
+     [-1.82,1.03,0.17,0.86],[-2.12,0.94,0.21,0.81],[-2.34,0.79,0.26,0.74],
+     [-2.46,0.6,0.32,0.68]],
+    [[2.5,0.12,0.27,0.46],[2.42,0.42,0.21,0.52],[2.2,0.68,0.17,0.58],
+     [1.92,0.85,0.15,0.64],[1.65,0.95,0.145,0.69],[1.4,1.0,0.145,0.73],
+     [1.05,0.97,0.145,0.76],[0.6,0.94,0.145,0.78],[0.08,0.94,0.145,0.79],
+     [-0.45,0.97,0.145,0.81],[-0.95,1.02,0.145,0.83],[-1.45,1.05,0.145,0.83],
+     [-1.82,0.99,0.16,0.79],[-2.12,0.87,0.2,0.71],[-2.34,0.69,0.25,0.63],
+     [-2.46,0.5,0.31,0.57]]
+  ][modelIdx];
   var body=new THREE.Mesh(loftGeometry(BODY_SECTIONS),paint);
   body.castShadow=true;car.add(body);
   /* Cockpit cutaway bodywork (player only). The full shell above is a
@@ -13652,13 +13760,26 @@ function makeCar(color,accent,isPlayer,number){
      capped by a body-colour roof panel so it reads as a solid cabin
      rather than a glass bubble (hidden with the canopy in cockpit view) */
   var cabin=new THREE.Mesh(loftGeometry([
-    [1.14,0.16,0.68,0.75],[0.94,0.45,0.67,0.91],[0.64,0.62,0.67,1.07],
-    [0.28,0.7,0.67,1.18],[-0.18,0.72,0.67,1.23],[-0.62,0.69,0.67,1.205],
-    [-1.08,0.61,0.68,1.11],[-1.48,0.47,0.7,0.99],[-1.84,0.31,0.72,0.87],
-    [-2.1,0.16,0.74,0.79]
-  ]),glassMat);
+    [[0.92,0.14,0.66,0.72],[0.72,0.42,0.65,0.89],[0.42,0.6,0.65,1.06],
+     [0.08,0.68,0.65,1.17],[-0.34,0.7,0.65,1.22],[-0.76,0.67,0.65,1.19],
+     [-1.2,0.59,0.66,1.09],[-1.58,0.45,0.68,0.97],[-1.92,0.29,0.7,0.86],
+     [-2.14,0.15,0.72,0.78]],
+    [[1.38,0.18,0.6,0.68],[1.16,0.48,0.6,0.86],[0.84,0.64,0.6,1.03],
+     [0.46,0.7,0.6,1.14],[0.02,0.72,0.6,1.19],[-0.44,0.69,0.6,1.17],
+     [-0.92,0.6,0.62,1.08],[-1.36,0.46,0.66,0.98],[-1.78,0.3,0.7,0.89],
+     [-2.08,0.16,0.73,0.82]],
+    [[1.06,0.18,0.74,0.82],[0.86,0.5,0.73,0.99],[0.56,0.66,0.73,1.14],
+     [0.2,0.74,0.73,1.24],[-0.24,0.76,0.73,1.28],[-0.68,0.73,0.73,1.25],
+     [-1.12,0.64,0.74,1.16],[-1.5,0.5,0.76,1.03],[-1.86,0.33,0.78,0.91],
+     [-2.1,0.17,0.8,0.84]],
+    [[1.02,0.15,0.7,0.78],[0.82,0.44,0.69,0.95],[0.52,0.61,0.69,1.11],
+     [0.16,0.69,0.69,1.21],[-0.28,0.71,0.69,1.24],[-0.72,0.68,0.69,1.2],
+     [-1.16,0.58,0.7,1.09],[-1.56,0.43,0.72,0.95],[-1.9,0.27,0.74,0.83],
+     [-2.12,0.14,0.76,0.74]]
+  ][modelIdx]),glassMat);
   cabin.castShadow=true;car.add(cabin);
-  var roofPanel=ellipsoidMesh(paint,0.44,0.055,0.88,0,1.2,-0.28,0.035,0,0);
+  var roofCfg=[[0.42,1.19,-0.42],[0.43,1.16,-0.22],[0.46,1.25,-0.3],[0.42,1.21,-0.34]][modelIdx];
+  var roofPanel=ellipsoidMesh(paint,roofCfg[0],0.055,0.88,0,roofCfg[1],roofCfg[2],0.035,0,0);
   roofPanel.castShadow=true;car.add(roofPanel);
   /* accent stripes lofted over the bonnet and canopy so they hug the curves
      (the bonnet stripe is what you see from the bonnet camera) */
@@ -13694,7 +13815,8 @@ function makeCar(color,accent,isPlayer,number){
        sunk into the nose so it grows out of the bodywork;
        glowing bulb recessed inside the opening */
     var unit=new THREE.Group();
-    unit.position.set(s*0.52,0.52,2.16);unit.rotation.y=-s*0.22;unit.rotation.x=0.10;
+    var lampCfg=[[0.54,0.5,2.14,0.16,0.145],[0.58,0.46,2.18,0.2,0.09],[0.56,0.58,2.12,0.17,0.13],[0.52,0.56,2.1,0.145,0.15]][modelIdx];
+    unit.position.set(s*lampCfg[0],lampCfg[1],lampCfg[2]);unit.rotation.y=-s*0.22;unit.rotation.x=0.10;
     var shellGeo=new THREE.SphereGeometry(1,18,12); /* v19.05 */
     var pos=shellGeo.attributes.position;
     for(var vi=0;vi<pos.count;vi++){
@@ -13704,7 +13826,7 @@ function makeCar(color,accent,isPlayer,number){
     shellGeo.computeVertexNormals();
     var shellMat=paint.clone();shellMat.side=THREE.DoubleSide;
     var shell=new THREE.Mesh(shellGeo,shellMat);
-    shell.scale.set(0.175,0.135,0.27);shell.castShadow=true;unit.add(shell);
+    shell.scale.set(lampCfg[3]+0.015,lampCfg[4]+0.015,0.27);shell.castShadow=true;unit.add(shell);
     var innerGeo=new THREE.SphereGeometry(0.92,16,10); /* v19.05 */
     var ipos=innerGeo.attributes.position;
     for(var iv=0;iv<ipos.count;iv++){
@@ -13714,7 +13836,7 @@ function makeCar(color,accent,isPlayer,number){
     innerGeo.computeVertexNormals();
     var inner=new THREE.Mesh(innerGeo,
       new THREE.MeshStandardMaterial({color:0x11151c,roughness:0.6,metalness:0.3,side:THREE.DoubleSide}));
-    inner.scale.set(0.165,0.125,0.25);inner.position.z=0.012;unit.add(inner);
+    inner.scale.set(lampCfg[3]+0.005,lampCfg[4]+0.005,0.25);inner.position.z=0.012;unit.add(inner);
     var bulbGeo=new THREE.SphereGeometry(1,16,10); /* v19.05 */
     var bpos=bulbGeo.attributes.position;
     for(var bv=0;bv<bpos.count;bv++){
@@ -13723,19 +13845,20 @@ function makeCar(color,accent,isPlayer,number){
     }
     bulbGeo.computeVertexNormals();
     var bulb=new THREE.Mesh(bulbGeo,new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d0,emissiveIntensity:2.4}));
-    bulb.scale.set(0.132,0.102,0.16);bulb.position.z=0.045;unit.add(bulb);noseLights.push(bulb);
+    bulb.scale.set(lampCfg[3]-0.028,lampCfg[4]-0.028,0.16);bulb.position.z=0.045;unit.add(bulb);noseLights.push(bulb);
     var rim=new THREE.Mesh(new THREE.TorusGeometry(1,0.07,6,20) /* v19.05 */,
       new THREE.MeshStandardMaterial({color:0x0b0e13,roughness:0.45,metalness:0.35}));
-    rim.scale.set(0.167,0.129,0.16);rim.position.z=0.081;unit.add(rim);
+    rim.scale.set(lampCfg[3]+0.007,lampCfg[4]+0.009,0.16);rim.position.z=0.081;unit.add(rim);
     var cover=new THREE.Mesh(new THREE.CircleGeometry(1,20) /* v19.05 */,
       new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff6dd,emissiveIntensity:0.9,roughness:0.25}));
-    cover.scale.set(0.148,0.115,1);cover.position.z=0.098;cover.material.side=THREE.DoubleSide;unit.add(cover);noseLights.push(cover);
+    cover.scale.set(lampCfg[3]-0.012,lampCfg[4]-0.01,1);cover.position.z=0.098;cover.material.side=THREE.DoubleSide;unit.add(cover);noseLights.push(cover);
     car.add(unit);detailParts.push(unit);
   });
   /* full-width tail light bar with rounded ends (brightens under braking) */
+  var tailCfg=[[0.6,0.06,0.6],[0.72,0.045,0.66],[0.66,0.075,0.68],[0.54,0.06,0.58]][modelIdx];
   var tail=ellipsoidMesh(
     new THREE.MeshStandardMaterial({color:0x7f1d1d,emissive:0xef4444,emissiveIntensity:2.4}),
-    0.66,0.065,0.045,0,0.63,-2.44,0,0,0);
+    tailCfg[0],tailCfg[1],0.045,0,tailCfg[2],-2.44,0,0,0);
   car.add(tail);
   /* night driving kit: volumetric beams, a pool of light on the tarmac and
      glow sprites on every car; the player also gets two real spotlights so
@@ -13752,7 +13875,7 @@ function makeCar(color,accent,isPlayer,number){
   var pool=new THREE.Mesh(new THREE.PlaneGeometry(7.5,19),headPoolMat); /* v19.12 */
   pool.rotation.x=-Math.PI/2;pool.position.set(0,0.07,11.5); /* v19.12 */pool.renderOrder=4;pool.userData.noMerge=1; /* v19.05 */car.add(pool);nightKit.push(pool);
   var tglow=new THREE.Sprite(tailGlowMat);
-  tglow.scale.set(1.7,0.55,1);tglow.position.set(0,0.63,-2.55);car.add(tglow);nightKit.push(tglow);
+  tglow.scale.set(1.7,0.55,1);tglow.position.set(0,tailCfg[2],-2.55);car.add(tglow);nightKit.push(tglow);
   if(isPlayer){
     [-0.5,0.5].forEach(function(x){
       var spot=new THREE.SpotLight(0xffe2ae,0,110,0.47,0.9,1.15) /* v19.12 softer penumbra edge */;spot.visible=false; /* v19.05 day: no spotlight in shader */
@@ -13763,9 +13886,10 @@ function makeCar(color,accent,isPlayer,number){
     });
   }
   /* exhausts (mirrors are part of the merged sculpted detail below) */
-  [-1,1].forEach(function(s){
+  [[-0.38,0.38],[-0.16,0.16],[-0.52,-0.3,0.3,0.52],[-0.34,0.34]][modelIdx]
+  .forEach(function(exX){
     var ex=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.075,0.34,12) /* v19.05 */,hubMat);
-    ex.rotation.x=Math.PI/2;ex.position.set(s*0.36,0.3,-2.44);car.add(ex);detailParts.push(ex);
+    ex.rotation.x=Math.PI/2;ex.position.set(exX,0.3,-2.44);car.add(ex);detailParts.push(ex);
   });
   /* racing details: number roundels, side stripes, canards, diffuser, fin */
   var roundelTex=canvasTex(512,512,function(g,w,h){
@@ -13807,7 +13931,7 @@ function makeCar(color,accent,isPlayer,number){
     var detailMats=[paint,blackMat,carbonMat,accentMat,
       new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:2.6}),
       mirrorMatShared];
-    var cacheKey=isPlayer?'detailGeosPlayer':'detailGeos';
+    var cacheKey=(isPlayer?'detailGeosPlayer':'detailGeos')+modelIdx; /* v20.55 per-model detail */
     if(makeCar[cacheKey]){
       makeCar[cacheKey].forEach(function(geo,i){
         if(!geo)return; /* player cache has no mirror-glass part */
@@ -13856,30 +13980,42 @@ function makeCar(color,accent,isPlayer,number){
       ell(blackParts,0.05,0.16,0.42,s*0.96,0.52,-0.95,0,0,s*0.08);
       ell(blackParts,0.025,0.025,0.16,s*0.9,0.68,-0.55,0,0,0,true);
       ell(carbonParts,0.07,0.045,1.02,s*0.98,0.12,-0.02,0,0,0);
-      /* front canard dive plane */
-      ell(carbonParts,0.2,0.025,0.13,s*0.9,0.36,2.05,0,-s*0.35,s*0.18,true);
-      for(var hv=0;hv<3;hv++) /* bonnet vent slats, following the slope */
-        ell(blackParts,0.17,0.018,0.045,s*0.44,0.72-hv*0.02,1.2+hv*0.16,0.3,0,0,true);
+      /* front canard dive plane (Velora wedge only) */
+      if(modelIdx===1)
+        ell(carbonParts,0.2,0.025,0.13,s*0.9,0.36,2.05,0,-s*0.35,s*0.18,true);
+      if(modelIdx===0||modelIdx===2)
+        for(var hv=0;hv<3;hv++) /* bonnet vent slats, following the slope */
+          ell(blackParts,0.17,0.018,0.045,s*0.44,0.72-hv*0.02,1.2+hv*0.16,0.3,0,0,true);
       var duct=new THREE.TorusGeometry(0.1,0.028,5,14) /* v19.05 */; /* brake duct ring */
       duct.scale(1,0.82,1);
       duct.translate(s*0.62,0.3,2.38);accentParts.push(duct);
-      /* rear wing endplate + swan-neck strut */
-      ell(accentParts,0.035,0.19,0.3,s*0.88,0.98,-2.3,-0.08,0,0);
-      cyl(blackParts,0.035,0.055,0.46,s*0.42,0.84,-2.2,0.28,0,0);
+      /* rear wing endplate + swan-neck strut (Velora only) */
+      if(modelIdx===1){
+        ell(accentParts,0.035,0.19,0.3,s*0.88,0.98,-2.3,-0.08,0,0);
+        cyl(blackParts,0.035,0.055,0.46,s*0.42,0.84,-2.2,0.28,0,0);
+      }
     });
     /* rounded front splitter lip and faired-in intake */
     ell(carbonParts,0.94,0.055,0.34,0,0.13,2.2,0,0,0);
-    ell(blackParts,0.62,0.13,0.16,0,0.3,2.38,0,0,0);
+    ell(blackParts,[0.58,0.68,0.5,0.46][modelIdx],[0.11,0.09,0.2,0.1][modelIdx],0.16,0,[0.3,0.26,0.38,0.32][modelIdx],2.38,0,0,0); /* grille by model */
     /* rear vent panel and sculpted diffuser with rounded fins */
     ell(blackParts,0.68,0.16,0.05,0,0.45,-2.4,0,0,0);
     ell(carbonParts,0.7,0.15,0.24,0,0.27,-2.36,0.18,0,0);
     for(var df=-2;df<=2;df++)
       ell(carbonParts,0.025,0.14,0.22,df*0.3,0.27,-2.4,0.18,0,0,true);
-    /* two-element rear wing: airfoil-lens planes with rounded tips */
-    ell(carbonParts,0.92,0.045,0.24,0,1.02,-2.3,-0.14,0,0);
-    ell(carbonParts,0.84,0.035,0.17,0,1.11,-2.36,-0.24,0,0);
-    for(var lv=0;lv<4;lv++) /* fastback louvres */
-      ell(blackParts,0.44,0.02,0.09,0,1.13-lv*0.07,-1.05-lv*0.18,0.5,0,0,true);
+    /* rear aero by model: Velora two-element wing; the GT, Regent
+       and Solenne get a body-colour ducktail / lip spoiler instead */
+    if(modelIdx===1){
+      ell(carbonParts,0.92,0.045,0.24,0,1.02,-2.3,-0.14,0,0);
+      ell(carbonParts,0.84,0.035,0.17,0,1.11,-2.36,-0.24,0,0);
+    }else if(modelIdx===2){
+      ell(paintParts,0.78,0.05,0.2,0,0.86,-2.34,-0.18,0,0); /* lip spoiler */
+    }else{
+      ell(paintParts,0.72,0.07,0.26,0,modelIdx===0?0.78:0.74,-2.3,-0.32,0,0); /* ducktail */
+    }
+    if(modelIdx===1||modelIdx===3)
+      for(var lv=0;lv<4;lv++) /* fastback louvres */
+        ell(blackParts,0.44,0.02,0.09,0,1.13-lv*0.07,-1.05-lv*0.18,0.5,0,0,true);
     if(!isPlayer)cyl(blackParts,0.014,0.014,0.55,0.3,0.76,1.02,0.7,0,0.4); /* wiper */
     ell(accentParts,0.04,0.09,0.025,0.5,0.2,2.48,0,0,0,true); /* tow strap */
     var fuelCap=new THREE.CylinderGeometry(0.1,0.1,0.04,12) /* v19.05 */;
@@ -13936,7 +14072,7 @@ function makeCar(color,accent,isPlayer,number){
     flame.position.set(x,0.32,-3.1);flame.visible=false;
     car.add(flame);flames.push(flame);
   });
-  car.userData={wheels:wheels,flames:flames,cabin:cabin,roofStripe:roofStripe,paint:paint,tailMat:tail.material,
+  car.userData={modelIdx:modelIdx,wheels:wheels,flames:flames,cabin:cabin,roofStripe:roofStripe,paint:paint,tailMat:tail.material,
     hideInCockpit:[body,cabin,roofPanel,roofStripe,roofFin,antenna],
     showInCockpit:cockpitBody?[cockpitBody]:[],noseLights:noseLights,
     detailParts:detailParts,nightKit:nightKit,inCarHidden:inCarHidden};
@@ -14745,7 +14881,7 @@ function drawVRPanel(title,lines,big){
 /* ---------- AI difficulty: three rival power levels ----------
    v5.0 step up (Gordon: "the AI drivers need to be upgraded a bit
    for more of a challenge"): Club cars make 570 hp, Pro 640 hp
-   (the default) and Ace 710 hp, against your 590. The extra pace
+   (the default) and Ace 710 hp, against your chosen car (590-650 hp, v20.55). The extra pace
    is mostly real — top speed, cornering commitment, traction and
    later braking — and the racecraft fields (aggr/defend/draft)
    drive the new behaviour in stepRival: committed overtakes
@@ -14920,7 +15056,7 @@ function buildVRMenu(kind){
         :'SINGLE · '+(menuGP==='bonus'?'BONUS':gpLabel(menuGP))+' · '+curDef.short)+
       ' · '+(conditionsMode()==='night'?'☾ NIGHT':'☀ DAY')+
       (raceReverse?' · \u21a9 REVERSE':'')+
-      ' · '+gridSize+' CARS · AI '+aiDiff().name;};
+      ' · '+carModel().short+' · '+gridSize+' CARS · AI '+aiDiff().name;};
     var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc'];
     if(step==='type'){
       title='SINGLE RACE OR GP?';sub=setupSub();
@@ -14974,6 +15110,16 @@ function buildVRMenu(kind){
       cardCount=4;
       items.push({label:'◀ BACK',act:'backstep'});
       items.push({label:'NEXT ▶',act:'nextstep'});
+    }else if(step==='car'){
+      title='CHOOSE YOUR CAR';sub=setupSub();layout='gpgrid';
+      CAR_MODELS.forEach(function(m,i){
+        items.push({label:m.name+' · '+m.hp+' HP',
+          sub:m.style+' — '+m.blurb,stats:[m.corner,m.speed,m.accel],
+          act:'selcar:'+i,on:i===selectedCarModel,accent:m.css});
+      });
+      cardCount=4;
+      items.push({label:'◀ BACK',act:'backstep'});
+      items.push({label:'NEXT ▶',act:'nextstep'});
     }else if(step==='setup'){
       title='RACE SETUP';sub=setupSub();layout='setup';
       AI_DIFFICULTIES.forEach(function(d,i){
@@ -14997,7 +15143,7 @@ function buildVRMenu(kind){
         :'SINGLE · '+curDef.name)+
           ' · '+(conditionsMode()==='night'?'☾ NIGHT':'☀ DAY')+
           (raceReverse?' · \u21a9 REVERSE':'')+
-          ' · '+gridSize+' CARS · AI '+aiDifficultyLabel();
+          ' · '+carModel().name+' · '+gridSize+' CARS · AI '+aiDifficultyLabel();
       /* v20.13 Ready: score boards + exit VR removed (Gordon);
          one centred MAIN MENU card, BACK / gold START footer */
       layout='ready';
@@ -15372,7 +15518,7 @@ function drawVROptionsCards(g,w,h,menu,sel){
     /* two rows of three: difficulty, then grid size */
     g.textAlign='left';g.fillStyle='#a5f3fc';
     g.font='900 23px Orbitron, Arial';
-    g.fillText('AI DIFFICULTY — YOUR CAR: 590 HP',76,184);
+    g.fillText('AI DIFFICULTY — YOUR CAR: '+carModel().name+' · '+carModel().hp+' HP',76,184);
     g.fillStyle='#facc15';
     g.fillText('GRID SIZE',76,292);
     g.textAlign='center';
@@ -15441,8 +15587,22 @@ function drawVROptionsCards(g,w,h,menu,sel){
     g.fillStyle=on?'#ffffff':'#e2e8f0';
     g.font='900 '+(b.h>90?42:(b.h<44?21:(b.h<60?24:(b.w<340?23:31))))+'px Orbitron, Arial';
     g.fillText(item.label,b.x+(b.w<340?20:28),
-      b.y+((item.sub&&b.h>=60)?34:b.h/2+8),textW);
-    if(item.sub&&b.h>=60){
+      b.y+((item.sub&&b.h>=60)?34:b.h/2+8),item.stats?238:textW);
+    if(item.stats){ /* v20.55 car cards: stat bars on the right */
+      g.fillStyle=on?'#e2e8f0':'#94a3b8';
+      g.font='600 19px Rajdhani, Arial';
+      g.fillText(item.sub,b.x+28,b.y+b.h-12,232);
+      var statNames=['CORNER','SPEED','ACCEL'];
+      for(var si=0;si<3;si++){
+        var sy=b.y+16+si*24;
+        g.fillStyle='#a5f3fc';g.font='800 15px Rajdhani, Arial';
+        g.fillText(statNames[si],b.x+272,sy+12);
+        g.fillStyle='rgba(255,255,255,.16)';
+        g.fillRect(b.x+338,sy,58,9);
+        g.fillStyle=accent;
+        g.fillRect(b.x+338,sy,58*item.stats[si]/10,9);
+      }
+    }else if(item.sub&&b.h>=60){
       g.fillStyle=on?'#e2e8f0':'#94a3b8';
       g.font='600 '+(b.w<340?19:23)+'px Rajdhani, Arial';
       g.fillText(item.sub,b.x+(b.w<340?20:28),b.y+b.h-14,textW);
@@ -15866,6 +16026,8 @@ function vrMenuAction(act){
     drawVRMenu();}
   else if(act.indexOf('selgrid:')===0){setGridSize(+act.slice(8),true);
     drawVRMenu();}
+  else if(act.indexOf('selcar:')===0){setCarModel(+act.slice(7),true);
+    drawVRMenu();}
   else if(act==='title'){quitTo('title');}
   else if(act==='start'){startSelectedRace();}
   else if(act==='track'){cycleTrack();drawVRMenu();}
@@ -16104,7 +16266,7 @@ var RIVAL_DEFS=[
   {name:'VOLT', color:0xa3e635,accent:0x1e293b,skill:0.907,number:44}
 ];
 var player={
-  mesh:makeCar(0x06b6d4,0xfacc15,true,7),isPlayer:true,name:'YOU',
+  mesh:makeCar(carModel().color,carModel().accent,true,7,selectedCarModel),isPlayer:true,name:'YOU',
   dist:GRID_SLOTS[PLAYER_SLOT].dist,lat:0,latVel:0,speed:0,steerVis:0,nitro:1,boost:0,lap:1,finished:false,
   beta:0,psi:0,delta:0,gear:0,shiftT:0,aLong:0,aLat:0,driftAmt:0,slip:0,draft:0,
   steerInput:0,rpmN:0.18,wheelspin:false,braking:false,onKerb:false,
@@ -16113,7 +16275,7 @@ var player={
 };
 scene.add(player.mesh);
 var rivalPool=RIVAL_DEFS.map(function(d,i){
-  var r={mesh:makeCar(d.color,d.accent,false,d.number),name:d.name,skill:d.skill,
+  var r={mesh:makeCar(d.color,d.accent,false,d.number,i%CAR_MODELS.length),name:d.name,skill:d.skill,model:i%CAR_MODELS.length, /* v20.55 rivals field all four models */
     dist:(GRID_SLOTS[RIVAL_SLOT[i]]||{dist:-60,lat:0}).dist,lat:(GRID_SLOTS[RIVAL_SLOT[i]]||{dist:-60,lat:0}).lat, /* v15.0 pool guard */
     latTarget:0,speed:0,steerVis:0,phase:i*2.1,laneTimer:2+i,finished:false,
     aLong:0,aLat:0,latVel:0,beta:0,psi:0,susp:newSusp(),bumpCool:0,draft:0,
@@ -18369,7 +18531,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.54';
+var GAME_VERSION='v20.55';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19211,14 +19373,15 @@ function standingsHTML(){
    one flow. */
 function optionsSteps(){
   return menuKind==='gp'
-    ?['type','gp','conditions','setup','ready']
-    :['type','gp','track','conditions','setup','ready'];
+    ?['type','gp','conditions','car','setup','ready']
+    :['type','gp','track','conditions','car','setup','ready'];
 }
 function optionsBackLabel(){
   return {type:'◀ BACK — TITLE',gp:'◀ BACK — MODE',
     track:'◀ BACK — GP',
     conditions:menuKind==='gp'?'◀ BACK — GP':'◀ BACK — TRACK',
-    setup:'◀ BACK — CONDITIONS',ready:'◀ BACK — SETUP'}[optionsStep]||'◀ BACK';
+    car:'◀ BACK — CONDITIONS',
+    setup:'◀ BACK — CAR',ready:'◀ BACK — SETUP'}[optionsStep]||'◀ BACK';
 }
 function optionsNextLabel(){
   if(optionsStep==='ready')return isGP()
@@ -19226,8 +19389,8 @@ function optionsNextLabel(){
     :'▶ START RACE — '+curDef.short+(raceReverse?' \u21a9':'');
   return {type:'NEXT — CHOOSE GP ▶',
     gp:menuKind==='gp'?'NEXT — CONDITIONS ▶':'NEXT — CHOOSE TRACK ▶',
-    track:'NEXT — CONDITIONS ▶',conditions:'NEXT — SETUP ▶',
-    setup:'NEXT — READY ▶'}[optionsStep]||'NEXT ▶';
+    track:'NEXT — CONDITIONS ▶',conditions:'NEXT — CHOOSE CAR ▶',
+    car:'NEXT — SETUP ▶',setup:'NEXT — READY ▶'}[optionsStep]||'NEXT ▶';
 }
 function optionsHint(){
   return {type:'Pick single race or GP, then tap NEXT.',
@@ -19238,6 +19401,7 @@ function optionsHint(){
       ?'The bonus track — Hogmanay Harbour, best at night. Tap NEXT.'
       :'The three tracks in '+gpLabel(menuGP)+' — pick one, then tap NEXT.',
     conditions:'Day or night, forward or reverse — then tap NEXT.',
+    car:'Pick your car — cornering, speed and acceleration all drive differently — then tap NEXT.',
     setup:'Pick difficulty and grid size, then tap NEXT.',
     ready:'All set — tap START, or BACK to change anything.'}[optionsStep]||'';
 }
@@ -19271,9 +19435,9 @@ function applyOptionsStepUI(){
 }
 function showOptionsStep(step){
   if(step==='track'&&menuKind==='gp')step='conditions';
-  if(['type','gp','track','conditions','setup','ready'].indexOf(step)<0)return;
+  if(['type','gp','track','conditions','car','setup','ready'].indexOf(step)<0)return;
   optionsStep=step;
-  if(step==='conditions'||step==='setup'||step==='ready')syncSelectedMode();
+  if(step==='conditions'||step==='car'||step==='setup'||step==='ready')syncSelectedMode();
   /* land the VR highlight on the current choice for this screen;
      on Ready it lands on the gold START pill */
   vrMenuSel['options-'+step]=
@@ -19281,6 +19445,7 @@ function showOptionsStep(step){
     step==='gp'?Math.max(0,['gp1','gp2','gp3','bonus'].indexOf(menuGP)):
     step==='track'?Math.max(0,GP_SETS[menuGP].indexOf(currentTrack)):
     step==='conditions'?(conditionsMode()==='night'?1:0):
+    step==='car'?selectedCarModel:
       step==='setup'?aiDifficulty:2; /* v20.13 ready: START pill */
   applyOptionsStepUI();
   refreshOptions();
@@ -19386,6 +19551,11 @@ function refreshOptions(){
   GRID_SIZES.forEach(function(n){
     $('grid'+n).setAttribute('aria-pressed',n===gridSize);
   });
+  CAR_MODELS.forEach(function(m,i){
+    $('car'+i).setAttribute('aria-pressed',i===selectedCarModel);
+  });
+  $('setupLabDiff').innerHTML='AI DIFFICULTY <em>&middot; YOUR CAR: '+
+    carModel().name+' &middot; '+carModel().hp+' HP</em>';
   var cond=conditionsMode();
   $('condDay').setAttribute('aria-pressed',cond==='day');
   $('condNight').setAttribute('aria-pressed',cond==='night');
@@ -19408,7 +19578,8 @@ function refreshOptions(){
   $('chipTrackVal').textContent=menuKind==='gp'
     ?GP_SETS[menuGP].map(function(t){return TRACKS[t].short;}).join(' · ')
     :curDef.short;
-  $('chipSetupVal').textContent=(cond==='night'?'☾ NIGHT':'☀ DAY')+
+  $('chipSetupVal').textContent=carModel().short+' · '+
+    (cond==='night'?'☾ NIGHT':'☀ DAY')+
     (raceReverse?' · \u21a9 REV':' · FWD')+' · '+aiDiff().name+
     ' · '+gridSize+' CARS';
   $('gpNote').textContent=menuKind==='gp'
@@ -19426,6 +19597,9 @@ function refreshOptions(){
     ['TRACK',menuKind==='gp'?'Three races in GP order':curDef.name],
     ['CONDITIONS',(cond==='night'?'☾ NIGHT':'☀ DAY')+' · '+directionLabel()+
       (menuKind==='gp'?' · ALL 3 RACES':'')],
+    ['CAR',carModel().name+' · '+carModel().hp+' HP · CORNER '+
+      carModel().corner+' · SPEED '+carModel().speed+
+      ' · ACCEL '+carModel().accel],
     ['SETUP',aiDifficultyLabel()+' RIVALS · '+gridSize+
       ' CARS · YOU START P'+(PLAYER_SLOT+1)]
   ];
@@ -20032,6 +20206,11 @@ GRID_SIZES.forEach(function(n){
     initAudio();setGridSize(n,true);
   });
 });
+CAR_MODELS.forEach(function(m,i){
+  $('car'+i).addEventListener('click',function(){
+    initAudio();setCarModel(i,true);
+  });
+});
 $('btnPauseDifficulty').addEventListener('click',function(){initAudio();cycleAIDifficulty();});
 $('btnFinishPrimary').addEventListener('click',function(){initAudio();finishPrimary();});
 $('btnFinOptions').addEventListener('click',function(){initAudio();quitTo('options');});
@@ -20591,7 +20770,7 @@ function stepPlayer(dt){
      While sliding (drift input or real slip angle) the wheel moves
      faster so counter-steer arrives sooner; otherwise original rates. */
   var slidingNow=player.driftAmt>0.2||Math.abs(player.psi-player.beta)>0.08;
-  var wheelRate=(Math.abs(steerRaw)<0.05?4.4:(slidingNow?5.2:3.4))*dt; /* self-centring is quicker */
+  var wheelRate=(Math.abs(steerRaw)<0.05?4.4:(slidingNow?5.2:3.4))*carModel().steer*dt; /* v20.55 cornering: steering rate */ /* self-centring is quicker */
   player.delta+=clamp(deltaTarget-player.delta,-wheelRate,wheelRate);
   var aLatDes=Math.abs(v)>0.5?v*v*Math.tan(player.delta)/(WHEELBASE*under):0; /* v18.96 v*v: yaw/beta divide by signed v, so reverse steering keeps its sign */
   if(Math.abs(steerRaw)<0.06&&player.driftAmt<0.2){
@@ -20599,8 +20778,8 @@ function stepPlayer(dt){
     aLatDes+=clamp(-player.beta*v*0.9,-3.5,3.5);
   }
   player.onKerb=Math.abs(player.lat)>ROAD_HALF-0.35;
-  var grip=gripAccel(Math.abs(v))*(player.onKerb?0.86:1)
-    *(player.airborne?0.22:1); /* no tyre grip in the air */
+  var grip=gripAccel(Math.abs(v))*carModel().grip*(player.onKerb?0.86:1)
+    *(player.airborne?0.22:1); /* v20.55 cornering stat = tyre grip */
   var capLat=Math.min(grip*(1-0.34*player.driftAmt),
     Math.sqrt(Math.max(grip*grip-Math.pow(0.78*player.aLong,2),Math.pow(0.3*grip,2))));
   var aLatTire=clamp(aLatDes,-capLat,capLat);
@@ -20615,7 +20794,7 @@ function stepPlayer(dt){
   }
   player.rpmN=clamp(Math.abs(v)/GEAR_TOP[player.gear],0.18,1.28);
   var torqueF=0.55+0.75*player.rpmN-0.35*player.rpmN*player.rpmN;
-  var revLimit=nitroActive?1.2:1; /* nitro raises the ceiling: a real top-speed gain */
+  var revLimit=(nitroActive?1.2:1)*carModel().rev; /* v20.55 speed stat: rev ceiling; nitro raises it further */
   if(player.rpmN>revLimit)torqueF*=clamp(1-(player.rpmN-revLimit)*7,0,1); /* rev limiter */
   /* --- slipstream (v5.0): tuck in behind a rival and the tow
      takes a share of the aero drag away — the same physics the
@@ -20641,10 +20820,11 @@ function stepPlayer(dt){
   player.wheelspin=false;player.braking=false;
   if(v>=-0.5){
     if(gas>0&&player.shiftT<=0){
-      var power=ENGINE_POWER*0.9*(nitroActive?1.85:1)*(player.boost>0?1.55:1) /* v18.55 boost up */;
+      var power=ENGINE_POWER*0.9*carModel().power*(nitroActive?1.85:1)*(player.boost>0?1.55:1); /* v20.55 speed/accel stats */
       var aEng=power/CAR_MASS/Math.max(v,6)*torqueF*gas
+        *(1+(carModel().launch-1)*clamp(1-Math.abs(v)/45,0,1)) /* v20.55 accel stat: launch torque */
         *(player.airborne?0.12:1); /* driven wheels are off the ground */
-      var aTrac=(nitroActive?0.74:0.64)*grip; /* rear tyres only; nitro squats the car onto them */
+      var aTrac=(nitroActive?0.74:0.64)*grip*carModel().traction; /* rear tyres only; nitro squats the car onto them */
       if(aEng>aTrac&&v<28)player.wheelspin=true;
       aLong+=Math.min(aEng,aTrac,gripCircleLong);
     }
@@ -20661,13 +20841,13 @@ function stepPlayer(dt){
     if(gas>0)aLong+=9*gas;
     if(brake>0)aLong-=4.6*brake;
   }
-  aLong-=0.00062*(nitroActive?0.58:1)*(1-0.42*player.draft)*v*Math.abs(v); /* aero drag; nitro and the slipstream punch through it */
+  aLong-=0.00062*carModel().drag*(nitroActive?0.58:1)*(1-0.42*player.draft)*v*Math.abs(v); /* v20.55 speed stat: aero drag */ /* aero drag; nitro and the slipstream punch through it */
   if(Math.abs(v)>0.3)aLong-=Math.sign(v)*(0.12+(player.onKerb?0.4:0));
   aLong-=GRAV*fr.slope;                          /* gravity on the hills */
   if(saturated)aLong-=Math.sign(v)*0.7;          /* v18.96 scrub opposes travel, incl. reverse */
   if(player.driftAmt>0.05&&v>0)aLong-=player.driftAmt*(1.6+Math.abs(player.beta)*14);
   player.aLong=aLong;
-  var vNew=clamp(v+aLong*dt,-9,nitroActive?93:88);
+  var vNew=clamp(v+aLong*dt,-9,(nitroActive?93:88)*carModel().rev);
   if(Math.abs(vNew)<0.12&&gas===0&&brake===0)vNew=0;
   player.speed=vNew;
   /* --- heading (psi) vs velocity direction (beta) --- */
@@ -20817,12 +20997,13 @@ function stepRival(r,dt){
   if(state!=='racing'&&state!=='finished'&&state!=='demo'){r.speed=0;return;}
   var v=r.speed,fr=frameAt(racerPos(r),stepRival._f||(stepRival._f=newFrame()));
   var diff=aiDiff(),skill=r.skill+diff.skillAdd;
+  var rModel=CAR_MODELS[r.model||0]; /* v20.55 rival car character */
   /* target speed: flat out at the level's top speed, unless a corner
      ahead demands braking — scanned over the full braking distance,
      like a real driver. Higher levels brake later and carry more
      speed through the corner itself. */
   var gap=player.dist-r.dist;
-  var target=diff.top*skill+clamp(gap*0.02,diff.rubberMin,diff.rubberMax);
+  var target=diff.top*skill*(1+(rModel.rev-1)*0.6)+clamp(gap*0.02,diff.rubberMin,diff.rubberMax);
   /* v19.76 Gordon: AI use drift intelligently to corner faster.
      Where the corner ahead is tight enough to reward rotation, a
      rival who drifts it carries more apex speed and brakes later
@@ -20835,7 +21016,7 @@ function stepRival(r,dt){
   var lookDist=Math.max(80,v*v/(2*10.5)+50);
   for(var d=0;d<lookDist;d+=10){ /* v19.78 finer braking scan */
     var ahead=frameAt(racerPos(r)+d,stepRival._a||(stepRival._a=newFrame()));
-    var vc=cornerSpeed(ahead.curv,ahead.bank,0.86+skill*0.12+diff.corner);
+    var vc=cornerSpeed(ahead.curv,ahead.bank,0.86+skill*0.12+diff.corner+(rModel.grip-1)*0.7);
     var tight=aiDriftTight(ahead.curv);
     var gain=(diff.driftGain||0)*tight*driftSkillF;
     vc*=1+gain;
@@ -21008,12 +21189,13 @@ function stepRival(r,dt){
     Math.min(1,dt*((avoidLat!==null||r.commitT>0)?2.2+avoidUrgency*2.6
       :r.defendT>0?1.5:r.recoverT>0?1.7:1.25)*diff.lane)); /* v20.54 line rate up again */
   /* longitudinal: the level's engine power (570 / 640 / 710 hp against
-     your 590), with traction to match, through the same drag and
+     your chosen car), with traction to match, through the same drag and
      brake limits as the player — minus the slipstream's share of
      the drag while they are in a tow */
   var aLong;
   if(target>v+0.3){
     var aEng=ENGINE_POWER*0.9*diff.power*(0.86+skill*0.14)
+      *(1+(rModel.power-1)*0.6+(rModel.launch-1)*0.5*clamp(1-v/45,0,1))
       *(1+draftF*0.1*diff.draft)/CAR_MASS/Math.max(v,6);
     /* v19.76: pointed early by the drift, they can get on the
        power harder out of a tight corner — traction up in
@@ -21021,7 +21203,7 @@ function stepRival(r,dt){
     /* v19.77 throttle modulation: Ace feeds power in cleanly at
        corner load, Club is clumsier and scrubs a little */
     var loadNow=clamp(Math.abs(v*v*fr.curv)/Math.max(gripAccel(v),1),0,1);
-    aLong=Math.min(aEng,diff.traction*gripAccel(v)*skill
+    aLong=Math.min(aEng,diff.traction*rModel.traction*gripAccel(v)*skill
       *(1+(diff.driftGain||0)*1.3*(r.driftUse||0)
         *clamp(aiDriftTight(fr.curv)*1.4,0,1))
       *(1+diff.iq*0.03*loadNow-(1-diff.iq)*0.1*loadNow));
@@ -22653,7 +22835,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.54.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.55.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
