@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.61';
+  var CURRENT='20.62';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -956,7 +956,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.61 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.62 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -13971,32 +13971,33 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
       bg.translate(x,y,z);list.push(bg);
     }
     var paintParts=[],blackParts=[],carbonParts=[],accentParts=[],ledParts=[],glassParts=[];
-    /* v20.61 (Gordon): front arch lowered 10cm; rear arch
-       redone the same single-shell way as the v20.60 front,
-       keeping its existing shape (sweep +-1.28 rad about the
-       rear wheel, crown top y ~0.87, outer lip |x| ~1.12,
-       no aerodynamic tail stretch). Each arch is ONE lofted
-       shell: a smooth cross-section (buried inboard blend,
-       crown, outer lip, underside return above the tyre)
-       swept along the wheel arc, Catmull-smoothed both ways
-       so there are no segment scallops or gaps. Both ends
-       taper down and sink into the flank; the front arch's
-       rearward end stretches back along the door as an
-       aerodynamic tail. Front lowering is the full 10cm at
-       the crown, easing to almost nothing at the underside
-       return and the buried ends, so the return still clears
-       the tyre top (y 0.74) and the ends still join the
-       bodywork with no gaps. Wheel centre y 0.37, tyre
-       radius 0.37, front tyre outer face |x| 1.09, rear
-       |x| 1.11. */
+    /* v20.62 (Gordon): front arch raised back up 10cm to its
+       v20.60 height (crown top y 0.93) and its inside edge
+       extended inboard and down so it joins the bonnet with
+       no gap: the profile now starts at |x| 0.30, buried
+       below the bonnet deck on all four models, and ramps
+       up over the crown, instead of ending at |x| 0.56
+       floating above the deck. Rear arch as v20.61: single
+       shell keeping its existing shape (sweep +-1.28 rad
+       about the rear wheel, crown top y ~0.87, outer lip
+       |x| ~1.12, no aerodynamic tail stretch). Each arch is
+       ONE lofted shell: a smooth cross-section (buried
+       inboard blend, crown, outer lip, underside return
+       above the tyre) swept along the wheel arc, Catmull-
+       smoothed both ways so there are no segment scallops
+       or gaps. Both ends taper down and sink into the
+       flank; the front arch's rearward end stretches back
+       along the door as an aerodynamic tail. Wheel centre
+       y 0.37, tyre radius 0.37, front tyre outer face
+       |x| 1.09, rear |x| 1.11. */
     function archShell(s,front){
       /* cross-section profile: [|x|, radial offset from the
          sweep radius, vertical offset] from inboard blend
          to inner return */
       var prof=front?
-        [[0.56,-0.1,-0.05],[0.7,0,-0.08],[0.85,0.06,-0.1],
-         [0.98,0.09,-0.1],[1.08,0.05,-0.09],[1.13,-0.01,-0.07],
-         [1.11,-0.07,-0.04],[0.99,-0.055,-0.015]]:
+        [[0.3,-0.25,0],[0.44,-0.17,0],[0.56,-0.1,0],[0.7,0,0],
+         [0.85,0.06,0],[0.98,0.09,0],[1.08,0.05,0],[1.13,-0.01,0],
+         [1.11,-0.07,0],[0.99,-0.055,0]]:
         [[0.56,-0.08,0],[0.7,0,0],[0.85,0.05,0],
          [0.98,0.08,0],[1.08,0.045,0],[1.12,-0.01,0],
          [1.1,-0.065,0],[0.99,-0.05,0]];
@@ -14039,7 +14040,7 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
       paintParts.push(g); /* one piece per side, merged with paint */
     }
     [-1,1].forEach(function(s){
-      archShell(s,true);   /* front: one piece, lowered 10cm */
+      archShell(s,true);   /* front: one piece, raised back 10cm, inside edge buried in bonnet */
       archShell(s,false);  /* rear: one piece, existing shape */
       /* mirror: painted housing, black bezel and glass as nested
          ellipsoids sharing the housing's centre-line and yaw, each
@@ -18753,7 +18754,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.61';
+var GAME_VERSION='v20.62';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -23066,7 +23067,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.61.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.62.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
