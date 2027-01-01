@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.62';
+  var CURRENT='20.63';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -956,7 +956,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.62 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.63 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -13936,7 +13936,7 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
   var roofFin=ellipsoidMesh(paint,0.028,0.13,0.42,0,1.16,-1.28,0.32,0,0);
   car.add(roofFin);detailParts.push(roofFin);
   var antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.3,5),blackMat);
-  antenna.position.set(0.24,1.06,-1.62);antenna.rotation.x=0.3;car.add(antenna);detailParts.push(antenna);
+  antenna.position.set(0.24,1.06,-1.62);antenna.rotation.x=0.3;car.add(antenna); /* v20.63: not far-hidden, it is part of the roof line */
   /* Merged sculpted detail: haunches, wing, mirrors, intakes, skirts and
      diffuser are all rounded forms (scaled ellipsoids, tapered cylinders,
      torus arch lips) merged into one mesh per material, so the bodywork
@@ -14151,18 +14151,46 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
     flame.position.set(x,0.32,-3.1);flame.visible=false;
     car.add(flame);flames.push(flame);
   });
+  /* v20.63 (Gordon: do the new cars need merging to reduce draws?
+     roofs partially disappear at distance, too close noticeable).
+     The body shell, roof panel and fin were kept out of the merge
+     on every car so the player's cockpit view can hide them, but
+     only the player ever toggles them: rivals now merge body,
+     roof panel, fin and roof stripe into the existing merged
+     groups (-4 draws and -3 shadow draws per rival, same
+     materials, no visual change). The player merges body, roof
+     panel and fin into one toggleable shell mesh (-2 draws).
+     Cabin glass and antenna stay separate on every car: the
+     cabin casts its own shadow and the antenna keeps its plain
+     black material. */
+  var shellGroup=null;
+  if(isPlayer){
+    shellGroup=new THREE.Group();
+    [body,roofPanel,roofFin].forEach(function(m){car.remove(m);shellGroup.add(m);});
+    mergeStaticByMaterial(shellGroup,[],true);
+    car.add(shellGroup);
+  }
   car.userData={modelIdx:modelIdx,wheels:wheels,flames:flames,cabin:cabin,roofStripe:roofStripe,paint:paint,tailMat:tail.material,
-    hideInCockpit:[body,cabin,roofPanel,roofStripe,roofFin,antenna],
+    hideInCockpit:isPlayer?[shellGroup,cabin,roofStripe,antenna]
+                           :[body,cabin,roofPanel,roofStripe,roofFin,antenna],
     showInCockpit:cockpitBody?[cockpitBody]:[],noseLights:noseLights,
     detailParts:detailParts,nightKit:nightKit,inCarHidden:inCarHidden};
   if(isPlayer){car.userData.cockpit=new THREE.Group();car.userData.cockpit.visible=false;car.add(car.userData.cockpit);} /* v12.7 no interior */
-  mergeStaticByMaterial(car,wheels.concat(flames,car.userData.hideInCockpit,car.userData.showInCockpit,[car.userData.cockpit].filter(Boolean)),true);
+  mergeStaticByMaterial(car,wheels.concat(flames,
+    isPlayer?car.userData.hideInCockpit:[cabin,antenna],
+    car.userData.showInCockpit,[car.userData.cockpit].filter(Boolean)),true);
   /* v19.05: what actually drops on far rivals (detailParts were merged
      away, so the old far toggle hid empty groups). Merged transparent
      trim (roundels) + wheel metal; tyres/body stay for silhouette. */
   var farHide=[];
   car.children.forEach(function(m){
-    if(m.isMesh&&m.material&&m.material.transparent&&nightKit.indexOf(m)<0)farHide.push(m);});
+    /* v20.63 roof fix: this used to collect every transparent mesh
+       except the night kit, which included the cabin glass, so
+       the whole canopy vanished past the far-detail distance and
+       the roof panel floated on its own. Only the number roundels
+       (and wheel metal below) drop at distance now. */
+    if(m.isMesh&&m.material&&m.material.transparent&&nightKit.indexOf(m)<0&&
+       car.userData.hideInCockpit.indexOf(m)<0)farHide.push(m);});
   wheels.forEach(function(w){w.userData.spin.children.forEach(function(m){
     if(m.isMesh&&m.material&&!m.material.map)farHide.push(m);});});
   car.userData.farHide=farHide;
@@ -14185,6 +14213,9 @@ function makeShowroomCar(idx){
   var car=makeCar(m.color,m.accent,true,7,idx);
   car.traverse(function(o){o.castShadow=false;o.receiveShadow=false;});
   (car.userData.flames||[]).forEach(function(f){f.visible=false;});
+  /* v20.63: headlight cones/glows/pool hidden in the showroom, as
+     the VR preview clone already did (-6 draws, no day change) */
+  (car.userData.nightKit||[]).forEach(function(m){m.visible=false;});
   if(car.userData.cockpit)car.userData.cockpit.visible=false;
   (car.userData.wheels||[]).forEach(function(w){
     if(w.userData.front)w.rotation.y=-0.16; /* showroom wheel pose */});
@@ -14206,12 +14237,20 @@ function makeTurntable(){
   var ring=new THREE.Mesh(new THREE.TorusGeometry(2.84,0.035,10,72),ringMat);
   ring.rotation.x=Math.PI/2;ring.position.y=0.07;spin.add(ring);
   var markerMat=new THREE.MeshBasicMaterial({color:0xfacc15});
+  /* v20.63: twelve turntable markers merged into one mesh (-11 draws
+     in the car-select preview, flat and VR) */
+  var markerGeos=[];
   for(var i=0;i<12;i++){
     var a=i/12*Math.PI*2;
-    var mk=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.03,0.09),markerMat);
-    mk.position.set(Math.cos(a)*2.55,0.085,Math.sin(a)*2.55);
-    mk.rotation.y=-a;spin.add(mk);
+    var mg=new THREE.BoxGeometry(0.3,0.03,0.09);
+    mg.rotateY(-a);
+    mg.translate(Math.cos(a)*2.55,0.085,Math.sin(a)*2.55);
+    markerGeos.push(mg);
   }
+  if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries){
+    spin.add(new THREE.Mesh(
+      THREE.BufferGeometryUtils.mergeGeometries(markerGeos),markerMat));
+  }else markerGeos.forEach(function(mg){spin.add(new THREE.Mesh(mg,markerMat));});
   /* showroom lighting, independent of track day/night */
   root.add(new THREE.HemisphereLight(0xdbeafe,0x1e293b,0.95));
   var key=new THREE.DirectionalLight(0xffffff,2.4);
@@ -18754,7 +18793,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.62';
+var GAME_VERSION='v20.63';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -21883,7 +21922,7 @@ function updateVisuals(dt){
        rivals far from the player, where it is a few pixels at most */
     var dd=((r.dist-player.dist)%trackLen+trackLen)%trackLen;
     if(dd>trackLen/2)dd-=trackLen;
-    var far=Math.abs(dd)>45; /* v5.8: rival detail drops sooner */
+    var far=Math.abs(dd)>70; /* v20.63: was 45, the pop was too close and noticeable (Gordon); cabin/roof no longer drop at all, only roundels and wheel metal */
     if(r._farDetail!==far){
       r._farDetail=far;
       (r.mesh.userData.detailParts||[]).forEach(function(m){m.visible=!far;});
@@ -23067,7 +23106,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.62.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.63.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
