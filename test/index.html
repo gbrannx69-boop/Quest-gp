@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.72';
+  var CURRENT='20.73';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.72 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.73 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -15449,7 +15449,9 @@ function buildVRMenu(kind){
         section:'GHOST CAR',act:'selghost:off',on:!ghostEnabled,
         accent:'#94a3b8'});
       items.push({label:'UPLOAD MY GHOST',
-        sub:'As '+(typeof lbName==='function'?lbName():'PLAYER')+' — sends name + best lap',
+        sub:(typeof lbLastStatus!=='undefined'&&lbLastStatus)?
+          lbLastStatus.slice(0,72):
+          'As '+(typeof lbName==='function'?lbName():'PLAYER')+' — sends name + best lap',
         section:'ONLINE LEADERBOARD',act:'lb:upload',accent:'#facc15'});
       items.push({label:'VIEW LEADERBOARD',
         sub:curDef.name+(raceReverse?' reverse':'')+' — race any ghost',
@@ -16912,12 +16914,25 @@ function ghostStartLap(mark){
   ghostRec=ghostMP()?null:[];
 }
 function ghostFinishLap(time){
-  if(ghostRec&&curDef&&
-     ghostSaveIfBest(ghostRec,time,curDef.id,raceReverse,
-       selectedCarModel)){
-    ghostLoadForRace(); /* race the new best from the next lap */
-    toast('GHOST SAVED — BEST LAP '+fmtLap(time),2.2);
-    if(typeof lbAuto!=='undefined'&&lbAuto&&lbApi())lbUploadGhost(true);
+  if(ghostRec&&curDef){
+    var prev=ghostLoad(curDef.id,raceReverse);
+    if(ghostSaveIfBest(ghostRec,time,curDef.id,raceReverse,
+         selectedCarModel)){
+      ghostLoadForRace(); /* race the new best from the next lap */
+      toast('GHOST SAVED — BEST LAP '+fmtLap(time),2.2);
+      if(typeof lbStatus==='function')lbStatus('Ghost saved — '+
+        fmtLap(time)+' on '+curDef.name+'.'+
+        ((typeof lbAuto!=='undefined'&&lbAuto)?' Uploading…':
+         ' Tap UPLOAD MY GHOST in Time Trial setup to go online.'));
+      if(typeof lbAuto!=='undefined'&&lbAuto&&lbApi())lbUploadGhost(false);
+    }else if(!prev&&typeof lbStatus==='function'){
+      lbStatus('Ghost could not be saved on this device '+
+        '(storage full?) — lap '+fmtLap(time)+' not uploaded.');
+    }else if(prev&&typeof lbStatus==='function'){
+      /* v20.73: say why nothing saved/uploaded, in VR too */
+      lbStatus('Lap '+fmtLap(time)+' not faster than saved ghost '+
+        fmtLap(prev.time)+' — ghost unchanged, nothing uploaded.');
+    }
   }
   ghostRec=null;
 }
@@ -17004,6 +17019,7 @@ function setGhostEnabled(on,announce){
    only data sent is the name typed here plus the ghost lap. */
 var LB_API='https://quest-gp-leaderboard.gbrannx69.workers.dev';
 var lbAuto=false,lbBusy=false,lbRows=[],lbBoardOpen=false;
+var lbLastStatus=''; /* v20.73: shown on the VR setup card; toast() is flat-DOM only */
 try{lbAuto=localStorage.getItem('questgp-lb-auto-v1')==='1';}catch(e){}
 function lbApi(){
   try{var o=localStorage.getItem('questgp-lb-api-v1');
@@ -17020,8 +17036,11 @@ function lbName(){
     .replace(/\s+/g,' ').trim().slice(0,10);
 }
 function lbStatus(msg){
+  lbLastStatus=String(msg||'');
   var el=document.getElementById('lbStatus');
   if(el)el.textContent=msg;
+  if(typeof drawVRForScreen==='function'&&
+     typeof presenting!=='undefined'&&presenting)drawVRForScreen();
 }
 function lbRefresh(){
   var on=!!lbApi();
@@ -17070,6 +17089,10 @@ function lbCheckHealth(){
       lbStatus('Leaderboard storage is NOT connected on the '+
         'server yet — uploads cannot save until the KV binding '+
         'LEADERBOARD is added in Cloudflare.');
+    else if(!j.validation)
+      lbStatus('Server needs the v20.73 Worker re-pasted in '+
+        'Cloudflare — the old version rejects genuine fast laps '+
+        'as not plausible.');
   },function(){});
 }
 /* v20.71: resample to exact 12Hz before upload. Recorded samples
@@ -17104,33 +17127,43 @@ function lbOpenBoardVR(){
   lbViewBoard(true).then(function(){if(lbBoardOpen)drawVRMenu();});
 }
 function lbUploadGhost(quiet){
-  if(lbBusy)return;
-  if(!lbApi()){if(!quiet)toast('ONLINE LEADERBOARD NOT SWITCHED ON YET',2.4);return;}
+  if(lbBusy){lbStatus('Upload already running — wait a moment.');return;}
+  if(!lbApi()){toast('ONLINE LEADERBOARD NOT SWITCHED ON YET',2.4);
+    lbStatus('Online leaderboard not switched on yet.');return;}
   var name=lbName();
   try{localStorage.setItem('questgp-lb-name-v1',name);}catch(e){}
   var raw=curDef?null:null;
   try{raw=localStorage.getItem(ghostStorageKey(curDef.id,raceReverse));}catch(e){}
   if(!raw){
-    if(!quiet)toast('NO GHOST SAVED ON THIS TRACK YET — SET A LAP FIRST',2.4);
+    toast('NO GHOST SAVED ON THIS TRACK YET — SET A LAP FIRST',2.4);
+    lbStatus('No ghost saved on '+curDef.name+
+      (raceReverse?' reverse':'')+' yet — set a lap first.');
     return;
   }
-  var ghost;
-  try{ghost=lbResampleGhost(JSON.parse(raw));}catch(e){return;}
-  lbBusy=true;lbStatus('Uploading ghost…');
+  var ghost,upTrack=curDef.name,upRev=raceReverse;
+  try{ghost=lbResampleGhost(JSON.parse(raw));}
+  catch(e){lbStatus('Saved ghost could not be read — set a new lap.');
+    toast('SAVED GHOST COULD NOT BE READ',2.4);return;}
+  lbBusy=true;lbStatus('Uploading '+fmtLap(ghost.time)+' ghost…');
   lbFetch('/api/submit',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({name:name,ghost:ghost,gameVersion:GAME_VERSION})})
   .then(function(j){
     lbBusy=false;
     var msg=j.improved?
-      'ONLINE — RANK '+j.rank+' ON '+curDef.name+(raceReverse?' REVERSE':''):
+      'ONLINE — RANK '+j.rank+' ON '+upTrack+(upRev?' REVERSE':''):
       'YOUR FASTER LAP IS ALREADY ONLINE — RANK '+j.rank;
     toast(msg,2.8);lbStatus(msg+'.');drawVRForScreen();
     lbViewBoard(true);
   },function(err){
     lbBusy=false;
-    if(!quiet)toast('UPLOAD FAILED — '+String(err.message||err).toUpperCase(),2.8);
-    lbStatus('Upload failed: '+(err.message||err));
+    var em=String(err.message||err);
+    if(/not plausible/.test(em))
+      em+=' — this is the old server check; re-paste the v20.73 '+
+        'Worker in Cloudflare, then upload again';
+    toast('UPLOAD FAILED — '+em.toUpperCase(),2.8);
+    lbStatus('Upload failed ('+fmtLap(ghost.time)+' on '+upTrack+
+      '): '+em);
   });
 }
 function lbRenderRows(){
@@ -19458,7 +19491,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.72';
+var GAME_VERSION='v20.73';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -23918,7 +23951,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.72.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.73.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
