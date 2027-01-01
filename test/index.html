@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.78';
+  var CURRENT='20.79';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.78 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.79 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -15567,11 +15567,11 @@ function buildVRMenu(kind){
       items.push({label:'NEXT ▶',act:'nextstep'});
       items.push({label:'★ SCORES',act:'scores'});
     }else if(step==='gp'){
-      title=menuKind==='single'?'CHOOSE GP OR BONUS':'CHOOSE GP';sub=setupSub();
+      title=menuKind!=='gp'?'CHOOSE GP OR BONUS':'CHOOSE GP'; /* v20.79 bonus in TT too */sub=setupSub();
       [['gp1','GP 1','Island · Pinewood · Summit','#facc15'],
        ['gp2','GP 2','Desert · Highland · Golden Bridge','#f472b6'],
        ['gp3','GP 3','Space Trak · Rolling Hills · Indoor Arena','#38bdf8']]
-      .concat(menuKind==='single'
+      .concat(menuKind!=='gp'
         ?[['bonus','★ BONUS','Hogmanay Harbour · Crystal Caverns','#f0abfc']]:[])
       .forEach(function(g){
         items.push({label:g[1],sub:g[2],act:'selgp:'+g[0],
@@ -19712,8 +19712,8 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.78';
-var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
+var GAME_VERSION='v20.79';
+var singleModes=['day','day','day','day','day','day','day','day','day','night','night']; /* per-track day/night; Hogmanay + Caverns default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
   if(menuKind==='gp'){var i=GP_SETS[menuGP].indexOf(ti);
@@ -19790,7 +19790,7 @@ function setDirection(rev,announce){
   refreshOptions();
   if(isMenuState()||paused)drawVRForScreen();
 }
-[0,1,2,3,4,5,6,7,8,9].forEach(function(ti){
+TRACKS.forEach(function(_t,ti){ /* v20.79 bind every track incl. cave (was 0-9, track10 dead) */
   $('track'+ti).addEventListener('click',function(){selectTrack(ti);});
 });
 $('btnTrack').addEventListener('click',cycleTrack);
@@ -24181,7 +24181,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.78.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.79.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
