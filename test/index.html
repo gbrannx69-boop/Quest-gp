@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.59';
+  var CURRENT='20.60';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -956,7 +956,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.59 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.60 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -13971,77 +13971,94 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
       bg.translate(x,y,z);list.push(bg);
     }
     var paintParts=[],blackParts=[],carbonParts=[],accentParts=[],ledParts=[],glassParts=[];
-    /* v20.58 (Gordon): wheel arches smoothed out and joining the
-       main body with no gaps, front arches lengthened rearward
-       for a more aerodynamic look. Denser, longer overlapping
-       segments (no scalloping), crowns widened and sunk deep into
-       the body loft so every segment intersects the flank, plus a
-       wider inboard fillet row bridging crown to bodywork. The
-       front arch leaves the tyre's arc behind the wheel and
-       sweeps back along the flank as a tapering aero tail,
-       sinking flush into the door; the lip follows the same
-       swoosh. Wheel centre y 0.37, tyre radius 0.37.
-       v20.59 (Gordon): "removing the top part of the wheel
-       arches at the front" — the front crown and the top of the
-       front lip are removed (|u|<0.58 skipped), the remaining
-       front/rear lower sweeps taper smoothly down to the cut so
-       the front wheel top is open; rear arches unchanged. */
+    /* v20.60 (Gordon): "Remove front wheel arch entirely and
+       redo in as little amount of pieces as possible covering
+       the wheel and joining into the bodywork aerodynamicly."
+       Each front arch is now ONE lofted shell: a smooth
+       cross-section (buried inboard blend, crown, outer lip,
+       underside return above the tyre) swept along the wheel
+       arc, Catmull-smoothed both ways so there are no segment
+       scallops or gaps. Both ends taper down and sink into the
+       flank; the rearward end stretches back along the door as
+       an aerodynamic tail. Rear arches keep the v20.58 swept
+       haunch + lip. Wheel centre y 0.37, tyre radius 0.37,
+       tyre outer face |x| 1.09, arch lip |x| ~1.13. */
     function archPoint(front,u,R,wz){
-      /* returns [y,z,rx,taper] for u in -1..1 (u<0 is rearward).
-         Front arches use an elongated ellipse on the rear half
-         (z stretched x1.6) so the arch sweeps back along the
-         flank in one smooth aero curve, all rows together. */
       var th=u*(R>0.4?1.42:1.28);
       var zScale=(front&&u<0)?1.6:1;
       return [0.37+R*Math.cos(th),wz+R*zScale*Math.sin(th),th,
         Math.pow(Math.max(0,1-u*u),0.55)];
     }
-    function topCut(front,u){
-      /* v20.59 front only: 0 over the wheel top (removed),
-         easing to 1 on the lower front/rear sweeps */
-      if(!front)return 1;
-      var cf=(Math.abs(u)-0.58)/0.3;
-      if(cf<=0)return 0;
-      if(cf>=1)return 1;
-      return cf*cf*(3-2*cf);
+    function frontArch(s){
+      /* cross-section profile: [|x|, radial offset from the
+         sweep radius] from inboard blend to inner return */
+      var prof=[[0.56,-0.1],[0.7,0],[0.85,0.06],[0.98,0.09],
+        [1.08,0.05],[1.13,-0.01],[1.11,-0.07],[0.99,-0.055]];
+      var dx=[0,0.02,0.04,-0.02][modelIdx]; /* flank width by model */
+      var NU=36,NV=28,pos=[],uv=[],idx=[];
+      for(var i=0;i<=NU;i++){
+        var t=i/NU*2-1;                 /* -1 rear tail .. 1 nose */
+        var th=t*1.42;
+        var A=Math.pow(Math.max(0,1-t*t),0.32); /* end taper */
+        var R=0.44+0.03*A;
+        var zStretch=(t<0)?1+0.55*Math.pow(-t,1.5):1;
+        for(var j=0;j<=NV;j++){
+          var fv=j/NV*(prof.length-1),k=Math.min(prof.length-2,Math.floor(fv)),ft=fv-k;
+          var p0=prof[Math.max(0,k-1)],p1=prof[k],p2=prof[k+1],
+              p3=prof[Math.min(prof.length-1,k+2)];
+          var px=catmull(p0[0],p1[0],p2[0],p3[0],ft)+dx;
+          var pr=catmull(p0[1],p1[1],p2[1],p3[1],ft);
+          /* taper: profile collapses to a point buried in the
+             flank (x 0.8, below the sweep) at both ends */
+          px=0.8+(px-0.8)*A;
+          pr=-0.1+(pr+0.1)*A;
+          var rr=R+pr;
+          pos.push(s*px,0.37+rr*Math.cos(th),
+            1.42+rr*zStretch*Math.sin(th));
+          uv.push(i/NU,j/NV);
+        }
+      }
+      for(var a=0;a<NU;a++)for(var b=0;b<NV;b++){
+        var v0=a*(NV+1)+b,v1=v0+NV+1;
+        if(s>0)idx.push(v0,v1,v0+1,v1,v1+1,v0+1);
+        else idx.push(v0,v0+1,v1,v1,v0+1,v1+1);
+      }
+      var g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      g.setIndex(idx);g.computeVertexNormals();
+      paintParts.push(g); /* one piece per side, merged with paint */
     }
     function haunch(s,wz,R,sx0,sy0,outer0,front){
-      var N=front?44:22;
+      var N=22;
       for(var hi=0;hi<=N;hi++){
         var u=hi/N*2-1;
-        var cut=topCut(front,u);
-        if(cut<=0)continue; /* v20.59 front crown top removed */
         var pt=archPoint(front,u,R,wz);
         var taper=pt[3];
         var outer=outer0-0.13*(1-taper);
-        var sx=sx0*(0.55+0.45*taper)*(0.3+0.7*cut);
-        ell(paintParts,sx,sy0*(0.5+0.5*taper)*(0.25+0.75*cut),
+        var sx=sx0*(0.55+0.45*taper);
+        ell(paintParts,sx,sy0*(0.5+0.5*taper),
           0.165+0.05*taper,s*(outer-sx),pt[0],pt[1],pt[2],0,0);
-        /* inboard blend fillet: wider, lower, sunk into the flank
-           so the crown grows out of the body with no seam/gap */
-        var fsx=sx0*1.18*(0.62+0.38*taper)*(0.3+0.7*cut);
-        ell(paintParts,fsx,sy0*0.82*(0.55+0.45*taper)*(0.25+0.75*cut),
+        var fsx=sx0*1.18*(0.62+0.38*taper);
+        ell(paintParts,fsx,sy0*0.82*(0.55+0.45*taper),
           0.165+0.04*taper,s*(outer-0.09-fsx),pt[0]-0.065,pt[1],pt[2],0,0);
       }
     }
     function archLip(s,wz,outer0,front){
-      var N=front?56:30;
+      var N=30;
       for(var ai=0;ai<=N;ai++){
         var u=ai/N*2-1;
-        var cut=topCut(front,u);
-        if(cut<=0)continue; /* v20.59 front lip top removed */
         var pt=archPoint(front,u,0.45,wz);
         var taper=pt[3];
-        var tube=(0.018+0.04*taper)*(0.2+0.8*cut);
+        var tube=0.018+0.04*taper;
         var outer=outer0-0.11*(1-taper);
         ell(paintParts,tube*1.25,tube,0.13+0.04*taper,
           s*(outer-tube*1.25),pt[0],pt[1],pt[2],0,0,true);
       }
     }
     [-1,1].forEach(function(s){
-      haunch(s,1.42,0.36,0.39,0.09,1.06,true);   /* front, lengthened */
-      haunch(s,-1.45,0.39,0.4,0.095,1.08,false); /* rear */
-      archLip(s,1.42,1.065,true);
+      frontArch(s);                              /* front: one piece */
+      haunch(s,-1.45,0.39,0.4,0.095,1.08,false); /* rear unchanged */
       archLip(s,-1.45,1.09,false);
       /* mirror: painted housing, black bezel and glass as nested
          ellipsoids sharing the housing's centre-line and yaw, each
@@ -18755,7 +18772,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.59';
+var GAME_VERSION='v20.60';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -23068,7 +23085,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.59.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.60.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
