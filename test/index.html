@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.60';
+  var CURRENT='20.61';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -956,7 +956,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.60 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.61 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -13971,50 +13971,59 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
       bg.translate(x,y,z);list.push(bg);
     }
     var paintParts=[],blackParts=[],carbonParts=[],accentParts=[],ledParts=[],glassParts=[];
-    /* v20.60 (Gordon): "Remove front wheel arch entirely and
-       redo in as little amount of pieces as possible covering
-       the wheel and joining into the bodywork aerodynamicly."
-       Each front arch is now ONE lofted shell: a smooth
-       cross-section (buried inboard blend, crown, outer lip,
-       underside return above the tyre) swept along the wheel
-       arc, Catmull-smoothed both ways so there are no segment
-       scallops or gaps. Both ends taper down and sink into the
-       flank; the rearward end stretches back along the door as
-       an aerodynamic tail. Rear arches keep the v20.58 swept
-       haunch + lip. Wheel centre y 0.37, tyre radius 0.37,
-       tyre outer face |x| 1.09, arch lip |x| ~1.13. */
-    function archPoint(front,u,R,wz){
-      var th=u*(R>0.4?1.42:1.28);
-      var zScale=(front&&u<0)?1.6:1;
-      return [0.37+R*Math.cos(th),wz+R*zScale*Math.sin(th),th,
-        Math.pow(Math.max(0,1-u*u),0.55)];
-    }
-    function frontArch(s){
+    /* v20.61 (Gordon): front arch lowered 10cm; rear arch
+       redone the same single-shell way as the v20.60 front,
+       keeping its existing shape (sweep +-1.28 rad about the
+       rear wheel, crown top y ~0.87, outer lip |x| ~1.12,
+       no aerodynamic tail stretch). Each arch is ONE lofted
+       shell: a smooth cross-section (buried inboard blend,
+       crown, outer lip, underside return above the tyre)
+       swept along the wheel arc, Catmull-smoothed both ways
+       so there are no segment scallops or gaps. Both ends
+       taper down and sink into the flank; the front arch's
+       rearward end stretches back along the door as an
+       aerodynamic tail. Front lowering is the full 10cm at
+       the crown, easing to almost nothing at the underside
+       return and the buried ends, so the return still clears
+       the tyre top (y 0.74) and the ends still join the
+       bodywork with no gaps. Wheel centre y 0.37, tyre
+       radius 0.37, front tyre outer face |x| 1.09, rear
+       |x| 1.11. */
+    function archShell(s,front){
       /* cross-section profile: [|x|, radial offset from the
-         sweep radius] from inboard blend to inner return */
-      var prof=[[0.56,-0.1],[0.7,0],[0.85,0.06],[0.98,0.09],
-        [1.08,0.05],[1.13,-0.01],[1.11,-0.07],[0.99,-0.055]];
+         sweep radius, vertical offset] from inboard blend
+         to inner return */
+      var prof=front?
+        [[0.56,-0.1,-0.05],[0.7,0,-0.08],[0.85,0.06,-0.1],
+         [0.98,0.09,-0.1],[1.08,0.05,-0.09],[1.13,-0.01,-0.07],
+         [1.11,-0.07,-0.04],[0.99,-0.055,-0.015]]:
+        [[0.56,-0.08,0],[0.7,0,0],[0.85,0.05,0],
+         [0.98,0.08,0],[1.08,0.045,0],[1.12,-0.01,0],
+         [1.1,-0.065,0],[0.99,-0.05,0]];
       var dx=[0,0.02,0.04,-0.02][modelIdx]; /* flank width by model */
+      var wz=front?1.42:-1.45, thMax=front?1.42:1.28;
+      var rBase=front?0.44:0.39, sink=front?-0.1:-0.08;
       var NU=36,NV=28,pos=[],uv=[],idx=[];
       for(var i=0;i<=NU;i++){
         var t=i/NU*2-1;                 /* -1 rear tail .. 1 nose */
-        var th=t*1.42;
-        var A=Math.pow(Math.max(0,1-t*t),0.32); /* end taper */
-        var R=0.44+0.03*A;
-        var zStretch=(t<0)?1+0.55*Math.pow(-t,1.5):1;
+        var th=t*thMax;
+        var A=Math.pow(Math.max(0,1-t*t),front?0.32:0.4); /* end taper */
+        var R=rBase+0.03*A;
+        var zStretch=(front&&t<0)?1+0.55*Math.pow(-t,1.5):1;
         for(var j=0;j<=NV;j++){
           var fv=j/NV*(prof.length-1),k=Math.min(prof.length-2,Math.floor(fv)),ft=fv-k;
           var p0=prof[Math.max(0,k-1)],p1=prof[k],p2=prof[k+1],
               p3=prof[Math.min(prof.length-1,k+2)];
           var px=catmull(p0[0],p1[0],p2[0],p3[0],ft)+dx;
           var pr=catmull(p0[1],p1[1],p2[1],p3[1],ft);
+          var dy=catmull(p0[2],p1[2],p2[2],p3[2],ft);
           /* taper: profile collapses to a point buried in the
              flank (x 0.8, below the sweep) at both ends */
           px=0.8+(px-0.8)*A;
-          pr=-0.1+(pr+0.1)*A;
+          pr=sink+(pr-sink)*A;
           var rr=R+pr;
-          pos.push(s*px,0.37+rr*Math.cos(th),
-            1.42+rr*zStretch*Math.sin(th));
+          pos.push(s*px,0.37+rr*Math.cos(th)+dy*A,
+            wz+rr*zStretch*Math.sin(th));
           uv.push(i/NU,j/NV);
         }
       }
@@ -14029,37 +14038,9 @@ function makeCar(color,accent,isPlayer,number,modelIdx){
       g.setIndex(idx);g.computeVertexNormals();
       paintParts.push(g); /* one piece per side, merged with paint */
     }
-    function haunch(s,wz,R,sx0,sy0,outer0,front){
-      var N=22;
-      for(var hi=0;hi<=N;hi++){
-        var u=hi/N*2-1;
-        var pt=archPoint(front,u,R,wz);
-        var taper=pt[3];
-        var outer=outer0-0.13*(1-taper);
-        var sx=sx0*(0.55+0.45*taper);
-        ell(paintParts,sx,sy0*(0.5+0.5*taper),
-          0.165+0.05*taper,s*(outer-sx),pt[0],pt[1],pt[2],0,0);
-        var fsx=sx0*1.18*(0.62+0.38*taper);
-        ell(paintParts,fsx,sy0*0.82*(0.55+0.45*taper),
-          0.165+0.04*taper,s*(outer-0.09-fsx),pt[0]-0.065,pt[1],pt[2],0,0);
-      }
-    }
-    function archLip(s,wz,outer0,front){
-      var N=30;
-      for(var ai=0;ai<=N;ai++){
-        var u=ai/N*2-1;
-        var pt=archPoint(front,u,0.45,wz);
-        var taper=pt[3];
-        var tube=0.018+0.04*taper;
-        var outer=outer0-0.11*(1-taper);
-        ell(paintParts,tube*1.25,tube,0.13+0.04*taper,
-          s*(outer-tube*1.25),pt[0],pt[1],pt[2],0,0,true);
-      }
-    }
     [-1,1].forEach(function(s){
-      frontArch(s);                              /* front: one piece */
-      haunch(s,-1.45,0.39,0.4,0.095,1.08,false); /* rear unchanged */
-      archLip(s,-1.45,1.09,false);
+      archShell(s,true);   /* front: one piece, lowered 10cm */
+      archShell(s,false);  /* rear: one piece, existing shape */
       /* mirror: painted housing, black bezel and glass as nested
          ellipsoids sharing the housing's centre-line and yaw, each
          stepped back along its rear normal and inset from the last,
@@ -18772,7 +18753,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.60';
+var GAME_VERSION='v20.61';
 var singleModes=['day','day','day','day','day','day','day','day','day','night']; /* per-track day/night; Hogmanay defaults to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -23085,7 +23066,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.60.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.61.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
