@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.83';
+  var CURRENT='20.84';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.83 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.84 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -2642,7 +2642,7 @@ var TRACKS=[
     stays 80.5 s. Shell/road/dressing all follow the spline,
     so the cave stays totally enclosed over the climbs. */
  {id:'cave',name:'CRYSTAL CAVERNS',short:'CAVERNS',banner:'CRYSTAL CAVERNS',tagline:'fast flowing corners in an enclosed cave',
-  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, with two big steep climbs and falls past stalactites under rows of ceiling lights on long fast flowing corners. Headlights on, whichever mode you pick.',
+  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, with two big steep climbs and falls past stalactites, hanging roots and mossy rocks under rows of ceiling lights, water dripping from the cave roof on long fast flowing corners. Headlights on, whichever mode you pick.',
   roadHalf:12.4,seed:202701,bankK:12,bankMax:0.14,ocean:false,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(0,1,0),sunMul:0.38,hemiMul:1.55,
   sunCol:new THREE.Color(0xbfd9ff),hemiGround:new THREE.Color(0x2a2438),
@@ -7832,6 +7832,95 @@ function buildCave(){
     dummy.updateMatrix();
     cavePart(glowParts,edgeGeo,[0x22d3ee,0xa78bfa,0x34d399,0xf0abfc][ei%4],ed);
   }
+
+  /* v20.84 (Gordon): roots hanging from ceiling/walls, mossy
+     rocks trackside, odd water leak from the ceiling — all
+     cheap: roots+rocks merge into the same rock chunks above
+     (no new draws), puddles into the glow chunks, leaks are
+     two shader draws for the whole lap. No point lights. */
+  /* hanging roots: tapered bent strands in clusters */
+  var rootGeo=new THREE.ConeGeometry(0.14,1,5,2);
+  rootGeo.rotateX(Math.PI);rootGeo.translate(0,-0.5,0); /* origin at top, tip down */
+  (function(){var pa=rootGeo.attributes.position;
+    for(var i=0;i<pa.count;i++){var y=pa.getY(i);
+      pa.setX(i,pa.getX(i)+y*y*0.22);} /* gentle bend */
+    rootGeo.computeVertexNormals();})();
+  var rootCols=[0x6b4a2c,0x7a5636,0x54381f,0x66502e,0x5d7038];
+  for(var rci=0;rci<160;rci++){
+    var rd=rnd()*trackLen;frameAt(rd,fr);
+    var swellR=1+0.10*Math.sin(rd*0.011+1.3)+0.06*Math.sin(rd*0.0047);
+    var wallRoot=rnd()<0.32,rlat,rh;
+    if(wallRoot){var rside=rnd()<0.5?-1:1;
+      rlat=rside*(16.0+rnd()*2.6);
+      rh=H*swellR*Math.sqrt(Math.max(0,1-Math.pow(rlat/(W*swellR),2)))-1.9;
+    }else{
+      rlat=(rnd()*2-1)*11;
+      rh=H*swellR*Math.sqrt(Math.max(0,1-Math.pow(rlat/(W*swellR),2)))-2.2;
+    }
+    var strands=4+(rnd()*3|0);
+    for(var rsi=0;rsi<strands;rsi++){
+      var slat=rlat+(rnd()-0.5)*1.6;
+      var sh=H*swellR*Math.sqrt(Math.max(0,1-Math.pow(slat/(W*swellR),2)))-2.0;
+      var len=2.6+rnd()*3.4;
+      if(Math.abs(slat)<ROAD_HALF)len=Math.min(len,Math.max(1.2,sh-5.4)); /* clear of cars */
+      cavePoint(fr,slat,sh,pt2);
+      dummy.position.copy(pt2);
+      dummy.rotation.order='YXZ';
+      dummy.rotation.set((rnd()-0.5)*0.55,Math.atan2(fr.tan.x,fr.tan.z),
+        fr.bank+(rnd()-0.5)*0.55+(wallRoot?-(rlat>0?1:-1)*0.35:0));
+      var thick=1.0+rnd()*1.6;
+      dummy.scale.set(thick,len,thick);
+      dummy.updateMatrix();
+      cavePart(rockParts,rootGeo,rootCols[(rnd()*rootCols.length)|0],rd);
+    }
+  }
+  /* moss-covered rocks trackside: jittered boulders, green cap */
+  var rockGeos=[];
+  for(var rgi=0;rgi<4;rgi++)
+    rockGeos.push(jitterGeo(new THREE.IcosahedronGeometry(1,0),0.20,1.3,rgi*2.7+1));
+  var mossCols=[0x4e7a34,0x5d8a3a,0x3f6b2e,0x6b9440];
+  var boulderCols=[0x6b7263,0x5d6658,0x66713f,0x757a6a];
+  for(var mbi=0;mbi<170;mbi++){
+    var md=rnd()*trackLen;frameAt(md,fr);
+    var mside=rnd()<0.5?-1:1;
+    var mlat=mside*(ROAD_HALF+2.4+rnd()*3.1);
+    var mr=0.6+rnd()*1.0;
+    cavePoint(fr,mlat,mr*0.22,pt2);
+    dummy.position.copy(pt2);
+    dummy.rotation.order='YXZ';
+    dummy.rotation.set(0,rnd()*6.28,fr.bank);
+    dummy.scale.set(mr,mr*0.58,mr*(0.8+rnd()*0.4));
+    dummy.updateMatrix();
+    cavePart(rockParts,rockGeos[mbi%4],boulderCols[(rnd()*4)|0],md);
+    cavePoint(fr,mlat+(rnd()-0.5)*0.4,mr*0.62,pt2);
+    dummy.position.copy(pt2);
+    dummy.rotation.set(0,rnd()*6.28,fr.bank);
+    dummy.scale.set(mr*0.78,mr*0.30,mr*0.7);
+    dummy.updateMatrix();
+    cavePart(rockParts,rockGeos[(mbi+1)%4],mossCols[(rnd()*4)|0],md);
+  }
+  /* water leaks: spots picked here so puddles merge into the
+     glow chunks; streams+drips built after the chunk meshes */
+  var leakSpots=[];
+  var leakCount=14;
+  for(var lki=0;lki<leakCount;lki++){
+    var lkd=(lki+0.25+rnd()*0.5)*trackLen/leakCount;frameAt(lkd,fr);
+    var swellK=1+0.10*Math.sin(lkd*0.011+1.3)+0.06*Math.sin(lkd*0.0047);
+    var lside=rnd()<0.5?-1:1;
+    var llat=lside*(5+rnd()*6);
+    var ltop=H*swellK*Math.sqrt(Math.max(0,1-Math.pow(llat/(W*swellK),2)))-2.1;
+    cavePoint(fr,llat,ltop,pt2);
+    var topPos=pt2.clone();
+    cavePoint(fr,llat,0.05,pt2);
+    leakSpots.push({top:topPos,base:pt2.clone(),h:ltop});
+    dummy.position.copy(pt2);
+    dummy.rotation.order='YXZ';
+    dummy.rotation.set(-Math.PI/2,Math.atan2(fr.tan.x,fr.tan.z),fr.bank);
+    var pr=1.1+rnd()*0.7;
+    dummy.scale.set(pr,pr*1.55,1);
+    dummy.updateMatrix();
+    cavePart(glowParts,new THREE.CircleGeometry(1,12),0x1d3a47,lkd);
+  }
   var rockMat=new THREE.MeshLambertMaterial({vertexColors:true}); /* v20.83 cheaper than Standard */
   var glowMat=new THREE.MeshBasicMaterial({vertexColors:true,
     side:THREE.DoubleSide});
@@ -7845,6 +7934,71 @@ function buildCave(){
     m.name='caveGlowDressingChunk';m.frustumCulled=false;
     m.userData.noMerge=true;registerCull(m,470);worldGroup.add(m);
   });
+
+  /* v20.84 water leaks: one scrolling-dash stream mesh + one
+     falling-drip Points cloud for the whole lap (2 draws,
+     ~150 tris, shared WIND clock, no lights). Streams fall
+     beside the road centre onto the merged puddles above. */
+  (function(){
+    var sPos=[],sUv=[],sIdx=[],dPos=[],dData=[];
+    leakSpots.forEach(function(L,li){
+      var r1=0.040,r2=0.022,SEG=5,base=sPos.length/3;
+      for(var q=0;q<=SEG;q++){
+        var a=q/SEG*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+        sPos.push(L.top.x+ca*r1,L.top.y,L.top.z+sa*r1);
+        sUv.push(q/SEG,1);
+        sPos.push(L.base.x+ca*r2,L.base.y+0.05,L.base.z+sa*r2);
+        sUv.push(q/SEG,0);
+      }
+      for(var q2=0;q2<SEG;q2++){
+        var k=base+q2*2;
+        sIdx.push(k,k+1,k+2,k+1,k+3,k+2);
+      }
+      for(var di=0;di<12;di++){
+        dPos.push(L.top.x,L.top.y,L.top.z);
+        dData.push(rnd(),L.h,6.5+rnd()*3.5);
+      }
+    });
+    var sGeo=new THREE.BufferGeometry();
+    sGeo.setAttribute('position',new THREE.Float32BufferAttribute(sPos,3));
+    sGeo.setAttribute('uv',new THREE.Float32BufferAttribute(sUv,2));
+    sGeo.setIndex(sIdx);
+    var streamMat=new THREE.ShaderMaterial({
+      uniforms:{uTime:WIND.uTime},
+      transparent:true,depthWrite:false,side:THREE.DoubleSide,
+      vertexShader:'varying vec2 vUv;void main(){vUv=uv;'+
+        'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:'uniform float uTime;varying vec2 vUv;void main(){'+
+        'float dash=smoothstep(0.0,0.35,fract(vUv.y*2.6+uTime*0.85))'+
+        '*smoothstep(1.0,0.65,fract(vUv.y*2.6+uTime*0.85));'+
+        'float ends=smoothstep(0.0,0.10,vUv.y)*smoothstep(1.0,0.92,vUv.y);'+
+        'gl_FragColor=vec4(vec3(0.62,0.82,0.92),(0.14+0.38*dash)*ends);}'});
+    var streams=new THREE.Mesh(sGeo,streamMat);
+    streams.name='caveLeakStreams';streams.frustumCulled=false;
+    streams.renderOrder=6;streams.userData.noMerge=true;
+    worldGroup.add(streams);
+    var dGeo=new THREE.BufferGeometry();
+    dGeo.setAttribute('position',new THREE.Float32BufferAttribute(dPos,3));
+    dGeo.setAttribute('aData',new THREE.Float32BufferAttribute(dData,3));
+    var dripMat=new THREE.ShaderMaterial({
+      uniforms:{uTime:WIND.uTime},
+      transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      vertexShader:'uniform float uTime;attribute vec3 aData;varying float vA;'+
+        'void main(){vec3 p=position;'+
+        'float fall=mod(aData.x*aData.y+uTime*aData.z,aData.y);'+
+        'p.y-=fall;vA=smoothstep(0.0,1.2,fall)*smoothstep(aData.y,aData.y-1.5,fall);'+
+        'vec4 mv=modelViewMatrix*vec4(p,1.0);'+
+        'gl_PointSize=clamp(160.0/-mv.z,1.5,7.0);'+
+        'gl_Position=projectionMatrix*mv;}',
+      fragmentShader:'varying float vA;void main(){'+
+        'vec2 c=gl_PointCoord-0.5;float d=length(c);'+
+        'float a=smoothstep(0.5,0.12,d)*0.75*vA;'+
+        'gl_FragColor=vec4(vec3(0.70,0.88,0.97),a);}'});
+    var drips=new THREE.Points(dGeo,dripMat);
+    drips.name='caveLeakDrips';drips.frustumCulled=false;
+    drips.renderOrder=7;drips.userData.noMerge=true;
+    worldGroup.add(drips);
+  })();
   /* v20.83 ROOT-CAUSE FPS FIX: no real point lights in the cave.
      The 12 ceiling PointLights were the whole problem — three.js
      forward rendering compiles every light into every lit
@@ -19829,7 +19983,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.83';
+var GAME_VERSION='v20.84';
 var singleModes=['day','day','day','day','day','day','day','day','day','night','night']; /* per-track day/night; Hogmanay + Caverns default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -24310,7 +24464,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.83.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.84.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
