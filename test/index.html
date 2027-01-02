@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.86';
+  var CURRENT='20.87';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.86 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.87 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -2691,13 +2691,15 @@ var TRACKS=[
               {type:'jump',f0:0.688,f1:0.722},{type:'jump',f0:0.843,f1:0.877}],
   bumps:[{lip:0.16,height:2.4,ramp:36,land:75},{lip:0.43,height:2.4,ramp:36,land:75},
          {lip:0.70,height:2.4,ramp:36,land:75},{lip:0.855,height:2.4,ramp:36,land:75}],
-  obstacles:[{f:0.07,lat:-5,halfW:3.6,halfD:3,h:4.2},{f:0.13,lat:5.5,halfW:3.2,halfD:2.6,h:3.4},
-   {f:0.19,lat:0,halfW:3.5,halfD:3,h:5},{f:0.30,lat:-6,halfW:3,halfD:2.6,h:3.8},
-   {f:0.40,lat:5,halfW:3.8,halfD:3.2,h:4.6},{f:0.475,lat:-5.5,halfW:3.2,halfD:2.6,h:3.4},
-   {f:0.52,lat:0,halfW:3.5,halfD:3,h:5.4},{f:0.58,lat:6,halfW:3,halfD:2.6,h:3.8},
-   {f:0.68,lat:-5,halfW:3.6,halfD:3,h:4.2},{f:0.80,lat:5.5,halfW:3.2,halfD:2.6,h:3.6},
-   {f:0.895,lat:-5,halfW:3.6,halfD:3,h:4.4},{f:0.93,lat:4.5,halfW:3.4,halfD:2.8,h:4}],
-  beams:[0.10,0.24,0.36,0.49,0.62,0.75,0.90],
+  /* v20.87 (Gordon): road obstacles narrower (halfW ~0.62x) */
+  obstacles:[{f:0.07,lat:-5,halfW:2.2,halfD:3,h:4.2},{f:0.13,lat:5.5,halfW:2,halfD:2.6,h:3.4},
+   {f:0.19,lat:0,halfW:2.2,halfD:3,h:5},{f:0.30,lat:-6,halfW:1.9,halfD:2.6,h:3.8},
+   {f:0.40,lat:5,halfW:2.4,halfD:3.2,h:4.6},{f:0.475,lat:-5.5,halfW:2,halfD:2.6,h:3.4},
+   {f:0.52,lat:0,halfW:2.2,halfD:3,h:5.4},{f:0.58,lat:6,halfW:1.9,halfD:2.6,h:3.8},
+   {f:0.68,lat:-5,halfW:2.2,halfD:3,h:4.2},{f:0.80,lat:5.5,halfW:2,halfD:2.6,h:3.6},
+   {f:0.895,lat:-5,halfW:2.2,halfD:3,h:4.4},{f:0.93,lat:4.5,halfW:2.1,halfD:2.8,h:4}],
+  /* v20.87: more horizontal overhead beams, 7 -> 15 */
+  beams:[0.055,0.10,0.145,0.215,0.265,0.33,0.40,0.46,0.545,0.62,0.675,0.75,0.825,0.90,0.965],
   lowBeams:[0.16,0.43,0.70,0.855], /* lip fractions; beam sits 20 m past the lip */
   turrets:[{f:0.045,side:-1},{f:0.135,side:1},{f:0.225,side:-1},{f:0.315,side:1},
    {f:0.405,side:-1},{f:0.495,side:1},{f:0.585,side:-1},{f:0.675,side:1},
@@ -8197,6 +8199,46 @@ function buildTrench(){
   var wallMat=new THREE.MeshBasicMaterial({map:panelTex,vertexColors:true,
     side:THREE.DoubleSide,color:0xc9d6e4});
   var structMat=new THREE.MeshLambertMaterial({vertexColors:true});
+  /* v20.87 (Gordon): road obstacles textured — armoured panel
+     plating, vents, rivets and a hazard-stripe skirt, painted
+     once on a canvas; vertex colours still tint each block */
+  var obstacleTex=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#8b95a1';g.fillRect(0,0,w,h);
+    for(var py=0;py<2;py++)for(var px=0;px<2;px++){
+      var v=118+Math.random()*36|0;
+      g.fillStyle='rgb('+v+','+(v+7)+','+(v+16)+')';
+      g.fillRect(px*128+4,py*128+4,120,120);
+      g.fillStyle='rgba(255,255,255,.20)';g.fillRect(px*128+4,py*128+4,120,5);
+      g.fillStyle='rgba(20,26,34,.35)';g.fillRect(px*128+4,py*128+116,120,8);
+      g.fillStyle='rgba(28,34,42,.9)';
+      [[16,16],[112,16],[16,112],[112,112]].forEach(function(r){
+        g.beginPath();g.arc(px*128+r[0],py*128+r[1],5,0,7);g.fill();});
+      if((px+py)%2===0){ /* vent slats */
+        g.fillStyle='rgba(22,28,36,.85)';
+        for(var vs=0;vs<5;vs++)g.fillRect(px*128+34,py*128+42+vs*12,60,6);
+      }else{ /* stencil plate */
+        g.fillStyle='rgba(40,48,58,.85)';g.fillRect(px*128+30,py*128+40,68,44);
+        g.fillStyle='rgba(250,204,21,.9)';g.fillRect(px*128+38,py*128+50,52,7);
+        g.fillRect(px*128+38,py*128+64,36,7);
+      }
+    }
+    g.fillStyle='rgba(14,18,24,.95)';
+    g.fillRect(126,0,4,h);g.fillRect(0,126,w,4);
+    /* hazard stripes along the foot of every face */
+    g.save();g.beginPath();g.rect(0,h-42,w,42);g.clip();
+    g.fillStyle='#facc15';g.fillRect(0,h-42,w,42);
+    g.fillStyle='#15181d';
+    for(var hx=-42;hx<w+42;hx+=42){
+      g.beginPath();g.moveTo(hx,h);g.lineTo(hx+21,h-42);
+      g.lineTo(hx+42,h-42);g.lineTo(hx+21,h);g.fill();
+    }
+    g.restore();
+    for(var m=0;m<170;m++){ /* grime + scuffs */
+      g.fillStyle='rgba(26,30,36,'+(Math.random()*0.28)+')';
+      g.fillRect(Math.random()*w,Math.random()*h,3+Math.random()*20,2+Math.random()*7);
+    }
+  },1,1);
+  var obstacleMat=new THREE.MeshLambertMaterial({map:obstacleTex,vertexColors:true});
   var glowMat=new THREE.MeshBasicMaterial({vertexColors:true,
     side:THREE.DoubleSide});
   var fr=newFrame(),pt=new THREE.Vector3(),dummy=new THREE.Object3D();
@@ -8240,7 +8282,7 @@ function buildTrench(){
       glowMat,'trenchGlowStrip');
   });
   /* merged dressing per lap chunk */
-  var structParts=[],glowParts=[];
+  var structParts=[],glowParts=[],obstacleParts=[];
   function part(list,geo,hex,dist){
     var g=geo.clone();g.applyMatrix4(dummy.matrix);
     var c=new THREE.Color(hex),n=g.attributes.position.count,colArr=[];
@@ -8299,11 +8341,11 @@ function buildTrench(){
     var s=ob.f*trackLen;
     place(s,ob.lat,ob.h/2);
     dummy.scale.set(ob.halfW*2,ob.h,ob.halfD*2);dummy.updateMatrix();
-    part(structParts,new THREE.BoxGeometry(1,1,1),
-      [0x6b7684,0x7a6a58,0x5d6b7a,0x707a86][oi%4],s);
+    part(obstacleParts,new THREE.BoxGeometry(1,1,1),
+      [0xd8dee6,0xe2d2bc,0xc9d8e4,0xdde4ea][oi%4],s);
     place(s,ob.lat,ob.h+0.55);
     dummy.scale.set(ob.halfW*1.25,1.1,ob.halfD*1.3);dummy.updateMatrix();
-    part(structParts,new THREE.BoxGeometry(1,1,1),0x4b545f,s);
+    part(obstacleParts,new THREE.BoxGeometry(1,1,1),0x9aa4b0,s);
     [-1,1].forEach(function(end){ /* warning glow strips, both faces */
       place(s+end*(ob.halfD+0.06),ob.lat,ob.h*0.72);
       dummy.scale.set(ob.halfW*2.02,0.42,0.1);dummy.updateMatrix();
@@ -8357,11 +8399,21 @@ function buildTrench(){
     (curDef.bumps||[]).forEach(function(bp){
       if(Math.abs(bp.lip-lipF)<0.001)bump=bp;});
     if(bump){
-      [-27,-18,-9].forEach(function(d){
-        var hh=bump.height*Math.pow((d+bump.ramp)/bump.ramp,1.6);
-        place(lipS+d,0,hh+0.1);
-        dummy.scale.set(7.5,0.09,1.7);dummy.updateMatrix();
+      /* v20.87 (Gordon): yellow jump strips flat ON THE GROUND
+         on the approach, before the ramp starts — not floating
+         up the ramp face. Three full-width ground bars plus
+         edge ticks, all at deck level. */
+      [-62,-52,-42].forEach(function(d){
+        place(lipS+d,0,0.055);
+        dummy.scale.set(ROAD_HALF*1.55,0.07,1.9);dummy.updateMatrix();
         part(glowParts,new THREE.BoxGeometry(1,1,1),0xfacc15,lipS+d);
+      });
+      [-57,-47].forEach(function(d){
+        [-1,1].forEach(function(side){
+          place(lipS+d,side*(ROAD_HALF-1.6),0.055);
+          dummy.scale.set(2.6,0.07,3.4);dummy.updateMatrix();
+          part(glowParts,new THREE.BoxGeometry(1,1,1),0xf59e0b,lipS+d);
+        });
       });
       for(var d2=-bump.ramp;d2<=bump.land;d2+=12){
         var h2=d2<=0?bump.height*Math.pow((d2+bump.ramp)/bump.ramp,1.6)
@@ -8406,11 +8458,16 @@ function buildTrench(){
     head.frustumCulled=false;head.userData.noMerge=true;
     head.name='trenchTurretHead';
     worldGroup.add(head);
-    turrets.push({head:head,s:s,side:t.side,cool:0.8+ti*0.41,barrel:ti%2});
+    turrets.push({head:head,s:s,side:t.side,cool:0.6+ti*0.29,barrel:ti%2,burst:0,burstT:0});
   });
   structParts.forEach(function(parts){
     var m=new THREE.Mesh(mergedGeo(parts,parts[0]),structMat);
     m.name='trenchStructChunk';m.frustumCulled=false;
+    m.userData.noMerge=true;registerCull(m,560);worldGroup.add(m);
+  });
+  obstacleParts.forEach(function(parts){
+    var m=new THREE.Mesh(mergedGeo(parts,parts[0]),obstacleMat);
+    m.name='trenchObstacleChunk';m.frustumCulled=false;
     m.userData.noMerge=true;registerCull(m,560);worldGroup.add(m);
   });
   glowParts.forEach(function(parts){
@@ -8420,7 +8477,7 @@ function buildTrench(){
   });
   /* laser bolt pool: glowing elongated boxes, additive */
   var bolts=[];
-  for(var bi=0;bi<28;bi++){
+  for(var bi=0;bi<52;bi++){
     var bolt=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.17,3.4),
       new THREE.MeshBasicMaterial({color:bi%3?0xa3e635:0xf472b6,
         transparent:true,opacity:0.92,blending:THREE.AdditiveBlending,
@@ -8454,9 +8511,21 @@ function updateTrench(dt,elapsed){
       t.head.rotation.set(0,Math.sin(elapsed*0.4+t.s)*0.9,0);
     }
     if(!firing)return;
-    t.cool-=dt;
-    if(t.cool>0||rel<-35||rel>245)return;
-    t.cool=1.5+Math.random()*1.5;
+    /* v20.87 (Gordon): more laser fire — turrets loose 3-bolt
+       volleys every ~1.1-2.0 s over a longer engagement range.
+       Still mostly near misses; hit chance per bolt unchanged
+       and the hit cooldown caps how often one can scrub you. */
+    if(t.burst>0){
+      t.burstT-=dt;
+      if(t.burstT>0)return;
+      t.burstT=0.13;t.burst--;
+    }else{
+      t.cool-=dt;
+      if(t.cool>0||rel<-45||rel>265)return;
+      t.cool=1.1+Math.random()*0.9;
+      t.burst=2;t.burstT=0.13;
+    }
+    if(rel<-45||rel>265){t.burst=0;return;}
     var bolt=animTrench.bolts[animTrench.boltIdx++%animTrench.bolts.length];
     var muzzle=updateTrench._m||(updateTrench._m=new THREE.Vector3());
     t.barrel=1-t.barrel;
@@ -8474,26 +8543,29 @@ function updateTrench(dt,elapsed){
     bolt.vel.copy(target).sub(muzzle).normalize().multiplyScalar(150);
     bolt.mesh.position.copy(muzzle);
     bolt.mesh.lookAt(muzzle.clone().add(bolt.vel));
-    bolt.life=flight+0.45;bolt.mesh.visible=true;
-    if(rel<175){beep(1480,0.09,'sawtooth',0.045);
-      beep(690,0.13,'sawtooth',0.04,0.05);}
+    bolt.life=flight+0.45;bolt.mesh.visible=true;bolt.whooshed=false;
+    laserSound(dist,clamp(t.side*0.55,-0.85,0.85),false);
   });
   animTrench.bolts.forEach(function(b){
     if(b.life<=0)return;
     b.life-=dt;
     b.mesh.position.addScaledVector(b.vel,dt);
     if(b.life<=0||b.mesh.position.y<0.15){b.life=0;b.mesh.visible=false;return;}
-    if(state==='racing'&&animTrench.hitCool<=0){
+    if(state==='racing'){
       var dx=b.mesh.position.x-pPos.x,dy=b.mesh.position.y-(pPos.y+0.6),
-          dz=b.mesh.position.z-pPos.z;
-      if(dx*dx+dy*dy+dz*dz<3.1){ /* clipped by a bolt */
+          dz=b.mesh.position.z-pPos.z,d2=dx*dx+dy*dy+dz*dz;
+      if(!b.whooshed&&d2<42&&d2>=3.1){ /* bolt cracks past your ear */
+        b.whooshed=true;
+        laserSound(28,clamp((dx*fr.right.x+dz*fr.right.z)>0?0.7:-0.7,-0.85,0.85),false);
+      }
+      if(animTrench.hitCool<=0&&d2<3.1){ /* clipped by a bolt */
         animTrench.hitCool=2.5;b.life=0;b.mesh.visible=false;
         player.speed*=0.92;
         if(!reduced)shake=Math.max(shake,0.28);
-        thud(0.4,0,'rail');toast('LASER HIT!',1.2);
-        for(var k=0;k<12;k++)
-          emit(pPos.clone(),new THREE.Vector3((Math.random()-0.5)*6,
-            1+Math.random()*2.5,(Math.random()-0.5)*6),0.5,0xa3e635,4);
+        laserSound(6,0,true);thud(0.4,0,'rail');toast('LASER HIT!',1.2);
+        for(var k=0;k<16;k++)
+          emit(pPos.clone(),new THREE.Vector3((Math.random()-0.5)*7,
+            1+Math.random()*3,(Math.random()-0.5)*7),0.5,0xa3e635,4);
       }
     }
   });
@@ -8513,20 +8585,47 @@ function trenchCollide(r,dt){
     if((r.airY||0)>ob.h-0.4)return;
     var latDiff=r.lat-ob.lat;
     if(Math.abs(latDiff)>=ob.halfW+1.05)return;
-    var side=latDiff!==0?Math.sign(latDiff)
-      :(r.latVel<0?-1:1);
+    var side=latDiff!==0?Math.sign(latDiff):(r.latVel<0?-1:1);
+    /* v20.87 (Gordon): proper crash impact — severity from
+       speed, how square-on the hit is (centre of the block's
+       face vs a glancing corner clip) and lateral closing
+       speed. A square hit at speed scrubs hard, bounces the
+       car away with a yaw kick, shake, sparks and a big thud;
+       a slow graze barely slows you and just pushes you clear.
+       Always resolved toward the nearer gap, never a trap. */
+    var align=clamp(1-Math.abs(latDiff)/(ob.halfW+1.05),0,1);
+    var frontal=ds<0?align:align*0.35; /* rear face = already past */
+    var closing=Math.max(0,-side*(r.latVel||0));
+    var severity=clamp((r.speed*frontal+closing*4)/62,0.05,1);
     r.lat=ob.lat+side*(ob.halfW+1.05);
+    var bounce=side*(1.6+8.5*severity);
     if(r._trenchCool<=0){
-      r._trenchCool=0.45;
-      r.speed*=Math.abs(ds)<ob.halfD?0.8:0.92;
+      r._trenchCool=0.5;
+      r.speed*=1-(0.05+0.42*severity*frontal+0.10*severity*(1-frontal));
+      r.latVel=bounce;
       if(r.isPlayer){
-        r.beta=clamp(r.beta+side*0.12,-0.6,0.6);
-        if(!reduced)shake=Math.max(shake,0.42);
-        thud(0.55,side*0.5,'rail');scrapeSound(0.7,side*0.6);
-        toast('STRUCTURE HIT!',1.1);
+        r.beta=clamp(Math.atan2(bounce,Math.max(r.speed,7)),-0.55,0.55);
+        r.psi=clamp((r.psi||0)+side*(0.05+0.24*severity),-0.6,0.6);
+        if(!reduced)shake=Math.max(shake,0.18+0.62*severity);
+        thud(0.3+0.65*severity,side*0.5,'rail');
+        scrapeSound(0.35+0.75*severity,side*0.6);
+        if(severity>0.45)toast('STRUCTURE HIT!',1.1);
+        var fr2=trenchCollide._f||(trenchCollide._f=newFrame());
+        frameAt(s,fr2);
+        var cp=trenchCollide._p||(trenchCollide._p=new THREE.Vector3());
+        trenchPoint(fr2,r.lat-side*1.0,0.8,cp);
+        var sparks=Math.round(6+26*severity);
+        for(var k=0;k<sparks;k++)
+          emit(cp.clone(),new THREE.Vector3(
+            fr2.right.x*side*(2+Math.random()*7)+fr2.tan.x*(Math.random()-0.7)*5,
+            1+Math.random()*3.5,
+            fr2.right.z*side*(2+Math.random()*7)+fr2.tan.z*(Math.random()-0.7)*5),
+            0.45+Math.random()*0.3,k%3?0xfbbf24:0xf8fafc,4);
       }else{
-        r.latVel=side*3.2;r.latTarget=r.lat;
+        r.latTarget=clamp(r.lat+side*3.4,-(ROAD_HALF-2.4),ROAD_HALF-2.4);
       }
+    }else if(!r.isPlayer){
+      r.latVel=bounce*0.6;r.latTarget=r.lat;
     }
   });
   (curDef.lowBeams||[]).forEach(function(lipF){
@@ -8534,11 +8633,22 @@ function trenchCollide(r,dt){
     if(Math.abs(ds)>2.3||(r.airY||0)>=0.9||r.speed<8)return;
     if(r._trenchCool>0)return;
     r._trenchCool=1.2;
-    r.speed*=r.isPlayer?0.52:0.68;
+    /* clip severity scales with speed: fast = hard scrub,
+       shake and sparks; crawling over barely matters */
+    var sev=clamp(r.speed/58,0.15,1);
+    r.speed*=r.isPlayer?(1-0.52*sev):(1-0.36*sev);
     if(r.isPlayer){
-      if(!reduced)shake=Math.max(shake,0.55);
-      thud(0.7,0,'rail');
+      if(!reduced)shake=Math.max(shake,0.25+0.5*sev);
+      thud(0.35+0.55*sev,0,'rail');scrapeSound(0.4+0.6*sev,0);
       toast('CLIPPED THE BEAM — MORE SPEED!',1.8);
+      var fr3=trenchCollide._f||(trenchCollide._f=newFrame());
+      frameAt(s,fr3);
+      var cp2=trenchCollide._p||(trenchCollide._p=new THREE.Vector3());
+      trenchPoint(fr3,r.lat,0.9,cp2);
+      for(var k2=0;k2<Math.round(8+18*sev);k2++)
+        emit(cp2.clone(),new THREE.Vector3((Math.random()-0.5)*7,
+          1.5+Math.random()*3,(Math.random()-0.5)*7),
+          0.5,k2%3?0xfbbf24:0xef4444,4);
     }
   });
 }
@@ -18689,6 +18799,22 @@ function beep(freq,dur,type,vol,when){
   o.connect(g);o2.connect(g2);g.connect(AU.master);g2.connect(AU.master);
   o.start(t);o.stop(t+dur+0.02);o2.start(t);o2.stop(t+dur+0.02);
 }
+function laserSound(dist,pan,hit){
+  /* v20.87 trench turret laser: classic descending pew — a fast
+     sawtooth pitch drop with a square sub-octave bite, volume
+     falling with distance and panned to the turret side. A hit
+     adds a crackling zap on top. */
+  if(!AC||!soundOn)return;
+  var v=clamp(1.15-dist/230,0.06,1);
+  var f0=hit?2100:1750+Math.random()*350;
+  toneDrop(f0,f0*0.16,hit?0.22:0.16,0.075*v,'sawtooth',pan);
+  toneDrop(f0*0.5,f0*0.09,0.13,0.045*v,'square',pan,0.008);
+  burst(0.07,'bandpass',3200,900,2.2,0.028*v,pan);
+  if(hit){
+    burst(0.24,'bandpass',2400,420,1.4,0.11,pan);
+    toneDrop(880,120,0.26,0.09,'sawtooth',pan,0.01);
+  }
+}
 function thud(vol,pan,kind){
   /* Crash/bump synthesis, layered like a real impact and scaled
      nonlinearly by severity (vol 0..~0.9), panned to the contact
@@ -20534,7 +20660,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.86';
+var GAME_VERSION='v20.87';
 var singleModes=['day','day','day','day','day','day','day','day','day','night','night','night']; /* per-track day/night; Hogmanay + Caverns + Trench default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -25027,7 +25153,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.86.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.87.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
