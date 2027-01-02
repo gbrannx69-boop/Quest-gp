@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.82';
+  var CURRENT='20.83';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.82 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.83 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -2319,6 +2319,16 @@ function applyEnvBlend(t){
   if(dustMat)dustMat.opacity=(1-t)*0.65;
   fill.color.copy(A.fillCol).lerp(B.fillCol,t);
   fill.intensity=lerp(A.fillInt,B.fillInt,t);
+  if(inCave){ /* v20.83: cave light is faked (see buildCave) — one
+     hemisphere wash stands in for the ceiling lamps, the sun is
+     dimmed to a shaft of light and casts no shadow underground,
+     so no shadow pass and no PCF sampling on the shell/road.
+     Restored automatically on every other track. */
+    hemi.color.setHex(0x9fd8e8);hemi.groundColor.setHex(0x4a3f5e);
+    hemi.intensity=1.55;
+    sun.color.setHex(0xbfe3ff);sun.intensity=0.55;sun.castShadow=false;
+    fill.color.setHex(0xa78bfa);fill.intensity=0.85;
+  }else sun.castShadow=true;
   renderer.toneMappingExposure=lerp(A.exposure,B.exposure,t)+(GFX_ULTRA?0.03:0);
   if('environmentIntensity' in scene)scene.environmentIntensity=
     lerp(A.envInt,B.envInt,t)*(GFX_ULTRA?1.18:1);
@@ -7672,8 +7682,8 @@ function hogPrismGeo(w,h,d){
    feet buried below the verge ribbons. Stalactites hang from
    the crown, ceiling lamp fixtures line the roof (v20.82: floor
    crystals and side glow strips removed at Gordon's word), and
-   coloured ceiling point lights do the lighting with the
-   headlights. */
+   ceiling light is faked with emissive discs and a
+   hemisphere wash (v20.83, see below) plus the headlights. */
 function cavePoint(fr,lat,h,out){
   var cb=Math.cos(fr.bank),sb=Math.sin(fr.bank);
   /* across = right*cos - up*sin ; normal = right*sin + up*cos */
@@ -7684,7 +7694,7 @@ function cavePoint(fr,lat,h,out){
 }
 function buildCave(){
   var rockTex2=canvasTex(512,512,function(g,w,h){
-    g.fillStyle='#4a4238';g.fillRect(0,0,w,h);
+    g.fillStyle='#776a56';g.fillRect(0,0,w,h);
     for(var k=0;k<260;k++){
       var x=Math.random()*w,y=Math.random()*h,r=18+Math.random()*90;
       var v=42+Math.random()*58|0;
@@ -7706,7 +7716,7 @@ function buildCave(){
   rockTex2.wrapS=rockTex2.wrapT=THREE.MirroredRepeatWrapping;
   var W=ROAD_HALF+7.6,H=17.5,PROF=21,step=4,rows=Math.floor(N/step); /* v20.80 finer sweep on the longer lap */
   var pos=[],uv=[],col=[],idx=[],fr=newFrame(),pt=new THREE.Vector3();
-  var cLow=new THREE.Color(0x9a8a72),cHigh=new THREE.Color(0xd8c9ae),
+  var cLow=new THREE.Color(0xc0ae8e),cHigh=new THREE.Color(0xf4e6c6),
       cTint=new THREE.Color(0x7dd3fc),tmpC=new THREE.Color();
   for(var ri=0;ri<=rows;ri++){
     var sDist=(ri%rows)*step/N*trackLen;frameAt(sDist,fr);
@@ -7738,16 +7748,21 @@ function buildCave(){
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   geo.setIndex(idx);geo.computeVertexNormals();
-  var shell=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
-    map:rockTex2,bumpMap:rockTex2,bumpScale:1.6,vertexColors:true,
-    roughness:1,flatShading:true,side:THREE.DoubleSide,envMapIntensity:0.15,
-    emissive:0x241d33,emissiveIntensity:0.55}));
+  /* v20.83: single-sided interior faces only — DoubleSide
+     rasterised the outside of the tube too. */
+  /* Unlit: vertex-colour gradient + rock texture is the baked
+     cave look; the shell covers most of the screen, so taking it
+     out of the lighting loop entirely is the cheapest surface
+     in the game. Fog still applies. */
+  var shell=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+    map:rockTex2,vertexColors:true,side:THREE.FrontSide,
+    color:0xd7e7f4}));
   /* v20.81: shell in 10 lap chunks, distance-culled at 470 m
      nearest-edge (beyond the fog wall, no pop-in); the unsplit
      shell mesh itself is never added. */
   splitLapChunks(geo,rows,PROF+1,10).forEach(function(cg){
     var cm=new THREE.Mesh(cg,shell.material);
-    cm.name='caveShellChunk';cm.receiveShadow=true;
+    cm.name='caveShellChunk';cm.receiveShadow=false; /* v20.83 no shadow sampling underground */
     cm.frustumCulled=false;cm.userData.noMerge=true;
     registerCull(cm,470);worldGroup.add(cm);
   });
@@ -7817,8 +7832,7 @@ function buildCave(){
     dummy.updateMatrix();
     cavePart(glowParts,edgeGeo,[0x22d3ee,0xa78bfa,0x34d399,0xf0abfc][ei%4],ed);
   }
-  var rockMat=new THREE.MeshStandardMaterial({vertexColors:true,
-    roughness:1,flatShading:true});
+  var rockMat=new THREE.MeshLambertMaterial({vertexColors:true}); /* v20.83 cheaper than Standard */
   var glowMat=new THREE.MeshBasicMaterial({vertexColors:true,
     side:THREE.DoubleSide});
   rockParts.forEach(function(parts){
@@ -7831,14 +7845,17 @@ function buildCave(){
     m.name='caveGlowDressingChunk';m.frustumCulled=false;
     m.userData.noMerge=true;registerCull(m,470);worldGroup.add(m);
   });
-  /* coloured cavern ceiling lights round the lap (v20.82: 8->12,
-     each a little softer so overlap does not blow out) */
-  for(var li=0;li<12;li++){
-    frameAt(li/12*trackLen,fr);
-    cavePoint(fr,0,12.5,pt2);
-    var pl=new THREE.PointLight(li%2?0xa78bfa:0x67e8f9,540,140,1.7);
-    pl.position.copy(pt2);worldGroup.add(pl);
-  }
+  /* v20.83 ROOT-CAUSE FPS FIX: no real point lights in the cave.
+     The 12 ceiling PointLights were the whole problem — three.js
+     forward rendering compiles every light into every lit
+     material, so each fragment of shell, road and cars looped
+     over 12 point lights + 2 headlight spots + sun/fill/hemi.
+     No other track has any point light (Island/Hogmanay: 0),
+     which is why Caverns ran far below them despite fewer
+     triangles (145k vs 241-268k) and similar draw calls.
+     Ceiling light is now faked: emissive lamp discs above, a
+     cyan/violet hemisphere wash + dim sun/fill in applyEnvBlend,
+     headlights unchanged. Removing scenery never touched this. */
 }
 function buildHogmanay(){
   if(curDef.id!=='hogmanay')return;
@@ -19812,7 +19829,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.82';
+var GAME_VERSION='v20.83';
 var singleModes=['day','day','day','day','day','day','day','day','day','night','night']; /* per-track day/night; Hogmanay + Caverns default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -24293,7 +24310,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.82.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.83.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
