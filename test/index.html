@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.80';
+  var CURRENT='20.81';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.80 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.81 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1063,7 +1063,7 @@
           <button class="modeBtn trackBtn" id="track9" aria-pressed="false">&#9733; BONUS &mdash; HOGMANAY HARBOUR<span class="raceBadge">BONUS</span><small>2.8 km &middot; fireworks, harbour &amp; castle &middot; best at night</small></button>
         </div>
         <div class="trackCard" id="trackCard10">
-          <button class="modeBtn trackBtn" id="track10" aria-pressed="false">&#9733; BONUS &mdash; CRYSTAL CAVERNS<span class="raceBadge">BONUS</span><small>3.9 km &middot; enclosed cave tunnels &middot; fast wall-riding corners</small></button>
+          <button class="modeBtn trackBtn" id="track10" aria-pressed="false">&#9733; BONUS &mdash; CRYSTAL CAVERNS<span class="raceBadge">BONUS</span><small>3.9 km &middot; enclosed cave tunnels &middot; fast flowing corners</small></button>
         </div>
       </div>
     </div>
@@ -2602,14 +2602,38 @@ var TRACKS=[
     effective R95 m (was R29, curvature-smoothed as the game
     measures it; raw spline min R61), no hairpins. Grid sits
     mid-straight, flat y=0, bank under 1 deg. Twisting S-bends
-    climb 56 m and dive back; bankK raised 26 -> 70 so the wider
-    corners still ride up the cave walls (max bank 42 deg, 20%
-    of lap over 20 deg, bankMax 0.82 rad). Max slope 0.067, no
-    crossings (min non-adjacent plan distance 223 m). Par 77.6 s
-    from the corner-speed model scaled off the old layout. */
- {id:'cave',name:'CRYSTAL CAVERNS',short:'CAVERNS',banner:'CRYSTAL CAVERNS',tagline:'wall-riding corners in an enclosed cave',
-  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, climbing and diving past stalactites and glowing crystal clusters on long fast corners banked so steeply the car rides up the cave walls. Headlights on, whichever mode you pick.',
-  roadHalf:12.4,seed:202701,bankK:70,bankMax:0.82,ocean:false,buildings:false,ferris:false,shafts:false,
+    climb 56 m and dive back. No crossings (min non-adjacent
+    plan distance 223 m).
+    v20.81 (Gordon: remove wall-riding corners, draw only the
+    visible track to increase FPS): banking cut to ordinary
+    road camber — bankK 70 -> 12, bankMax 0.82 -> 0.14 rad
+    (8 deg cap, ~7 deg at the tightest corner), so corners are
+    near-flat like the other circuits. Corner-speed model lap
+    +~4% without the banking help, so par 77.6 -> 80.5 s and
+    the seed board rescales with it; cave ghost/board reset
+    again so wall-riding times cannot block new bests. Road
+    ribbons and cave shell are split into 10 lap chunks
+    (~394 m each) registered with the distance culler at
+    470 m nearest-edge — beyond the 430 m day fog wall, so a
+    chunk is always drawn before fog could reveal it, and the
+    behind-cone rule keeps near chunks for looking back.
+    Dressing chunks get the same 470 m lodFar (was 290-380 m,
+    inside the fog). Caverns only; locked tracks untouched.
+    Also v20.81 (Gordon: a couple of large rise and fall areas,
+    steep incline): elevation profile rebuilt — east climb
+    0 -> 76 m then fall to 34 m, west climb 40 -> 80 m then
+    fall back to the flat grid straight; 80 m total range
+    (was 56 m), max slope +0.167 / -0.145 (was 0.067), 32% of
+    the lap steeper than 10% grade. Summit caps flattened so
+    crest vertical acceleration at model speed peaks at 4.6
+    against the 5.6 airborne-launch threshold — steep faces,
+    no launching crests. Lap length 3947 m; corner-speed lap
+    model unchanged (climb cost offsets the descents), par
+    stays 80.5 s. Shell/road/dressing all follow the spline,
+    so the cave stays totally enclosed over the climbs. */
+ {id:'cave',name:'CRYSTAL CAVERNS',short:'CAVERNS',banner:'CRYSTAL CAVERNS',tagline:'fast flowing corners in an enclosed cave',
+  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, with two big steep climbs and falls past stalactites and glowing crystal clusters on long fast flowing corners. Headlights on, whichever mode you pick.',
+  roadHalf:12.4,seed:202701,bankK:12,bankMax:0.14,ocean:false,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(0,1,0),sunMul:0.38,hemiMul:1.55,
   sunCol:new THREE.Color(0xbfd9ff),hemiGround:new THREE.Color(0x2a2438),
   fogDay:{col:new THREE.Color(0x0b0e18),near:55,far:430},
@@ -2617,11 +2641,11 @@ var TRACKS=[
   mtnInner:900,mtnWidth:500,mtnH:200,snowLine:999,treeLine:999,trees:0,rocks:0,bushes:0,billboardStep:9999,
   structures:[],
   ctrl:[
-   [-120,0,430],[100,0,425],[320,3,385],[500,8,285],[570,14,130],
-   [520,22,-30],[430,30,-140],[450,38,-320],[330,46,-470],
-   [120,52,-540],[-110,48,-500],[-280,56,-600],[-490,50,-560],
-   [-620,40,-420],[-600,28,-240],[-680,16,-60],[-650,6,140],
-   [-640,2,320],[-560,0,430],[-340,0,430]]}
+   [-120,0,430],[100,0,425],[320,4,385],[500,22,285],[570,44,130],
+   [520,68,-30],[430,76,-140],[450,64,-320],[330,42,-470],
+   [120,34,-540],[-110,40,-500],[-280,70,-600],[-490,80,-560],
+   [-620,66,-420],[-600,40,-240],[-680,16,-60],[-650,3,140],
+   [-640,0,320],[-560,0,430],[-340,0,430]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
 /* v20.39 (Gordon): no nitro at all on Hogmanay Harbour — no boost
@@ -2868,7 +2892,50 @@ function ribbon(offL,offR,y,mat,vScale,cols,crown){
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx);g.computeVertexNormals();
+  /* v20.81 (Gordon: draw only visible track): Caverns ribbons are
+     split into 10 lap chunks from the finished geometry (full-lap
+     normals kept, so chunk seams shade identically) and registered
+     with the distance culler; every other track keeps the single
+     whole-lap ribbon exactly as before. */
+  if(curDef&&curDef.id==='cave'){
+    var chunks=splitLapChunks(g,rows,cols+1,10),first=null;
+    chunks.forEach(function(cg){
+      var cm=new THREE.Mesh(cg,mat);cm.receiveShadow=true;
+      cm.frustumCulled=false;cm.userData.noMerge=true;
+      cm.name='caveRoadChunk';
+      registerCull(cm,470);worldGroup.add(cm);
+      if(!first)first=cm;
+    });
+    return first;
+  }
   var m=new THREE.Mesh(g,mat);m.receiveShadow=true;worldGroup.add(m);return m;
+}
+/* v20.81: split a lap-swept geometry (rows of vertsPerRow vertices,
+   row 0 repeated as the last row to close the lap) into nChunks
+   contiguous lap chunks. Attributes are sliced from the finished
+   geometry, so positions/uvs/colours/normals are bit-identical to
+   the unsplit mesh; only the draw grouping changes. */
+function splitLapChunks(geo,rows,vertsPerRow,nChunks){
+  var out=[],per=Math.floor(rows/nChunks);
+  for(var c=0;c<nChunks;c++){
+    var r0=c*per,r1=(c===nChunks-1)?rows:(c+1)*per;
+    var v0=r0*vertsPerRow,v1=(r1+1)*vertsPerRow;
+    var cg=new THREE.BufferGeometry();
+    ['position','normal','uv','color'].forEach(function(name){
+      var at=geo.attributes[name];if(!at)return;
+      cg.setAttribute(name,new THREE.BufferAttribute(
+        at.array.slice(v0*at.itemSize,v1*at.itemSize),at.itemSize));
+    });
+    var src=geo.index.array,ci=[];
+    for(var t=0;t<src.length;t+=3){
+      var a=src[t];
+      if(a>=v0&&a<v1-vertsPerRow)
+        ci.push(a-v0,src[t+1]-v0,src[t+2]-v0);
+    }
+    cg.setIndex(ci);cg.computeBoundingSphere();
+    out.push(cg);
+  }
+  return out;
 }
 var asphaltTex=canvasTex(2048,1024,function(g,w,h){
   g.fillStyle='#33363d';g.fillRect(0,0,w,h);
@@ -7597,9 +7664,10 @@ function hogPrismGeo(w,h,d){
 }
 
 /* v20.78 Crystal Caverns: totally enclosed cave shell. One rock
-   tube swept round the whole lap in the banked track frame, so
-   walls and ceiling follow the wall-riding corners with no sky
-   or open section anywhere. Profile is an arch in road-local
+   tube swept round the whole lap in the track frame, so walls
+   and ceiling follow the corners with no sky or open section
+   anywhere (v20.81: near-flat corners, shell drawn in lap
+   chunks — only the visible stretch renders). Profile is an arch in road-local
    coordinates (lat across the banked road, h along its normal),
    feet buried below the verge ribbons. Stalactites hang from
    the crown, crystal clusters and glow strips line the walls,
@@ -7673,8 +7741,15 @@ function buildCave(){
     map:rockTex2,bumpMap:rockTex2,bumpScale:1.6,vertexColors:true,
     roughness:1,flatShading:true,side:THREE.DoubleSide,envMapIntensity:0.15,
     emissive:0x241d33,emissiveIntensity:0.55}));
-  shell.name='caveShell';shell.receiveShadow=true;
-  shell.userData.noMerge=true;worldGroup.add(shell);
+  /* v20.81: shell in 10 lap chunks, distance-culled at 470 m
+     nearest-edge (beyond the fog wall, no pop-in); the unsplit
+     shell mesh itself is never added. */
+  splitLapChunks(geo,rows,PROF+1,10).forEach(function(cg){
+    var cm=new THREE.Mesh(cg,shell.material);
+    cm.name='caveShellChunk';cm.receiveShadow=true;
+    cm.frustumCulled=false;cm.userData.noMerge=true;
+    registerCull(cm,470);worldGroup.add(cm);
+  });
   /* stalactites from the crown, clear of the road centre */
   var dummy=new THREE.Object3D(),pt2=new THREE.Vector3();
   var stalCount=520; /* v20.80 scaled for 3.9 km lap */
@@ -7693,7 +7768,7 @@ function buildCave(){
     var sc=0.55+rnd()*1.5;dummy.scale.set(sc,sc*(0.8+rnd()*1.1),sc);
     dummy.updateMatrix();stal.setMatrixAt(si,dummy.matrix);
   }
-  stal.name='caveStalactites';worldGroup.add(stal);
+  stal.name='caveStalactites';stal.userData.lodFar=470;worldGroup.add(stal); /* v20.81 cull beyond fog */
   /* glowing crystal clusters at the wall feet */
   var cryCount=400; /* v20.80 scaled for 3.9 km lap */
   var cry=new THREE.InstancedMesh(
@@ -7713,7 +7788,7 @@ function buildCave(){
     cry.setColorAt(ci,cryCol.setHex(
       [0x22d3ee,0xa78bfa,0x34d399,0xf0abfc][ci%4]));
   }
-  cry.name='caveCrystals';worldGroup.add(cry);
+  cry.name='caveCrystals';cry.userData.lodFar=470;worldGroup.add(cry); /* v20.81 */
   /* glow strips on both walls, alternating cyan/violet */
   var stripEvery=26,stripCount=Math.floor(trackLen/stripEvery)*2;
   var strips=new THREE.InstancedMesh(
@@ -7734,7 +7809,7 @@ function buildCave(){
       placed++;
     }
   }
-  strips.count=placed;strips.name='caveGlowStrips';worldGroup.add(strips);
+  strips.count=placed;strips.name='caveGlowStrips';strips.userData.lodFar=470;worldGroup.add(strips); /* v20.81 */
   /* coloured cavern lights round the lap */
   for(var li=0;li<8;li++){
     frameAt(li/8*trackLen,fr);
@@ -16953,7 +17028,7 @@ function ghostContextTT(){return state==='options'?menuKind==='tt':isTT();}
 function ghostOn(){return ghostContextTT()?ghostEnabledTT:ghostEnabledRace;}
 var ghostData=null,ghostMesh=null,ghostMeshKey='';
 var ghostRec=null,ghostRecMark=0,ghostDelta=null;
-function ghostStorageKey(trackId,rev){return GHOST_KEY+trackId+(trackId==='cave'?'-v2':'')+(rev?'-rev':'-fwd');} /* v20.80 cave layout rebuilt: old ghost retired */
+function ghostStorageKey(trackId,rev){return GHOST_KEY+trackId+(trackId==='cave'?'-v3':'')+(rev?'-rev':'-fwd');} /* v20.80 layout rebuilt, v20.81 banking removed: old cave ghost retired */
 function ghostEncode(samples,meta){
   var min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];
   samples.forEach(function(q){for(var i=0;i<3;i++){
@@ -17037,7 +17112,7 @@ function ghostBuildMesh(){
    for playback, so racing someone else's ghost never overwrites
    your own saved best underneath. */
 function ghostImportKey(trackId,rev){
-  return 'questgp-ghost-import-v1-'+trackId+(trackId==='cave'?'-v2':'')+(rev?'-rev':'-fwd');}
+  return 'questgp-ghost-import-v1-'+trackId+(trackId==='cave'?'-v3':'')+(rev?'-rev':'-fwd');}
 function ghostLoadImported(trackId,rev){
   try{return ghostDecode(localStorage.getItem(
     ghostImportKey(trackId,rev))||'');}catch(e){return null;}
@@ -19715,7 +19790,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.80';
+var GAME_VERSION='v20.81';
 var singleModes=['day','day','day','day','day','day','day','day','day','night','night']; /* per-track day/night; Hogmanay + Caverns default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -19887,10 +19962,10 @@ var lapBoard=[
   {name:'BLAZE',time:78.6,track:'hogmanay',mode:'night'},
   {name:'MINT',time:80.9,track:'hogmanay',mode:'night'},
   {name:'CORAL',time:83.4,track:'hogmanay',mode:'day'},
-  {name:'VIPER',time:77.6,track:'cave',mode:'night'},
-  {name:'BLAZE',time:79.8,track:'cave',mode:'night'},
-  {name:'MINT',time:82.6,track:'cave',mode:'night'},
-  {name:'CORAL',time:85.6,track:'cave',mode:'day'}
+  {name:'VIPER',time:80.5,track:'cave',mode:'night'},
+  {name:'BLAZE',time:82.8,track:'cave',mode:'night'},
+  {name:'MINT',time:85.7,track:'cave',mode:'night'},
+  {name:'CORAL',time:88.8,track:'cave',mode:'day'}
 ];
 /* arcade hi-score / time table: the top 10 race scores, each with its
    race time. Score = finish points x1,000 (the GP points scale, so a
@@ -19905,7 +19980,7 @@ var lapBoard=[
    all driving the same pending entry. Names run to 12 characters
    and the last one entered is remembered for next time. */
 var HI_PAR_LAP={island:88.9,forest:108.5,mountain:114.2,desert:92.4,
-  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6,hogmanay:76.5,cave:77.6};
+  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6,hogmanay:76.5,cave:80.5};
 var HI_NAME_MAX=5; /* v18.65 */
 var HI_KEY_ROWS=[
   '1234567890'.split(''),
@@ -20191,12 +20266,12 @@ function loadScores(){
      lap/track records are retired once (marker), other boards
      untouched, cave reseeded at the new par. */
   try{
-    if(localStorage.getItem('questgp-cave-layout')!=='2'){
+    if(localStorage.getItem('questgp-cave-layout')!=='3'){
       lapBoard=lapBoard.filter(function(e){return e.track!=='cave';})
         .concat(seedLaps.filter(function(e){return e.track==='cave';}));
       if(trackBoards&&seedTracks&&seedTracks.cave)
         trackBoards.cave=seedTracks.cave;
-      localStorage.setItem('questgp-cave-layout','2');
+      localStorage.setItem('questgp-cave-layout','3');
     }
   }catch(e){}
   /* first run saves the seeds; later runs save the normalised
@@ -22225,7 +22300,7 @@ function stepPlayer(dt){
      else the rail face stays at ROAD_HALF+2.0. */
   var limitSide=player.lat<0?-1:1;
   var barrierLat=hogmanayWaterfront(fr,limitSide)
-    ?ROAD_HALF+8.6:(curDef.id==='cave'?ROAD_HALF+5.6:ROAD_HALF+2.0); /* v20.78 cave wall is the barrier, room to ride high */
+    ?ROAD_HALF+8.6:(curDef.id==='cave'?ROAD_HALF+5.6:ROAD_HALF+2.0); /* v20.78 cave wall is the barrier (v20.81: no wall-riding, same limit) */
   var limit=barrierLat-halfLat-0.02;
   player.scrapeSide=0;
   var yawRate=dt>0?(player.psi-(player._prevPsi===undefined
@@ -24196,7 +24271,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.80.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.81.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
