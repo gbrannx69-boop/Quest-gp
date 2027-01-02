@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.87';
+  var CURRENT='20.88';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.87 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.88 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -8594,27 +8594,38 @@ function trenchCollide(r,dt){
        a slow graze barely slows you and just pushes you clear.
        Always resolved toward the nearer gap, never a trap. */
     var align=clamp(1-Math.abs(latDiff)/(ob.halfW+1.05),0,1);
-    var frontal=ds<0?align:align*0.35; /* rear face = already past */
+    /* v20.88 (Gordon): impacts much more forceful. Classify the
+       hit: front face (approaching, ds before the block) vs side
+       impact (alongside it) vs rear. Square head-on at speed
+       nearly stops the car (down to a crawl); a side impact
+       scrubs roughly half the speed with a hard bounce away.
+       Still always resolved toward the nearer gap, no trap. */
+    var frontHit=ds<-ob.halfD, sideHit=!frontHit&&ds<=ob.halfD;
+    var frontal=frontHit?align:(sideHit?0.25:align*0.2);
     var closing=Math.max(0,-side*(r.latVel||0));
-    var severity=clamp((r.speed*frontal+closing*4)/62,0.05,1);
+    var severity=clamp((r.speed*(frontHit?0.35+0.65*align:sideHit?0.75:0.3)+closing*5)/62,0.08,1);
     r.lat=ob.lat+side*(ob.halfW+1.05);
-    var bounce=side*(1.6+8.5*severity);
+    var bounce=side*(2.5+13*severity);
     if(r._trenchCool<=0){
       r._trenchCool=0.5;
-      r.speed*=1-(0.05+0.42*severity*frontal+0.10*severity*(1-frontal));
+      var keep;
+      if(frontHit)keep=clamp(0.06+0.5*Math.pow(1-align,1.5),0.06,0.56);
+      else if(sideHit)keep=clamp(0.72-0.38*severity-closing*0.012,0.34,0.72);
+      else keep=clamp(0.85-0.3*severity,0.55,0.85);
+      r.speed=Math.max(Math.min(r.speed,3.2),r.speed*keep);
       r.latVel=bounce;
       if(r.isPlayer){
-        r.beta=clamp(Math.atan2(bounce,Math.max(r.speed,7)),-0.55,0.55);
-        r.psi=clamp((r.psi||0)+side*(0.05+0.24*severity),-0.6,0.6);
-        if(!reduced)shake=Math.max(shake,0.18+0.62*severity);
-        thud(0.3+0.65*severity,side*0.5,'rail');
-        scrapeSound(0.35+0.75*severity,side*0.6);
-        if(severity>0.45)toast('STRUCTURE HIT!',1.1);
+        r.beta=clamp(Math.atan2(bounce,Math.max(r.speed,7)),-0.8,0.8);
+        r.psi=clamp((r.psi||0)+side*(0.08+0.42*severity),-0.85,0.85);
+        if(!reduced)shake=Math.max(shake,0.3+0.85*severity);
+        thud(0.45+0.75*severity,side*0.5,'rail');
+        scrapeSound(0.5+0.85*severity,side*0.6);
+        if(severity>0.35)toast(frontHit?'STRUCTURE HIT!':'SIDE IMPACT!',1.1);
         var fr2=trenchCollide._f||(trenchCollide._f=newFrame());
         frameAt(s,fr2);
         var cp=trenchCollide._p||(trenchCollide._p=new THREE.Vector3());
         trenchPoint(fr2,r.lat-side*1.0,0.8,cp);
-        var sparks=Math.round(6+26*severity);
+        var sparks=Math.round(10+42*severity);
         for(var k=0;k<sparks;k++)
           emit(cp.clone(),new THREE.Vector3(
             fr2.right.x*side*(2+Math.random()*7)+fr2.tan.x*(Math.random()-0.7)*5,
@@ -8622,7 +8633,7 @@ function trenchCollide(r,dt){
             fr2.right.z*side*(2+Math.random()*7)+fr2.tan.z*(Math.random()-0.7)*5),
             0.45+Math.random()*0.3,k%3?0xfbbf24:0xf8fafc,4);
       }else{
-        r.latTarget=clamp(r.lat+side*3.4,-(ROAD_HALF-2.4),ROAD_HALF-2.4);
+        r.latVel=bounce;r.latTarget=clamp(r.lat+side*4.2,-(ROAD_HALF-2.4),ROAD_HALF-2.4);
       }
     }else if(!r.isPlayer){
       r.latVel=bounce*0.6;r.latTarget=r.lat;
@@ -8636,9 +8647,9 @@ function trenchCollide(r,dt){
     /* clip severity scales with speed: fast = hard scrub,
        shake and sparks; crawling over barely matters */
     var sev=clamp(r.speed/58,0.15,1);
-    r.speed*=r.isPlayer?(1-0.52*sev):(1-0.36*sev);
+    r.speed=Math.max(Math.min(r.speed,4),r.speed*(r.isPlayer?(1-0.74*sev):(1-0.58*sev))); /* v20.88 forceful clip */
     if(r.isPlayer){
-      if(!reduced)shake=Math.max(shake,0.25+0.5*sev);
+      if(!reduced)shake=Math.max(shake,0.35+0.75*sev);
       thud(0.35+0.55*sev,0,'rail');scrapeSound(0.4+0.6*sev,0);
       toast('CLIPPED THE BEAM — MORE SPEED!',1.8);
       var fr3=trenchCollide._f||(trenchCollide._f=newFrame());
@@ -20660,7 +20671,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.87';
+var GAME_VERSION='v20.88';
 var singleModes=['day','day','day','day','day','day','day','day','day','night','night','night']; /* per-track day/night; Hogmanay + Caverns + Trench default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -25153,7 +25164,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.87.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.88.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
