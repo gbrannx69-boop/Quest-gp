@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.84';
+  var CURRENT='20.85';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.84 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.85 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -2642,7 +2642,7 @@ var TRACKS=[
     stays 80.5 s. Shell/road/dressing all follow the spline,
     so the cave stays totally enclosed over the climbs. */
  {id:'cave',name:'CRYSTAL CAVERNS',short:'CAVERNS',banner:'CRYSTAL CAVERNS',tagline:'fast flowing corners in an enclosed cave',
-  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, with two big steep climbs and falls past stalactites, hanging roots and mossy rocks under rows of ceiling lights, water dripping from the cave roof on long fast flowing corners. Headlights on, whichever mode you pick.',
+  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, with two big steep climbs and falls past stalactites, hanging roots, plain rocks and moss patches under rows of ceiling lights, water dripping from the cave roof on long fast flowing corners. Headlights on, whichever mode you pick.',
   roadHalf:12.4,seed:202701,bankK:12,bankMax:0.14,ocean:false,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(0,1,0),sunMul:0.38,hemiMul:1.55,
   sunCol:new THREE.Color(0xbfd9ff),hemiGround:new THREE.Color(0x2a2438),
@@ -7774,9 +7774,14 @@ function buildCave(){
      share one unlit vertex-coloured material. Two dressing draws
      per visible chunk, culled at 470 m beyond the fog wall. */
   var dummy=new THREE.Object3D(),pt2=new THREE.Vector3();
-  var rockParts=[],glowParts=[];
-  function cavePart(list,geo,hex,dist){
+  var rockParts=[],glowParts=[],texParts=[];
+  function cavePart(list,geo,hex,dist,uvHalf){
     var g=geo.clone();g.applyMatrix4(dummy.matrix);
+    if(uvHalf!==undefined&&g.attributes.uv){ /* v20.85 atlas half */
+      var uva=g.attributes.uv;
+      for(var ui=0;ui<uva.count;ui++)
+        uva.setX(ui,uva.getX(ui)*0.5+uvHalf*0.5);
+    }
     var c=new THREE.Color(hex),n=g.attributes.position.count,colArr=[];
     for(var vi=0;vi<n;vi++)colArr.push(c.r,c.g,c.b);
     g.setAttribute('color',new THREE.Float32BufferAttribute(colArr,3));
@@ -7833,8 +7838,8 @@ function buildCave(){
     cavePart(glowParts,edgeGeo,[0x22d3ee,0xa78bfa,0x34d399,0xf0abfc][ei%4],ed);
   }
 
-  /* v20.84 (Gordon): roots hanging from ceiling/walls, mossy
-     rocks trackside, odd water leak from the ceiling — all
+  /* v20.84 (Gordon): roots hanging from ceiling/walls, rocks
+     trackside, odd water leak from the ceiling — all
      cheap: roots+rocks merge into the same rock chunks above
      (no new draws), puddles into the glow chunks, leaks are
      two shader draws for the whole lap. No point lights. */
@@ -7874,12 +7879,24 @@ function buildCave(){
       cavePart(rockParts,rootGeo,rootCols[(rnd()*rootCols.length)|0],rd);
     }
   }
-  /* moss-covered rocks trackside: jittered boulders, green cap */
+  /* v20.85 (Gordon): plain stone rocks trackside, moss as
+     separate ground patches around them — no moss on the rocks.
+     Patches are flat irregular discs merged into the same rock
+     chunks, so still no new draws and no point lights. */
   var rockGeos=[];
   for(var rgi=0;rgi<4;rgi++)
     rockGeos.push(jitterGeo(new THREE.IcosahedronGeometry(1,0),0.20,1.3,rgi*2.7+1));
+  var mossGeos=[];
+  for(var mgi=0;mgi<4;mgi++){
+    var mg=new THREE.CircleGeometry(1,11),mpa=mg.attributes.position;
+    for(var mvi=1;mvi<mpa.count;mvi++){
+      var mk=0.72+0.28*Math.sin(mvi*2.4+mgi*1.9)+0.14*Math.sin(mvi*5.1+mgi);
+      mpa.setX(mvi,mpa.getX(mvi)*mk);mpa.setY(mvi,mpa.getY(mvi)*mk);
+    }
+    mg.computeVertexNormals();mossGeos.push(mg);
+  }
   var mossCols=[0x4e7a34,0x5d8a3a,0x3f6b2e,0x6b9440];
-  var boulderCols=[0x6b7263,0x5d6658,0x66713f,0x757a6a];
+  var boulderCols=[0x6e6a60,0x5d5a52,0x7a7264,0x66625a];
   for(var mbi=0;mbi<170;mbi++){
     var md=rnd()*trackLen;frameAt(md,fr);
     var mside=rnd()<0.5?-1:1;
@@ -7891,13 +7908,20 @@ function buildCave(){
     dummy.rotation.set(0,rnd()*6.28,fr.bank);
     dummy.scale.set(mr,mr*0.58,mr*(0.8+rnd()*0.4));
     dummy.updateMatrix();
-    cavePart(rockParts,rockGeos[mbi%4],boulderCols[(rnd()*4)|0],md);
-    cavePoint(fr,mlat+(rnd()-0.5)*0.4,mr*0.62,pt2);
-    dummy.position.copy(pt2);
-    dummy.rotation.set(0,rnd()*6.28,fr.bank);
-    dummy.scale.set(mr*0.78,mr*0.30,mr*0.7);
-    dummy.updateMatrix();
-    cavePart(rockParts,rockGeos[(mbi+1)%4],mossCols[(rnd()*4)|0],md);
+    cavePart(texParts,rockGeos[mbi%4],boulderCols[(rnd()*4)|0],md,0);
+    /* two moss patches on the cave floor beside the rock */
+    for(var mpi=0;mpi<2;mpi++){
+      frameAt(md+(rnd()-0.5)*4.5,fr);
+      var plat=mside*Math.max(ROAD_HALF+1.3,
+        Math.abs(mlat)+(rnd()-0.5)*2.6);
+      cavePoint(fr,plat,0.08,pt2);
+      dummy.position.copy(pt2);
+      dummy.rotation.set(-Math.PI/2,Math.atan2(fr.tan.x,fr.tan.z),fr.bank);
+      var pr2=0.9+rnd()*1.3;
+      dummy.scale.set(pr2,pr2*(0.65+rnd()*0.5),1);
+      dummy.updateMatrix();
+      cavePart(texParts,mossGeos[(mbi+mpi)%4],mossCols[(rnd()*4)|0],md,1);
+    }
   }
   /* water leaks: spots picked here so puddles merge into the
      glow chunks; streams+drips built after the chunk meshes */
@@ -7922,11 +7946,62 @@ function buildCave(){
     cavePart(glowParts,new THREE.CircleGeometry(1,12),0x1d3a47,lkd);
   }
   var rockMat=new THREE.MeshLambertMaterial({vertexColors:true}); /* v20.83 cheaper than Standard */
+  /* v20.85 (Gordon): procedural texture atlas for rocks+moss —
+     left half rock grain/cracks, right half moss speckle with a
+     ragged alpha edge (alphaTest, no transparency sorting).
+     One shared canvas, vertex colours still tint each piece,
+     merged per chunk like the rest: +1 draw per visible chunk. */
+  var caveAtlas=canvasTex(512,256,function(g,w,h){
+    g.fillStyle='#b5aea2';g.fillRect(0,0,256,h);
+    for(var k=0;k<220;k++){
+      var x=Math.random()*256,y=Math.random()*h,r=8+Math.random()*46;
+      var v=105+Math.random()*95|0;
+      g.fillStyle='rgba('+v+','+(v*0.96|0)+','+(v*0.88|0)+',0.5)';
+      g.beginPath();g.ellipse(x,y,r,r*0.6,Math.random()*3,0,7);g.fill();
+    }
+    for(var c3=0;c3<70;c3++){ /* cracks */
+      g.strokeStyle='rgba(38,34,28,'+(0.3+Math.random()*0.4)+')';
+      g.lineWidth=1+Math.random()*1.6;g.beginPath();
+      var cx=Math.random()*256,cy=Math.random()*h;g.moveTo(cx,cy);
+      for(var sg=0;sg<5;sg++){cx+=(Math.random()-0.5)*44;cy+=(Math.random()-0.5)*44;g.lineTo(cx,cy);}
+      g.stroke();
+    }
+    for(var gr=0;gr<2600;gr++){ /* grain */
+      var gv=70+Math.random()*160|0;
+      g.fillStyle='rgba('+gv+','+gv+','+(gv*0.92|0)+',0.55)';
+      g.fillRect(Math.random()*256,Math.random()*h,2,2);
+    }
+    /* moss half: light base so vertex greens tint it, dense
+       speckle clumps, alpha fading ragged at the disc rim */
+    var grad=g.createRadialGradient(384,128,40,384,128,128);
+    grad.addColorStop(0,'rgba(196,212,178,1)');
+    grad.addColorStop(0.78,'rgba(178,198,160,1)');
+    grad.addColorStop(1,'rgba(178,198,160,0)');
+    g.fillStyle=grad;g.fillRect(256,0,256,h);
+    for(var ms=0;ms<5200;ms++){
+      var a=Math.random()*6.283,rr=Math.sqrt(Math.random())*124;
+      var mx=384+Math.cos(a)*rr,my=128+Math.sin(a)*rr;
+      var edge=rr>104?(128-rr)/24:1;
+      if(Math.random()>edge)continue;
+      var pick=Math.random();
+      g.fillStyle=pick<0.45?'rgba(52,84,38,0.75)'
+        :pick<0.8?'rgba(96,138,62,0.75)':'rgba(168,196,110,0.8)';
+      var mr2=1+Math.random()*2.6;
+      g.beginPath();g.arc(mx,my,mr2,0,7);g.fill();
+    }
+  });
+  var texMat=new THREE.MeshLambertMaterial({vertexColors:true,
+    map:caveAtlas,alphaTest:0.45});
   var glowMat=new THREE.MeshBasicMaterial({vertexColors:true,
     side:THREE.DoubleSide});
   rockParts.forEach(function(parts){
     var m=new THREE.Mesh(mergedGeo(parts,parts[0]),rockMat);
     m.name='caveRockDressingChunk';m.frustumCulled=false;
+    m.userData.noMerge=true;registerCull(m,470);worldGroup.add(m);
+  });
+  texParts.forEach(function(parts){
+    var m=new THREE.Mesh(mergedGeo(parts,parts[0]),texMat);
+    m.name='caveRockMossChunk';m.frustumCulled=false;
     m.userData.noMerge=true;registerCull(m,470);worldGroup.add(m);
   });
   glowParts.forEach(function(parts){
@@ -19983,7 +20058,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.84';
+var GAME_VERSION='v20.85';
 var singleModes=['day','day','day','day','day','day','day','day','day','night','night']; /* per-track day/night; Hogmanay + Caverns default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -24464,7 +24539,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.84.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.85.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
