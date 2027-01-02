@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.81';
+  var CURRENT='20.82';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.81 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.82 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -2632,7 +2632,7 @@ var TRACKS=[
     stays 80.5 s. Shell/road/dressing all follow the spline,
     so the cave stays totally enclosed over the climbs. */
  {id:'cave',name:'CRYSTAL CAVERNS',short:'CAVERNS',banner:'CRYSTAL CAVERNS',tagline:'fast flowing corners in an enclosed cave',
-  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, with two big steep climbs and falls past stalactites and glowing crystal clusters on long fast flowing corners. Headlights on, whichever mode you pick.',
+  desc:'Bonus track deep underground: three laps through a totally enclosed cave tunnel system, walls and ceiling all round with no sky anywhere. The road twists and turns through the cavern, with two big steep climbs and falls past stalactites under rows of ceiling lights on long fast flowing corners. Headlights on, whichever mode you pick.',
   roadHalf:12.4,seed:202701,bankK:12,bankMax:0.14,ocean:false,buildings:false,ferris:false,shafts:false,
   sunDir:new THREE.Vector3(0,1,0),sunMul:0.38,hemiMul:1.55,
   sunCol:new THREE.Color(0xbfd9ff),hemiGround:new THREE.Color(0x2a2438),
@@ -7670,9 +7670,10 @@ function hogPrismGeo(w,h,d){
    chunks — only the visible stretch renders). Profile is an arch in road-local
    coordinates (lat across the banked road, h along its normal),
    feet buried below the verge ribbons. Stalactites hang from
-   the crown, crystal clusters and glow strips line the walls,
-   and a ring of coloured point lights does the lighting with
-   the headlights. */
+   the crown, ceiling lamp fixtures line the roof (v20.82: floor
+   crystals and side glow strips removed at Gordon's word), and
+   coloured ceiling point lights do the lighting with the
+   headlights. */
 function cavePoint(fr,lat,h,out){
   var cb=Math.cos(fr.bank),sb=Math.sin(fr.bank);
   /* across = right*cos - up*sin ; normal = right*sin + up*cos */
@@ -7750,71 +7751,92 @@ function buildCave(){
     cm.frustumCulled=false;cm.userData.noMerge=true;
     registerCull(cm,470);worldGroup.add(cm);
   });
-  /* stalactites from the crown, clear of the road centre */
+  /* v20.82 (Gordon): floor crystal clusters and side glow strips
+     removed; sparse small crystals along the track edge instead,
+     ceiling lamp fixtures added, and static dressing merged per
+     lap chunk for FPS: stalactites+lamp housings share one
+     vertex-coloured standard material, lamp discs+edge crystals
+     share one unlit vertex-coloured material. Two dressing draws
+     per visible chunk, culled at 470 m beyond the fog wall. */
   var dummy=new THREE.Object3D(),pt2=new THREE.Vector3();
-  var stalCount=520; /* v20.80 scaled for 3.9 km lap */
-  var stal=new THREE.InstancedMesh(
-    new THREE.ConeGeometry(0.55,3.4,6),
-    new THREE.MeshStandardMaterial({color:0x8a7c68,roughness:1,flatShading:true}),
-    stalCount);
-  for(var si=0;si<stalCount;si++){
+  var rockParts=[],glowParts=[];
+  function cavePart(list,geo,hex,dist){
+    var g=geo.clone();g.applyMatrix4(dummy.matrix);
+    var c=new THREE.Color(hex),n=g.attributes.position.count,colArr=[];
+    for(var vi=0;vi<n;vi++)colArr.push(c.r,c.g,c.b);
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colArr,3));
+    var chunk=Math.min(9,Math.floor(dist/trackLen*10));
+    (list[chunk]=list[chunk]||[]).push(g);
+  }
+  /* stalactites from the crown, clear of the road centre */
+  var stalGeo=new THREE.ConeGeometry(0.55,3.4,6);
+  for(var si=0;si<520;si++){
     var ss=rnd()*trackLen;frameAt(ss,fr);
     var side=rnd()<0.5?-1:1,latS=side*(2.5+rnd()*11);
     var hS=H*Math.sqrt(Math.max(0,1-Math.pow(latS/W,2)))-1.6;
     cavePoint(fr,latS,hS-1.2,pt2);
     dummy.position.copy(pt2);
+    dummy.rotation.order='XYZ';
     dummy.rotation.set(Math.PI+(rnd()-0.5)*0.24,Math.atan2(fr.tan.x,fr.tan.z),
       fr.bank+(rnd()-0.5)*0.24);
     var sc=0.55+rnd()*1.5;dummy.scale.set(sc,sc*(0.8+rnd()*1.1),sc);
-    dummy.updateMatrix();stal.setMatrixAt(si,dummy.matrix);
+    dummy.updateMatrix();
+    cavePart(rockParts,stalGeo,0x8a7c68,ss);
   }
-  stal.name='caveStalactites';stal.userData.lodFar=470;worldGroup.add(stal); /* v20.81 cull beyond fog */
-  /* glowing crystal clusters at the wall feet */
-  var cryCount=400; /* v20.80 scaled for 3.9 km lap */
-  var cry=new THREE.InstancedMesh(
-    new THREE.OctahedronGeometry(0.62,0),
-    new THREE.MeshStandardMaterial({color:0x164e63,emissive:0x22d3ee,
-      emissiveIntensity:1.15,roughness:0.25,flatShading:true}),
-    cryCount);
-  var cryCol=new THREE.Color();
-  for(var ci=0;ci<cryCount;ci++){
-    var cs=rnd()*trackLen;frameAt(cs,fr);
-    var cside=rnd()<0.5?-1:1;
-    cavePoint(fr,cside*(ROAD_HALF+3.4+rnd()*2.6),0.25+rnd()*0.7,pt2);
+  /* ceiling lamp fixtures along the crown, every 65 m */
+  var housingGeo=new THREE.CylinderGeometry(0.85,1.05,0.35,10);
+  var lampGeo=new THREE.CircleGeometry(0.72,14);
+  var lampEvery=65,lampCount=Math.floor(trackLen/lampEvery);
+  for(var gi=0;gi<lampCount;gi++){
+    var ld=gi*lampEvery;frameAt(ld,fr);
+    var swellL=1+0.10*Math.sin(ld*0.011+1.3)+0.06*Math.sin(ld*0.0047);
+    dummy.rotation.order='YXZ';dummy.scale.set(1,1,1);
+    cavePoint(fr,0,H*swellL-1.9,pt2);
     dummy.position.copy(pt2);
-    dummy.rotation.set((rnd()-0.5)*0.9,rnd()*6.28,(rnd()-0.5)*0.9+fr.bank);
-    dummy.scale.set(0.45+rnd()*0.6,0.8+rnd()*1.5,0.45+rnd()*0.6);
-    dummy.updateMatrix();cry.setMatrixAt(ci,dummy.matrix);
-    cry.setColorAt(ci,cryCol.setHex(
-      [0x22d3ee,0xa78bfa,0x34d399,0xf0abfc][ci%4]));
+    dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z),fr.bank);
+    dummy.updateMatrix();
+    cavePart(rockParts,housingGeo,0x2b2620,ld);
+    cavePoint(fr,0,H*swellL-2.09,pt2);
+    dummy.position.copy(pt2);
+    dummy.rotation.set(Math.PI/2,Math.atan2(fr.tan.x,fr.tan.z),fr.bank);
+    dummy.updateMatrix();
+    cavePart(glowParts,lampGeo,gi%2?0xc4b5fd:0xa5f3fc,ld);
   }
-  cry.name='caveCrystals';cry.userData.lodFar=470;worldGroup.add(cry); /* v20.81 */
-  /* glow strips on both walls, alternating cyan/violet */
-  var stripEvery=26,stripCount=Math.floor(trackLen/stripEvery)*2;
-  var strips=new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.18,0.34,3.6),
-    new THREE.MeshBasicMaterial({color:0xffffff}),stripCount);
-  var placed=0;
-  for(var gi=0;gi<stripCount/2;gi++){
-    frameAt(gi*stripEvery,fr);
-    for(var gs=-1;gs<=1;gs+=2){
-      cavePoint(fr,gs*(ROAD_HALF+5.4),2.3,pt2);
-      dummy.position.copy(pt2);
-      dummy.rotation.order='YXZ';
-      dummy.rotation.set(0,Math.atan2(fr.tan.x,fr.tan.z),fr.bank);
-      dummy.scale.set(1,1,1);dummy.updateMatrix();
-      strips.setMatrixAt(placed,dummy.matrix);
-      strips.setColorAt(placed,cryCol.setHex(
-        (gi+(gs>0?1:0))%2?0xa78bfa:0x22d3ee));
-      placed++;
-    }
+  /* sparse small edge crystals, alternating sides, every ~55 m:
+     visual only, low and outside the road edge, no collision */
+  var edgeGeo=new THREE.OctahedronGeometry(0.34,0);
+  var edgeEvery=55,edgeCount=Math.floor(trackLen/edgeEvery);
+  for(var ei=0;ei<edgeCount;ei++){
+    var ed=ei*edgeEvery+20;frameAt(ed,fr);
+    var eside=ei%2?1:-1;
+    cavePoint(fr,eside*(ROAD_HALF+1.6),0.32,pt2);
+    dummy.position.copy(pt2);
+    dummy.rotation.order='YXZ';
+    dummy.rotation.set((rnd()-0.5)*0.5,rnd()*6.28,fr.bank+(rnd()-0.5)*0.5);
+    dummy.scale.set(0.8+rnd()*0.5,1.1+rnd()*0.9,0.8+rnd()*0.5);
+    dummy.updateMatrix();
+    cavePart(glowParts,edgeGeo,[0x22d3ee,0xa78bfa,0x34d399,0xf0abfc][ei%4],ed);
   }
-  strips.count=placed;strips.name='caveGlowStrips';strips.userData.lodFar=470;worldGroup.add(strips); /* v20.81 */
-  /* coloured cavern lights round the lap */
-  for(var li=0;li<8;li++){
-    frameAt(li/8*trackLen,fr);
-    cavePoint(fr,0,11,pt2);
-    var pl=new THREE.PointLight(li%2?0xa78bfa:0x67e8f9,620,155,1.7);
+  var rockMat=new THREE.MeshStandardMaterial({vertexColors:true,
+    roughness:1,flatShading:true});
+  var glowMat=new THREE.MeshBasicMaterial({vertexColors:true,
+    side:THREE.DoubleSide});
+  rockParts.forEach(function(parts){
+    var m=new THREE.Mesh(mergedGeo(parts,parts[0]),rockMat);
+    m.name='caveRockDressingChunk';m.frustumCulled=false;
+    m.userData.noMerge=true;registerCull(m,470);worldGroup.add(m);
+  });
+  glowParts.forEach(function(parts){
+    var m=new THREE.Mesh(mergedGeo(parts,parts[0]),glowMat);
+    m.name='caveGlowDressingChunk';m.frustumCulled=false;
+    m.userData.noMerge=true;registerCull(m,470);worldGroup.add(m);
+  });
+  /* coloured cavern ceiling lights round the lap (v20.82: 8->12,
+     each a little softer so overlap does not blow out) */
+  for(var li=0;li<12;li++){
+    frameAt(li/12*trackLen,fr);
+    cavePoint(fr,0,12.5,pt2);
+    var pl=new THREE.PointLight(li%2?0xa78bfa:0x67e8f9,540,140,1.7);
     pl.position.copy(pt2);worldGroup.add(pl);
   }
 }
@@ -19790,7 +19812,7 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.81';
+var GAME_VERSION='v20.82';
 var singleModes=['day','day','day','day','day','day','day','day','day','night','night']; /* per-track day/night; Hogmanay + Caverns default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
@@ -24271,7 +24293,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.81.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.82.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
