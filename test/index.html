@@ -872,7 +872,7 @@
    with a cache-busting ?v= tag. sessionStorage guards against loops,
    and any failure (offline, file://) leaves the game untouched. */
 (function(){
-  var CURRENT='20.85';
+  var CURRENT='20.86';
   function parts(v){return v.replace(/^v/,'').split('.').map(function(n){return parseInt(n,10)||0;});}
   function newer(a,b){var x=parts(a),y=parts(b);for(var i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
   try{
@@ -958,7 +958,7 @@
       </div>
       <p class="titleDrift">DRIFT &mdash; HOLD <b>A</b> OR <b>X</b> THROUGH CORNERS</p>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
-      <span class="versionStamp">QUEST GP &middot; v20.85 &middot; 72Hz</span>
+      <span class="versionStamp">QUEST GP &middot; v20.86 &middot; 72Hz</span>
     </div>
   </div>
 
@@ -1023,7 +1023,7 @@
         <button class="modeBtn bigChoice modeCard" id="typeGP1" aria-pressed="true">GP 1<small>Island GP &middot; Pinewood &middot; Summit Drop</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP2" aria-pressed="false">GP 2<small>Desert Dunes &middot; Highland Moor &middot; Golden Bridge</small></button>
         <button class="modeBtn bigChoice modeCard" id="typeGP3" aria-pressed="false">GP 3<small>Space Trak &middot; Rolling Hills &middot; Indoor Arena</small></button>
-        <button class="modeBtn bigChoice modeCard" id="typeBonus" aria-pressed="false">&#9733; BONUS<small>Hogmanay Harbour &middot; Crystal Caverns cave &middot; single race / time trial</small></button>
+        <button class="modeBtn bigChoice modeCard" id="typeBonus" aria-pressed="false">&#9733; BONUS<small>Hogmanay Harbour &middot; Crystal Caverns &middot; Trench Run &middot; single race / time trial</small></button>
       </div>
     </div>
 
@@ -1064,6 +1064,9 @@
         </div>
         <div class="trackCard" id="trackCard10">
           <button class="modeBtn trackBtn" id="track10" aria-pressed="false">&#9733; BONUS &mdash; CRYSTAL CAVERNS<span class="raceBadge">BONUS</span><small>3.9 km &middot; enclosed cave tunnels &middot; fast flowing corners</small></button>
+        </div>
+        <div class="trackCard" id="trackCard11">
+          <button class="modeBtn trackBtn" id="track11" aria-pressed="false">&#9733; BONUS &mdash; TRENCH RUN<span class="raceBadge">BONUS</span><small>3.8 km &middot; spoof trench &middot; dodge blocks, jump beams, turret lasers</small></button>
         </div>
       </div>
     </div>
@@ -2302,13 +2305,14 @@ function applyEnvBlend(t){
      distant chunks can cull behind it; arena/space keep the old range */
   var fogExempt=(typeof curDef!=='undefined'&&curDef&&(curDef.id==='arena'||curDef.id==='lagoon'));
   var inCave=(typeof curDef!=='undefined'&&curDef&&curDef.id==='cave'); /* v20.78 enclosed: short dark fog, headlights always */
+  var inTrench=(typeof curDef!=='undefined'&&curDef&&curDef.id==='trench'); /* v20.86 trench: fake light, no point lights, headlights always */
   var fogOff=(typeof curDef!=='undefined'&&curDef&&curDef.id==='highland'); /* v19.62 Gordon: fog back on Rolling Hills (normal 520/950); Highland stays fog-free */
   /* v19.46 Gordon: no fog on Highland (backdrop already fog:false);
      near/far beyond the 3600m far plane so nothing is fogged */
   var fogSummit=(typeof curDef!=='undefined'&&curDef&&curDef.id==='mountain'); /* v19.72 Gordon: Summit fog same as Rolling Hills v19.71, brought in so visible at outer edges (near 700/far 1600; 2000/3200 was invisible), day+night, Summit only */
   var fogHills=(typeof curDef!=='undefined'&&curDef&&curDef.id==='hills'); /* v19.71 Gordon: Rolling Hills fog brought in so visible at outer edges (near 700/far 1600; 1500/2700 was invisible as terrain/range edges sit well inside 1500m and backdrop is fog:false), day+night, Rolling Hills only */
-  scene.fog.far=inCave?430:(fogOff?7200:(fogExempt?1180:(fogSummit?1600:(fogHills?1600:950)))); /* v19.09 fog pushed back */
-  scene.fog.near=inCave?55:(fogOff?3600:(fogExempt?700:(fogSummit?700:(fogHills?700:520))));
+  scene.fog.far=inCave?430:(inTrench?520:(fogOff?7200:(fogExempt?1180:(fogSummit?1600:(fogHills?1600:950))))); /* v19.09 fog pushed back */
+  scene.fog.near=inCave?55:(inTrench?60:(fogOff?3600:(fogExempt?700:(fogSummit?700:(fogHills?700:520)))));
   hemi.color.copy(A.hemiSky).lerp(B.hemiSky,t);
   hemi.groundColor.copy((typeof curDef!=='undefined'&&curDef&&curDef.hemiGround)?curDef.hemiGround:A.hemiGround).lerp(B.hemiGround,t);
   hemi.intensity=lerp(A.hemiInt*((typeof curDef!=='undefined'&&curDef)?curDef.hemiMul:1),B.hemiInt,t);
@@ -2328,6 +2332,13 @@ function applyEnvBlend(t){
     hemi.intensity=1.55;
     sun.color.setHex(0xbfe3ff);sun.intensity=0.55;sun.castShadow=false;
     fill.color.setHex(0xa78bfa);fill.intensity=0.85;
+  }else if(inTrench){ /* v20.86: trench light faked like the cave —
+     hemisphere wash + dim sun/fill, no shadow pass, NO point
+     lights (the Caverns FPS lesson). Restored on other tracks. */
+    hemi.color.setHex(0xa8c4e0);hemi.groundColor.setHex(0x2c3138);
+    hemi.intensity=1.5;
+    sun.color.setHex(0xd6e6ff);sun.intensity=0.6;sun.castShadow=false;
+    fill.color.setHex(0x5b7fa6);fill.intensity=0.8;
   }else sun.castShadow=true;
   renderer.toneMappingExposure=lerp(A.exposure,B.exposure,t)+(GFX_ULTRA?0.03:0);
   if('environmentIntensity' in scene)scene.environmentIntensity=
@@ -2343,12 +2354,12 @@ function applyEnvBlend(t){
   cloudU.uNight.value=t;
   /* silver lining follows the sun by day, the moon by night */
   cloudU.uSunAz.value.set(sunDir.x,sunDir.z).normalize();
-  headConeMat.uniforms.uOpacity.value=Math.max(t,inCave?0.85:0)*0.15; /* v19.12 brighter near lamp, fades to nothing */
-  headPoolMat.uniforms.uOpacity.value=Math.max(t,inCave?0.85:0)*0.34; /* v19.12 shader pool */
-  headGlowMat.opacity=Math.max(t,inCave?0.85:0)*0.8;
+  headConeMat.uniforms.uOpacity.value=Math.max(t,(inCave||inTrench)?0.85:0)*0.15; /* v19.12 brighter near lamp, fades to nothing */
+  headPoolMat.uniforms.uOpacity.value=Math.max(t,(inCave||inTrench)?0.85:0)*0.34; /* v19.12 shader pool */
+  headGlowMat.opacity=Math.max(t,(inCave||inTrench)?0.85:0)*0.8;
   tailGlowMat.opacity=t*0.32;
   lampGlowMat.opacity=t*0.5;
-  playerSpots.forEach(function(sp){var lt=Math.max(t,inCave?0.9:0);sp.intensity=lt*85;sp.visible=lt>0.03;}); /* v19.05 */
+  playerSpots.forEach(function(sp){var lt=Math.max(t,(inCave||inTrench)?0.9:0);sp.intensity=lt*85;sp.visible=lt>0.03;}); /* v19.05 */
   nightGlowMats.forEach(function(e){
     /* gfx entries (backlit-leaf glow) exist only in Ultra */
     var day=e.gfx?(GFX_ULTRA?e.day:0):e.day;
@@ -2655,7 +2666,47 @@ var TRACKS=[
    [520,68,-30],[430,76,-140],[450,64,-320],[330,42,-470],
    [120,34,-540],[-110,40,-500],[-280,70,-600],[-490,80,-560],
    [-620,66,-420],[-600,40,-240],[-680,16,-60],[-650,3,140],
-   [-640,0,320],[-560,0,430],[-340,0,430]]}
+   [-640,0,320],[-560,0,430],[-340,0,430]]},
+ /* v20.86 BONUS track (Gordon, fun one): TRENCH RUN — an original
+    spoof trench-run race (no film names/assets): a long flat-out
+    metal trench loop, structure blocks on the track to dodge
+    (solid), horizontal beams overhead to drive under, low beams
+    jumped off ramps, and wall turrets firing laser bolts that
+    mostly miss. Checked numerically offline (centripetal
+    spline): lap 3750 m, grid mid-straight flat, tightest corner
+    effective R152 m, no crossings (min non-adjacent plan
+    distance 218 m). Par 64.5 s from the corner-speed model with
+    jump/obstacle caps. FPS-safe like Caverns v20.83: NO point
+    lights, fake hemisphere light, no shadow pass, walls/road/
+    dressing merged and chunk-culled beyond the fog wall. */
+ {id:'trench',name:'TRENCH RUN',short:'TRENCH',banner:'TRENCH RUN',tagline:'dodge the blocks, jump the beams, mind the turrets',
+  desc:'Bonus spoof trench run: three laps flat out down a metal trench in deep space. Weave between the structure blocks sitting on the track, duck under the horizontal beams, hit the ramps fast enough to jump clean over the low beams, and mind the wall turrets — their laser bolts mostly miss, but a hit scrubs your speed. Headlights on, whichever mode you pick.',
+  roadHalf:11.5,seed:197705,bankK:6,bankMax:0.10,ocean:false,buildings:false,ferris:false,shafts:false,
+  sunDir:new THREE.Vector3(-0.4,0.9,-0.35).normalize(),sunMul:0.5,hemiMul:1.5,
+  sunCol:new THREE.Color(0xd6e6ff),hemiGround:new THREE.Color(0x2c3138),
+  fogDay:{col:new THREE.Color(0x0a1018),near:60,far:520},
+  fogNight:{col:new THREE.Color(0x05080f),near:50,far:470},
+  mtnInner:900,mtnWidth:500,mtnH:200,snowLine:999,treeLine:999,trees:0,rocks:0,bushes:0,billboardStep:9999,
+  structures:[{type:'jump',f0:0.148,f1:0.182},{type:'jump',f0:0.418,f1:0.452},
+              {type:'jump',f0:0.688,f1:0.722},{type:'jump',f0:0.843,f1:0.877}],
+  bumps:[{lip:0.16,height:2.4,ramp:36,land:75},{lip:0.43,height:2.4,ramp:36,land:75},
+         {lip:0.70,height:2.4,ramp:36,land:75},{lip:0.855,height:2.4,ramp:36,land:75}],
+  obstacles:[{f:0.07,lat:-5,halfW:3.6,halfD:3,h:4.2},{f:0.13,lat:5.5,halfW:3.2,halfD:2.6,h:3.4},
+   {f:0.19,lat:0,halfW:3.5,halfD:3,h:5},{f:0.30,lat:-6,halfW:3,halfD:2.6,h:3.8},
+   {f:0.40,lat:5,halfW:3.8,halfD:3.2,h:4.6},{f:0.475,lat:-5.5,halfW:3.2,halfD:2.6,h:3.4},
+   {f:0.52,lat:0,halfW:3.5,halfD:3,h:5.4},{f:0.58,lat:6,halfW:3,halfD:2.6,h:3.8},
+   {f:0.68,lat:-5,halfW:3.6,halfD:3,h:4.2},{f:0.80,lat:5.5,halfW:3.2,halfD:2.6,h:3.6},
+   {f:0.895,lat:-5,halfW:3.6,halfD:3,h:4.4},{f:0.93,lat:4.5,halfW:3.4,halfD:2.8,h:4}],
+  beams:[0.10,0.24,0.36,0.49,0.62,0.75,0.90],
+  lowBeams:[0.16,0.43,0.70,0.855], /* lip fractions; beam sits 20 m past the lip */
+  turrets:[{f:0.045,side:-1},{f:0.135,side:1},{f:0.225,side:-1},{f:0.315,side:1},
+   {f:0.405,side:-1},{f:0.495,side:1},{f:0.585,side:-1},{f:0.675,side:1},
+   {f:0.765,side:-1},{f:0.855,side:1},{f:0.945,side:-1}],
+  ctrl:[
+   [-200,0,260],[100,0,260],[400,0,260],[650,0,220],[800,0,110],
+   [820,0,-40],[720,0,-180],[520,0,-250],[220,0,-260],[-80,0,-260],
+   [-380,0,-250],[-620,0,-190],[-780,0,-70],[-790,0,80],
+   [-680,0,200],[-500,0,260]]}
 ];
 var currentTrack=0,curDef=TRACKS[0],worldGroup=null;
 /* v20.39 (Gordon): no nitro at all on Hogmanay Harbour — no boost
@@ -2712,6 +2763,17 @@ function effectiveDef(def,rev){
   if(def.bumps)d.bumps=def.bumps.map(function(bp){
     return{lip:1-bp.lip,height:bp.height,ramp:bp.ramp,land:bp.land};
   });
+  /* v20.86 trench features stay in their physical places in
+     reverse: fraction mirrors, lateral side flips with the
+     right vector. Low beams are the exception like the jump
+     ramps: the lip mirrors and the beam is rebuilt 20 m past
+     it in the new direction of travel. */
+  if(def.obstacles)d.obstacles=def.obstacles.map(function(o){
+    return{f:1-o.f,lat:-o.lat,halfW:o.halfW,halfD:o.halfD,h:o.h};});
+  if(def.beams)d.beams=def.beams.map(function(f){return 1-f;});
+  if(def.lowBeams)d.lowBeams=def.lowBeams.map(function(f){return 1-f;});
+  if(def.turrets)d.turrets=def.turrets.map(function(t){
+    return{f:1-t.f,side:-t.side};});
   return d;
 }
 var exclusionZones=[]; /* {x,z,r} kept tree-free: grandstand, cabins, gantry */
@@ -2907,13 +2969,13 @@ function ribbon(offL,offR,y,mat,vScale,cols,crown){
      normals kept, so chunk seams shade identically) and registered
      with the distance culler; every other track keeps the single
      whole-lap ribbon exactly as before. */
-  if(curDef&&curDef.id==='cave'){
+  if(curDef&&(curDef.id==='cave'||curDef.id==='trench')){
     var chunks=splitLapChunks(g,rows,cols+1,10),first=null;
     chunks.forEach(function(cg){
       var cm=new THREE.Mesh(cg,mat);cm.receiveShadow=true;
       cm.frustumCulled=false;cm.userData.noMerge=true;
-      cm.name='caveRoadChunk';
-      registerCull(cm,470);worldGroup.add(cm);
+      cm.name=curDef.id+'RoadChunk';
+      registerCull(cm,curDef.id==='trench'?560:470);worldGroup.add(cm);
       if(!first)first=cm;
     });
     return first;
@@ -3530,7 +3592,7 @@ function buildGridSlots(){
   if(worldGroup)worldGroup.add(gridSlotGroup);
 }
 function buildRoad(){
-  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'||curDef.id==='hogmanay'?0xd8dde2:(curDef.id==='lagoon'?0xdcecf2:(curDef.id==='arena'?0xe8e2d8:(curDef.id==='cave'?0xb9c4d6:0xffffff)))))));
+  asphaltMat.color.setHex(curDef.id==='forest'?0xd9e4d2:(curDef.id==='mountain'?0xe9e5db:(curDef.id==='desert'?0xf2e2c4:(curDef.id==='highland'||curDef.id==='hogmanay'?0xd8dde2:(curDef.id==='lagoon'?0xdcecf2:(curDef.id==='arena'?0xe8e2d8:(curDef.id==='cave'?0xb9c4d6:(curDef.id==='trench'?0xaebfd2:0xffffff))))))));
   ribbon(-ROAD_HALF,ROAD_HALF,0.02,asphaltMat,13.3,5,0.07); /* v19.05 */
   ribbon(-ROAD_HALF-1.3,-ROAD_HALF,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
   ribbon(ROAD_HALF,ROAD_HALF+1.3,0.045,kerbMat,3.4,2,0.035); /* v19.05 */
@@ -3538,6 +3600,9 @@ function buildRoad(){
   if(curDef.id==='cave'){ /* v20.78 rock floor out to the cave wall feet, no Armco */
     ribbon(-ROAD_HALF-8.2,-ROAD_HALF-1.25,-0.04,verge,7.4,3,0);
     ribbon(ROAD_HALF+1.25,ROAD_HALF+8.2,-0.04,verge,7.4,3,0);
+  }else if(curDef.id==='trench'){ /* v20.86 metal deck out to the trench wall feet, no Armco */
+    ribbon(-ROAD_HALF-2.05,-ROAD_HALF-1.25,-0.04,moonMat,7.4,1,0);
+    ribbon(ROAD_HALF+1.25,ROAD_HALF+2.05,-0.04,moonMat,7.4,1,0);
   }else{
     ribbon(-ROAD_HALF-8.6,-ROAD_HALF-1.25,-0.04,verge,7.4,3,0); /* v19.05 */
     ribbon(ROAD_HALF+1.25,ROAD_HALF+8.6,-0.04,verge,7.4,3,0); /* v19.05 */
@@ -8085,6 +8150,416 @@ function buildCave(){
      Ceiling light is now faked: emissive lamp discs above, a
      cyan/violet hemisphere wash + dim sun/fill in applyEnvBlend,
      headlights unchanged. Removing scenery never touched this. */
+}
+/* v20.86 TRENCH RUN: original spoof trench — swept metal walls
+   with panel texture, ribs and glow strips, structure blocks on
+   the track, overhead beams, low beams after the jump ramps and
+   rim turrets firing laser bolts. FPS rules from Caverns v20.83:
+   NO point lights, fake hemisphere light (applyEnvBlend), no
+   shadow pass, walls unlit baked-look, dressing merged per lap
+   chunk and culled at 560 m beyond the 520 m fog wall. */
+var animTrench=null;
+function trenchPoint(fr,lat,h,out){
+  var cb=Math.cos(fr.bank),sb=Math.sin(fr.bank);
+  out.copy(fr.pos)
+    .addScaledVector(fr.right,lat*cb+h*sb)
+    .addScaledVector(fr.up,-lat*sb+h*cb);
+  return out;
+}
+function buildTrench(){
+  if(curDef.id!=='trench')return;
+  var panelTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle='#7d8794';g.fillRect(0,0,w,h);
+    for(var py=0;py<4;py++)for(var px=0;px<4;px++){
+      var v=104+Math.random()*44|0;
+      g.fillStyle='rgb('+v+','+(v+6)+','+(v+14)+')';
+      g.fillRect(px*128+3,py*128+3,122,122);
+      g.fillStyle='rgba(30,36,44,.85)';
+      [[10,10],[112,10],[10,112],[112,112]].forEach(function(r){
+        g.beginPath();g.arc(px*128+r[0],py*128+r[1],4,0,7);g.fill();});
+      if(Math.random()<0.4){ /* vent slats */
+        g.fillStyle='rgba(24,30,38,.8)';
+        for(var vs=0;vs<5;vs++)g.fillRect(px*128+34,py*128+44+vs*11,60,5);
+      }
+      if(Math.random()<0.3){ /* conduit run */
+        g.fillStyle='rgba(52,60,70,.9)';
+        g.fillRect(px*128+58,py*128+3,12,122);
+      }
+    }
+    g.fillStyle='rgba(16,20,26,.9)';
+    for(var i=0;i<=4;i++){g.fillRect(i*128-2,0,4,h);g.fillRect(0,i*128-2,w,4);}
+    for(var m=0;m<260;m++){ /* grime */
+      g.fillStyle='rgba(28,32,38,'+(Math.random()*0.25)+')';
+      g.fillRect(Math.random()*w,Math.random()*h,3+Math.random()*22,2+Math.random()*8);
+    }
+  },1,1);
+  panelTex.wrapS=panelTex.wrapT=THREE.MirroredRepeatWrapping;
+  var wallMat=new THREE.MeshBasicMaterial({map:panelTex,vertexColors:true,
+    side:THREE.DoubleSide,color:0xc9d6e4});
+  var structMat=new THREE.MeshLambertMaterial({vertexColors:true});
+  var glowMat=new THREE.MeshBasicMaterial({vertexColors:true,
+    side:THREE.DoubleSide});
+  var fr=newFrame(),pt=new THREE.Vector3(),dummy=new THREE.Object3D();
+  /* swept profile round the lap, chunked + culled like the cave */
+  function sweep(profile,mat,name){
+    var PROF=profile.length-1,step=4,rows=Math.floor(N/step);
+    var pos=[],uv=[],col=[],idx=[],tmpC=new THREE.Color();
+    for(var ri=0;ri<=rows;ri++){
+      var sDist=(ri%rows)*step/N*trackLen;frameAt(sDist,fr);
+      for(var c=0;c<=PROF;c++){
+        trenchPoint(fr,profile[c][0],profile[c][1],pt);
+        pos.push(pt.x,pt.y,pt.z);
+        uv.push(sDist/18,c/PROF*1.4);
+        tmpC.setHex(profile[c][2]);col.push(tmpC.r,tmpC.g,tmpC.b);
+      }
+      if(ri<rows){
+        var k=ri*(PROF+1);
+        for(var q=0;q<PROF;q++)
+          idx.push(k+q,k+q+PROF+1,k+q+1,k+q+1,k+q+PROF+1,k+q+PROF+2);
+      }
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    geo.setIndex(idx);geo.computeVertexNormals();
+    splitLapChunks(geo,rows,PROF+1,10).forEach(function(cg){
+      var cm=new THREE.Mesh(cg,mat);
+      cm.name=name;cm.frustumCulled=false;cm.userData.noMerge=true;
+      registerCull(cm,560);worldGroup.add(cm);
+    });
+  }
+  [-1,1].forEach(function(side){
+    var W=ROAD_HALF;
+    sweep([[side*(W+19),13.4,0x59636f],[side*(W+3.6),14.4,0x8b96a4],
+           [side*(W+2.05),14.0,0xa7b2c0],[side*(W+2.05),6.5,0x7e8896],
+           [side*(W+2.05),-0.4,0x525b66]],wallMat,'trenchWallChunk');
+    sweep([[side*(W+1.96),3.15,0x22d3ee],[side*(W+1.96),3.52,0x22d3ee]],
+      glowMat,'trenchGlowStrip');
+    sweep([[side*(W+1.96),10.35,0xf59e0b],[side*(W+1.96),10.6,0xf59e0b]],
+      glowMat,'trenchGlowStrip');
+  });
+  /* merged dressing per lap chunk */
+  var structParts=[],glowParts=[];
+  function part(list,geo,hex,dist){
+    var g=geo.clone();g.applyMatrix4(dummy.matrix);
+    var c=new THREE.Color(hex),n=g.attributes.position.count,colArr=[];
+    for(var vi=0;vi<n;vi++)colArr.push(c.r,c.g,c.b);
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colArr,3));
+    var chunk=Math.min(9,Math.floor(((dist%trackLen)+trackLen)%trackLen/trackLen*10));
+    (list[chunk]=list[chunk]||[]).push(g);
+  }
+  function place(s,lat,h,rollExtra){
+    frameAt(s,fr);trenchPoint(fr,lat,h,pt);
+    dummy.position.copy(pt);
+    dummy.rotation.order='YXZ';
+    dummy.rotation.set(-Math.asin(clamp(fr.tan.y,-1,1)),
+      Math.atan2(fr.tan.x,fr.tan.z),fr.bank+(rollExtra||0));
+    dummy.scale.set(1,1,1);dummy.updateMatrix();
+  }
+  /* wall ribs + rim lights */
+  var ribGeo=new THREE.BoxGeometry(0.55,14.2,1.5);
+  var rimGeo=new THREE.BoxGeometry(0.5,0.32,1.1);
+  for(var rs=0;rs<trackLen;rs+=26){
+    [-1,1].forEach(function(side){
+      place(rs,side*(ROAD_HALF+1.78),7);
+      part(structParts,ribGeo,((rs/26)|0)%2?0x4b545f:0x5d6773,rs);
+      if(((rs/26)|0)%2===0){
+        place(rs,side*(ROAD_HALF+2.7),14.45);
+        part(glowParts,rimGeo,side<0?0x22d3ee:0xf472b6,rs);
+      }
+    });
+  }
+  /* wall greebles: boxes, conduits, lit windows */
+  var greebGeo=new THREE.BoxGeometry(0.75,1,1);
+  for(var gi=0;gi<300;gi++){
+    var gs=rnd()*trackLen,gside=rnd()<0.5?-1:1;
+    place(gs,gside*(ROAD_HALF+1.55),1.6+rnd()*10.5);
+    dummy.scale.set(1,0.8+rnd()*2.4,1+rnd()*3.2);dummy.updateMatrix();
+    part(structParts,greebGeo,
+      [0x646e7a,0x525b66,0x707a86,0x6e5a4a,0x46525e][(rnd()*5)|0],gs);
+    if(rnd()<0.4){
+      place(gs,gside*(ROAD_HALF+1.12),2+rnd()*9);
+      dummy.scale.set(0.4,0.3,0.9+rnd()*1.6);dummy.updateMatrix();
+      part(glowParts,greebGeo,rnd()<0.5?0xfde68a:0x7dd3fc,gs);
+    }
+  }
+  var pipeGeo=new THREE.CylinderGeometry(0.34,0.34,42,7);
+  pipeGeo.rotateX(Math.PI/2);
+  for(var ps=20;ps<trackLen;ps+=92){
+    [-1,1].forEach(function(side){
+      place(ps,side*(ROAD_HALF+1.45),5.7);
+      part(structParts,pipeGeo,0x3f4852,ps);
+      place(ps+46,side*(ROAD_HALF+1.45),8.9);
+      part(structParts,pipeGeo,0x555f6a,ps+46);
+    });
+  }
+  /* structure obstacles on the track (solid: trenchCollide) */
+  (curDef.obstacles||[]).forEach(function(ob,oi){
+    var s=ob.f*trackLen;
+    place(s,ob.lat,ob.h/2);
+    dummy.scale.set(ob.halfW*2,ob.h,ob.halfD*2);dummy.updateMatrix();
+    part(structParts,new THREE.BoxGeometry(1,1,1),
+      [0x6b7684,0x7a6a58,0x5d6b7a,0x707a86][oi%4],s);
+    place(s,ob.lat,ob.h+0.55);
+    dummy.scale.set(ob.halfW*1.25,1.1,ob.halfD*1.3);dummy.updateMatrix();
+    part(structParts,new THREE.BoxGeometry(1,1,1),0x4b545f,s);
+    [-1,1].forEach(function(end){ /* warning glow strips, both faces */
+      place(s+end*(ob.halfD+0.06),ob.lat,ob.h*0.72);
+      dummy.scale.set(ob.halfW*2.02,0.42,0.1);dummy.updateMatrix();
+      part(glowParts,new THREE.BoxGeometry(1,1,1),
+        oi%2?0xf59e0b:0xef4444,s);
+      place(s+end*(ob.halfD+0.06),ob.lat,0.55);
+      dummy.scale.set(ob.halfW*2.02,0.5,0.1);dummy.updateMatrix();
+      part(glowParts,new THREE.BoxGeometry(1,1,1),0xfacc15,s);
+    });
+    place(s,ob.lat+ob.halfW*0.5,ob.h+1.9); /* antenna + beacon */
+    part(structParts,new THREE.CylinderGeometry(0.07,0.07,2.6,5),0x39414b,s);
+    place(s,ob.lat+ob.halfW*0.5,ob.h+3.25);
+    part(glowParts,new THREE.SphereGeometry(0.24,8,6),0xef4444,s);
+  });
+  /* horizontal beams overhead: drive under */
+  (curDef.beams||[]).forEach(function(bf){
+    var s=bf*trackLen;
+    place(s,0,7.3);
+    dummy.scale.set((ROAD_HALF+2.6)*2,1.15,1.7);dummy.updateMatrix();
+    part(structParts,new THREE.BoxGeometry(1,1,1),0x5d6773,s);
+    place(s,0,6.62);
+    dummy.scale.set((ROAD_HALF+2.2)*2,0.22,1.0);dummy.updateMatrix();
+    part(glowParts,new THREE.BoxGeometry(1,1,1),0x22d3ee,s);
+    [-1,1].forEach(function(side){
+      place(s,side*(ROAD_HALF+1.55),3.6);
+      dummy.scale.set(1.1,7.3,1.7);dummy.updateMatrix();
+      part(structParts,new THREE.BoxGeometry(1,1,1),0x4b545f,s);
+      place(s,side*(ROAD_HALF-2.4),5.7,side*0.62); /* brace */
+      dummy.scale.set(6.2,0.45,0.85);dummy.updateMatrix();
+      part(structParts,new THREE.BoxGeometry(1,1,1),0x646e7a,s);
+    });
+  });
+  /* low beams 20 m past each jump lip: jump over them */
+  (curDef.lowBeams||[]).forEach(function(lipF){
+    var lipS=lipF*trackLen,s=lipS+20;
+    place(s,0,0.8);
+    dummy.scale.set((ROAD_HALF+2.1)*2,0.55,0.95);dummy.updateMatrix();
+    part(structParts,new THREE.BoxGeometry(1,1,1),0x8a4b3a,s);
+    [-1,1].forEach(function(end){
+      place(s+end*0.53,0,0.8);
+      dummy.scale.set((ROAD_HALF+2.1)*2,0.3,0.08);dummy.updateMatrix();
+      part(glowParts,new THREE.BoxGeometry(1,1,1),0xef4444,s);
+    });
+    [-1,1].forEach(function(side){
+      place(s,side*(ROAD_HALF+0.9),0.55);
+      dummy.scale.set(0.8,1.5,0.95);dummy.updateMatrix();
+      part(structParts,new THREE.BoxGeometry(1,1,1),0x4b545f,s);
+    });
+    /* ramp chevrons + side skirts up the bump */
+    var bump=null;
+    (curDef.bumps||[]).forEach(function(bp){
+      if(Math.abs(bp.lip-lipF)<0.001)bump=bp;});
+    if(bump){
+      [-27,-18,-9].forEach(function(d){
+        var hh=bump.height*Math.pow((d+bump.ramp)/bump.ramp,1.6);
+        place(lipS+d,0,hh+0.1);
+        dummy.scale.set(7.5,0.09,1.7);dummy.updateMatrix();
+        part(glowParts,new THREE.BoxGeometry(1,1,1),0xfacc15,lipS+d);
+      });
+      for(var d2=-bump.ramp;d2<=bump.land;d2+=12){
+        var h2=d2<=0?bump.height*Math.pow((d2+bump.ramp)/bump.ramp,1.6)
+          :bump.height*Math.pow(1-d2/bump.land,1.35);
+        [-1,1].forEach(function(side){
+          place(lipS+d2+6,side*(ROAD_HALF+0.75),Math.max(0.25,h2/2));
+          dummy.scale.set(0.5,Math.max(0.5,h2),12.4);dummy.updateMatrix();
+          part(structParts,new THREE.BoxGeometry(1,1,1),0x525b66,lipS+d2);
+        });
+      }
+    }
+  });
+  /* turrets on the rim: static bases merged, heads animated */
+  var turrets=[];
+  (curDef.turrets||[]).forEach(function(t,ti){
+    var s=t.f*trackLen,lat=t.side*(ROAD_HALF+4.6);
+    place(s,lat,14.35);
+    part(structParts,new THREE.CylinderGeometry(2.7,3.1,0.9,10),0x4b545f,s);
+    place(s,lat,15.35);
+    part(structParts,new THREE.CylinderGeometry(1.25,1.6,1.5,9),0x5d6773,s);
+    /* head: dome + twin barrels, one merged geometry */
+    var headParts=[];
+    function headPart(geo,hex,x,y,z){
+      geo.translate(x,y,z);
+      var c=new THREE.Color(hex),n=geo.attributes.position.count,ca=[];
+      for(var vi=0;vi<n;vi++)ca.push(c.r,c.g,c.b);
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(ca,3));
+      headParts.push(geo);
+    }
+    var dome=new THREE.SphereGeometry(1.6,12,8);dome.scale(1,0.78,1);
+    headPart(dome,0x707a86,0,0.35,0);
+    [-0.58,0.58].forEach(function(bx){
+      var barrel=new THREE.CylinderGeometry(0.17,0.2,3.6,7);
+      barrel.rotateX(Math.PI/2);
+      headPart(barrel,0x39414b,bx,0.55,1.9);
+      headPart(new THREE.SphereGeometry(0.24,8,6),0xa3e635,bx,0.55,3.75);
+    });
+    headPart(new THREE.BoxGeometry(1.5,0.7,1.2),0x8a4b3a,0,1.25,-0.5);
+    var head=new THREE.Mesh(mergedGeo(headParts,headParts[0]),structMat);
+    frameAt(s,fr);trenchPoint(fr,lat,16.35,pt);
+    head.position.copy(pt);
+    head.frustumCulled=false;head.userData.noMerge=true;
+    head.name='trenchTurretHead';
+    worldGroup.add(head);
+    turrets.push({head:head,s:s,side:t.side,cool:0.8+ti*0.41,barrel:ti%2});
+  });
+  structParts.forEach(function(parts){
+    var m=new THREE.Mesh(mergedGeo(parts,parts[0]),structMat);
+    m.name='trenchStructChunk';m.frustumCulled=false;
+    m.userData.noMerge=true;registerCull(m,560);worldGroup.add(m);
+  });
+  glowParts.forEach(function(parts){
+    var m=new THREE.Mesh(mergedGeo(parts,parts[0]),glowMat);
+    m.name='trenchGlowChunk';m.frustumCulled=false;
+    m.userData.noMerge=true;registerCull(m,560);worldGroup.add(m);
+  });
+  /* laser bolt pool: glowing elongated boxes, additive */
+  var bolts=[];
+  for(var bi=0;bi<28;bi++){
+    var bolt=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.17,3.4),
+      new THREE.MeshBasicMaterial({color:bi%3?0xa3e635:0xf472b6,
+        transparent:true,opacity:0.92,blending:THREE.AdditiveBlending,
+        depthWrite:false}));
+    bolt.visible=false;bolt.frustumCulled=false;
+    bolt.userData.noMerge=true;bolt.renderOrder=7;
+    bolt.name='trenchBolt';
+    worldGroup.add(bolt);
+    bolts.push({mesh:bolt,vel:new THREE.Vector3(),life:0});
+  }
+  animTrench={turrets:turrets,bolts:bolts,hitCool:0,boltIdx:0};
+}
+/* turret aim + laser fire: bolts are aimed to mostly miss —
+   a deliberate lateral offset past the car; a rare tight shot
+   can clip you and scrub a little speed. No deaths, no spin. */
+function updateTrench(dt,elapsed){
+  if(!animTrench||!curDef||curDef.id!=='trench')return;
+  var fr=updateTrench._f||(updateTrench._f=newFrame());
+  frameAt(racerPos(player),fr);
+  var pPos=player.mesh.position;
+  var firing=(state==='racing'||state==='demo')&&player.speed>12;
+  if(animTrench.hitCool>0)animTrench.hitCool-=dt;
+  animTrench.turrets.forEach(function(t){
+    var rel=wrapDiff(t.s,racerPos(player)); /* + = turret ahead */
+    if(Math.abs(rel)<300){
+      var lead=clamp(Math.abs(rel)/150,0,1.4)*player.speed*0.8;
+      var aim=updateTrench._a||(updateTrench._a=new THREE.Vector3());
+      aim.copy(pPos).addScaledVector(fr.tan,lead);aim.y+=0.7;
+      t.head.lookAt(aim);
+    }else{
+      t.head.rotation.set(0,Math.sin(elapsed*0.4+t.s)*0.9,0);
+    }
+    if(!firing)return;
+    t.cool-=dt;
+    if(t.cool>0||rel<-35||rel>245)return;
+    t.cool=1.5+Math.random()*1.5;
+    var bolt=animTrench.bolts[animTrench.boltIdx++%animTrench.bolts.length];
+    var muzzle=updateTrench._m||(updateTrench._m=new THREE.Vector3());
+    t.barrel=1-t.barrel;
+    muzzle.set(t.barrel?0.58:-0.58,0.55,3.8);
+    t.head.localToWorld(muzzle);
+    var dist=muzzle.distanceTo(pPos);
+    var flight=dist/150;
+    var tight=Math.random()<0.18;
+    var miss=(tight?1.3+Math.random()*1.1:3.4+Math.random()*3.4)
+      *(Math.random()<0.5?-1:1);
+    var target=updateTrench._t||(updateTrench._t=new THREE.Vector3());
+    target.copy(pPos).addScaledVector(fr.tan,player.speed*flight*0.88)
+      .addScaledVector(fr.right,miss);
+    target.y+=0.55+(Math.random()-0.5)*0.8;
+    bolt.vel.copy(target).sub(muzzle).normalize().multiplyScalar(150);
+    bolt.mesh.position.copy(muzzle);
+    bolt.mesh.lookAt(muzzle.clone().add(bolt.vel));
+    bolt.life=flight+0.45;bolt.mesh.visible=true;
+    if(rel<175){beep(1480,0.09,'sawtooth',0.045);
+      beep(690,0.13,'sawtooth',0.04,0.05);}
+  });
+  animTrench.bolts.forEach(function(b){
+    if(b.life<=0)return;
+    b.life-=dt;
+    b.mesh.position.addScaledVector(b.vel,dt);
+    if(b.life<=0||b.mesh.position.y<0.15){b.life=0;b.mesh.visible=false;return;}
+    if(state==='racing'&&animTrench.hitCool<=0){
+      var dx=b.mesh.position.x-pPos.x,dy=b.mesh.position.y-(pPos.y+0.6),
+          dz=b.mesh.position.z-pPos.z;
+      if(dx*dx+dy*dy+dz*dz<3.1){ /* clipped by a bolt */
+        animTrench.hitCool=2.5;b.life=0;b.mesh.visible=false;
+        player.speed*=0.92;
+        if(!reduced)shake=Math.max(shake,0.28);
+        thud(0.4,0,'rail');toast('LASER HIT!',1.2);
+        for(var k=0;k<12;k++)
+          emit(pPos.clone(),new THREE.Vector3((Math.random()-0.5)*6,
+            1+Math.random()*2.5,(Math.random()-0.5)*6),0.5,0xa3e635,4);
+      }
+    }
+  });
+}
+/* solid structure blocks + low-beam clips, in track coordinates.
+   Blocks push the car out sideways and scrub speed (never trap:
+   the push is always toward the nearer gap). A low beam clipped
+   too slow scrubs hard and lets you through — more speed next
+   time. Airborne over a block's height clears it. */
+function trenchCollide(r,dt){
+  if(!curDef||curDef.id!=='trench')return;
+  if(r._trenchCool>0)r._trenchCool-=dt;
+  var s=racerPos(r);
+  (curDef.obstacles||[]).forEach(function(ob){
+    var ds=wrapDiff(s,ob.f*trackLen);
+    if(Math.abs(ds)>ob.halfD+2.4)return;
+    if((r.airY||0)>ob.h-0.4)return;
+    var latDiff=r.lat-ob.lat;
+    if(Math.abs(latDiff)>=ob.halfW+1.05)return;
+    var side=latDiff!==0?Math.sign(latDiff)
+      :(r.latVel<0?-1:1);
+    r.lat=ob.lat+side*(ob.halfW+1.05);
+    if(r._trenchCool<=0){
+      r._trenchCool=0.45;
+      r.speed*=Math.abs(ds)<ob.halfD?0.8:0.92;
+      if(r.isPlayer){
+        r.beta=clamp(r.beta+side*0.12,-0.6,0.6);
+        if(!reduced)shake=Math.max(shake,0.42);
+        thud(0.55,side*0.5,'rail');scrapeSound(0.7,side*0.6);
+        toast('STRUCTURE HIT!',1.1);
+      }else{
+        r.latVel=side*3.2;r.latTarget=r.lat;
+      }
+    }
+  });
+  (curDef.lowBeams||[]).forEach(function(lipF){
+    var ds=wrapDiff(s,lipF*trackLen+20);
+    if(Math.abs(ds)>2.3||(r.airY||0)>=0.9||r.speed<8)return;
+    if(r._trenchCool>0)return;
+    r._trenchCool=1.2;
+    r.speed*=r.isPlayer?0.52:0.68;
+    if(r.isPlayer){
+      if(!reduced)shake=Math.max(shake,0.55);
+      thud(0.7,0,'rail');
+      toast('CLIPPED THE BEAM — MORE SPEED!',1.8);
+    }
+  });
+}
+/* AI/demo lane choice round the blocks: pick the gap side with
+   room, early enough to move over without drama */
+function trenchAvoidLat(r){
+  if(!curDef||curDef.id!=='trench')return null;
+  var s=racerPos(r),best=null;
+  (curDef.obstacles||[]).forEach(function(ob){
+    var ds=wrapDiff(ob.f*trackLen,s);
+    if(ds<4||ds>100)return;
+    if(Math.abs(r.lat-ob.lat)>ob.halfW+3.6)return;
+    var opts=[ob.lat-(ob.halfW+3.4),ob.lat+(ob.halfW+3.4)]
+      .map(function(x){return clamp(x,-(ROAD_HALF-2.4),ROAD_HALF-2.4);})
+      .filter(function(x){return Math.abs(x-ob.lat)>ob.halfW+1.6;});
+    if(!opts.length)return;
+    opts.sort(function(a,b){
+      return Math.abs(a-r.lat)-Math.abs(b-r.lat);});
+    if(!best||ds<best.ds)best={lat:opts[0],ds:ds};
+  });
+  return best;
 }
 function buildHogmanay(){
   if(curDef.id!=='hogmanay')return;
@@ -15898,7 +16373,7 @@ function buildVRMenu(kind){
       (raceReverse?' · \u21a9 REVERSE':'')+
       ' · '+carModel().short+
       (menuKind==='tt'?' · SOLO':' · '+gridSize+' CARS · AI '+aiDiff().name);};
-    var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc','#22d3ee'];
+    var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc','#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc','#22d3ee','#a3e635'];
     if(step==='type'){
       title='RACE MODE?';sub=setupSub();
       items=[
@@ -15918,7 +16393,7 @@ function buildVRMenu(kind){
        ['gp2','GP 2','Desert · Highland · Golden Bridge','#f472b6'],
        ['gp3','GP 3','Space Trak · Rolling Hills · Indoor Arena','#38bdf8']]
       .concat(menuKind!=='gp'
-        ?[['bonus','★ BONUS','Hogmanay Harbour · Crystal Caverns','#f0abfc']]:[])
+        ?[['bonus','★ BONUS','Hogmanay · Caverns · Trench Run','#f0abfc']]:[])
       .forEach(function(g){
         items.push({label:g[1],sub:g[2],act:'selgp:'+g[0],
           on:menuGP===g[0],accent:g[3]});
@@ -19922,7 +20397,7 @@ function buildWorld(idx,onDone,sync,silent){
   nightColorMats=nightColorMats.filter(notWorld);
   nightOpacityMats=nightOpacityMats.filter(notWorld);
   animRotors=[];animBalloons=[];animFlags=[];animBeam=null;CULL_MESHES=[];lampGlowPoints=[]; /* v19.05 */
-  animLagoon=null;animArena=null;animDesert=null;animForest=null;animWeather=null;animWind=null;animHogmanay=null;hogmanayFlag=null;aquaBlend=0;
+  animLagoon=null;animArena=null;animDesert=null;animForest=null;animWeather=null;animWind=null;animHogmanay=null;hogmanayFlag=null;aquaBlend=0;animTrench=null;
   tropicalPonds=null;
   if(typeof playerFrame!=='undefined')playerFrame.struct=null;
   gantryLights=[];pads=[];finishFlags=[];ferris=null;
@@ -19935,14 +20410,14 @@ function buildWorld(idx,onDone,sync,silent){
   var steps=[];
   steps.push(function(){buildTrackSpline(curDef);});
   steps.push(function(){buildRoad();});
-  if(curDef.id!=='cave')steps=steps.concat(buildTerrainSteps()); /* v20.78 enclosed cave: no terrain */
+  if(curDef.id!=='cave'&&curDef.id!=='trench')steps=steps.concat(buildTerrainSteps()); /* v20.78 enclosed cave / v20.86 trench: no terrain */
   steps.push(function(){
     /* the indoor arena has its own roof: no sky, clouds or sea */
-    sky.visible=curDef.id!=='arena'&&curDef.id!=='cave'; /* v20.78 no sky in the cave */
-    clouds.visible=curDef.id!=='arena'&&curDef.id!=='lagoon'&&curDef.id!=='cave'; /* v19.08 clouds restored; none in arena/space */
+    sky.visible=curDef.id!=='arena'&&curDef.id!=='cave'; /* v20.78 no sky in the cave; trench keeps the space sky */
+    clouds.visible=curDef.id!=='arena'&&curDef.id!=='lagoon'&&curDef.id!=='cave'&&curDef.id!=='trench'; /* v19.08 clouds restored; none in arena/space/trench */
     clouds.count=(curDef.id==='highland'||curDef.id==='mountain')?96:(SOFTWARE_GL?56:64); /* v19.09 more clouds, extra on summit/highland */
     summitClouds.visible=curDef.id==='mountain'; /* v19.10 cloud bank on the summit peak */
-    scene.background=curDef.id==='arena'?new THREE.Color(0x141c2c):(curDef.id==='cave'?new THREE.Color(0x070912):null);
+    scene.background=curDef.id==='arena'?new THREE.Color(0x141c2c):(curDef.id==='cave'?new THREE.Color(0x070912):(curDef.id==='trench'?new THREE.Color(0x05080f):null));
     ocean.visible=curDef.ocean&&curDef.id!=='lagoon';
     /* v15.5 space: no ocean */ /* sea with portal slots */
     forestGround.visible=curDef.id==='forest'||curDef.id==='desert'||curDef.id==='hills'||curDef.id==='lagoon'; /* v19.14 */
@@ -19962,16 +20437,16 @@ function buildWorld(idx,onDone,sync,silent){
     }
   });
   /* v14.0 no background mountains/hills (fog cropping) */
-  if(curDef.id!=='cave')steps.push(function(){buildFloodlights();}); /* v19.06 lights kept, incl. arena; cave has its own */
+  if(curDef.id!=='cave'&&curDef.id!=='trench')steps.push(function(){buildFloodlights();}); /* v19.06 lights kept, incl. arena; cave/trench fake their own */
   /* the arena bowl is the grandstand there — the trackside stand
      alongside the grid only blocked the countdown view */
   if(curDef.id==='lagoon')steps.push(function(){buildSpaceScenery();}); /* v19.06 grandstand removed */
   if(curDef.ferris)steps.push(function(){buildFerris();});
   steps.push(function(){buildGantry();});
   /* v18.50 marshals removed */
-  if(curDef.id!=='cave')steps.push(function(){buildRoadside();});
+  if(curDef.id!=='cave'&&curDef.id!=='trench')steps.push(function(){buildRoadside();});
   /* v19.18 Island tents removed at Gordon's request */
-  if(curDef.id!=='cave')steps.push(function(){buildStructures();});
+  if(curDef.id!=='cave'&&curDef.id!=='trench')steps.push(function(){buildStructures();}); /* trench builds its own ramps/beams */
   if(BACKDROP_FILES[curDef.id])steps.push(function(){buildPhotoBackdrop();}); /* v19.38-v19.47 seamless backdrops: Island, Summit, Highland, Golden Bridge */
   if(curDef.id==='island')steps.push(function(){buildCheapBushes();}); /* v19.23 low-cost bush volume test, Island only */
   /* v15.7 space: no fish/particles/scenery */
@@ -19981,9 +20456,10 @@ function buildWorld(idx,onDone,sync,silent){
   if(curDef.id==='arena')steps.push(function(){buildArena();});
   if(curDef.id==='hogmanay')steps.push(function(){buildHogmanay();}); /* v20.25 bonus */
   if(curDef.id==='cave')steps.push(function(){buildCave();}); /* v20.78 bonus cave */
-  if(curDef.id!=='cave')steps.push(function(){reserveCanopyGates();});
-  if(curDef.id!=='cave')steps.push(function(){buildSunShafts();}); /* v19.17 light through Pinewood canopy back (shafts+dapple under canopy gates; lap-wide layers stay off) */
-  if(curDef.id!=='cave')steps.push(function(){buildCanopyGates();}); /* v19.06 Pinewood canopy kept; trees/tropical/weather removed */
+  if(curDef.id==='trench')steps.push(function(){buildTrench();}); /* v20.86 bonus trench */
+  if(curDef.id!=='cave'&&curDef.id!=='trench')steps.push(function(){reserveCanopyGates();});
+  if(curDef.id!=='cave'&&curDef.id!=='trench')steps.push(function(){buildSunShafts();}); /* v19.17 light through Pinewood canopy back (shafts+dapple under canopy gates; lap-wide layers stay off) */
+  if(curDef.id!=='cave'&&curDef.id!=='trench')steps.push(function(){buildCanopyGates();}); /* v19.06 Pinewood canopy kept; trees/tropical/weather removed */
   if(curDef.id==='forest')steps.push(function(){buildCheapPinewoodTrees();}); /* v19.30 low-cost trees at volume in Pinewood, canopy/light kept */
   if(curDef.id==='mountain')steps.push(function(){buildSummitStartPlanting();}); /* v19.33 few trees+bushes left of Summit start */
   if(curDef.id==='tropical')steps.push(function(){buildCheapGoldenBuildings();}); /* v19.34 low-cost buildings, Golden Bridge */
@@ -20058,8 +20534,8 @@ function cycleTrack(){
    setRaceMode is only called by menu selection, the attract demo
    and GP race starts. */
 var panelMode='title';
-var GAME_VERSION='v20.85';
-var singleModes=['day','day','day','day','day','day','day','day','day','night','night']; /* per-track day/night; Hogmanay + Caverns default to night */
+var GAME_VERSION='v20.86';
+var singleModes=['day','day','day','day','day','day','day','day','day','night','night','night']; /* per-track day/night; Hogmanay + Caverns + Trench default to night */
 function modeLabel(){return raceMode==='night'?'NIGHT':'DAY';}
 function trackMode(ti){
   if(menuKind==='gp'){var i=GP_SETS[menuGP].indexOf(ti);
@@ -20158,8 +20634,8 @@ var GP_POINTS=[25,18,15,12,10,8,6,4,2,1]; /* every finisher scores, P1 to P10 */
 /* GP 1 is the original three circuits, GP 2 the next three, GP 3 the
    lagoon / hills / arena set. Each GP race has its own day/night
    choice, set before the championship. */
-var GP_SETS={gp1:[0,1,2],gp2:[3,4,5],gp3:[6,7,8],bonus:[9,10]}; /* v20.25 bonus single-race set, never a championship; v20.78 cave added */
-var gpModes={gp1:['day','day','day'],gp2:['day','day','day'],gp3:['day','day','day'],bonus:['night','night']};
+var GP_SETS={gp1:[0,1,2],gp2:[3,4,5],gp3:[6,7,8],bonus:[9,10,11]}; /* v20.25 bonus single-race set, never a championship; v20.78 cave, v20.86 trench added */
+var gpModes={gp1:['day','day','day'],gp2:['day','day','day'],gp3:['day','day','day'],bonus:['night','night','night']};
 function isGP(){return raceType==='gp1'||raceType==='gp2'||raceType==='gp3';}
 function isTT(){return raceType==='tt';}
 function gpTracks(){return GP_SETS[raceType]||GP_SETS.gp1;}
@@ -20233,7 +20709,11 @@ var lapBoard=[
   {name:'VIPER',time:80.5,track:'cave',mode:'night'},
   {name:'BLAZE',time:82.8,track:'cave',mode:'night'},
   {name:'MINT',time:85.7,track:'cave',mode:'night'},
-  {name:'CORAL',time:88.8,track:'cave',mode:'day'}
+  {name:'CORAL',time:88.8,track:'cave',mode:'day'},
+  {name:'VIPER',time:64.5,track:'trench',mode:'night'},
+  {name:'BLAZE',time:66.8,track:'trench',mode:'night'},
+  {name:'MINT',time:69.4,track:'trench',mode:'night'},
+  {name:'CORAL',time:72.3,track:'trench',mode:'day'}
 ];
 /* arcade hi-score / time table: the top 10 race scores, each with its
    race time. Score = finish points x1,000 (the GP points scale, so a
@@ -20248,7 +20728,7 @@ var lapBoard=[
    all driving the same pending entry. Names run to 12 characters
    and the last one entered is remembered for next time. */
 var HI_PAR_LAP={island:88.9,forest:108.5,mountain:114.2,desert:92.4,
-  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6,hogmanay:76.5,cave:80.5};
+  highland:104.6,tropical:109.6,lagoon:112.4,hills:138.6,arena:148.6,hogmanay:76.5,cave:80.5,trench:64.5};
 var HI_NAME_MAX=5; /* v18.65 */
 var HI_KEY_ROWS=[
   '1234567890'.split(''),
@@ -20314,7 +20794,7 @@ function scoreBoardOptions(view){
   }
   if(view==='tracks'){
     var accents=['#22d3ee','#4ade80','#e2e8f0','#fb923c','#c084fc',
-      '#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc','#22d3ee'],out=[];
+      '#2dd4bf','#38bdf8','#84cc16','#fb7185','#f0abfc','#22d3ee','#a3e635'],out=[];
     ['gp1','gp2','gp3'].forEach(function(set){
       GP_SETS[set].forEach(function(ti){
         var t=TRACKS[ti];
@@ -20326,6 +20806,8 @@ function scoreBoardOptions(view){
       act:'scoreBoard:hogmanay',sub:'BONUS · HOGMANAY HARBOUR'});
     out.push({id:'cave',label:'CAVERNS',accent:'#22d3ee',
       act:'scoreBoard:cave',sub:'BONUS · CRYSTAL CAVERNS'});
+    out.push({id:'trench',label:'TRENCH',accent:'#a3e635',
+      act:'scoreBoard:trench',sub:'BONUS · TRENCH RUN'});
     return out;
   }
   return [
@@ -21169,13 +21651,13 @@ function refreshOptions(){
   $('gpNote').textContent=menuKind==='gp'
     ?'Pick your championship, then tap NEXT. Points every race — consistency beats one lucky win.'
     :menuKind==='tt'
-    ?'Pick a GP, then tap NEXT to choose your time trial track — or BONUS for Hogmanay Harbour and Crystal Caverns.'
-    :'Pick a GP, then tap NEXT to choose one of its three tracks — or BONUS for Hogmanay Harbour and Crystal Caverns.';
+    ?'Pick a GP, then tap NEXT to choose your time trial track — or BONUS for Hogmanay Harbour, Crystal Caverns and Trench Run.'
+    :'Pick a GP, then tap NEXT to choose one of its three tracks — or BONUS for Hogmanay Harbour, Crystal Caverns and Trench Run.';
   $('trackTitle').innerHTML=menuGP==='bonus'?'Bonus <em>track</em>':'Select <em>track</em>';
   $('trackNote').textContent=menuKind==='tt'
     ?'Solo, unlimited laps against your ghost. Tap NEXT.'
     :menuGP==='bonus'
-    ?'Bonus tracks — Hogmanay Harbour and the enclosed Crystal Caverns cave. Tap NEXT. Three laps, '+rivalWord()+' rivals.'
+    ?'Bonus tracks — Hogmanay Harbour, the enclosed Crystal Caverns cave and the Trench Run. Tap NEXT. Three laps, '+rivalWord()+' rivals.'
     :'The three circuits in '+gpLabel(menuGP)+
     ' — pick one, then tap NEXT. Three laps, '+rivalWord()+' rivals.';
   var readyRows=[
@@ -22395,6 +22877,7 @@ function stepPlayer(dt){
         desiredLat=clamp(player.lat+(player.lat>=r.lat?4.2:-4.2),-(ROAD_HALF-3),ROAD_HALF-3);
       }
     });
+    var _tAv=trenchAvoidLat(player);if(_tAv)desiredLat=_tAv.lat;
     steerRaw=clamp(fr.curv*v*v/(1.16*gripAccel(Math.abs(v)))
       -(player.lat-desiredLat)*0.085-player.beta*1.2,-0.95,0.95);
     demoGas=v<target-1?1:(v<target?0.45:0);
@@ -22610,6 +23093,7 @@ function stepPlayer(dt){
       if(!reduced)shake=Math.max(shake,0.07);
     }
   }
+  trenchCollide(player,dt); /* v20.86 solid blocks / low beams */
   player._prevPsi=player.psi;
   if(player.onKerb&&Math.abs(vNew)>14&&!reduced)shake=Math.max(shake,0.05);
   /* --- tyre slip: smoke and the nitro economy --- */
@@ -22848,8 +23332,10 @@ function stepRival(r,dt){
     :avoidLat!==null?avoidLat
     :r.defendT>0?r.defendLat
     :racingLat;
+  var tAvoid=trenchAvoidLat(r); /* v20.86 dodge the structure blocks */
+  if(tAvoid&&!holdLine)desiredLat=tAvoid.lat;
   r.latTarget=lerp(r.latTarget,desiredLat,
-    Math.min(1,dt*((avoidLat!==null||r.commitT>0)?2.2+avoidUrgency*2.6
+    Math.min(1,dt*((avoidLat!==null||r.commitT>0||tAvoid)?2.2+avoidUrgency*2.6
       :r.defendT>0?1.5:r.recoverT>0?1.7:1.25)*diff.lane)); /* v20.54 line rate up again */
   /* longitudinal: the level's engine power (570 / 640 / 710 hp against
      your chosen car), with traction to match, through the same drag and
@@ -22929,6 +23415,7 @@ function stepRival(r,dt){
     +r.latVel/9,-1,1);
   r.steerVis=lerp(r.steerVis,steerTarget,Math.min(1,dt*6));
   var rPrev=r.dist;
+  trenchCollide(r,dt); /* v20.86 solid blocks / low beams */
   r.dist+=r.speed*dt;
   stepAir(r,dt,fr);
   checkRivalLapMarks(r,rPrev);
@@ -23354,6 +23841,7 @@ function updateVisuals(dt){
         Math.sin(cb.a+ferris.angle)*17,0);});
   }
   if(animBeam)animBeam.rotation.y+=dt*0.45;
+  updateTrench(dt,elapsed); /* v20.86 turrets + laser bolts */
   updateHogmanayFlag(elapsed); /* v20.36 castle Saltire wave */
   if(hogmanayGlitterTex){ /* v20.35 moon glitter drift */
     hogmanayGlitterTex.offset.x+=dt*0.006;
@@ -24539,7 +25027,7 @@ function mpBrokerConnect(g){
       if(MP.brokerIdx>=MP_BROKERS.length){MP.brokerIdx=0;MP.tries++;}
       if(MP.tries>=3){
         var fc=MP.code;mpLeave(true);
-        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.85.');
+        mpSetStatus('FAILED: room '+fc+' not found — check code, host must be waiting, both v20.86.');
         return;}
       mpSetStatus('Host not on '+broker.name+' — checking '+MP_BROKERS[MP.brokerIdx].name+'…');
       if(MP.ws){try{MP.ws.onclose=null;MP.ws.onerror=null;MP.ws.close();}catch(e){}MP.ws=null;}
